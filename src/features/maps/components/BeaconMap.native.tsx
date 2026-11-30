@@ -3,7 +3,7 @@ import {
   publicBeaconMarkerState,
   beaconFaceSize,
   planningMarkerArtwork,
-  mapIdentityColors,
+  planningFaceSize,
   planningDeadlineSoon,
   nextMapPlanStop,
   visibleMapLabels,
@@ -30,6 +30,9 @@ import {
   type NativeMapPresentation,
   crowdedBeaconMarkers,
 } from "../nativeMapPresentation";
+import { MapProjector } from "./MapProjector";
+import { PlanningPinFace } from "./PlanningPinFace";
+import { planningProjectionDimensions } from "../projector";
 import { LivingMapPin } from "./LivingMapMarkers.native";
 import React, {
   useCallback,
@@ -43,7 +46,6 @@ import {
   AppState,
   Platform,
   View,
-  Text,
   Pressable,
   useWindowDimensions,
 } from "react-native";
@@ -59,7 +61,7 @@ import { isValidCoordinate } from "@/src/shared/exploration";
 import { useBeacon } from "@/src/shared/store";
 import { useTheme } from "@/src/shared/ui";
 import { usePreferences } from "@/src/shared/preferences";
-import { planPathArrowheads } from "../contextFilters";
+import { planPathArrowheads, planningClusterPoints } from "../contextFilters";
 import { useDesignTheme } from "@/src/theme";
 import { googleMapStyles } from "@/src/theme/map";
 import { useNow } from "@/src/shared/useNow";
@@ -654,6 +656,7 @@ export default function BeaconMap({
     isValidMapZoom(explorationTarget.zoom);
   const mapPoints = useMemo(
     () => [
+      ...planningClusterPoints(contextPoints),
       ...contextPoints
         .filter((point) => point.publicBeaconId)
         .map((point) => ({
@@ -662,6 +665,7 @@ export default function BeaconMap({
           latitude: point.latitude,
           longitude: point.longitude,
           category: point.category,
+          mapIcon: point.mapIcon,
         })),
       ...pins.map((place) => ({
         id: `beacon:${place.activity_id}`,
@@ -694,7 +698,7 @@ export default function BeaconMap({
     [activities, identityData, identityViewer],
   );
   const reservedFeatures =
-    contextPaths.length + contextPoints.length + Number(!!selected);
+    contextPaths.length + contextPoints.filter((point) => !point.threadId || point.activityId).length + Number(!!selected);
   const [presentationCache] = useState(() => new MapPresentationCache());
   const presentations = useMemo(
     () =>
@@ -708,7 +712,7 @@ export default function BeaconMap({
           height: mapSize.height,
         },
         presentationMode,
-        clusterPriorities,
+        selectedPlanningPointId ? { ...clusterPriorities, [selectedPlanningPointId]: { tier: -3 } } : clusterPriorities,
         ownedIds,
         Math.max(10, MAX_RENDERED_MAP_FEATURES - reservedFeatures),
         friendsProminent,
@@ -721,6 +725,7 @@ export default function BeaconMap({
       mapSize,
       presentationMode,
       clusterPriorities,
+      selectedPlanningPointId,
       ownedIds,
       reservedFeatures,
       friendsProminent,
@@ -774,7 +779,7 @@ export default function BeaconMap({
   const renderedSingletonIds = new Set(
     presentations
       .filter(
-        (item) => item.mode === "stack" && item.group.members.length === 1,
+        (item) => item.group.members.length === 1 && (item.mode === "stack" || (item.mode === "swarm" && item.group.members[0].kind === "planning")),
       )
       .map((item) => item.group.members[0].id),
   );
@@ -801,6 +806,9 @@ export default function BeaconMap({
       )
         onContextPoint?.(context);
       else selectActivity(member.id.slice(7));
+    } else if (member.kind === "planning") {
+      const point = contextPoints.find((row) => row.id === member.id);
+      if (point) onContextPoint?.(point);
     } else selectPerson(member.id.slice(7));
   }
   async function pressPresentation(presentation: NativeMapPresentation) {
@@ -809,7 +817,7 @@ export default function BeaconMap({
       void pressCluster(
         presentation.group,
         false,
-        presentation.forceExplorer || !presentation.beacons.length
+        presentation.forceExplorer || (!presentation.beacons.length && !presentation.planning.length)
           ? "Friends"
           : undefined,
       );
@@ -1174,9 +1182,12 @@ export default function BeaconMap({
                 />
               );
             }
-            const art = planningMarkerArtwork[point.planningKind ?? "ping"];
+            const kind = point.planningKind ?? "ping";
+            const art = planningMarkerArtwork[kind];
             const planningSelected = selectedPlanningPointId === point.id;
             const deadlineSoon = planningDeadlineSoon(point.planningDeadline, now);
+            const faceSize = planningFaceSize(presentationMode === "stack", planningSelected);
+            if (!point.activityId && !renderedSingletonIds.has(point.id)) return null;
             return point.activityId ? (
               <Circle
                 key={`context:${point.id}`}
@@ -1191,7 +1202,7 @@ export default function BeaconMap({
               <Marker
                 key={point.id}
                 coordinate={point}
-                anchor={{ x: 0.5, y: 0.5 }}
+                anchor={{ x: 0.5, y: 16 / 48 }}
                 zIndex={planningSelected ? 900 : 2}
                 accessibilityState={{ selected: planningSelected }}
                 accessibilityLabel={`${art.label}: ${point.title}${deadlineSoon ? ", decision deadline soon" : ""}`}
@@ -1200,41 +1211,10 @@ export default function BeaconMap({
                   if (!onPick) onContextPoint?.(point);
                 }}
               >
-                <View
-                  style={{
-                    minWidth: 44,
-                    minHeight: 44,
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
-                  {planningSelected && <View pointerEvents="none" style={{ position: "absolute", width: 42, height: 42, borderRadius: 21, borderWidth: 2, borderStyle: "dotted", borderColor: mapIdentityColors.selection }} />}
-                  <View
-                    style={{
-                      paddingHorizontal: 8,
-                      paddingVertical: 5,
-                      borderRadius: 16,
-                      minWidth: 32,
-                      minHeight: 32,
-                      alignItems: "center",
-                      justifyContent: "center",
-                      borderWidth: 1,
-                      borderStyle: point.planningKind === "ping" ? "dashed" : "solid",
-                      borderColor: art.color,
-                      backgroundColor: colors.surface,
-                    }}
-                  >
-                    <Text
-                      numberOfLines={1}
-                      style={{
-                        color: art.color,
-                        fontSize: 17,
-                      }}
-                    >
-                      {art.glyph}
-                    </Text>
-                    {deadlineSoon && <Text style={{ position: "absolute", top: -4, right: -3, borderRadius: 6, backgroundColor: colors.surface, color: art.color, fontSize: 10 }}>◷</Text>}
-                  </View>
+                <View style={{ width: 44, height: 48, alignItems: "center", paddingTop: 16 - faceSize / 2 }}>
+                  <MapProjector kind="planning" color={art.color} center={22}
+                    top={16 + faceSize / 2 - 4} {...planningProjectionDimensions(faceSize)} />
+                  <PlanningPinFace kind={kind} size={faceSize} selected={planningSelected} deadlineSoon={deadlineSoon} />
                 </View>
               </Marker>
             );
@@ -1302,6 +1282,7 @@ export default function BeaconMap({
                   longitude: place.longitude!,
                 }}
                 markerState={markerStates.get(activity.id)!}
+                decisionKind={context?.planningKind === "vote" || context?.planningKind === "draw" ? context.planningKind : undefined}
                 publicMarker={identityLookup.publicIds.has(activity.id)}
                 badgeCrowded={crowdedBadges.has(`beacon:${activity.id}`)}
                 category={activity.category}

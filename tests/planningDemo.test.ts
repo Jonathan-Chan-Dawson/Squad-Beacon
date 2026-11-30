@@ -1,8 +1,30 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { demoAction, makeDemo, DEMO_ID } from "@/src/shared/demo";
+import { ordinaryPlanningPoints } from "@/src/features/maps/contextFilters";
 import { canReadPlanningThread } from "../src/features/planning/domain";
 import type { BeaconDraft } from "@/src/shared/types";
+
+test("the demo Map shows 224 spread-out planning pins across all four types", () => {
+  const data = makeDemo();
+  const now = Date.now();
+  const points = ordinaryPlanningPoints(data, DEMO_ID, now)
+    .filter((point) => point.threadId?.startsWith("map-planning-spread-"));
+  assert.equal(points.length, 224);
+  assert.equal(new Set(points.map((point) => point.threadId)).size, points.length);
+  assert.equal(new Set(points.map(({ latitude, longitude }) => `${latitude},${longitude}`)).size, points.length);
+  for (const [area, perType] of [["chicago", 22], ["auburn", 18], ["regional", 16]] as const) {
+    const local = points.filter((point) => point.threadId?.startsWith(`map-planning-spread-${area}-`));
+    for (const kind of ["ping", "time", "vote", "draw"] as const)
+      assert.equal(local.filter((point) => point.planningKind === kind).length, perType);
+    assert.ok(new Set(local.map((point) => point.planningPlace)).size >= 9);
+  }
+  const slots = data.planning_slots ?? [];
+  for (const point of points.filter((row) => row.planningKind === "time")) {
+    assert.equal(slots.filter((slot) => slot.thread_id === point.threadId &&
+      Date.parse(slot.starts_at) > Date.parse(point.planningDeadline!)).length, 3);
+  }
+});
 
 function beaconDraft(title: string): BeaconDraft {
   const start = Date.now() + 3 * 60 * 60 * 1000;

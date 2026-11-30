@@ -47,7 +47,8 @@ export function suggestedSlots(
 export function activeSlots(data: Data, id: string) {
   return (data.planning_slots ?? []).filter(
     (s) => s.thread_id === id && !s.retired_at,
-  );
+  ).sort((a, b) => (a.position ?? Infinity) - (b.position ?? Infinity) ||
+    Date.parse(a.starts_at) - Date.parse(b.starts_at) || a.id.localeCompare(b.id));
 }
 export function availabilitySummary(
   data: Data,

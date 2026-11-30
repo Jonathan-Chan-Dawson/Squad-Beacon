@@ -18,6 +18,8 @@ export async function manageGuestAccess<T>(
 ): Promise<T> {
   const origin = guestSharingOrigin();
   if (!origin || !supabase) throw new Error("Guest sharing is not configured yet.");
+  if (Platform.OS === "web" && window.location.origin !== origin)
+    throw new Error("Open Squad Beacon on its invitation site to manage guest links.");
   assertCurrent();
   const { data: { session } } = await supabase.auth.getSession();
   assertCurrent();

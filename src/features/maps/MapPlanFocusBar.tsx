@@ -1,21 +1,26 @@
 import React from "react";
 import { Text, View } from "react-native";
-import { BookOpen, Maximize, Route, X } from "lucide-react-native";
+import { BookOpen, Dices, Maximize, Route, Vote, X } from "lucide-react-native";
 import { IconButton } from "@/src/shared/ui";
 import { useDesignTheme } from "@/src/theme";
 
-export function MapPlanFocusBar({ title, stopCount, onFit, onOpen, onExit }: {
+export function MapPlanFocusBar({ title, stopCount, onFit, onOpen, onExit, decisionKind, openControl }: {
   title: string;
   stopCount: number;
   onFit: () => void;
-  onOpen: () => void;
+  onOpen?: () => void;
   onExit: () => void;
+  decisionKind?: "vote" | "draw";
+  openControl?: React.ReactNode;
 }) {
   const { colors } = useDesignTheme();
   const ink = colors.onSecondaryContainer;
+  const Icon = decisionKind === "vote" ? Vote : decisionKind === "draw" ? Dices : Route;
+  const label = decisionKind === "vote" ? "Vote" : decisionKind === "draw" ? "Random Draw" : "Plan";
+  const items = decisionKind ? (stopCount === 1 ? "choice" : "choices") : (stopCount === 1 ? "stop" : "stops");
   return (
     <View
-      testID="map-plan-focus"
+      testID={decisionKind ? "map-decision-focus" : "map-plan-focus"}
       style={{
         width: "100%",
         maxWidth: 396,
@@ -29,23 +34,23 @@ export function MapPlanFocusBar({ title, stopCount, onFit, onOpen, onExit }: {
         backgroundColor: colors.secondaryContainer,
       }}
     >
-      <Route size={17} color={ink} />
+      <Icon size={17} color={ink} />
       <View style={{ flex: 1, minWidth: 0, paddingVertical: 4 }}>
-        <Text testID="map-plan-filter-name" accessibilityLabel={`Plan: ${title}`} numberOfLines={1} ellipsizeMode="tail" style={{ color: ink, fontSize: 12, fontWeight: "700" }}>
+        <Text testID={decisionKind ? undefined : "map-plan-filter-name"} accessibilityLabel={`${label}: ${title}`} numberOfLines={1} ellipsizeMode="tail" style={{ color: ink, fontSize: 12, fontWeight: "700" }}>
           {title}
         </Text>
-        <Text accessibilityLabel={stopCount ? `${stopCount} visible physical ${stopCount === 1 ? "stop" : "stops"}` : "No visible physical stops"} style={{ color: ink, fontSize: 10 }}>
-          {stopCount ? `${stopCount} ${stopCount === 1 ? "stop" : "stops"}` : "No visible stops"}
+        <Text accessibilityLabel={stopCount ? `${stopCount} visible physical ${items}` : `No visible physical ${items}`} style={{ color: ink, fontSize: 10 }}>
+          {stopCount ? `${stopCount} ${items}` : `No visible ${items}`}
         </Text>
       </View>
       <View style={{ flexDirection: "row", flexShrink: 0, alignItems: "center" }}>
-        <IconButton label="Fit Plan" onPress={onFit} disabled={!stopCount}>
+        <IconButton label={`Fit ${label}`} onPress={onFit} disabled={!stopCount}>
           <Maximize size={15} color={ink} />
         </IconButton>
-        <IconButton label="View Plan" onPress={onOpen}>
+        {openControl ?? (onOpen && <IconButton label="View Plan" onPress={onOpen}>
           <BookOpen size={15} color={ink} />
-        </IconButton>
-        <IconButton label="Exit Plan Focus" onPress={onExit}>
+        </IconButton>)}
+        <IconButton label={`Exit ${label} Focus`} onPress={onExit}>
           <X size={16} color={ink} />
         </IconButton>
       </View>

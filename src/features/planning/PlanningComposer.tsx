@@ -24,9 +24,13 @@ import {
 import { useNow } from "@/src/shared/useNow";
 import { useBeacon } from "@/src/shared/store";
 import { activityNoteSeed } from "@/src/features/beacons/livingActivity";
+import { CreationLocationInput } from "@/src/features/beacons/components/CreationLocationInput";
 import { eligibleDefaultTargets } from "@/src/features/profile/settings/beaconDefaults";
 import {
+  beginCreationLocationPick,
+  completePlanningDraft,
   hasPlanningDraftField,
+  planningDraftObject,
   setCreationDraftField,
   startCreationDraft,
 } from "@/src/features/beacons/socialPlanningSession";
@@ -70,6 +74,8 @@ export function PlanningComposer({ sessionId }: { sessionId: string }) {
     planStopId?: string;
     planAfterStopId?: string;
     planAudience?: string;
+    planningLocationToken?: string;
+    locationResult?: string;
   }>();
   const kind: PlanningThreadKind =
     params.kind === "draw" || params.creationKind === "draw"
@@ -173,14 +179,25 @@ export function PlanningComposer({ sessionId }: { sessionId: string }) {
   );
   useFocusEffect(
     useCallback(() => {
-      setDraft(
-        structuredClone(
-          composerSession(userId ?? "signed-out", sessionId, () => {
-            throw new Error("Draft unavailable");
-          }),
-        ),
-      );
-    }, [userId, sessionId]),
+      const owner = userId ?? "signed-out";
+      const next = structuredClone(composerSession(owner, sessionId, () => {
+        throw new Error("Draft unavailable");
+      }));
+      const token = params.planningLocationToken;
+      if (token && planningDraftObject(userId, token, "planningSessionId", () => "") === sessionId) {
+        if (params.locationResult && !next.publication.attempt) {
+          const pin = planningDraftObject<ComposerDraft["coordinate"]>(userId, token, "pin", () => undefined);
+          if (pin) {
+            next.place = planningDraftObject(userId, token, "label", () => "");
+            next.coordinate = pin;
+            if (!next.touched.includes("place")) next.touched.push("place");
+            storeComposerSession(owner, sessionId, next);
+          }
+        }
+        completePlanningDraft(userId, token);
+      }
+      setDraft(next);
+    }, [userId, sessionId, params.planningLocationToken, params.locationResult]),
   );
   const frozen = !!draft.publication.attempt;
   const flexibleTime =
@@ -218,6 +235,28 @@ export function PlanningComposer({ sessionId }: { sessionId: string }) {
     mutate(next);
     storeComposerSession(userId ?? "signed-out", sessionId, next);
     setDraft(next);
+  }
+  function chooseMapLocation() {
+    if (frozen || busy || !userId) return;
+    const token = startCreationDraft(userId);
+    if (!token) return;
+    const returnParams = Object.fromEntries(
+      Object.entries(params).filter((entry): entry is [string, string] => typeof entry[1] === "string"),
+    );
+    delete returnParams.locationResult;
+    Object.assign(returnParams, { kind, sessionId, planningLocationToken: token });
+    setCreationDraftField(userId, token, "planningSessionId", sessionId);
+    if (!beginCreationLocationPick(userId, token, returnParams)) return;
+    router.push({ pathname: "/", params: {
+      pickLocation: "yes",
+      locationPicker: "editor",
+      planSession: token,
+      placeLabel: draft.place,
+      ...(draft.coordinate ? {
+        latitude: String(draft.coordinate.latitude),
+        longitude: String(draft.coordinate.longitude),
+      } : {}),
+    } });
   }
 
   const candidate: PlanningThread = {
@@ -719,12 +758,21 @@ export function PlanningComposer({ sessionId }: { sessionId: string }) {
                 editable={!frozen && !busy}
                 onChangeText={(value) => update("minutes", value)}
               />
-              <Field
-                label="Place · Optional"
-                value={draft.place}
-                editable={!frozen && !busy}
-                onChangeText={(value) => update("place", value)}
-              />
+              {frozen || busy ? (
+                draft.place ? <Txt muted>{draft.place}</Txt> : null
+              ) : (
+                <CreationLocationInput
+                  value={draft.place}
+                  selected={!!draft.coordinate}
+                  onChange={(value) => update("place", value)}
+                  onChoose={(place) => change((next) => {
+                    next.place = place.label;
+                    next.coordinate = place.coordinate;
+                    if (!next.touched.includes("place")) next.touched.push("place");
+                  })}
+                  onPickMap={chooseMapLocation}
+                />
+              )}
             </>
           ) : (
             <View style={{ gap: 6 }}>

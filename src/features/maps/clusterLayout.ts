@@ -9,35 +9,41 @@ export function beaconPetalLimit(count: number, scale: BloomScale = "medium") {
   return Math.min(count, scale === "far" || scale === "micro" ? 0 : 3);
 }
 export function friendSatelliteLimit(petals: number, scale: BloomScale) {
-  return petals > 0 && (scale === "close" || scale === "medium") ? 2 : 0;
+  if (!petals) return 0;
+  return { close: 6, medium: 4, far: 2, micro: 0 }[scale];
 }
 /** Count segments always describe totals, independent of hidden preview capacity. */
-export type ClusterCountPart = { kind: "friends" | "beacons"; count: number };
+export type ClusterCountPart = { kind: "friends" | "beacons" | "planning"; count: number };
 export const CLUSTER_COUNT_PATHS = {
   friends:
     "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M16 3a4 4 0 0 1 0 8M22 21v-2a4 4 0 0 0-3-3.87M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z",
   beacons: "M12 3 14.5 9.5 21 12 14.5 14.5 12 21 9.5 14.5 3 12 9.5 9.5Z",
+  planning: "M5 4h14v12H9l-4 4V4Zm4 5h6m-6 3h4",
 } as const;
 export function clusterCountParts(
   people: number,
   beacons: number,
+  planning = 0,
 ): ClusterCountPart[] {
   return [
     ...(people > 0 ? [{ kind: "friends" as const, count: people }] : []),
     ...(beacons > 0 ? [{ kind: "beacons" as const, count: beacons }] : []),
+    ...(planning > 0 ? [{ kind: "planning" as const, count: planning }] : []),
   ];
 }
-export const clusterCountLabel = (people: number, beacons: number) =>
-  clusterCountParts(people, beacons)
-    .map((part) => `${part.kind === "friends" ? "👥" : "✦"} ${part.count}`)
+export const clusterCountLabel = (people: number, beacons: number, planning = 0) =>
+  clusterCountParts(people, beacons, planning)
+    .map((part) => `${part.kind === "friends" ? "👥" : part.kind === "planning" ? "▤" : "✦"} ${part.count}`)
     .join(" · ");
 export const clusterCountAccessibilityLabel = (
   people: number,
   beacons: number,
+  planning = 0,
 ) =>
   [
     people ? `${people} nearby friends` : "",
     beacons ? `${beacons} Beacons` : "",
+    planning ? `${planning} planning ${planning === 1 ? "item" : "items"}` : "",
   ]
     .filter(Boolean)
     .join(". ");
@@ -45,8 +51,9 @@ export function clusterCountWidth(
   people: number,
   beacons: number,
   fontSize = 10,
+  planning = 0,
 ) {
-  const parts = clusterCountParts(people, beacons);
+  const parts = clusterCountParts(people, beacons, planning);
   return (
     10 +
     parts.reduce(

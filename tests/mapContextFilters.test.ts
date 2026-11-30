@@ -6,7 +6,7 @@ import {
   type BeaconDraft,
   type PlanningThread,
 } from "../src/shared/types";
-import { resolveMapContext, mapContextCameraKind, planPathArrowheads } from "../src/features/maps/contextFilters";
+import { resolveMapContext, ordinaryPlanningPoints, mapContextCameraKind, planPathArrowheads } from "../src/features/maps/contextFilters";
 import { readablePlanForActivity, readablePlanStopPosition } from "../src/features/beacons/screens/discoveryPlan";
 import { showBeaconOnMap } from "../src/features/maps/mapDiscovery";
 
@@ -261,6 +261,27 @@ test("Ping context shows its permitted draft or converted Beacon, never a denied
   );
   data.activities[0].owner_id = "stranger";
   assert.deepEqual(resolveMapContext(data, "viewer", filter)?.points, []);
+});
+
+test("ordinary Map shows authorized common meeting points and leaves distinct choices in focus", () => {
+  const data = fixture();
+  const now = Date.parse("2019-12-30T00:00:00Z");
+  const deadline_at = "2019-12-31T00:00:00Z";
+  data.planning_threads.push(
+    { ...thread("ping"), deadline_at, status: "open" },
+    { ...thread("vote"), id: "vote", deadline_at, status: "open" },
+  );
+  data.planning_proposals = ["one", "two"].map((id) => ({
+    id, thread_id: "vote", author_id: "viewer", payload: { ...draft },
+    approved: true, disqualified_at: null, created_at: "", activity_id: null,
+  }));
+  assert.deepEqual(ordinaryPlanningPoints(data, "viewer", now).map((point) => point.id), ["ping:thread", "vote:vote"]);
+  data.planning_proposals[1].payload.longitude = -85;
+  assert.deepEqual(ordinaryPlanningPoints(data, "viewer", now).map((point) => point.id), ["ping:thread"]);
+  assert.equal(resolveMapContext(data, "viewer", { kind: "thread", id: "vote" })?.points.length, 2);
+  data.planning_threads[0].materialized_activity_id = "second";
+  assert.deepEqual(ordinaryPlanningPoints(data, "viewer", now), []);
+  assert.deepEqual(ordinaryPlanningPoints(data, "different-account", now), []);
 });
 
 // Geometry checks cover sideways attachment and protected controls at both orientations.

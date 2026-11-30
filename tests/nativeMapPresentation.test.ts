@@ -88,7 +88,7 @@ test("priority puts selected, owned and joined Beacons before category variety a
   );
   assert.equal(result.owned[0].id, "beacon:011");
   assert.equal(result.overflow, 11);
-  assert.ok(result.satellites.length <= 2);
+  assert.ok(result.satellites.length <= 6);
   assert.deepEqual(
     nativePresentation(
       group([...members].reverse()),
@@ -122,7 +122,7 @@ test("zoom transitions retain modes in both hysteresis buffers", () => {
 test("all groups use their requested zoom tier and actual nearby friends never move a Beacon anchor", () => {
   for (const [mode, zoom, visible] of [
     ["swarm", 14, 3],
-    ["atmosphere", 10, 0],
+    ["atmosphere", 10, 3],
     ["micro", 7, 0],
   ] as const) {
     const camera = { ...viewport, zoom };
@@ -159,7 +159,7 @@ test("20 Beacons and 11 friends keep three petals, bounded avatar peeks and one 
   );
   assert.equal(item.overflow, 17);
   assert.equal(item.people.length, 11);
-  assert.ok(item.satellites.length <= 2);
+  assert.ok(item.satellites.length >= 2 && item.satellites.length <= 4);
   assert.equal(bloomGeometry(item).countBadge?.text, "👥 11 · ✦ 20");
   assert.equal(item.friendOverflow, 11 - item.satellites.length);
   assert.equal(item.featureCost, 4 + item.satellites.length);

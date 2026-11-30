@@ -93,7 +93,7 @@ export interface PlanningVote {
   updated_at?: string;
 }
 
-export interface PlanningSlot { id: ID; thread_id: ID; starts_at: string; ends_at: string; timezone: string; retired_at: string | null }
+export interface PlanningSlot { id: ID; thread_id: ID; starts_at: string; ends_at: string; timezone: string; retired_at: string | null; position?: number | null }
 export type AvailabilityChoice = "yes" | "maybe" | "no";
 export interface PlanningAvailability { thread_id: ID; user_id: ID; slots_revision: number; answers: Record<ID, AvailabilityChoice>; none_work: boolean; updated_at: string }
 export interface ApprovalBallot { thread_id: ID; user_id: ID; proposal_ids: ID[]; none_work: boolean; updated_at: string }

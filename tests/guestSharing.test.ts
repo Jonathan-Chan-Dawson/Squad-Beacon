@@ -132,12 +132,37 @@ test("member sharing requires verified member bearer rather than a guest cookie"
   const result = await invoke({ method:"POST",body:{ action:"share",target:id,kind:"beacon",command:"enable" } });
   assert.equal(result.statusCode,401);
 });
-test("sharing generates its token on the server and stores only the hash", async () => {
-  let args: any;
-  const result = await invoke({ method:"POST",headers:{ authorization:"Bearer member.jwt" },body:{ action:"share",target:id,kind:"beacon",command:"enable",actor:"forged",settings:{ access:"preview" } },backend:{ auth:async () => ({ id,email_confirmed_at:"yes" }),rpc:async (_: string,values: any) => { args=values;return { enabled:true }; } } });
-  const link = JSON.parse(result.body).url;
+test("organizers recover the same link after reading or updating settings without storing the raw token", async () => {
+  let tokenRecord: { token_hash?: string; token_ciphertext?: string } = {};
+  const manage = (command: string) => invoke({
+    method: "POST",
+    headers: { authorization: "Bearer member.jwt" },
+    body: { action: "share", target: id, kind: "beacon", command, actor: "forged", settings: { access: "preview" } },
+    backend: {
+      auth: async () => ({ id, email_confirmed_at: "yes" }),
+      rpc: async (name: string, values: { actor: string; new_hash: string; new_ciphertext: string }) => {
+        assert.equal(name, "guest_share_link");
+        assert.equal(values.actor, id);
+        if (command === "enable") tokenRecord = { token_hash: values.new_hash, token_ciphertext: values.new_ciphertext };
+        else assert.equal(values.new_hash, null);
+        return { enabled: true, ...tokenRecord };
+      },
+    },
+  });
+  const { url: link } = JSON.parse((await manage("enable")).body);
   const raw = link.split("/").at(-1);
-  assert.equal(args.actor,id); assert.equal(args.new_hash,hashToken(raw)); assert.ok(!JSON.stringify(args).includes(raw));
+  assert.equal(tokenRecord.token_hash, hashToken(raw));
+  assert.ok(!JSON.stringify(tokenRecord).includes(raw));
+  for (const command of ["read", "update"]) {
+    const result = JSON.parse((await manage(command)).body);
+    assert.equal(result.url, link);
+    assert.equal(result.token_ciphertext, undefined);
+    assert.equal(result.token_hash, undefined);
+  }
+  tokenRecord = { token_hash: hashToken(raw) };
+  const legacy = JSON.parse((await manage("read")).body);
+  assert.equal(legacy.needs_replacement, true);
+  assert.equal(legacy.url, undefined);
 });
 test("revoked invitations deny writes before verification or mutation", async () => {
   const result = await invoke({ method:"POST",body:{ action:"send-code",token,email:"a@example.com" },backend:{ rpc:async () => ({ state:"unavailable" }),auth:async () => { throw new Error("must not send mail"); } } });

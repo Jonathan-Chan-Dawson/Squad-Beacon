@@ -431,6 +431,7 @@ test("connected Planning persistence and authorization", async () => {
       [amend.id],
     )
   ).rows;
+  assert.deepEqual(originalSlots.map((slot) => slot.position), [0, 1, 2]);
   await actor("bob");
   await action("save_planning_availability", {
     thread_id: amend.id,
@@ -447,8 +448,12 @@ test("connected Planning persistence and authorization", async () => {
   await action("amend_planning_slots", {
     thread_id: amend.id,
     slots_revision: 1,
-    slots: [replacement, ...originalSlots.slice(1)],
+    slots: [originalSlots[2], replacement, originalSlots[1]],
   });
+  assert.deepEqual((await db.query<{ id: string }>(
+    "select id from public.planning_slots where thread_id=$1 and retired_at is null order by position",
+    [amend.id],
+  )).rows.map((slot) => slot.id), [originalSlots[2].id, replacement.id, originalSlots[1].id]);
   await actor("bob");
   await assert.rejects(
     action("save_planning_availability", {

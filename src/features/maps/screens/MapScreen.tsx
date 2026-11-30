@@ -113,6 +113,7 @@ import { SocialDirectorySummaryPreview } from "@/src/features/people/components/
 import { deriveMapPointPriorities } from "@/src/features/maps/relevance";
 import {
   explorationAreaTarget,
+  coordinateInBounds,
   matchesExplorationArea,
   type MapViewport,
   type ExplorationArea,
@@ -186,6 +187,7 @@ import { MapOptions, MapStyleControls } from "@/src/features/maps/MapOptions";
 import { MapPlaceActions } from "@/src/features/maps/MapPlaceActions";
 import { MapPlanningPreview } from "../MapPlanningPreview";
 import { PlanningModeMenu, type planningCreationModes } from "@/src/features/planning/PlanningKindSelector";
+import { PlanningChoicesButton } from "@/src/features/planning/ShowPlanningOnMap";
 import {
   readMapDevicePreferences,
   writeMapDevicePreferences,
@@ -197,7 +199,9 @@ import {
   mapContextKey,
   mapContextCameraKind,
   resolveMapContext,
+  ordinaryPlanningPoints,
   type MapContextFilter,
+  type MapContextPoint,
 } from "../contextFilters";
 
 type SurpriseSession = {
@@ -399,6 +403,7 @@ export default function MapScreen() {
     detail: MapBeaconFeature | null;
   } | null>(null);
   const previousContextCamera = useRef<MapViewport | null>(null);
+  const previousDecisionCamera = useRef(new Map<string, { viewerKey: string; camera: MapViewport | null }>());
   const [contextState, setContextState] = useState<{
     viewerId: string | null;
     viewerKey: string;
@@ -416,6 +421,8 @@ export default function MapScreen() {
   );
   const mostRecentContext = contextViews.at(-1);
   const threadFocus = mostRecentContext?.key.startsWith("context:thread:") ? mostRecentContext : undefined;
+  const focusedThread = threadFocus && data.planning_threads.find((thread) => `context:thread:${thread.id}` === threadFocus.key);
+  const decisionFocusKind = focusedThread?.kind === "vote" || focusedThread?.kind === "draw" ? focusedThread.kind : undefined;
   const planFocus = threadFocus ? undefined : [...contextViews].reverse().find((view) => view.key.startsWith("context:plan:"));
   const activeContext = planFocus ?? threadFocus;
   const displayedContexts = useMemo(
@@ -489,7 +496,7 @@ export default function MapScreen() {
   const [clusterSelectionId, setClusterSelectionId] = useState<string | null>(
     null,
   );
-  const [clusterSection, setClusterSection] = useState<"Beacons" | "Friends">(
+  const [clusterSection, setClusterSection] = useState<"Beacons" | "Friends" | "Planning">(
     "Beacons",
   );
   const [clusterActivityIds, setClusterActivityIds] = useState<string[] | null>(
@@ -498,6 +505,7 @@ export default function MapScreen() {
   const [clusterPersonIds, setClusterPersonIds] = useState<string[] | null>(
     null,
   );
+  const [clusterPlanningIds, setClusterPlanningIds] = useState<string[]>([]);
   const [placeSearchOpen, setPlaceSearchOpen] = useState(false);
   const [headerHeight, setHeaderHeight] = useState(0);
   const [placeSearchHeaderHeight, setPlaceSearchHeaderHeight] = useState(160);
@@ -1559,12 +1567,24 @@ export default function MapScreen() {
     longitude: row.coarse_lng!,
     suggestion: false,
   })), [now, publicMapRows, selectedPublic]);
-  const visibleContextPoints = useMemo(() => activeContext
-    ? contextPoints : [...contextPoints, ...publicPoints],
-  [contextPoints, activeContext, publicPoints]);
+  const ordinaryPlanningEnabled = !hasContexts && !discoveryActive && !pickMode && !focusInterests && !focusFree &&
+    !query && mapAdvancedFilterCount(exploration.filters, selectedCategories) === 0;
+  const ordinaryPlanning = useMemo(() => ordinaryPlanningEnabled
+    ? ordinaryPlanningPoints(data, userId, now) : [],
+  [ordinaryPlanningEnabled, data, userId, now]);
+  const visibleContextPoints = useMemo<MapContextPoint[]>(() => {
+    if (activeContext) return contextPoints;
+    const planning = viewport
+      ? ordinaryPlanning.filter((point) => coordinateInBounds(point, viewport.bounds))
+      : [];
+    return [...contextPoints, ...publicPoints, ...planning];
+  }, [contextPoints, activeContext, publicPoints, ordinaryPlanning, viewport]);
   const planningPin = planningPinSelection?.viewer === userId
-    ? contextPoints.find((point) => point.id === planningPinSelection?.id && point.threadId)
+    ? visibleContextPoints.find((point) => point.id === planningPinSelection?.id && point.threadId)
     : undefined;
+  const nearbyPlanningPoints = useMemo(() => clusterActivityIds && clusterPersonIds
+    ? visibleContextPoints.filter((point) => point.threadId && !point.activityId && clusterPlanningIds.includes(point.id))
+    : [], [clusterActivityIds, clusterPersonIds, visibleContextPoints, clusterPlanningIds]);
   useEffect(() => {
     if (!planningPinSelection || planningPin) return;
     const frame = requestAnimationFrame(() => {
@@ -1581,12 +1601,14 @@ export default function MapScreen() {
     const people = clusterPersonIds.filter((id) => locationIds.has(id));
     if (
       beacons.length === clusterActivityIds.length &&
-      people.length === clusterPersonIds.length
+      people.length === clusterPersonIds.length && nearbyPlanningPoints.length === clusterPlanningIds.length
     )
       return;
     const frame = requestAnimationFrame(() => {
-      setClusterActivityIds(beacons.length || people.length ? beacons : null);
-      setClusterPersonIds(beacons.length || people.length ? people : null);
+      const hasMembers = beacons.length || people.length || nearbyPlanningPoints.length;
+      setClusterActivityIds(hasMembers ? beacons : null);
+      setClusterPersonIds(hasMembers ? people : null);
+      setClusterPlanningIds(nearbyPlanningPoints.map((point) => point.id));
     });
     return () => cancelAnimationFrame(frame);
   }, [
@@ -1595,7 +1617,23 @@ export default function MapScreen() {
     mapLocations,
     clusterActivityIds,
     clusterPersonIds,
+    clusterPlanningIds,
+    nearbyPlanningPoints,
   ]);
+
+  function openPlanningPin(point: MapContextPoint) {
+    if (pickMode || !point.threadId || !visibleContextPoints.some((row) => row.id === point.id)) return;
+    closePopovers();
+    setSelected(null);
+    setPerson(null);
+    setPublicSelection(null);
+    setDetailTab(null);
+    setClusterActivityIds(null);
+    setClusterPersonIds(null);
+    setClusterPlanningIds([]);
+    setPlanningPinSelection({ viewer: userId, id: point.id });
+    setMapAnchor(null);
+  }
 
   function choosePublicBeacon(id: string, fromSurprise = false) {
     if (!fromSurprise) cancelSurprise();
@@ -1839,7 +1877,7 @@ export default function MapScreen() {
           )?.label ?? "Plan",
       });
     chips.push(
-      ...contextViews.filter((view) => view.key !== planFocus?.key).map((view) => ({ key: view.key, label: view.label })),
+      ...contextViews.filter((view) => view.key !== planFocus?.key && !(decisionFocusKind && view.key === threadFocus?.key)).map((view) => ({ key: view.key, label: view.label })),
     );
     if (discoveryActive) chips.unshift({ key: "discovery", label: "Beacons" });
     return chips;
@@ -1853,6 +1891,8 @@ export default function MapScreen() {
     planFilterOptions,
     contextViews,
     planFocus?.key,
+    decisionFocusKind,
+    threadFocus?.key,
     friendLabel,
   ]);
 
@@ -2036,7 +2076,7 @@ export default function MapScreen() {
     );
     finishPicking();
     if (returnParams)
-      router.dismissTo({ pathname: "/create", params: returnParams });
+      router.dismissTo({ pathname: returnParams.planningLocationToken ? "/planning/create" : "/create", params: returnParams });
   }
 
   useEffect(() => {
@@ -2233,7 +2273,7 @@ export default function MapScreen() {
     if (pickMode) return;
     if (discoveryActive && userMoved && discoveryRestore.current)
       discoveryRestore.current.cameraChanged = true;
-    if (preferencesReady && !planFocus && (!discoveryActive || userMoved))
+    if (preferencesReady && !planFocus && !decisionFocusKind && (!discoveryActive || userMoved))
       void writeMapDevicePreferences({ camera: next }).catch(() => {});
   }
 
@@ -2247,11 +2287,17 @@ export default function MapScreen() {
     (filter: MapContextFilter) => {
       const view = resolveMapContext(data, userId, filter);
       if (!view) return;
-      if (!contextViews.length) previousContextCamera.current = viewport;
+      const entryCamera = viewport ?? mapPreferences.camera ?? null;
+      if (!contextViews.length) previousContextCamera.current = entryCamera;
+      if (filter.kind === "thread" && data.planning_threads.some((thread) => thread.id === filter.id && (thread.kind === "vote" || thread.kind === "draw"))) {
+        if (!contextViews.length) previousDecisionCamera.current.clear();
+        if (previousDecisionCamera.current.get(view.key)?.viewerKey !== viewerKey)
+          previousDecisionCamera.current.set(view.key, { viewerKey, camera: entryCamera });
+      }
       if (filter.kind === "plan" && !planFocus)
         previousPlanState.current = {
           viewerKey,
-          camera: viewport,
+          camera: entryCamera,
           selected,
           person,
           detail: detailTab,
@@ -2293,6 +2339,7 @@ export default function MapScreen() {
       person,
       detailTab,
       viewport,
+      mapPreferences.camera,
       clearRouteSelection,
       setSelected,
       setPerson,
@@ -2306,7 +2353,7 @@ export default function MapScreen() {
 
   useEffect(() => {
     if (!params.mapPlan && !params.mapThread) return;
-    if (!snapshotReady) return;
+    if (!snapshotReady || !preferencesReady) return;
     const frame = requestAnimationFrame(() => {
       if (params.mapPlan) focusContext({ kind: "plan", id: params.mapPlan });
       if (params.mapThread)
@@ -2314,7 +2361,7 @@ export default function MapScreen() {
       router.setParams({ mapPlan: undefined, mapThread: undefined });
     });
     return () => cancelAnimationFrame(frame);
-  }, [params.mapPlan, params.mapThread, snapshotReady, focusContext]);
+  }, [params.mapPlan, params.mapThread, snapshotReady, preferencesReady, focusContext]);
 
   useEffect(() => {
     if (discoveryRestore.current?.viewerId !== userId)
@@ -2426,6 +2473,15 @@ export default function MapScreen() {
 
   function clearContexts(key?: string) {
     const remaining = contextViews.filter((view) => key && view.key !== key);
+    if (key && key === threadFocus?.key && decisionFocusKind) {
+      const saved = previousDecisionCamera.current.get(key);
+      if (remaining.length && saved?.viewerKey === viewerKey && saved.camera) {
+        const camera = saved.camera;
+        setControlCommand((previous) => ({ kind: "restore", camera, revision: (previous?.revision ?? 0) + 1 }));
+      }
+      previousDecisionCamera.current.delete(key);
+    }
+    if (!key) previousDecisionCamera.current.clear();
     if (planFocus && (!key || key === planFocus.key)) {
       const saved = previousPlanState.current;
       if (saved?.viewerKey === viewerKey) {
@@ -2681,12 +2737,12 @@ export default function MapScreen() {
       );
       if (!returnParams) {
         setLocationPickError(
-          "This editor is no longer available. Cancel and reopen your Beacon draft.",
+          "This editor is no longer available. Cancel and reopen your draft.",
         );
         return;
       }
       finishPicking();
-      router.dismissTo({ pathname: "/create", params: returnParams });
+      router.dismissTo({ pathname: returnParams.planningLocationToken ? "/planning/create" : "/create", params: returnParams });
     }
   }
 
@@ -2939,16 +2995,7 @@ export default function MapScreen() {
                 return;
               }
               if (point.activityId) chooseBeacon(point.activityId);
-              else if (point.threadId) {
-                closePopovers();
-                setSelected(null);
-                setPerson(null);
-                setPublicSelection(null);
-                setDetailTab(null);
-                setClusterActivityIds(null);
-                setClusterPersonIds(null);
-                setPlanningPinSelection({ viewer: userId, id: point.id });
-              }
+              else if (point.threadId) openPlanningPin(point);
             }}
             calm={calm}
             pulseSummaries={
@@ -3098,6 +3145,7 @@ export default function MapScreen() {
               setContextPoint(null);
               setSelected(null);
               setPerson(null);
+              setPlanningPinSelection(null);
               const readableBeacons = new Set(activities.map((activity) => activity.id));
               if (focusedBeacon) readableBeacons.add(focusedBeacon.id);
               for (const row of publicMapRows) readableBeacons.add(row.activity_id);
@@ -3115,9 +3163,12 @@ export default function MapScreen() {
                   return !!userId && readableLocations.has(id) &&
                     !!profile && canViewProfile(data, profile, userId);
                 });
-              if (memberIds.length || peopleIds.length) {
+              const planningIds = nextCluster.members.filter((member) => member.kind === "planning" &&
+                visibleContextPoints.some((point) => point.id === member.id && point.threadId)).map((member) => member.id);
+              setClusterPlanningIds(planningIds);
+              if (memberIds.length || peopleIds.length || planningIds.length) {
                 setClusterSection(
-                  section ?? (memberIds.length ? "Beacons" : "Friends"),
+                  section ?? (memberIds.length ? "Beacons" : planningIds.length ? "Planning" : "Friends"),
                 );
                 setClusterActivityIds(memberIds);
                 setClusterPersonIds(peopleIds);
@@ -3321,6 +3372,18 @@ export default function MapScreen() {
                     params: { id: planFocus.key.slice("context:plan:".length) },
                   })}
                   onExit={() => clearContexts(planFocus.key)}
+                />
+              ) : threadFocus && focusedThread && decisionFocusKind ? (
+                <MapPlanFocusBar
+                  title={focusedThread.title}
+                  decisionKind={decisionFocusKind}
+                  stopCount={threadFocus.points.length}
+                  onFit={() => setControlCommand((previous) => ({
+                    kind: mapContextCameraKind(threadFocus.points), coordinates: threadFocus.points,
+                    revision: (previous?.revision ?? 0) + 1,
+                  }))}
+                  openControl={<PlanningChoicesButton threadId={focusedThread.id} focused />}
+                  onExit={() => clearContexts(threadFocus.key)}
                 />
               ) : undefined}
               onRemoveChip={removeActiveChip}
@@ -4244,9 +4307,11 @@ export default function MapScreen() {
             }}
           >
             <MapNearbyPanel
-              compact={clusterActivityIds.length + clusterPersonIds.length <= 5}
+              compact={clusterActivityIds.length + clusterPersonIds.length + nearbyPlanningPoints.length <= 5}
               key={clusterSelectionId}
               initialSection={clusterSection}
+              planningPoints={nearbyPlanningPoints}
+              onPlanning={openPlanningPin}
               beaconIds={onlyFollowing ? clusterActivityIds.filter(id => followingIds.has(id)) : clusterActivityIds}
               personIds={clusterPersonIds.filter((id) =>
                 mapLocations.some((row) => row.owner_id === id),

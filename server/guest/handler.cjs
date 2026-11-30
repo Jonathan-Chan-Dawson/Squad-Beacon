@@ -1,4 +1,4 @@
-const { randomBytes, createHmac } = require('node:crypto');
+const { randomBytes, createHmac, createCipheriv, createDecipheriv } = require('node:crypto');
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { escape, hashToken, newToken, tokenPattern, unavailable, renderPage, ics, card } = require('./presentation.cjs');
@@ -59,6 +59,29 @@ function safeDatabaseError(message) {
   planning.add('Status Note changed. Review it before sharing.');
   return allowed.test(message || '') || planning.has(message) ? message : 'Could not complete this action. Refresh the invitation and try again.';
 }
+function invitationCipher(config, kind, target) {
+  const key = createHmac('sha256', config.rateSecret).update('squad-beacon:guest-link:v1').digest();
+  const scope = Buffer.from(JSON.stringify([kind, target.toLowerCase()]));
+  return {
+    seal(token) {
+      const iv = randomBytes(12);
+      const cipher = createCipheriv('aes-256-gcm', key, iv);
+      cipher.setAAD(scope);
+      const encrypted = Buffer.concat([cipher.update(token, 'utf8'), cipher.final()]);
+      return Buffer.concat([iv, cipher.getAuthTag(), encrypted]).toString('base64url');
+    },
+    open(encoded) {
+      if (!encoded) return null;
+      try {
+        const stored = Buffer.from(encoded, 'base64url');
+        const cipher = createDecipheriv('aes-256-gcm', key, stored.subarray(0, 12));
+        cipher.setAAD(scope);
+        cipher.setAuthTag(stored.subarray(12, 28));
+        return Buffer.concat([cipher.update(stored.subarray(28)), cipher.final()]).toString('utf8');
+      } catch { return null; }
+    },
+  };
+}
 async function verifiedActor(backend, req, res, bearerRequired = false) {
   const bearer = /^Bearer ([A-Za-z0-9_.-]+)$/.exec(req.headers.authorization || '')?.[1];
   const cookie = parseCookie(req);
@@ -113,9 +136,18 @@ function createHandler({ env = process.env, fetcher = fetch, backend: suppliedBa
             if (body.participant != null && !uuid.test(body.participant)) throw new GuestError('Choose a guest.');
             return json(200,await backend.rpc(body.kind === 'decision' ? 'guest_decision_responses' : 'guest_attendance',{ actor,target:body.target,participant:body.participant || null,command:body.command || 'read' }));
           }
-          const token = newToken();
-          const result = await backend.rpc('guest_share_manage',{ actor,command:body.command,kind:body.kind,target:body.target,settings:body.settings || {},new_hash:hashToken(token) });
-          return json(200,{ ...result,...(['enable','regenerate'].includes(body.command) ? { url:`${config.origin}/g/${token}` } : {}) });
+          if (!['beacon','decision','plan','status'].includes(body.kind)) throw new GuestError('Choose an item to share.');
+          const cipher = invitationCipher(config, body.kind, body.target);
+          const token = ['enable','regenerate'].includes(body.command) ? newToken() : null;
+          const { token_ciphertext, token_hash, ...result } = await backend.rpc('guest_share_link', {
+            actor, command:body.command, kind:body.kind, target:body.target, settings:body.settings || {},
+            new_hash:token && hashToken(token), new_ciphertext:token && cipher.seal(token),
+          });
+          const recovered = cipher.open(token_ciphertext);
+          const validToken = recovered && tokenPattern.test(recovered) && hashToken(recovered) === token_hash;
+          const usable = result.enabled && (!result.expires_at || Date.parse(result.expires_at) > Date.now());
+          const url = usable && validToken ? `${config.origin}/g/${recovered}` : undefined;
+          return json(200,{ ...result, url, needs_replacement:!!result.enabled && !validToken });
         }
         if (!tokenPattern.test(body.token || '')) throw new GuestError('This invitation is unavailable.',404);
         const link_hash = hashToken(body.token);

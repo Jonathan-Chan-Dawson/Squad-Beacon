@@ -1,4 +1,7 @@
 import type { Activity, Category, Data } from "./types";
+import { locationIsFresh } from "./domain";
+import { makeBeaconDraft } from "@/src/features/planning/domain";
+import type { PlanningThreadKind } from "@/src/features/planning/types";
 
 // Fictional activity around real cities. Auburn has a tighter campus core
 // so the demo shows regional summaries as well as dense, walkable clusters.
@@ -144,6 +147,21 @@ const REGIONAL_EVENTS = [
   ["Bike repair meetup", "Other", "Community workshop"],
 ] as const satisfies readonly (readonly [string, Category, string])[];
 
+const LEE_COUNTY_BEACONS = [
+  ["opelika", "Downtown coffee walk", "Social", 32.648, -85.379],
+  ["loachapoka", "Saturday garden swap", "Other", 32.604, -85.593],
+  ["beauregard", "After-work pickup basketball", "Fitness", 32.531, -85.396],
+  ["salem", "Country-road photo walk", "Creative", 32.598, -85.239],
+  ["beulah", "Community reading circle", "Study", 32.691, -85.169],
+  ["smiths-station", "Board games and snacks", "Gaming", 32.542, -85.099],
+] as const;
+
+function demoLocationRank(id: string) {
+  let hash = 2166136261;
+  for (const character of id) hash = Math.imul(hash ^ character.charCodeAt(0), 16777619);
+  return (hash ^ (hash >>> 16)) >>> 0;
+}
+
 /** Fictional Map stress examples only; never used for connected accounts. */
 export function addDemoMapFixtures(data: Data, viewer: string, now: number) {
   const removed = new Set([1, 4, 7, 10, 11, 12, 13, 14, 16, 17, 18, 19].map(i => `neighborhood-${i}`));
@@ -223,6 +241,78 @@ export function addDemoMapFixtures(data: Data, viewer: string, now: number) {
   event("map-extra-volunteer", "Neighborhood garden cleanup", 20, 22, 41.871, -87.655, { category: "Other" });
   event("map-extra-run", "Easy evening lakefront run", 5, 6.5, 41.912, -87.625, { category: "Fitness" });
   event("map-extra-music", "Acoustic open mic", 6, 8, 41.879, -87.643, { category: "Creative" });
+
+  for (const [area, examples] of [
+    ["chicago", [
+      ["ping", "Riverwalk coffee?", "Chicago Riverwalk", 41.882, -87.633],
+      ["time", "Find a time for lakefront yoga", "Lakefront", 41.8993, -87.6212],
+      ["vote", "Pick our Logan Square game", "Logan Square", 41.929, -87.709],
+      ["draw", "Draw a riverfront photo theme", "Chicago Riverwalk", 41.8822, -87.6331],
+    ]],
+    ["auburn", [
+      ["ping", "Pickup before dinner?", "Auburn Recreation", 32.6033, -85.4861],
+      ["time", "When should we study?", "Campus library", 32.6034, -85.4859],
+      ["vote", "Choose an Opelika coffee stop", "Downtown Opelika", 32.6484, -85.3793],
+      ["draw", "Draw a campus sketch prompt", "Auburn campus", 32.604, -85.4868],
+    ]],
+    ["denver", [["ping", "Capitol Hill coffee?", "Capitol Hill", 39.738, -104.98]]],
+    ["new-york", [["time", "Find a time for an afternoon reading group", "Washington Square", 40.73, -73.997]]],
+    ["atlanta", [["vote", "Pick our Midtown lunch", "Midtown Atlanta", 33.778, -84.385]]],
+    ["seattle", [["draw", "Draw a waterfront sketch theme", "Seattle waterfront", 47.608, -122.343]]],
+  ] as const satisfies readonly (readonly [string, readonly (readonly [PlanningThreadKind, string, string, number, number])[]])[]) {
+    for (const [kind, title, label, latitude, longitude] of examples) {
+      const id = `map-planning-${area}-${kind}`;
+      const ownerId = kind === "draw" ? viewer : area === "chicago" ? "maya" : `map-region-${area}-friend-0`;
+      const timezone = REGIONAL_HUBS.find(([region]) => region === area)?.[4] ?? "America/Chicago";
+      const draft = {
+        ...makeBeaconDraft(new Date(at(4)), 60), title, label, latitude, longitude,
+        timezone, audience: "friends" as const, category: "Social" as const,
+      };
+      const isDecision = kind === "vote" || kind === "draw";
+      data.planning_threads.push({
+        id, owner_id: ownerId, coowner_ids: [], kind, title, body: "", audience: "friends",
+        audience_id: null, deadline_at: at(2), status: "open", payload: isDecision ? null : draft,
+        winner_proposal_id: null, replaced_from_proposal_id: null, materialized_activity_id: null,
+        created_at: at(-0.5), resolved_at: null, resolution_policy: "explicit",
+        ...(kind === "time" ? { slots_revision: 1 } : {}),
+      });
+      if (kind === "time") {
+        data.planning_slots ??= [];
+        data.planning_slots.push(...[4, 7, 28].map((start, position) => ({
+          id: `${id}-${position}`, thread_id: id, starts_at: at(start), ends_at: at(start + 1),
+          timezone: draft.timezone, retired_at: null, position,
+        })));
+      }
+      if (isDecision) {
+        const choices = kind === "vote" ? ["Quick round", "Longer meetup"] : ["Architecture", "Street details"];
+        data.planning_proposals.push(...choices.map((choice, index) => ({
+          id: `${id}-choice-${index}`, thread_id: id, author_id: ownerId,
+          payload: { ...draft, title: choice }, approved: true, disqualified_at: null, created_at: at(-0.4), activity_id: null,
+        })));
+      }
+    }
+  }
+
+  const draw = data.planning_threads.find((thread) => thread.id === "map-planning-chicago-draw")!;
+  const route = { ...draw, id: "map-planning-chicago-draw-venues", title: "Draw a weekend photo-walk venue" };
+  data.planning_threads.push(route);
+  for (const [label, latitude, longitude] of [
+    ["Millennium Park", 41.8826, -87.6226],
+    ["Lincoln Park", 41.9213, -87.6367],
+  ] as const) {
+    data.planning_proposals.push({
+      id: `${route.id}-${latitude}`, thread_id: route.id, author_id: viewer,
+      payload: { ...makeBeaconDraft(new Date(at(7)), 60), title: label, label, latitude, longitude,
+        timezone: "America/Chicago", audience: "friends", category: "Creative" },
+      approved: true, created_at: at(-0.4), disqualified_at: null, activity_id: null,
+    });
+  }
+
+  for (const [place, title, category, latitude, longitude] of LEE_COUNTY_BEACONS) {
+    const name = place.split("-").map((word) => word[0].toUpperCase() + word.slice(1)).join(" ");
+    event(`map-lee-county-${place}`, title, 0.5, 3, latitude, longitude,
+      { owner_id: viewer, category, timezone: "America/Chicago" }, `${name}, AL`);
+  }
 
   const planId = "map-plan-city-afternoon";
   data.plans.push({ id: planId, owner_id: viewer, squad_id: null, title: "Coffee, art and a lakefront walk",
@@ -331,4 +421,13 @@ export function addDemoMapFixtures(data: Data, viewer: string, now: number) {
       if (isPublic) publishRegionalBeacon(activity, area, latitude, longitude);
     }
   }
+  const hiddenLocations = new Set<string>();
+  const currentTime = new Date(now);
+  for (const prefix of ["map-friend-", "map-region-"]) {
+    const locations = data.locations.filter((row) => row.owner_id.startsWith(prefix) && locationIsFresh(row, currentTime));
+    const candidates = locations.filter((row) => prefix !== "map-friend-" || Number(row.owner_id.slice(prefix.length)) >= 8)
+      .sort((a, b) => demoLocationRank(a.owner_id) - demoLocationRank(b.owner_id));
+    for (const row of candidates.slice(0, Math.round(locations.length * 0.3))) hiddenLocations.add(row.owner_id);
+  }
+  data.locations = data.locations.filter((row) => !hiddenLocations.has(row.owner_id));
 }

@@ -160,11 +160,15 @@ export function quietBeacon(state: BeaconMarkerState | null | undefined) {
 }
 
 export const planningMarkerArtwork = {
-  ping: { color: "#ED9CC8", glyph: "↗", label: planningKindLabels.ping },
-  vote: { color: "#D98CCD", glyph: "✓", label: planningKindLabels.vote },
-  draw: { color: "#C795DF", glyph: "◇", label: planningKindLabels.draw },
-  time: { color: "#E9A8CE", glyph: "◷", label: planningKindLabels.time },
+  ping: { color: "#EF3485", path: "M12 12h.01M9 9a4.24 4.24 0 0 0 0 6m6-6a4.24 4.24 0 0 1 0 6M6 6a8.49 8.49 0 0 0 0 12m12-12a8.49 8.49 0 0 1 0 12", label: planningKindLabels.ping },
+  time: { color: "#CE49CF", path: "M7 3v4m10-4v4M4 10h16M10 20H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4m2 6a5 5 0 1 1-10 0 5 5 0 0 1 10 0Zm-5-2v2l1 1", label: planningKindLabels.time },
+  vote: { color: "#E22CAC", path: "M4 13h16l2 3v5H2v-5l2-3Zm4 0 3-10 8 3-2 7m-7-5 2 2 4-3M8 17h8", label: planningKindLabels.vote },
+  draw: { color: "#B640D6", path: "M3 5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v4m-6 6H5a2 2 0 0 1-2-2V5m3 1h.01M9 9h.01m3 3h8a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2Zm1 3h.01m6 4h.01", label: planningKindLabels.draw },
 } as const;
+
+export function planningFaceSize(street: boolean, selected: boolean) {
+  return selected ? 28 : street ? 24 : 22;
+}
 
 export function planningDeadlineSoon(deadline: string | undefined, now: number) {
   const before = Date.parse(deadline ?? "") - now;
@@ -445,12 +449,12 @@ export function friendLocationLabel(name: string, age: string) {
 export const BEACON_NAME_MAX_WIDTH = 112;
 
 export function visibleMapLabels(
-  points: readonly { id: string; kind: "beacon" | "person"; latitude: number; longitude: number }[],
+  points: readonly { id: string; kind: "beacon" | "person" | "planning"; latitude: number; longitude: number }[],
   singletons: ReadonlySet<string>,
   zoom: number,
   priority: (id: string) => number,
 ) {
-  const candidates = points.filter((point) => singletons.has(point.id) && (zoom >= 12 || priority(point.id) === 0));
+  const candidates = points.filter((point) => point.kind !== "planning" && singletons.has(point.id) && (zoom >= 12 || priority(point.id) === 0));
   candidates.sort((left, right) => priority(left.id) - priority(right.id) || left.id.localeCompare(right.id));
   const accepted: typeof candidates = [];
   for (const point of candidates) {

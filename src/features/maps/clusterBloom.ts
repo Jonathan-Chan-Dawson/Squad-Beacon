@@ -42,11 +42,13 @@ export const STELLAR_PEOPLE = "M42 40a9 9 0 1 0 0-18 9 9 0 0 0 0 18m22 3a8 8 0 1
 /** Keep geographic anchors fixed, and reserve the count before placing secondary artwork. */
 function calculateBloomGeometry(item: NativeMapPresentation, allowCity = item.allowCityPetals) {
   const beaconTotal = item.beacons.length;
+  const planningTotal = item.planning.length;
+  const activityTotal = beaconTotal + planningTotal;
   const peopleCount = item.people.length;
-  const friendsOnly = beaconTotal === 0;
-  const grouped = beaconTotal + peopleCount > 1;
+  const friendsOnly = activityTotal === 0;
+  const grouped = activityTotal + peopleCount > 1;
   const street = item.scale === "close";
-  const cityPetals = item.scale === "far" && allowCity && grouped && !friendsOnly && beaconTotal + peopleCount <= 5;
+  const cityPetals = item.scale === "far" && allowCity && grouped && !friendsOnly;
   const distant = !cityPetals && (item.scale === "far" || item.scale === "micro");
   let markerSize = distant
     ? friendsOnly
@@ -65,8 +67,10 @@ function calculateBloomGeometry(item: NativeMapPresentation, allowCity = item.al
           : 30;
   const clear = (box: Box) =>
     !item.decorationObstacles?.some((obstacle) => intersects(box, obstacle));
-  const baseLimit = friendsOnly ? 2 : cityPetals ? 2 : beaconPetalLimit(beaconTotal, item.scale);
-  const members = friendsOnly ? item.people : item.beacons;
+  const baseLimit = friendsOnly ? 2 : cityPetals ? 3 : beaconPetalLimit(activityTotal, item.scale);
+  const members = friendsOnly ? item.people : planningTotal
+    ? [...item.beacons.slice(0, 2), ...item.planning, ...item.beacons.slice(2)]
+    : item.beacons;
   let primary = grouped
     ? distant
       ? []
@@ -83,7 +87,7 @@ function calculateBloomGeometry(item: NativeMapPresentation, allowCity = item.al
     height: markerSize,
   });
   const fontSize = 10;
-  const width = clusterCountWidth(peopleCount, beaconTotal, fontSize);
+  const width = clusterCountWidth(peopleCount, beaconTotal, fontSize, planningTotal);
   const height = item.scale === "micro" ? 18 : 20;
   const countY = () =>
     distant
@@ -124,7 +128,7 @@ function calculateBloomGeometry(item: NativeMapPresentation, allowCity = item.al
     offsets = petalOffsets(primary.length);
     availableCountBox = findCount();
   }
-  if (cityPetals && (primary.length !== Math.min(2, beaconTotal) || !availableCountBox))
+  if (cityPetals && (primary.length < Math.min(2, activityTotal) || !availableCountBox))
     return calculateBloomGeometry(item, false);
   let countBox: Box = availableCountBox ?? { x: 0, y: countY(), width, height };
   if (grouped && !distant && !primary.length && item.decorationObstacles) {
@@ -148,10 +152,10 @@ function calculateBloomGeometry(item: NativeMapPresentation, allowCity = item.al
     street &&
     item.decorationObstacles &&
     !friendsOnly &&
-    beaconTotal >= 4 &&
+    activityTotal >= 4 &&
     primary.length === 3
   ) {
-    const fourthOffsets = item.beacons
+    const fourthOffsets = members
       .slice(0, 4)
       .map((_, index) => bloomPetalOffset(index, 4, markerSize));
     if (
@@ -160,7 +164,7 @@ function calculateBloomGeometry(item: NativeMapPresentation, allowCity = item.al
           clear(petalBox(offset)) && !intersects(petalBox(offset), countBox),
       )
     ) {
-      primary = item.beacons.slice(0, 4);
+      primary = members.slice(0, 4);
       offsets = fourthOffsets;
     }
   }
@@ -199,15 +203,16 @@ function calculateBloomGeometry(item: NativeMapPresentation, allowCity = item.al
         offset: { x: countBox.x, y: countBox.y },
         width,
         height,
-        text: clusterCountLabel(peopleCount, beaconTotal),
-        parts: clusterCountParts(peopleCount, beaconTotal),
+        text: clusterCountLabel(peopleCount, beaconTotal, planningTotal),
+        parts: clusterCountParts(peopleCount, beaconTotal, planningTotal),
         activation: friendsOnly ? ("friends" as const) : ("cluster" as const),
         peopleCount,
         beaconTotal,
+        planningTotal,
         fontSize,
       }
     : undefined;
-  const desiredDiameter = friendsOnly ? 18 : stellarDiameter(beaconTotal + peopleCount);
+  const desiredDiameter = friendsOnly ? 18 : stellarDiameter(activityTotal + peopleCount);
   const signal = grouped && distant
     ? [...new Set([desiredDiameter, Math.max(18, desiredDiameter - 6), 18])]
         .map(diameter => ({
@@ -235,6 +240,10 @@ function calculateBloomGeometry(item: NativeMapPresentation, allowCity = item.al
       { x: reach, y: 5 },
       { x: -11, y: -reach },
       { x: 11, y: -reach },
+      { x: -reach - 10, y: -reach + 4 },
+      { x: reach + 10, y: -reach + 4 },
+      { x: -reach - 12, y: 8 },
+      { x: reach + 12, y: 8 },
     ];
     const identities = primary.flatMap((point, index) =>
       item.owned.some((owned) => owned.id === point.id)
@@ -248,10 +257,7 @@ function calculateBloomGeometry(item: NativeMapPresentation, allowCity = item.al
           ]
         : [],
     );
-    for (const point of item.people.slice(
-      0,
-      cityPetals ? 1 : friendSatelliteLimit(primary.length, item.scale),
-    )) {
+    for (const point of item.people.slice(0, friendSatelliteLimit(primary.length, item.scale))) {
       const offset = slots.find((slot) => {
         const box = { ...slot, width: satelliteSize, height: satelliteSize };
         return (
@@ -384,10 +390,13 @@ export function petalBookmarkVisible(
 
 export function bloomAccessibilityLabel(item: NativeMapPresentation) {
   const beacons = item.beacons.length,
-    people = item.people.length;
+    people = item.people.length,
+    planning = item.planning.length;
+  if (item.group.members.length === 1 && planning)
+    return `Map planning: ${item.planning[0].title ?? "Activity"}. Open planning preview`;
   if (new Set(item.group.members.map((member) => member.id)).size <= 1)
     return beacons
       ? "Map Beacon. Open Beacon preview"
       : "Map person. Open person preview";
-  return `Map cluster: ${beacons} beacons, ${people} nearby friends. ${people ? "Nearby shared friend locations; proximity does not indicate Beacon attendance. " : ""}${beacons + people > 5 ? "Open searchable cluster explorer" : "Open nearby cluster explorer"}`;
+  return `Map cluster: ${beacons} beacons, ${people} nearby friends${planning ? `, ${planning} planning items` : ""}. ${people ? "Nearby shared friend locations; proximity does not indicate Beacon attendance. " : ""}${beacons + people + planning > 5 ? "Open searchable cluster explorer" : "Open nearby cluster explorer"}`;
 }

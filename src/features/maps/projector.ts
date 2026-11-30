@@ -8,6 +8,30 @@ export function beaconProjectionDimensions(tier: "close" | "medium" | "far") {
   return { height: 16, width: 26, opacity: 0.78 };
 }
 
+export function planningProjectionDimensions(face: number) {
+  return { height: Math.round(face * 0.48), width: Math.round(face * 0.96), opacity: 0.76 };
+}
+
+export function appendMapGlyph(parent: HTMLElement, pathData: string, size: number, strokeWidth = 1.9) {
+  const namespace = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(namespace, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("width", String(size));
+  svg.setAttribute("height", String(size));
+  svg.setAttribute("aria-hidden", "true");
+  svg.style.cssText = "display:block;flex:none;";
+  const path = document.createElementNS(namespace, "path");
+  path.setAttribute("d", pathData);
+  path.setAttribute("fill", "none");
+  path.setAttribute("stroke", "currentColor");
+  path.setAttribute("stroke-width", String(strokeWidth));
+  path.setAttribute("stroke-linecap", "round");
+  path.setAttribute("stroke-linejoin", "round");
+  svg.append(path);
+  parent.append(svg);
+  return svg;
+}
+
 export function appendBeaconUpperBeam(
   parent: HTMLElement,
   lighting: NonNullable<ReturnType<typeof beaconPinEmphasis>>,
@@ -29,7 +53,7 @@ export function appendMapProjector(
   height: number,
   width: number,
   opacity: number,
-  kind: "beacon" | "person" | "cluster",
+  kind: "beacon" | "person" | "cluster" | "planning",
   center?: number,
 ) {
   const projector = document.createElement("span");

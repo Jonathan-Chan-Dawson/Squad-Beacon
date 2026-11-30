@@ -18,6 +18,7 @@ import { Marker, Polygon } from "react-native-maps";
 import { MapProjector } from "./MapProjector";
 import { AvatarStatusBadge } from "@/src/features/profile/AvatarStatusBadge";
 import { BeaconPinGlyph } from "./BeaconPinGlyph";
+import { PlanningPinFace } from "./PlanningPinFace";
 import { useTheme } from "@/src/shared/ui";
 import { useReducedMotion } from "@/src/shared/design-system";
 import type { Category } from "@/src/shared/types";
@@ -28,6 +29,7 @@ import {
   beaconPinEmphasis,
   beaconGlyphSize,
   beaconMarkerColor,
+  planningMarkerArtwork,
   stellarRelationships,
   type BeaconMarkerState,
   distantBeaconPinEmphasis,
@@ -84,6 +86,9 @@ const MemberArtwork = React.memo(function MemberArtwork({
       onImageLoad?.();
     }
   }, [imageKey, onImageLoad]);
+  if (model.kind === "planning") return <View style={{ width: 32, height: 32, alignItems: "center", justifyContent: "center" }}>
+    <PlanningPinFace kind={model.planningKind ?? "ping"} size={26} />
+  </View>;
   if (model.kind === "beacon" && !compact)
     return (
       <BeaconMarkerArtwork
@@ -93,6 +98,7 @@ const MemberArtwork = React.memo(function MemberArtwork({
         showSaved={showSaved}
         id={model.id.slice(7)}
         category={model.category}
+        icon={model.mapIcon}
         categoryColor={categoryColors[model.category]}
         publicMarker={model.publicMarker}
       />
@@ -123,7 +129,7 @@ const MemberArtwork = React.memo(function MemberArtwork({
         }}
       >
         {model.kind === "beacon" ? (
-          <BeaconPinGlyph category={model.category} size={beaconGlyphSize(32)} color={colors.ink} />
+          <BeaconPinGlyph category={model.category} icon={model.mapIcon} size={beaconGlyphSize(32)} color={colors.ink} />
         ) : model.profile ? (
           <FriendMapAvatar
             profile={model.profile}
@@ -245,7 +251,7 @@ function LivingMapPinComponent({
       zIndex={presentation.owned.length ? 6 : 3}
       tracksViewChanges={tracking}
       accessibilityLabel={`${bloomAccessibilityLabel(presentation)}. ${members
-        .filter((m) => m.kind === "beacon")
+        .filter((m) => m.kind !== "person")
         .map((m) => m.label)
         .join("; ")}`}
       accessibilityActions={[
@@ -257,7 +263,7 @@ function LivingMapPinComponent({
               }),
             )
           : [{ name: "activate", label: "Open searchable cluster explorer" }]),
-        ...(presentation.people.length && presentation.beacons.length
+        ...(presentation.people.length && !geometry.friendsOnly
           ? [
               {
                 name: "friends",
@@ -370,7 +376,9 @@ function LivingMapPinComponent({
             offset = geometry.offsets[index];
           if (!model) return null;
           const color = model.kind === "beacon"
-            ? beaconMarkerColor(model.markerState) : model.relationshipColor ?? availabilityColors.unknown;
+            ? beaconMarkerColor(model.markerState)
+            : model.kind === "planning" ? planningMarkerArtwork[model.planningKind ?? "ping"].color
+            : model.relationshipColor ?? availabilityColors.unknown;
           const accent = !explorer && model.kind === "beacon" && presentation.scale !== "close"
             ? distantBeaconPinEmphasis(beaconPinEmphasis(model.markerState, false, color), presentation.scale)
             : null;

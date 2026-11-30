@@ -108,7 +108,7 @@ export function demoConnected(
     d.planning_threads.push(t);
     d.planning_slots = [
       ...(d.planning_slots ?? []),
-      ...slots.map((s) => ({ ...s, thread_id: id, retired_at: null })),
+      ...slots.map((s, position) => ({ ...s, thread_id: id, retired_at: null, position })),
     ];
     d.planning_recovery = [
       ...(d.planning_recovery ?? []),
@@ -207,7 +207,7 @@ export function demoConnected(
         ? { ...s, retired_at: stamp }
         : s,
     );
-    for (const s of slots) {
+    for (const [position, s] of slots.entries()) {
       const old = d.planning_slots.find((o) => o.id === s.id);
       if (
         old &&
@@ -216,8 +216,8 @@ export function demoConnected(
           old.retired_at)
       )
         throw new Error("Changed times need a new slot identity.");
-      if (!old)
-        d.planning_slots.push({ ...s, thread_id: t.id, retired_at: null });
+      if (old) old.position = position;
+      else d.planning_slots.push({ ...s, thread_id: t.id, retired_at: null, position });
     }
     t.slots_revision = (t.slots_revision ?? 1) + 1;
     return d;

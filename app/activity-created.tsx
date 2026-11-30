@@ -6,6 +6,8 @@ import { useBeacon } from "@/src/shared/store";
 import { Dialog } from "@/src/shared/Dialogs";
 import ActivityDetail from "@/src/features/beacons/screens/ActivityDetailScreen";
 import PlanningDetailScreen from "@/src/features/planning/PlanningDetailScreen";
+import { GuestShareButton } from "@/src/features/sharing/GuestShareSheet";
+import { planningKindLabels } from "@/src/features/planning/planningLabels";
 import { Pressable, Text, View } from "react-native";
 import { CheckCircle2, ChevronDown } from "lucide-react-native";
 import { AudiencePicker, Button, Txt, useTheme } from "@/src/shared/ui";
@@ -49,6 +51,11 @@ export default function ActivityCreated() {
     (a) => a.id === id && a.type === type,
   );
   const status = liveOwnedStatuses(data, userId, now)[0];
+  const shareItem = intent !== "feature" && userId && data.viewer_id === userId
+    ? type === "beacon"
+      ? data.activities.find((item) => item.id === id && item.owner_id === userId && item.mode !== "solo")
+      : data.planning_threads.find((item) => item.id === id && item.owner_id === userId)
+    : undefined;
   const audienceName =
     audience === "private"
       ? "Only me"
@@ -144,6 +151,12 @@ export default function ActivityCreated() {
                 onPress={() => void link(confirm)}
               />
             )}
+            {!confirm && !busy && shareItem && <GuestShareButton
+              target={id}
+              title={shareItem.title}
+              kind={type === "beacon" ? "beacon" : "decision"}
+              readOnly={type === "draw"}
+            />}
             <Button
               secondary
               title={confirm ? "Keep Featured activity" : "Not Now"}
@@ -171,7 +184,7 @@ export default function ActivityCreated() {
             </View>
             <Text
               style={[styles.body, { flex: 1 }]}
-            >{`Your ${type === "beacon" ? "Beacon" : type === "ping" ? "Ping" : "Council"} is ready.`}</Text>
+            >{`Your ${type === "beacon" ? "Beacon" : planningKindLabels[type] ?? "decision"} is ready.`}</Text>
           </View>
         )}
         {!confirm && live && (

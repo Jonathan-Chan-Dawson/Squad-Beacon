@@ -18,6 +18,28 @@ import {
   petalBookmarkVisible,
 } from "../src/features/maps/clusterBloom";
 import { nativePresentation } from "../src/features/maps/nativeMapPresentation";
+import { nativeMapPresentations } from "../src/features/maps/nativeMapPresentation";
+
+test("planning pins share mixed blooms and selected pins remain independent", () => {
+  const anchor = { latitude: 41.885, longitude: -87.642 };
+  const members: ClusterPoint[] = [
+    { ...anchor, id: "beacon:1", kind: "beacon", category: "Social" },
+    { ...anchor, id: "person:1", kind: "person" },
+    { ...anchor, id: "time:1", kind: "planning", planningKind: "time", title: "Coffee later?" },
+    { ...anchor, id: "vote:2", kind: "planning", planningKind: "vote", title: "Choose the trail" },
+  ];
+  const viewport = { centerLatitude: anchor.latitude, centerLongitude: anchor.longitude, zoom: 14, width: 390, height: 844 };
+  const [mixed] = nativeMapPresentations(members, viewport, "swarm");
+  assert.equal(mixed.group.members.length, 4);
+  assert.ok(bloomGeometry(mixed).primary.some((point) => point.planningKind === "time"));
+  assert.deepEqual(bloomGeometry(mixed).countBadge?.parts, [
+    { kind: "friends", count: 1 }, { kind: "beacons", count: 1 }, { kind: "planning", count: 2 },
+  ]);
+  const groups = nativeMapPresentations(members, viewport, "swarm", { "time:1": { tier: -3 } });
+  const selected = groups.find((group) => group.mode === "stack");
+  assert.deepEqual(selected?.group.members.map((point) => point.id), ["time:1"]);
+  assert.ok(groups.some((group) => bloomGeometry(group).countBadge?.planningTotal === 1));
+});
 
 test("mixed pills retain both totals at every zoom, including when peeks fit", () => {
   const anchor = { latitude: 41.885, longitude: -87.642 };
@@ -30,7 +52,7 @@ test("mixed pills retain both totals at every zoom, including when peeks fit", (
     const geometry = bloomGeometry(item);
     assert.equal(geometry.countBadge?.text, "👥 12 · ✦ 1");
     assert.equal(geometry.countBadge?.activation, "cluster");
-    assert.equal(geometry.satellites.length, geometry.distant ? 0 : 2);
+    assert.equal(geometry.satellites.length, geometry.distant ? 0 : mode === "stack" ? 6 : 4);
     if (geometry.distant) {
       assert.equal(geometry.primary.length, 0);
       assert.equal(geometry.shadowSize, 0);
@@ -276,6 +298,15 @@ test("city adapts small mixed groups between petals and a star", () => {
   });
   assert.equal(crowded.distant, true);
   assert.equal(crowded.countBadge?.text, petals.countBadge?.text);
+
+  const larger = nativePresentation({ ...anchor, id: "larger-city", members: [
+    ...members,
+    ...Array.from({ length: 12 }, (_, i) => ({ ...anchor, id: `beacon:more-${i}`, kind: "beacon" as const })),
+  ] }, "atmosphere", {}, new Set());
+  const compact = bloomGeometry({ ...larger, allowCityPetals: true });
+  assert.equal(compact.primary.length, 3);
+  assert.equal(compact.signal, undefined);
+  assert.equal(compact.countBadge?.text, "👥 1 · ✦ 14");
 });
 
 test("nearby artwork reduces satellites without shifting petals or mutating authorized locations", () => {

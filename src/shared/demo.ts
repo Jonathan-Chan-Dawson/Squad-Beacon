@@ -98,6 +98,7 @@ import { canInviteWithPolicy, SOCIAL_ROLE_RANK } from "@/src/features/social/dom
 import type { ActivitySocialLink, InvitePolicy, SocialMemberRole, SocialRole } from "@/src/features/social/types";
 import { makeDemo as makeNeighborhoodDemo } from "@/tests/fixtures/neighborhood";
 import { addDemoMapFixtures } from "./demoMapFixtures";
+import { addDemoPlanningMapFixtures } from "./demoPlanningMapFixtures";
 import { addDemoProfileFixtures } from "./demoProfileFixtures";
 import { addDemoSocialActivityFixtures } from "./demoSocialActivityFixtures";
 import { addDemoCommunityFixtures } from "./demoCommunityFixtures";
@@ -733,6 +734,7 @@ export function makeDemo(): Data {
     return [{ activity_id: id, title: activity.title, category: activity.category, interest_tags: [activity.category, "basketball"], starts_at: activity.starts_at, ends_at: activity.ends_at, area_label: "Chicago", coarse_lat: id === "neighborhood-12" ? 41.89 : 41.88, coarse_lng: id === "neighborhood-0" ? -87.63 : id === "neighborhood-6" ? -87.65 : -87.64, requires_approval: activity.approval_required, capacity_limit: null, capacity_policy: "soft" as const, accepted_seat_count: 1, closed: false }];
   });
   addDemoMapFixtures(data, DEMO_ID, now);
+  addDemoPlanningMapFixtures(data, DEMO_ID, now);
   addDemoProfileFixtures(data, DEMO_ID, now);
   addDemoSocialActivityFixtures(data, DEMO_ID, now);
   addDemoCommunityFixtures(data, DEMO_ID, now);

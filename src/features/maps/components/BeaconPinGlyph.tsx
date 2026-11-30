@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Image, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import type { Category } from "@/src/shared/types";
-import { beaconPinImage, beaconPinPath } from "../beaconPinArtwork";
+import { beaconPinImage, beaconPinImageSize, beaconPinPath } from "../beaconPinArtwork";
 
 export function BeaconPinGlyph({
   category,
@@ -18,9 +18,10 @@ export function BeaconPinGlyph({
   const [failedImage, setFailedImage] = useState<string | null>(null);
   const image = beaconPinImage(icon);
   const showImage = !!image && failedImage !== image;
+  const imageSize = beaconPinImageSize(size);
   return (
-    <View pointerEvents="none" accessibilityElementsHidden style={{ width: size, height: size }}>
-      <Svg width={size} height={size} viewBox="0 0 24 24" accessible={false}>
+    <View pointerEvents="none" accessibilityElementsHidden style={{ width: imageSize, height: imageSize, alignItems: "center", justifyContent: "center" }}>
+      {!showImage && <Svg width={size} height={size} viewBox="0 0 24 24" accessible={false}>
         <Path
           d={beaconPinPath(category, icon)}
           fill="none"
@@ -29,19 +30,16 @@ export function BeaconPinGlyph({
           strokeLinecap="round"
           strokeLinejoin="round"
         />
-      </Svg>
+      </Svg>}
       {showImage ? (
         <Image
           accessible={false}
           source={{ uri: image }}
           onError={() => setFailedImage(image)}
           style={{
-            position: "absolute",
-            left: -2.5,
-            top: -2.5,
-            width: size + 5,
-            height: size + 5,
-            borderRadius: 7,
+            width: imageSize,
+            height: imageSize,
+            borderRadius: Math.round(imageSize * 0.24),
           }}
         />
       ) : null}

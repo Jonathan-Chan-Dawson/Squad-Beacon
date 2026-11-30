@@ -13,10 +13,6 @@ import {
   SlidersHorizontal,
   Info,
   ChevronRight,
-  CircleHelp,
-  Dices,
-  CalendarClock,
-  Vote,
 } from "lucide-react-native";
 import { router } from "expo-router";
 import { Action, Txt, useTheme } from "@/src/shared/ui";
@@ -26,6 +22,8 @@ import { ShowPlanningOnMap } from "./ShowPlanningOnMap";
 import { planningKindLabels } from "./planningLabels";
 import { planningDestination, type planningInbox } from "./inbox";
 import { canOpenSquadPing } from "@/src/features/people/communication";
+import { GuestShareButton } from "@/src/features/sharing/GuestShareSheet";
+import { planningCreationModes } from "./PlanningKindSelector";
 
 type Decision = ReturnType<typeof planningInbox>[number];
 export function DecisionRow({
@@ -59,14 +57,10 @@ export function DecisionRow({
       .filter((r) => r.response === "interested")
       .map((r) => r.user_id),
   ).size;
-  const Icon =
-    thread.kind === "ping"
-      ? CircleHelp
-      : thread.kind === "vote"
-        ? Vote
-        : thread.kind === "time"
-          ? CalendarClock
-          : Dices;
+  const Icon = planningCreationModes.find(({ kind }) => kind === thread.kind)!.Icon;
+  const accent = thread.kind === "time" || thread.kind === "draw"
+    ? colors.secondary
+    : colors.primary;
   const creator =
     data.profiles.find((row) => row.id === thread.owner_id)?.name ??
     "Organizer";
@@ -116,40 +110,66 @@ export function DecisionRow({
         }),
       }}
     >
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`Open ${thread.title}`}
-        accessibilityHint={`${kindLabel}. Expand to view details and available actions.`}
-        accessibilityState={{ expanded }}
-        aria-expanded={expanded}
-        onPress={onExpand}
+      <View
         style={{
-          minHeight: 44,
           flexDirection: "row",
-          gap: 10,
           alignItems: "center",
+          gap: 6,
+          paddingHorizontal: expanded ? 6 : 0,
+          borderRadius: 10,
+          overflow: "hidden",
+          backgroundColor: expanded ? `${accent}12` : undefined,
         }}
       >
-        <Icon size={20} color={colors.green} />
-        <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-          <Text
-            style={[
-              styles.body,
-              { fontWeight: "700", fontSize: 15, lineHeight: 21 },
-            ]}
+        {expanded && (
+          <View
+            pointerEvents="none"
+            accessible={false}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            style={{ position: "absolute", right: 16, top: -20, opacity: 0.1, transform: [{ rotate: "-18deg" }] }}
           >
-            {thread.title}
-          </Text>
-          <Text style={[styles.muted, { fontSize: 12, lineHeight: 18 }]}>
-            {kindLabel} · {creator} · {audience}
-          </Text>
-        </View>
-        {expanded ? (
-          <ChevronDown size={18} color={colors.muted} />
-        ) : (
-          <ChevronRight size={18} color={colors.muted} />
+            <Icon size={80} strokeWidth={1} color={accent} />
+          </View>
         )}
-      </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Open ${thread.title}`}
+          accessibilityHint={`${kindLabel}. Expand to view details and available actions.`}
+          accessibilityState={{ expanded }}
+          aria-expanded={expanded}
+          onPress={onExpand}
+          style={{
+            minHeight: 44,
+            flex: 1,
+            minWidth: 0,
+            paddingVertical: 4,
+            flexDirection: "row",
+            gap: 10,
+            alignItems: "center",
+          }}
+        >
+          <View style={{ width: 34, height: 34, borderRadius: 9, alignItems: "center", justifyContent: "center", backgroundColor: `${accent}20` }}>
+            <Icon size={17} color={accent} aria-hidden />
+          </View>
+          <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+            <Text style={[styles.body, { fontWeight: "700", fontSize: 15, lineHeight: 21 }]}>
+              {thread.title}
+            </Text>
+            <Text style={[styles.muted, { fontSize: 12, lineHeight: 18 }]}>
+              {kindLabel} · {creator} · {audience}
+            </Text>
+          </View>
+          {expanded ? (
+            <ChevronDown size={18} color={colors.muted} />
+          ) : (
+            <ChevronRight size={18} color={colors.muted} />
+          )}
+        </Pressable>
+        {manages && expanded && (
+          <GuestShareButton kind="decision" label="Share" target={thread.id} title={thread.title} readOnly={thread.kind === "draw"} />
+        )}
+      </View>
       <Text
         accessibilityLiveRegion="polite"
         style={[styles.muted, { fontSize: 12, lineHeight: 18 }]}

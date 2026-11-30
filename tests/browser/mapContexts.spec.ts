@@ -1,8 +1,10 @@
 import { expect, test } from "@playwright/test";
+import { mockOnboardingAccount } from "./onboardingAccount";
+import { startDemoFromEntry } from "./demoEntry";
 
 for (const example of [
   {
-    route: "/plan/demo-routine:demo-you:friday:plan",
+    route: "/plan/demo-routine:demo-you:friday:plan?tools=yes",
     action: "Map",
     chip: "Plan: Friday Night Routine · First plan",
   },
@@ -15,13 +17,15 @@ for (const example of [
   test(`${example.action} focuses ${example.chip} on the current map`, async ({
     page,
   }) => {
+    await mockOnboardingAccount(page, { signedOut: true });
     await page.goto(example.route);
-    await page.getByRole("button", { name: /Explore the demo/ }).click();
+    await page.getByRole("button", { name: "Login to use", exact: true }).click();
+    await startDemoFromEntry(page);
     await page
       .getByRole("button", { name: example.action, exact: true })
       .click();
     const chip = page.getByRole("button", {
-      name: example.chip.startsWith("Plan:") ? "Exit Plan Focus" : `Remove ${example.chip} filter`,
+      name: example.chip.startsWith("Plan:") ? "Exit Plan Focus" : "Exit Random Draw Focus",
       exact: true,
     });
     await expect(chip).toBeVisible();
@@ -43,9 +47,8 @@ for (const example of [
       await page
         .getByRole("button", { name: "View Draw decision", exact: true })
         .click();
-      await expect(
-        page.getByText("Beacon options", { exact: true }).filter({ visible: true }),
-      ).toBeVisible();
+      await expect(page.getByRole("button", { name: "Open Crew’s surprise meetup", exact: true }))
+        .toHaveAttribute("aria-expanded", "true");
       await expect(page.getByText(/\d+ votes · APPROVED/)).toHaveCount(0);
       await page.goBack();
       await expect(page).toHaveURL(/\/activity\//);
@@ -60,13 +63,15 @@ for (const example of [
 test("suggested Beacon context is removable independently of normal filters", async ({
   page,
 }) => {
+  await mockOnboardingAccount(page, { signedOut: true });
   await page.goto("/council/demo-draw-result?mode=manage");
-  await page.getByRole("button", { name: /Explore the demo/ }).click();
+  await page.getByRole("button", { name: "Login to use", exact: true }).click();
+  await startDemoFromEntry(page);
   await page
     .getByRole("button", { name: "Show on Map", exact: true })
     .click();
   const context = page.getByRole("button", {
-    name: "Remove Random Draw: Crew’s surprise meetup filter",
+    name: "Exit Random Draw Focus",
     exact: true,
   });
   await expect(context).toBeVisible();
@@ -94,8 +99,9 @@ for (const viewport of [
     page,
   }) => {
     await page.setViewportSize(viewport);
-    await page.goto("/");
-    await page.getByRole("button", { name: /Explore the demo/ }).click();
+    await mockOnboardingAccount(page, { signedOut: true });
+    await page.goto("/auth/sign-in");
+    await startDemoFromEntry(page);
     await page.getByTestId("map-filter-toggle").click();
     const filters = page.getByRole("dialog", { name: "Filters", exact: true });
     await expect(filters).toBeVisible();

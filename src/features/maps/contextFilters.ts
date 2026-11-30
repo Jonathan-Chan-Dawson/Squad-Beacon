@@ -15,6 +15,14 @@ import {
 import { isValidCoordinate, type Coordinate } from "@/src/shared/exploration";
 import { mapBeaconTitle } from "@/src/features/discovery/discoveryCardPresentation";
 import { planningKindLabels } from "@/src/features/planning/planningLabels";
+import type { ClusterPoint } from "./cluster";
+
+export function planningClusterPoints(points: readonly MapContextPoint[]): ClusterPoint[] {
+  return points.flatMap((point) => point.threadId && point.planningKind && !point.activityId
+    ? [{ id: point.id, kind: "planning", planningKind: point.planningKind, title: point.title,
+        latitude: point.latitude, longitude: point.longitude }]
+    : []);
+}
 
 export type MapContextFilter = {
   kind: "plan" | "thread" | "beacon";
@@ -77,7 +85,7 @@ export function resolveMapContext(
     points: [],
     paths: [],
   };
-  function addActivity(id: string, suggestion: boolean) {
+  function addActivity(id: string, suggestion: boolean, decisionKind?: "vote" | "draw") {
     const activity = data.activities.find((row) => row.id === id);
     if (!activity || !canReadBeaconActivity(data, activity, viewerId!))
       return null;
@@ -94,12 +102,15 @@ export function resolveMapContext(
       return null;
     const coordinate = { latitude: place.latitude, longitude: place.longitude };
     if (!isValidCoordinate(coordinate)) return null;
-    if (!result.points.some((point) => point.activityId === id))
+    const existingPoint = result.points.find((point) => point.activityId === id);
+    if (existingPoint && decisionKind) existingPoint.planningKind = decisionKind;
+    if (!existingPoint)
       result.points.push({
         ...coordinate,
         id: `beacon:${id}`,
         title: activity.title,
         activityId: id,
+        ...(decisionKind ? { planningKind: decisionKind } : {}),
         suggestion,
       });
     return coordinate;
@@ -166,8 +177,9 @@ export function resolveMapContext(
     const thread = data.planning_threads.find((row) => row.id === filter.id);
     if (!thread || !canReadPlanningThread(data, thread, viewerId)) return null;
     result.label = `${planningKindLabels[thread.kind]}: ${thread.title}`;
+    const decisionKind = thread.kind === "vote" || thread.kind === "draw" ? thread.kind : undefined;
     if (thread.materialized_activity_id)
-      addActivity(thread.materialized_activity_id, false);
+      addActivity(thread.materialized_activity_id, false, decisionKind);
     const deadline = thread.status === "open" ? thread.deadline_at : undefined;
     if (thread.kind === "ping" || thread.kind === "time") {
       if (!thread.materialized_activity_id && thread.payload)
@@ -180,9 +192,9 @@ export function resolveMapContext(
         thread.id,
         viewerId,
       )) {
-        if (!canReadPlanningThread(data, thread, proposal.author_id) || proposal.disqualified_at) continue;
+        if (!canReadPlanningThread(data, thread, proposal.author_id) || !proposal.approved || proposal.disqualified_at) continue;
         // A linked Beacon's independent privacy rules also apply to its proposal location.
-        if (proposal.activity_id) addActivity(proposal.activity_id, true);
+        if (proposal.activity_id) addActivity(proposal.activity_id, true, decisionKind);
         else if (!thread.materialized_activity_id)
           addDraft(`proposal:${proposal.id}`, proposal.payload, thread.id, thread.kind, deadline);
       }
@@ -195,6 +207,44 @@ export function resolveMapContext(
 export function mapContextCameraKind(points: Coordinate[]): "focus" | "fit" {
   const first = points[0];
   return first && points.every(point => Math.abs(point.latitude - first.latitude) < 0.001 && Math.abs(((point.longitude - first.longitude + 540) % 360) - 180) < 0.001) ? "focus" : "fit";
+}
+
+/** Ordinary discovery needs a real meeting point. Separate choice locations
+ * belong in decision focus, where each pin can be identified accurately. */
+export function ordinaryPlanningPoints(data: Data, viewer: string | null, now: number): MapContextPoint[] {
+  if (!viewer || data.viewer_id !== viewer) return [];
+  return data.planning_threads.flatMap((thread) => {
+    if (thread.status !== "open" || thread.finalized_at || thread.materialized_activity_id ||
+        thread.continuation_closed_at || thread.not_organized_at || !(Date.parse(thread.deadline_at) > now) ||
+        !canReadPlanningThread(data, thread, viewer)) return [];
+    const view = resolveMapContext(data, viewer, { kind: "thread", id: thread.id });
+    if (!view?.points.length) return [];
+    if (thread.kind === "ping" || thread.kind === "time") {
+      return view.points.filter((point) => point.id === `${thread.kind}:${thread.id}`);
+    }
+    const choices = visiblePlanningProposals(data, data.planning_proposals, thread.id, viewer).filter(
+      (proposal) => proposal.approved && !proposal.disqualified_at &&
+        (proposal.payload.flexible_time || Date.parse(proposal.payload.starts_at) > now) &&
+        canReadPlanningThread(data, thread, proposal.author_id),
+    );
+    const byId = new Map(view.points.map((point) => [point.id, point]));
+    const points = choices.map((choice) => byId.get(choice.activity_id
+      ? `beacon:${choice.activity_id}` : `proposal:${choice.id}`));
+    const anchor = points[0];
+    if (!anchor || anchor.activityId || !points.every((point) => point && !point.activityId &&
+      point.latitude === anchor.latitude && point.longitude === anchor.longitude)) return [];
+    return [{
+      id: `${thread.kind}:${thread.id}`,
+      title: thread.title,
+      threadId: thread.id,
+      planningKind: thread.kind,
+      planningDeadline: thread.deadline_at,
+      planningPlace: points.every((point) => point?.planningPlace === anchor.planningPlace) ? anchor.planningPlace : undefined,
+      latitude: anchor.latitude,
+      longitude: anchor.longitude,
+      suggestion: true,
+    }];
+  }).sort((a, b) => Date.parse(a.planningDeadline ?? "") - Date.parse(b.planningDeadline ?? "") || a.id.localeCompare(b.id));
 }
 
 /** Draw each chevron within a known route leg, including paths across the date line. */

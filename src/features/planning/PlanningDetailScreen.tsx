@@ -28,7 +28,7 @@ import {
   visiblePlanningProposals,
 } from "./domain";
 import { PlanningResponseControls } from "./PlanningResponseControls";
-import { ShowPlanningOnMap } from "./ShowPlanningOnMap";
+import { PlanningChoicesButton, ShowPlanningOnMap } from "./ShowPlanningOnMap";
 import { planningCreationModes } from "./PlanningKindSelector";
 import { ProposalEditor } from "./ProposalEditor";
 import type { BeaconDraft, PlanningProposal } from "./types";
@@ -58,7 +58,7 @@ export default function PlanningDetailScreen({
 } = {}) {
   const params = useLocalSearchParams<{ id: string }>();
   const id = threadId ?? params.id;
-  const { data, userId, act } = useBeacon();
+  const { data, userId, act, getViewerEpoch } = useBeacon();
   const { colors, styles } = useTheme();
   const now = useNow();
   const planning = normalizePlanningData(data);
@@ -122,13 +122,16 @@ export default function PlanningDetailScreen({
   );
 
   async function saveProposal(payload: BeaconDraft) {
-    if (!thread) throw new Error("This planning thread is unavailable.");
+    if (!thread || !userId || !accessible || !canRespondToPlanningThread(data, thread, userId))
+      throw new Error("This planning thread is unavailable.");
+    const epoch = getViewerEpoch();
     validateCouncilProposal(thread, payload, now);
     await act("add_council_proposal", {
       thread_id: thread.id,
       payload,
+      expected_actor_id: userId,
     });
-    setProposalOpen(false);
+    if (epoch === getViewerEpoch()) setProposalOpen(false);
   }
 
   function proposalCard(proposal: PlanningProposal) {
@@ -230,12 +233,20 @@ export default function PlanningDetailScreen({
     );
 
   const kindLabel = planningCreationModes.find(({ kind }) => kind === thread.kind)!.label.toUpperCase();
-  if (thread.kind === "time" || thread.resolution_policy === "explicit") return <PlanningFrame embedded={embedded} title={thread.title} eyebrow={kindLabel}>
+  const choices = thread.kind === "vote" || thread.kind === "draw"
+    ? <PlanningChoicesButton threadId={thread.id} onShow={onShowSuggested} />
+    : undefined;
+  if (thread.kind === "time" || thread.resolution_policy === "explicit") return <PlanningFrame embedded={embedded} title={thread.title} eyebrow={kindLabel} headerAction={choices}>
     <CouncilEnhancements threadId={thread.id}/>
     {manages && <GuestShareButton kind="decision" target={thread.id} title={thread.title} readOnly={thread.kind === "draw"} />}
     {thread.body && <Txt>{thread.body}</Txt>}
     <ShowPlanningOnMap threadId={thread.id} onShow={onShowSuggested} />
     {!thread.materialized_activity_id && <PlanningResponseControls threadId={thread.id}/>}
+    {thread.kind === "draw" && canRespond && !thread.finalized_at && !thread.materialized_activity_id && <>
+      <Button compact secondary title="Suggest an option" onPress={() => setProposalOpen(true)} />
+      <ProposalEditor key={`${userId}:${thread.id}`} inline={embedded} thread={thread}
+        visible={proposalOpen} onClose={() => setProposalOpen(false)} onSave={saveProposal} />
+    </>}
     <CouncilProposalReview thread={thread}/>
     <ConnectedPlanningActions thread={thread}/>
     {thread.materialized_activity_id && thread.kind === "time" && <EarlierTimeSlots thread={thread}/>}
@@ -250,6 +261,7 @@ export default function PlanningDetailScreen({
       embedded={embedded}
       title={thread.title}
       eyebrow={kindLabel}
+      headerAction={choices}
     >
       <CouncilEnhancements threadId={thread.id}/>
     {manages && <GuestShareButton kind="decision" target={thread.id} title={thread.title} readOnly={thread.kind === "draw"} />}
@@ -527,18 +539,22 @@ function PlanningFrame({
   embedded,
   title,
   eyebrow,
+  headerAction,
   children,
 }: React.ComponentProps<typeof Screen> & { embedded: boolean }) {
   const { styles } = useTheme();
   if (!embedded)
     return (
-      <Screen title={title} eyebrow={eyebrow}>
+      <Screen title={title} eyebrow={eyebrow} headerAction={headerAction}>
         {children}
       </Screen>
     );
   return (
     <View style={{ gap: 12 }}>
-      <Text style={styles.h2}>{title}</Text>
+      <View style={[styles.between, { gap: 8 }]}>
+        <Text style={[styles.h2, { flex: 1 }]}>{title}</Text>
+        {headerAction}
+      </View>
       {children}
     </View>
   );

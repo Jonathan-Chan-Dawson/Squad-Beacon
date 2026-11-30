@@ -66,6 +66,7 @@ export type NativeMapPresentation = {
   featureCost: number;
   scale: BloomScale;
   beacons: ClusterPoint[];
+  planning: ClusterPoint[];
   people: ClusterPoint[];
   satellites: ClusterPoint[];
   friendOverflow: number;
@@ -193,6 +194,7 @@ export function nativePresentation(
     .filter((point) => point.kind === "beacon")
     .sort((a, b) => score(a) - score(b));
   const people = ranked.filter((point) => point.kind === "person");
+  const planning = ranked.filter((point) => point.kind === "planning");
   const scale: BloomScale =
     mode === "stack"
       ? "close"
@@ -217,10 +219,11 @@ export function nativePresentation(
   }
   const ordered = [...important, ...variety, ...repeated];
   return applyGeometry({
-    group: { ...group, members: [...ordered, ...people] },
+    group: { ...group, members: [...ordered, ...planning, ...people] },
     mode,
     scale,
     beacons: ordered,
+    planning,
     people,
     satellites: [],
     visible: [],
@@ -347,10 +350,6 @@ function avoidNeighborArtwork(
         x: offset.x + anchor.x, y: offset.y + anchor.y,
         width: geometry.markerSize, height: geometry.markerSize,
       }));
-      geometry.satelliteOffsets.forEach(offset => placed.push({
-        x: offset.x + anchor.x, y: offset.y + anchor.y,
-        width: geometry.satelliteSize, height: geometry.satelliteSize,
-      }));
       if (geometry.projector) placed.push({
         x: geometry.projector.x + anchor.x,
         y: geometry.projector.top + (geometry.projector.height + 5) / 2 + anchor.y,
@@ -365,6 +364,11 @@ function avoidNeighborArtwork(
         width: geometry.countBadge.width,
         height: geometry.countBadge.height,
       });
+    // A later bloom can yield an avatar to earlier artwork at any zoom.
+    geometry.satelliteOffsets.forEach(offset => placed.push({
+      x: offset.x + anchor.x, y: offset.y + anchor.y,
+      width: geometry.satelliteSize, height: geometry.satelliteSize,
+    }));
   }
   return items;
 }
@@ -377,7 +381,7 @@ function partitionMapPoints(points: ClusterPoint[], priorities: Record<string, M
   const people: ClusterPoint[] = [];
   for (const point of unique) {
     if (priorities[point.id]?.tier === -3) selected.push(point);
-    else if (point.kind === "beacon") beacons.push(point);
+    else if (point.kind !== "person") beacons.push(point);
     else people.push(point);
   }
   return { selected, beacons, people };
@@ -540,7 +544,7 @@ export function crowdedBeaconMarkers(
   if (!origin) return new Set();
   const nearby = items.map(item => {
     const member = item.beacons[0];
-    const single = member && item.beacons.length + item.people.length === 1;
+    const single = member && item.group.members.length === 1;
     const size = single ? faceSize(member.id) : bloomGeometry(item).markerSize;
     return {
       id: single ? member.id : undefined,

@@ -1,11 +1,12 @@
 import React, { useState } from "react";
 import { Text, View } from "react-native";
-import { CalendarClock, Plus } from "lucide-react-native";
+import { ArrowDown, ArrowUp, CalendarClock, Plus, Trash2 } from "lucide-react-native";
 import { randomUUID } from "expo-crypto";
 import DateField from "@/components/DateField";
 import { CreationPicker } from "@/src/features/beacons/components/CreationPicker";
 import { localDateTimeField } from "@/src/shared/dateTime";
 import { Button, Txt, useTheme } from "@/src/shared/ui";
+import { ActionRow } from "@/src/shared/ContextMenu";
 import { suggestedSlots } from "./connected";
 import {
   planningTimeOnDay,
@@ -38,18 +39,22 @@ export function PlanningTimeSlots({
   }>();
   const [valid, setValid] = useState({ start: true, end: true });
   const slot = editing?.slot;
+  const editingIndex = slots.findIndex((option) => option.id === editing?.original);
   const zoneLabel = slot && planningZoneLabel(slot.timezone, now);
   function open(next?: { original?: string; slot: PlanningSlot }) {
     setValid({ start: true, end: true });
     setEditing(next);
   }
   function add() {
-    const last = slots.at(-1);
+    const last = slots.reduce<PlanningSlot | undefined>(
+      (latest, option) => !latest || Date.parse(option.starts_at) > Date.parse(latest.starts_at) ? option : latest,
+      undefined,
+    );
     const basis = Math.max(now, Date.parse(deadline));
     if (last) {
       try {
-        const localTime = localDateTimeField(last.starts_at, timezone).slice(11);
-        const starts_at = planningTimeOnDay(Date.parse(last.starts_at), 1, localTime, timezone);
+        const localTime = localDateTimeField(last.starts_at, last.timezone).slice(11);
+        const starts_at = planningTimeOnDay(Date.parse(last.starts_at), 1, localTime, last.timezone);
         const length = Date.parse(last.ends_at) - Date.parse(last.starts_at);
         const ends_at = new Date(Date.parse(starts_at) + length).toISOString();
         if (Date.parse(starts_at) > basis && !slots.some((row) => row.starts_at === starts_at && row.ends_at === ends_at)) {
@@ -73,6 +78,13 @@ export function PlanningTimeSlots({
         ),
     );
     open({ slot: choice ?? suggestions[0] });
+  }
+  function move(offset: number) {
+    const next = [...slots];
+    const [option] = next.splice(editingIndex, 1);
+    next.splice(editingIndex + offset, 0, option);
+    onChange(next);
+    open();
   }
   function update(field: "starts_at" | "ends_at", value: string) {
     setEditing((current) => {
@@ -178,10 +190,10 @@ export function PlanningTimeSlots({
                 const original = editing?.original;
                 onChange(
                   original
-                    ? slots.map((row) =>
-                        row.id === original
-                          ? { ...slot, id: randomUUID() }
-                          : row,
+                      ? slots.map((row) =>
+                        row.id !== original || (Date.parse(row.starts_at) === start && Date.parse(row.ends_at) === end)
+                          ? row
+                          : { ...slot, id: randomUUID() },
                       )
                     : [...slots, slot],
                 );
@@ -189,15 +201,14 @@ export function PlanningTimeSlots({
               }}
             />
             {!!editing?.original && (
-              <Button
-                compact
-                secondary
-                title="Remove time"
-                onPress={() => {
+              <View>
+                {editingIndex > 0 && <ActionRow label="Move up" icon={<ArrowUp size={17} color={colors.muted} />} onPress={() => move(-1)} />}
+                {editingIndex >= 0 && editingIndex < slots.length - 1 && <ActionRow label="Move down" icon={<ArrowDown size={17} color={colors.muted} />} onPress={() => move(1)} />}
+                <ActionRow label="Remove time" danger icon={<Trash2 size={17} color={colors.danger} />} onPress={() => {
                   onChange(slots.filter((row) => row.id !== editing.original));
                   open();
-                }}
-              />
+                }} />
+              </View>
             )}
           </View>
         )}

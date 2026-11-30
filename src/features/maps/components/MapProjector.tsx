@@ -24,7 +24,7 @@ export function MapProjector({
   width: number;
   center: number;
   opacity: number;
-  kind: "beacon" | "person" | "cluster";
+  kind: "beacon" | "person" | "cluster" | "planning";
 }) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, "");
   const prism = kind === "cluster";

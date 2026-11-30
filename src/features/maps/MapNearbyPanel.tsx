@@ -27,12 +27,16 @@ import {
 } from "./MapTooltipShell";
 import { ActionRow, ContextMenu } from "@/src/shared/ContextMenu";
 import { matchesSearch } from "@/src/shared/search";
+import { PlanningPinFace } from "./components/PlanningPinFace";
+import type { MapContextPoint } from "./contextFilters";
 
 export function MapNearbyPanel({
   beaconIds,
   publicBeacons: publicRows = [],
   onPublicBeacon,
   personIds,
+  planningPoints = [],
+  onPlanning,
   initialSection,
   onClose,
   onBeacon,
@@ -45,7 +49,9 @@ export function MapNearbyPanel({
   publicBeacons?: PublicBeaconSummary[];
   onPublicBeacon?: (id: string) => void;
   personIds: string[];
-  initialSection?: "Beacons" | "Friends";
+  planningPoints?: MapContextPoint[];
+  onPlanning?: (point: MapContextPoint) => void;
+  initialSection?: "Beacons" | "Friends" | "Planning";
   onClose(): void;
   onBeacon(id: string): void;
   onPerson(id: string): void;
@@ -60,9 +66,10 @@ export function MapNearbyPanel({
   const infoAnchor = useRef<View>(null);
   const [expanded, setExpanded] = useState(false);
   const [query, setQuery] = useState("");
-  const [tab, setTab] = useState<"Beacons" | "Friends">(
-    initialSection ?? (beaconIds.length ? "Beacons" : "Friends"),
+  const [selectedTab, setTab] = useState<"Beacons" | "Friends" | "Planning">(
+    initialSection ?? (beaconIds.length ? "Beacons" : planningPoints.length ? "Planning" : "Friends"),
   );
+  const tab = selectedTab === "Planning" && !planningPoints.length ? (beaconIds.length ? "Beacons" : "Friends") : selectedTab;
   const prioritized = followedBeaconIds(data, userId, true);
   const beacons = userId
     ? data.activities
@@ -94,11 +101,14 @@ export function MapNearbyPanel({
   const matchingBeacons = beacons.filter((activity) => matchesSearch(query, activity.title));
   const matchingPublicBeacons = publicBeacons.filter((row) => matchesSearch(query, row.title, row.area_label));
   const matchingPeople = people.filter((person) => matchesSearch(query, person.name, person.username));
+  const matchingPlanning = planningPoints.filter((point) => matchesSearch(query, point.title, point.planningPlace));
+  const counts = { Beacons: beaconCount, Friends: people.length, Planning: planningPoints.length };
+  const sections = planningPoints.length ? (["Beacons", "Friends", "Planning"] as const) : (["Beacons", "Friends"] as const);
   const hasMatches = compact
-    ? matchingBeacons.length + matchingPublicBeacons.length + matchingPeople.length > 0
+    ? matchingBeacons.length + matchingPublicBeacons.length + matchingPeople.length + matchingPlanning.length > 0
     : tab === "Beacons"
       ? matchingBeacons.length + matchingPublicBeacons.length > 0
-      : matchingPeople.length > 0;
+      : tab === "Planning" ? matchingPlanning.length > 0 : matchingPeople.length > 0;
   const resultRow: ViewStyle = {
     minHeight: 48,
     paddingHorizontal: card.rowGap,
@@ -127,7 +137,7 @@ export function MapNearbyPanel({
         >
           <View style={{ flex: 1 }}>
             <Text accessibilityRole="header" style={[styles.h2, tokens.type.titleSmall]}>
-              Nearby · {beaconCount + people.length}
+              Nearby · {beaconCount + people.length + planningPoints.length}
             </Text>
             {freeCount > 0 && <Text style={styles.muted}>{freeCount} {freeCount === 1 ? "friend is" : "friends are"} free</Text>}
           </View>
@@ -136,7 +146,7 @@ export function MapNearbyPanel({
           <View style={{ flexDirection: "row", alignItems: "center", gap: card.rowGap, paddingHorizontal: card.rowGap, borderWidth: 1, borderRadius: card.insetRadius, borderColor: colors.line, backgroundColor: colors.bg }}>
             <Search size={15} color={colors.muted} />
             <TextInput
-              accessibilityLabel="Search nearby Beacons and friends"
+              accessibilityLabel={planningPoints.length ? "Search nearby Beacons, friends and planning" : "Search nearby Beacons and friends"}
               value={query}
               onChangeText={setQuery}
               placeholder="Search this cluster"
@@ -151,11 +161,11 @@ export function MapNearbyPanel({
             accessibilityLabel="Nearby sections"
             style={{ flexDirection: "row", gap: card.rowGap, borderBottomWidth: 1, borderColor: colors.line }}
           >
-            {(["Beacons", "Friends"] as const).map((value) => (
+            {sections.map((value) => (
               <Pressable
                 key={value}
                 accessibilityRole="tab"
-                accessibilityLabel={`${value}, ${value === "Beacons" ? beaconCount : people.length}`}
+                accessibilityLabel={`${value}, ${counts[value]}`}
                 aria-selected={tab === value}
                 accessibilityState={{ selected: tab === value }}
                 onPress={() => setTab(value)}
@@ -170,7 +180,7 @@ export function MapNearbyPanel({
                 })}
               >
                 <Text style={[tokens.type.secondary, { color: tab === value ? colors.primary : colors.muted, fontWeight: "600" }]}>
-                  {value} {value === "Beacons" ? beaconCount : people.length}
+                  {value} {counts[value]}
                 </Text>
               </Pressable>
             ))}
@@ -261,11 +271,17 @@ export function MapNearbyPanel({
                   </View>
                 </Pressable>
               ))}
+          {(compact || tab === "Planning") && matchingPlanning
+            .slice(0, compact || expanded || query ? undefined : 3)
+            .map((point) => <Pressable key={point.id} accessibilityRole="button"
+              accessibilityLabel={`Preview ${point.title}`} onPress={() => onPlanning?.(point)}
+              style={({ pressed }) => [styles.row, resultRow, { opacity: pressed ? 0.74 : 1 }]}>
+              <PlanningPinFace kind={point.planningKind ?? "ping"} size={24} />
+              <Text numberOfLines={2} style={[styles.body, { flex: 1 }]}>{point.title}</Text>
+            </Pressable>)}
           {!compact &&
             !query &&
-            (tab === "Beacons"
-              ? beacons.length + publicBeacons.length
-              : people.length) > 3 && (
+            counts[tab] > 3 && (
               <View style={{ alignSelf: "flex-start" }}>
                 <Button
                   title={expanded ? "Show fewer" : "View all"}
@@ -288,7 +304,7 @@ export function MapNearbyPanel({
       >
         <Text style={styles.muted}>
           {beacons.length + publicBeacons.length} Beacons · {people.length}{" "}
-          friends nearby. Proximity does not indicate attendance.
+          friends nearby{planningPoints.length ? ` · ${planningPoints.length} planning` : ""}. Proximity does not indicate attendance.
         </Text>
         <ActionRow
           label="Zoom to fit"

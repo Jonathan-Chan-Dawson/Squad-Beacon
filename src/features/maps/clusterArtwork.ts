@@ -27,8 +27,10 @@ import { formatLocationAge, type ClusterPoint } from "./cluster";
 export type ClusterMemberArtwork = {
   id: string;
   kind: ClusterPoint["kind"];
+  planningKind?: ClusterPoint["planningKind"];
   publicMarker: boolean;
   category: Category;
+  mapIcon?: string | null;
   label: string;
   owned: boolean;
   markerState: BeaconMarkerState;
@@ -97,12 +99,15 @@ export class ClusterArtworkCache {
           "now")
         : "";
       const label =
-        profile?.name ??
+        point.title ?? profile?.name ??
         `${activity?.title ?? "Beacon"}${markerStateLabel(markerState) ? `, ${markerStateLabel(markerState)}` : ""}`;
       const category = point.category ?? activity?.category ?? "Other";
+      const mapIcon = activity?.map_icon ?? point.mapIcon;
       const visualRevision = JSON.stringify([
         point.id,
+        point.planningKind,
         category,
+        mapIcon,
         publicMarker,
         owned,
         markerState,
@@ -126,8 +131,10 @@ export class ClusterArtworkCache {
           : {
               id: point.id,
               kind: point.kind,
+              planningKind: point.planningKind,
               publicMarker,
               category,
+              mapIcon,
               label,
               owned,
               markerState,

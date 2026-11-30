@@ -1,7 +1,7 @@
 import Supercluster from "supercluster";
 import type { Category } from "@/src/shared/types";
 
-export type MapPointKind = "beacon" | "person";
+export type MapPointKind = "beacon" | "person" | "planning";
 
 export interface ClusterPoint {
   id: string;
@@ -9,6 +9,9 @@ export interface ClusterPoint {
   latitude: number;
   longitude: number;
   category?: Category;
+  mapIcon?: string | null;
+  planningKind?: import("@/src/features/planning/types").PlanningThreadKind;
+  title?: string;
 }
 
 export interface ClusterViewport {
@@ -92,7 +95,7 @@ export function clusterPreviewOverflow(memberCount: number, previewCount = 3) {
 }
 
 export function markerVisualSize(kind: MapPointKind, _zoom = 0) {
-  return kind === "beacon" ? 40 : 34;
+  return kind === "beacon" ? 40 : kind === "planning" ? 24 : 34;
 }
 
 function validPoint(point: ClusterPoint) {
@@ -234,13 +237,7 @@ function buildIndex(
     points.map((point) => ({
       type: "Feature" as const,
       id: point.id,
-      properties: {
-        id: point.id,
-        kind: point.kind,
-        latitude: point.latitude,
-        longitude: point.longitude,
-        ...(point.category ? { category: point.category } : {}),
-      },
+      properties: { ...point },
       geometry: {
         type: "Point" as const,
         // Work in a local longitude frame centered at zero. Keeping all index

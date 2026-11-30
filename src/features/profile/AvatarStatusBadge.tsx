@@ -1,6 +1,5 @@
 import React from "react";
 import { View } from "react-native";
-import { Check, Minus } from "lucide-react-native";
 import Svg, { Path } from "react-native-svg";
 import { useDesignTheme } from "@/src/theme";
 import {
@@ -9,6 +8,8 @@ import {
 } from "@/src/shared/domain";
 import type { Activity } from "@/src/shared/types";
 import { availabilityColors, type activeAvailability } from "@/src/features/beacons/availability";
+
+export const availabilityBadgePaths = { available: "M5 12.5 10 17l9-10", busy: "M6 12h12" } as const;
 
 export function AvailabilityArc({ detail, size }: { detail?: ReturnType<typeof activeAvailability>; size: number }) {
   if (!detail || detail.progress == null) return null;
@@ -44,7 +45,7 @@ export function AvatarStatusBadge({
   const { colors } = useDesignTheme();
   if (!state || state === "unknown") return null;
   const busy = state === "unavailable";
-  const Icon = busy ? Minus : Check;
+  const glyphSize = Math.max(5, size - 4);
   return (
     <View
       testID={`avatar-status-${state}`}
@@ -64,11 +65,13 @@ export function AvatarStatusBadge({
         borderRadius: size / 2,
         backgroundColor: busy ? availabilityColors.busy : availabilityColors.available,
         borderColor: colors.surface,
-        borderWidth: 2,
+        borderWidth: size >= 16 ? 2 : 1,
         zIndex: 2,
         alignItems: "center",
         justifyContent: "center",
       }}
-    ><Icon size={Math.max(5, size - 5)} color="#243129" strokeWidth={3} /></View>
+    ><Svg width={glyphSize} height={glyphSize} viewBox="0 0 24 24" accessible={false}>
+      <Path d={availabilityBadgePaths[busy ? "busy" : "available"]} fill="none" stroke="#243129" strokeWidth={3.2} strokeLinecap="round" strokeLinejoin="round" />
+    </Svg></View>
   );
 }

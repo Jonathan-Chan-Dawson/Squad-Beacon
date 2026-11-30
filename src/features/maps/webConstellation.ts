@@ -4,6 +4,7 @@ import {
   beaconMarkerColor,
   stellarRelationships,
   mapIdentityColors,
+  planningMarkerArtwork,
   distantBeaconPinEmphasis,
   type BeaconMarkerState,
 } from "./markerIdentity";
@@ -52,6 +53,7 @@ export function webConstellation(
   node.dataset.zoomTier = presentation.scale;
   node.dataset.memberCount = String(group.members.length);
   node.dataset.beaconCount = String(presentation.beacons.length);
+  node.dataset.planningCount = String(presentation.planning.length);
   node.dataset.friendCount = String(presentation.people.length);
   node.style.cssText = `position:relative;width:${size}px;height:${size}px;pointer-events:none;`;
   node.setAttribute("aria-label", bloomAccessibilityLabel(presentation));
@@ -178,6 +180,7 @@ export function webConstellation(
         const person = point.kind === "person";
         const color = person
           ? (options.friendColor?.(point) ?? options.ink)
+          : point.kind === "planning" ? planningMarkerArtwork[point.planningKind ?? "ping"].color
           : beaconMarkerColor(options.beaconState?.(point));
         const glyph = document.createElementNS("http://www.w3.org/2000/svg", "svg");
         glyph.setAttribute("data-testid", person ? "map-single-person-signal" : stellar ? "map-single-stellar-beacon" : "map-single-round-beacon");
@@ -290,7 +293,7 @@ export function webConstellation(
     renderCount(clusterBadge, anchor.parts, anchor.fontSize);
     clusterBadge.setAttribute(
       "aria-label",
-      `${clusterCountAccessibilityLabel(anchor.peopleCount, anchor.beaconTotal)}. Nearby does not mean attending. ${presentation.group.members.length <= 5 ? "Choose from nearby items" : "Open searchable cluster explorer"}`,
+      `${clusterCountAccessibilityLabel(anchor.peopleCount, anchor.beaconTotal, anchor.planningTotal)}. Nearby does not mean attending. ${presentation.group.members.length <= 5 ? "Choose from nearby items" : "Open searchable cluster explorer"}`,
     );
   };
   if (geometry.countBadge) {

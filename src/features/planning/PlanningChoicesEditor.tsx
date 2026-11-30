@@ -1,6 +1,6 @@
 import React, { useRef, useState } from "react";
 import { TextInput, View } from "react-native";
-import { Ellipsis, Plus } from "lucide-react-native";
+import { ArrowDown, ArrowUp, ChevronRight, MapPin, Plus, Trash2 } from "lucide-react-native";
 import { ActionRow, ContextMenu } from "@/src/shared/ContextMenu";
 import { Button, IconButton, Txt, useTheme } from "@/src/shared/ui";
 import type { ComposerOption } from "./composerSession";
@@ -106,7 +106,7 @@ function ChoiceRow({
           disabled={disabled}
           onPress={() => setOpen(true)}
         >
-          <Ellipsis size={21} color={colors.muted} aria-hidden />
+          <ChevronRight size={19} color={colors.muted} aria-hidden />
         </IconButton>
       </View>
       {open && (
@@ -116,15 +116,16 @@ function ChoiceRow({
           anchorRef={anchor}
           onClose={() => setOpen(false)}
         >
-          <ActionRow label="Edit details" onPress={() => select(onDetails)} />
+          <ActionRow label="Edit details or location" icon={<MapPin size={17} color={colors.primary} />} onPress={() => select(onDetails)} />
           {onMoveUp && (
-            <ActionRow label="Move up" onPress={() => select(onMoveUp)} />
+            <ActionRow label="Move up" icon={<ArrowUp size={17} color={colors.muted} />} onPress={() => select(onMoveUp)} />
           )}
           {onMoveDown && (
-            <ActionRow label="Move down" onPress={() => select(onMoveDown)} />
+            <ActionRow label="Move down" icon={<ArrowDown size={17} color={colors.muted} />} onPress={() => select(onMoveDown)} />
           )}
           <ActionRow
             label="Remove choice"
+            icon={<Trash2 size={17} color={colors.danger} />}
             danger
             onPress={() => select(onRemove)}
           />

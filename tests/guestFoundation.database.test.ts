@@ -7,6 +7,25 @@ test("Phase 5.1 canonical guest participation and member isolation", async t => 
   const hash = "a".repeat(64), secondHash = "b".repeat(64);
   const respond = (link = hash, actor = ids.guest, status = "going", request = crypto.randomUUID()) => rpc("guest_respond",[link,actor,"rsvp",{ status },request]);
   try {
+    await t.test("stable invitation settings preserve the active URL until explicit replacement", async () => {
+      const target = await beacon();
+      const manage = (command: string, settings = {}, tokenHash: string | null = null) =>
+        rpc("guest_share_link", [ids.host, command, "beacon", target, settings, tokenHash, tokenHash ? "c".repeat(96) : null]);
+      const first = "1".repeat(64), replacement = "2".repeat(64);
+      await role("service_role");
+      const original = await manage("enable", { access: "preview", preview_title: "Original" }, first);
+      assert.equal(original.token_hash, first);
+      assert.equal((await manage("read")).token_ciphertext, "c".repeat(96));
+      assert.equal((await manage("enable", { access: "preview" }, replacement)).token_hash, first);
+      assert.equal((await manage("update", { access: "preview", preview_title: "Updated" })).token_hash, first);
+      assert.equal((await rpc("guest_preview", [first, null])).title, "Updated");
+      assert.equal((await manage("regenerate", { access: "preview" }, replacement)).token_hash, replacement);
+      assert.equal((await rpc("guest_preview", [first, null])).state, "unavailable");
+      await role("authenticated", ids.member);
+      await assert.rejects(manage("read"), /permission denied/);
+      await role("service_role");
+      await assert.rejects(rpc("guest_share_link", [ids.member, "read", "beacon", target]), /authorized organizers/);
+    });
     await t.test("service-only identity and age eligibility", async () => {
       await role("service_role");
       await assert.rejects(rpc("guest_identity",[ids.guest,"Guest","2020-01-01"]),/16 and older/);

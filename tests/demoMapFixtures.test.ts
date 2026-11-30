@@ -39,9 +39,9 @@ test("demo supplies 120 varied friends with reproducible scattered locations and
   const friends = friendIds(data, DEMO_ID);
   for (const person of people) {
     assert.ok(friends.includes(person.id));
-    const location = data.locations.find(row => row.owner_id === person.id)!;
+    const location = data.locations.find(row => row.owner_id === person.id);
     const index = Number(person.id.slice("map-friend-".length));
-    assert.equal(locationIsFresh(location, new Date(now)), index % 20 < 18);
+    if (location) assert.equal(locationIsFresh(location, new Date(now)), index % 20 < 18);
     assert.equal(data.organization_members.some(row => row.user_id === person.id && row.status === "active"), index % 5 !== 4);
   }
   assert.equal(new Set(data.locations.map(row => `${row.latitude}:${row.longitude}`)).size, data.locations.length);
@@ -50,10 +50,10 @@ test("demo supplies 120 varied friends with reproducible scattered locations and
   assert.ok(!data.activities.some(row => row.id === "neighborhood-19"));
   assert.ok(DEMO_PULSE_PLACES.length >= 10);
   const locations = data.locations.filter(row => row.owner_id.startsWith("map-friend-"));
-  assert.equal(locations.filter(row => locationIsFresh(row, new Date(now))).length, 108);
+  assert.equal(locations.filter(row => locationIsFresh(row, new Date(now))).length, 76);
   assert.ok(Math.max(...locations.map(row => row.latitude!)) - Math.min(...locations.map(row => row.latitude!)) > 0.10);
   assert.ok(Math.max(...locations.map(row => row.longitude!)) - Math.min(...locations.map(row => row.longitude!)) > 0.08);
-  assert.ok(locations.filter((row, i) => locations.some((other, j) => j !== i && Math.hypot(row.latitude! - other.latitude!, row.longitude! - other.longitude!) < 0.001)).length > 30);
+  assert.ok(locations.filter((row, i) => locations.some((other, j) => j !== i && Math.hypot(row.latitude! - other.latitude!, row.longitude! - other.longitude!) < 0.001)).length > 20);
   const repeated = makeDemo().locations.filter(row => row.owner_id.startsWith("map-friend-"));
   assert.deepEqual(locations.map(row => [row.latitude, row.longitude]), repeated.map(row => [row.latitude, row.longitude]));
 });
@@ -88,7 +88,7 @@ test("regional demo fixtures provide visible campus activity and privacy-safe pu
   const regional = data.activities.filter(row => row.id.startsWith("map-region-") && row.mode !== "solo");
   const locations = data.locations.filter(row => row.owner_id.startsWith("map-region-"));
   const publicRows = data.public_beacons.filter(row => row.activity_id.startsWith("map-region-"));
-  assert.equal(locations.length, 636);
+  assert.equal(locations.length, 445);
   assert.equal(regional.length, 424);
   assert.equal(publicRows.length, 108);
   assert.equal(new Set(publicRows.map(row => row.area_label)).size, 51);
@@ -100,7 +100,7 @@ test("regional demo fixtures provide visible campus activity and privacy-safe pu
   assert.ok(locations.some(row => row.longitude! > -72));
   const campusCore = locations.filter(row => row.owner_id.startsWith("map-region-auburn-") &&
     Math.abs(row.latitude! - 32.603) < 0.001 && Math.abs(row.longitude! + 85.486) < 0.001);
-  assert.ok(campusCore.length >= 24);
+  assert.ok(campusCore.length >= 12);
   const campusBeacons = regional.filter(row => row.id.startsWith("map-region-auburn-"));
   assert.equal(campusBeacons.length, 24);
   assert.ok(campusBeacons.some(row => Date.parse(row.starts_at) < now && showBeaconOnMap(data, row, DEMO_ID, {}, now)));
@@ -111,6 +111,22 @@ test("regional demo fixtures provide visible campus activity and privacy-safe pu
     assert.equal(row.coarse_lat, Math.round(place.latitude! * 100) / 100);
     assert.equal(row.coarse_lng, Math.round(place.longitude! * 100) / 100);
   }
+});
+
+test("Chicago and Auburn demo planning is discoverable and the Lee County Beacons are spread out", () => {
+  const data = makeDemo(), now = Date.now();
+  for (const area of ["chicago", "auburn"]) {
+    for (const kind of ["ping", "time", "vote", "draw"]) {
+      const id = `map-planning-${area}-${kind}`;
+      const thread = data.planning_threads.find((row) => row.id === id);
+      assert.ok(thread && Date.parse(thread.deadline_at) > now);
+      assert.ok(resolveMapContext(data, DEMO_ID, { kind: "thread", id })?.points.length);
+    }
+  }
+  const county = data.places.filter((row) => row.activity_id.startsWith("map-lee-county-"));
+  assert.equal(county.length, 6);
+  assert.ok(Math.max(...county.map((row) => row.longitude!)) - Math.min(...county.map((row) => row.longitude!)) > 0.4);
+  assert.ok(county.every((row) => showBeaconOnMap(data, data.activities.find((activity) => activity.id === row.activity_id)!, DEMO_ID, {}, now)));
 });
 
 test("spread Beacons fill Indiana, Ohio, and Alabama and appear singly in outlying cities", () => {

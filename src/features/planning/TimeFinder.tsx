@@ -43,7 +43,6 @@ import { useConfirmation } from "@/src/shared/Dialogs";
 import type {
   AvailabilityChoice,
   BeaconDraft,
-  PlanningSlot,
   PlanningThread,
 } from "./types";
 import {
@@ -60,7 +59,6 @@ import {
   slotLabel,
   validateSlots,
 } from "./connected";
-import ZonedTimeField from "./ZonedTimeField";
 import {
   publishPlanningSession,
   type PlanningCreationSession,
@@ -73,126 +71,6 @@ import {
   completeComposerSession,
 } from "./composerSession";
 import { submitPlanning } from "./submission";
-
-export function SlotFields({
-  slots,
-  onChange,
-}: {
-  slots: PlanningSlot[];
-  onChange: (slots: PlanningSlot[]) => void;
-}) {
-  const { styles, colors, semanticColors } = useTheme();
-  const [expanded, setExpanded] = useState<number | null>(null);
-  function edit(
-    slot: PlanningSlot,
-    field: "starts_at" | "ends_at",
-    value: string,
-  ) {
-    onChange(
-      slots.map((s) =>
-        s.id === slot.id ? { ...s, id: randomUUID(), [field]: value } : s,
-      ),
-    );
-  }
-  return (
-    <View style={{ gap: 10 }}>
-      <View style={[styles.row, { justifyContent: "space-between" }]}>
-        <Text style={[styles.h2, { fontSize: 17 }]}>Proposed times</Text>
-        <Text style={styles.label}>{slots.length} options</Text>
-      </View>
-      <Text style={styles.muted}>
-        Tap a time to adjust it. Everyone can answer each option.
-      </Text>
-      {slots.map((slot, index) => (
-        <View
-          key={slot.id}
-          style={{
-            padding: 12,
-            gap: 8,
-            borderWidth: 1,
-            borderRadius: 16,
-            backgroundColor:
-              expanded === index
-                ? semanticColors.surfaceRaised
-                : semanticColors.surface,
-            borderColor: expanded === index ? colors.green : colors.line,
-          }}
-        >
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Edit time ${index + 1}`}
-            accessibilityState={{ expanded: expanded === index }}
-            aria-expanded={expanded === index}
-            onPress={() => setExpanded(expanded === index ? null : index)}
-            style={{
-              minHeight: 64,
-              flexDirection: "row",
-              alignItems: "center",
-              gap: 10,
-            }}
-          >
-            <TimeSlotHeading slot={slot} index={index} />
-            <Text style={{ color: colors.green, fontSize: 13 }}>
-              {expanded === index ? "Done" : "Edit"}
-            </Text>
-          </Pressable>
-          {expanded === index && (
-            <View style={{ gap: 8, paddingBottom: 10 }}>
-              <ZonedTimeField
-                label={`Option ${index + 1} start`}
-                timezone={slot.timezone}
-                value={slot.starts_at}
-                onChange={(v) => edit(slot, "starts_at", v)}
-              />
-              <ZonedTimeField
-                label={`Option ${index + 1} end`}
-                timezone={slot.timezone}
-                value={slot.ends_at}
-                onChange={(v) => edit(slot, "ends_at", v)}
-              />
-              {slots.length > 2 && (
-                <PlanningLink
-                  title={`Remove time ${index + 1}`}
-                  onPress={() => {
-                    onChange(slots.filter((s) => s.id !== slot.id));
-                    setExpanded(null);
-                  }}
-                />
-              )}
-            </View>
-          )}
-        </View>
-      ))}
-      <Text style={styles.label}>
-        Times shown in{" "}
-        {[...new Set(slots.map((slot) => slot.timezone))].join(" · ") ||
-          "your timezone"}
-      </Text>
-      {slots.length < 10 && (
-        <PlanningLink
-          title="Add proposed time"
-          onPress={() => {
-            const last = slots[slots.length - 1];
-            onChange([
-              ...slots,
-              {
-                ...last,
-                id: randomUUID(),
-                starts_at: new Date(
-                  Date.parse(last.starts_at) + 86400000,
-                ).toISOString(),
-                ends_at: new Date(
-                  Date.parse(last.ends_at) + 86400000,
-                ).toISOString(),
-              },
-            ]);
-            setExpanded(slots.length);
-          }}
-        />
-      )}
-    </View>
-  );
-}
 
 export function TimeFinderComposer({ sessionId }: { sessionId: string }) {
   const { styles } = useTheme();
@@ -1066,7 +944,8 @@ export function AmendTimeSlots({ thread }: { thread: PlanningThread }) {
       />
       {editing && (
         <>
-          <SlotFields slots={slots} onChange={setSlots} />
+          <PlanningTimeSlots slots={slots} onChange={setSlots} now={now} deadline={thread.deadline_at}
+            timezone={slots[0]?.timezone ?? planningTimezone()} />
           <Button
             title="Review time changes"
             onPress={() =>

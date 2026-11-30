@@ -20,6 +20,7 @@ export const beaconPinSymbols = {
 
 export type BeaconPinSymbol = keyof typeof beaconPinSymbols;
 export const maxBeaconPinImageLength = 16_000;
+export const beaconPinImageSize = (glyphSize: number) => Math.round(glyphSize * 1.15);
 const jpegPrefix = "data:image/jpeg;base64,";
 
 export function beaconPinSymbol(value: unknown): BeaconPinSymbol | null {

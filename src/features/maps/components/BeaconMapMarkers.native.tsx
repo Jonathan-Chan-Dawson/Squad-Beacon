@@ -28,6 +28,7 @@ import {
   personMarkerBadges,
   type PersonMarkerBadge,
   friendLocationLabel,
+  planningMarkerArtwork,
 } from "../markerIdentity";
 import {
   AvailabilityArc,
@@ -372,6 +373,7 @@ export function BeaconMarkerArtwork({
   lightingTier = "close",
   raisedPin = false,
   stopNumber,
+  decisionKind,
   publicMarker = false,
   badgeCrowded = false,
 }: {
@@ -382,6 +384,7 @@ export function BeaconMarkerArtwork({
   lightingTier?: "close" | "medium" | "far" | "micro";
   raisedPin?: boolean;
   stopNumber?: number;
+  decisionKind?: "vote" | "draw";
   publicMarker?: boolean;
   badgeCrowded?: boolean;
   cosmetic?: ReturnType<typeof beaconMapLook>;
@@ -403,6 +406,8 @@ export function BeaconMarkerArtwork({
   const visualSize = beaconFaceSize(markerState, baselineSize, lightingTier === "close");
   const growth = visualSize - baselineSize;
   const quiet = quietBeacon(markerState);
+  const decision = decisionKind && (lightingTier === "close" || lightingTier === "medium")
+    ? planningMarkerArtwork[decisionKind] : undefined;
   const count = lightingTier === "close" && !dimmed && (publicMarker || (markerState.count ?? 0) >= 30) ? markerState.count : undefined;
   const pinInset = raisedPin ? (selected ? NATIVE_SELECTED_LIGHT_INSET : NATIVE_BEACON_LIGHT_INSET) : 0;
   const tipY = pinInset + (publicMarker ? visualSize : streetSize + growth) + BEACON_PIN_TIP.height - BEACON_PIN_TIP.overlap;
@@ -453,9 +458,10 @@ export function BeaconMarkerArtwork({
         >
           {cosmetic?.frame && !dimmed && !quiet && <View pointerEvents="none" style={{ position: "absolute", top: 2, bottom: 2, left: 2, right: 2, borderWidth: 1, borderRadius: publicMarker ? 8 : visualSize / 2, borderColor: cosmetic.frame + "99" }} />}
           <BeaconPinGlyph category={category} icon={icon} size={beaconGlyphSize(visualSize)} color={colors.ink} />
-          {stopNumber ? (
-            <View pointerEvents="none" accessible={false} testID="map-plan-stop-badge" style={{ position: "absolute", left: -5, top: -5, minWidth: 16, height: 16, paddingHorizontal: 3, borderRadius: 8, borderWidth: 1, borderColor: categoryColor, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" }}>
-              <Text style={{ color: colors.ink, fontSize: 9, fontWeight: "700" }}>{stopNumber}</Text>
+          {stopNumber || decision ? (
+            <View pointerEvents="none" accessible={false} testID={stopNumber ? "map-plan-stop-badge" : "map-decision-beacon-badge"} style={{ position: "absolute", left: -5, top: -5, minWidth: 16, height: 16, paddingHorizontal: 3, borderRadius: 8, borderWidth: 1, borderColor: decision?.color ?? categoryColor, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" }}>
+              {stopNumber ? <Text style={{ color: colors.ink, fontSize: 9, fontWeight: "700" }}>{stopNumber}</Text> : decision &&
+                <Svg width={10} height={10} viewBox="0 0 24 24"><Path d={decision.path} stroke={decision.color} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" fill="none" /></Svg>}
             </View>
           ) : null}
           {!dimmed && (lightingTier === "close" || lightingTier === "medium") && (
@@ -512,6 +518,7 @@ function BeaconMapPinComponent({
   markerState,
   icon,
   stopNumber,
+  decisionKind,
   cosmetic,
   publicMarker = false,
   badgeCrowded = false,
@@ -519,6 +526,7 @@ function BeaconMapPinComponent({
   id: string;
   icon?: string | null;
   stopNumber?: number;
+  decisionKind?: "vote" | "draw";
   publicMarker?: boolean;
   badgeCrowded?: boolean;
   cosmetic?: ReturnType<typeof beaconMapLook>;
@@ -547,9 +555,9 @@ function BeaconMapPinComponent({
   const tipBottom = pinInset + (publicMarker ? baselineSize + BEACON_PIN_TIP.height - BEACON_PIN_TIP.overlap : markerVisualSize("beacon") / 2 + BEACON_FACE_TO_TIP) + growth;
   const markerHeight = (streetTime || beaconName ? 70 : 56) + pinInset +
     (showProjection || compactProjection ? NATIVE_PROJECTION_ROOM : 0) + growth;
-  const label = `${stopNumber ? `Plan stop ${stopNumber}` : publicMarker ? "Public Beacon" : "Map"}: ${title}${stateLabel ? `, ${stateLabel}` : ""}`;
+  const label = `${stopNumber ? `Plan stop ${stopNumber}` : publicMarker ? "Public Beacon" : "Map"}: ${title}${decisionKind ? `, ${planningMarkerArtwork[decisionKind].label}` : ""}${stateLabel ? `, ${stateLabel}` : ""}`;
   const tracking = useMarkerTracking(
-    `${JSON.stringify(markerState)}:${id}:${categoryColor}:${selected}:${dimmed}:${streetTime ?? ""}:${beaconName ?? ""}:${appearanceKey}:${dot}:${showProjection}:${compactProjection}:${lightingTier}:${publicMarker}:${badgeCrowded}:${icon ?? ""}:${stopNumber ?? ""}:${cosmetic?.frame ?? ""}:${cosmetic?.beam ?? ""}`,
+    `${JSON.stringify(markerState)}:${id}:${categoryColor}:${selected}:${dimmed}:${streetTime ?? ""}:${beaconName ?? ""}:${appearanceKey}:${dot}:${showProjection}:${compactProjection}:${lightingTier}:${publicMarker}:${badgeCrowded}:${icon ?? ""}:${stopNumber ?? ""}:${decisionKind ?? ""}:${cosmetic?.frame ?? ""}:${cosmetic?.beam ?? ""}`,
   );
   if (dot)
     return (
@@ -608,6 +616,7 @@ function BeaconMapPinComponent({
         markerState={markerState}
         cosmetic={cosmetic}
         stopNumber={stopNumber}
+        decisionKind={decisionKind}
         publicMarker={publicMarker}
         badgeCrowded={badgeCrowded}
       />
@@ -626,6 +635,7 @@ export const BeaconMapPin = React.memo(
     left.category === right.category &&
     left.icon === right.icon &&
     left.stopNumber === right.stopNumber &&
+    left.decisionKind === right.decisionKind &&
     left.publicMarker === right.publicMarker &&
     left.badgeCrowded === right.badgeCrowded &&
     left.categoryColor === right.categoryColor &&
