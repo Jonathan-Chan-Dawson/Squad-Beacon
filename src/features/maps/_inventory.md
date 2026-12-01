@@ -39,7 +39,7 @@ Maps feature
 - components/BeaconLocationPreview.native.tsx: shared noninteractive, permission-gated physical-location mini map used by native detail and Overview; caller controls Map focus.
 
 - nativeMapPresentation.ts: shared zoom modes, selected-marker protection, ranked Beacon grouping, neighbor-aware count placement and rendering budget; friend positions never feed Beacon density. Grouping uses tighter 32/40/52/64px screen-space distances across tiers with fractional-zoom compensation; mixed friend/Beacon attachment uses 32px (28px in Friends emphasis).
-- clusterLayout.ts, clusterBloom.ts: shared petal geometry, compact shadows, authorized avatar peeks, unified count badges, and the static Stellar Beacon paths. Small city groups use petals when they fit. Distant activity groups use the same star silhouette with bounded size and integrated relationship facets.
+- clusterLayout.ts, clusterBloom.ts: shared petal geometry, compact shadows, authorized avatar peeks, and exact count badges. Small city groups use petals when they fit, with count badges alone for denser groups. The farthest zoom uses plain stars for activity groups and smaller stars for single Beacons.
 - projector.ts and components/MapProjector.tsx draw grounded projection artwork for individual markers and clusters while retaining their geographic anchors.
 - components/LivingMapMarkers.native.tsx: original-artwork native blooms, shared shadow/count styling and accessible expanded touch targets.
 

@@ -66,17 +66,6 @@ export function beaconMarkerColor(state?: BeaconMarkerState | null) {
   return mapIdentityColors[beaconRelationship(state)];
 }
 
-export function stellarRelationships<T>(points: readonly T[], stateFor: (point: T) => BeaconMarkerState | undefined, limit: number) {
-  if (!limit) return [];
-  const relationships = new Set<ReturnType<typeof beaconRelationship>>();
-  for (const point of points) {
-    relationships.add(beaconRelationship(stateFor(point)));
-    if (relationships.size === 5) break;
-  }
-  return (["ownership", "joined", "squad", "friend", "other"] as const)
-    .filter(relationship => relationships.has(relationship)).slice(0, limit);
-}
-
 export const beaconBadgeArtwork = {
   ownership: { color: "#FFE13D", testId: "beacon-ownership-star", path: "m12 2 3.1 6.3 7 .9-5 5 1.2 7L12 18l-6.3 3.2 1.2-7-5-5 7-.9Z", filled: true },
   friend: { color: mapIdentityColors.friend, testId: "beacon-friend-badge", path: "M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2", filled: false },

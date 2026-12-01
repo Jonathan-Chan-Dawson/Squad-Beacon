@@ -262,11 +262,11 @@ test("city and regional constellations use stable integrated facet budgets", () 
   }));
   const render = (mode: "micro" | "atmosphere", input: ClusterPoint[]) =>
     bloomGeometry(nativePresentation({ ...anchor, id: "constellation", members: input }, mode, {}, new Set())).signal;
-  assert.equal(render("atmosphere", members)?.facets, 3);
-  assert.equal(render("micro", members)?.facets, 2);
-  assert.deepEqual(render("atmosphere", members.map((point, index) => ({
+  assert.equal(render("atmosphere", members), undefined);
+  assert.ok(render("micro", members));
+  assert.deepEqual(render("micro", members.map((point, index) => ({
     ...point, longitude: point.longitude + index * 0.01,
-  })).reverse()), render("atmosphere", members));
+  })).reverse()), render("micro", members));
 });
 
 test("stellar sizes grow smoothly within the footprint cap", () => {
@@ -275,7 +275,7 @@ test("stellar sizes grow smoothly within the footprint cap", () => {
   assert.equal(sizes.at(-1), 56);
   assert.ok(sizes.every((size, index) => !index || size >= sizes[index - 1]));
 });
-test("city adapts small mixed groups between petals and a star", () => {
+test("city adapts small mixed groups between petals and a count-only cluster", () => {
   const anchor = { latitude: 0, longitude: 0 };
   const members: ClusterPoint[] = [
     { ...anchor, id: "beacon:1", kind: "beacon" },
@@ -289,7 +289,7 @@ test("city adapts small mixed groups between petals and a star", () => {
   assert.equal(petals.signal, undefined);
   const stellar = bloomGeometry({ ...base, allowCityPetals: false });
   assert.equal(stellar.primary.length, 0);
-  assert.ok(stellar.signal);
+  assert.equal(stellar.signal, undefined);
   assert.equal(stellar.countBadge?.text, petals.countBadge?.text);
   const crowded = bloomGeometry({
     ...base,

@@ -2,18 +2,20 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { demoAction, makeDemo, DEMO_ID } from "@/src/shared/demo";
 import { ordinaryPlanningPoints } from "@/src/features/maps/contextFilters";
+import { showBeaconOnMap } from "@/src/features/maps/mapDiscovery";
+import { beaconMarkerColor, beaconMarkerState, mapIdentityColors, prepareMapIdentity } from "@/src/features/maps/markerIdentity";
 import { canReadPlanningThread } from "../src/features/planning/domain";
 import type { BeaconDraft } from "@/src/shared/types";
 
-test("the demo Map shows 224 spread-out planning pins across all four types", () => {
+test("the demo Map shows varied Beacons and planning pins across 36 areas", () => {
   const data = makeDemo();
   const now = Date.now();
   const points = ordinaryPlanningPoints(data, DEMO_ID, now)
     .filter((point) => point.threadId?.startsWith("map-planning-spread-"));
-  assert.equal(points.length, 224);
+  assert.equal(points.length, 304);
   assert.equal(new Set(points.map((point) => point.threadId)).size, points.length);
   assert.equal(new Set(points.map(({ latitude, longitude }) => `${latitude},${longitude}`)).size, points.length);
-  for (const [area, perType] of [["chicago", 22], ["auburn", 18], ["regional", 16]] as const) {
+  for (const [area, perType] of [["chicago", 33], ["auburn", 27], ["regional", 16]] as const) {
     const local = points.filter((point) => point.threadId?.startsWith(`map-planning-spread-${area}-`));
     for (const kind of ["ping", "time", "vote", "draw"] as const)
       assert.equal(local.filter((point) => point.planningKind === kind).length, perType);
@@ -24,6 +26,16 @@ test("the demo Map shows 224 spread-out planning pins across all four types", ()
     assert.equal(slots.filter((slot) => slot.thread_id === point.threadId &&
       Date.parse(slot.starts_at) > Date.parse(point.planningDeadline!)).length, 3);
   }
+  const beacons = data.activities.filter((activity) => activity.id.startsWith("map-beacon-variety-"));
+  const places = data.places.filter((place) => place.activity_id.startsWith("map-beacon-variety-"));
+  assert.equal(beacons.length, 288);
+  assert.equal(new Set(beacons.map((beacon) => beacon.category)).size, 6);
+  assert.equal(new Set(places.map((place) => place.label)).size, 36);
+  assert.equal(new Set(places.map(({ latitude, longitude }) => `${latitude},${longitude}`)).size, beacons.length);
+  assert.ok(beacons.every((beacon) => showBeaconOnMap(data, beacon, DEMO_ID, {}, now)));
+  const state = beaconMarkerState(data, beacons.find((beacon) => beacon.id === "map-beacon-variety-chicago-0-1")!, prepareMapIdentity(data, DEMO_ID), now);
+  assert.ok(state.friendHosted && state.squadHosted);
+  assert.equal(beaconMarkerColor(state), mapIdentityColors.squad);
 });
 
 function beaconDraft(title: string): BeaconDraft {

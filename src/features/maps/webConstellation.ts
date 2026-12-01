@@ -2,7 +2,6 @@ import { appendBeaconUpperBeam, appendMapProjector } from "./projector";
 import {
   beaconPinEmphasis,
   beaconMarkerColor,
-  stellarRelationships,
   mapIdentityColors,
   planningMarkerArtwork,
   distantBeaconPinEmphasis,
@@ -19,7 +18,7 @@ import {
   bloomGeometry,
   bloomAccessibilityLabel,
   petalBookmarkVisible,
-  STELLAR_OUTLINE, STELLAR_CORE, STELLAR_FACETS, STELLAR_PEOPLE, STELLAR_OPACITY, STELLAR_PERSON, ROUND_SIGNAL, ROUND_SIGNAL_CORE, ROUND_SIGNAL_FACETS,
+  STELLAR_OUTLINE, STELLAR_PEOPLE, STELLAR_OPACITY, STELLAR_PERSON, ROUND_SIGNAL,
 } from "./clusterBloom";
 import type { ClusterPoint } from "./cluster";
 import {
@@ -91,7 +90,7 @@ export function webConstellation(
   const stellar = presentation.scale === "micro";
   const beaconShape = stellar ? STELLAR_OUTLINE : ROUND_SIGNAL;
   if (geometry.signal) {
-    const { x, y, width, facets, glow } = geometry.signal;
+    const { x, y, width, glow } = geometry.signal;
     const signal = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     signal.setAttribute("data-testid", "cluster-signal");
     signal.setAttribute("data-signal-kind", geometry.friendsOnly ? "people" : stellar ? "stellar" : "round");
@@ -115,11 +114,6 @@ export function webConstellation(
     } else {
       if (glow) path(beaconShape, "none", "#CFB9FF", width >= 36 ? 8 : 5).setAttribute("opacity", "0.36");
       path(beaconShape, "#E8DFFD", "#594A78", 3);
-      stellarRelationships(presentation.beacons, point => options.beaconState?.(point), facets)
-        .forEach((relationship, index) => {
-          path((stellar ? STELLAR_FACETS : ROUND_SIGNAL_FACETS)[index], mapIdentityColors[relationship]).setAttribute("data-relationship", relationship);
-        });
-      path(stellar ? STELLAR_CORE : ROUND_SIGNAL_CORE, "#FFF4DE").setAttribute("opacity", "0.93");
     }
     node.append(signal);
   }

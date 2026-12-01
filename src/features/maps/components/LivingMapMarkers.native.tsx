@@ -12,7 +12,7 @@ import {
   bloomGeometry,
   bloomAccessibilityLabel,
   petalBookmarkVisible,
-  STELLAR_OUTLINE, STELLAR_CORE, STELLAR_FACETS, STELLAR_PEOPLE, STELLAR_OPACITY, STELLAR_PERSON, ROUND_SIGNAL, ROUND_SIGNAL_CORE, ROUND_SIGNAL_FACETS,
+  STELLAR_OUTLINE, STELLAR_PEOPLE, STELLAR_OPACITY, STELLAR_PERSON, ROUND_SIGNAL,
 } from "../clusterBloom";
 import { Marker, Polygon } from "react-native-maps";
 import { MapProjector } from "./MapProjector";
@@ -30,8 +30,6 @@ import {
   beaconGlyphSize,
   beaconMarkerColor,
   planningMarkerArtwork,
-  stellarRelationships,
-  type BeaconMarkerState,
   distantBeaconPinEmphasis,
   mapIdentityColors,
   friendLocationLabel,
@@ -215,12 +213,10 @@ function LivingMapPinComponent({
   categoryColors,
   availabilityColors,
   equippedLooks,
-  beaconStates,
 }: ArtworkProps & {
   presentation: NativeMapPresentation;
   appearanceKey: string;
   equippedLooks?: Record<string, EquippedLooks>;
-  beaconStates?: ReadonlyMap<string, BeaconMarkerState>;
   onPress: (presentation: NativeMapPresentation) => void;
   onMember: (member: ClusterPoint) => void;
 }) {
@@ -231,8 +227,6 @@ function LivingMapPinComponent({
   const projectorBeacon = geometry.projector && !explorer
     ? members.find((member) => member.id === geometry.primary[0]?.id)
     : undefined;
-  const states = new Map(members.flatMap((member) => member.kind === "beacon" ? [[member.id, member.markerState] as const] : []));
-  const relationships = stellarRelationships(presentation.beacons, (point) => beaconStates?.get(point.id.slice(7)) ?? states.get(point.id), geometry.signal?.facets ?? 0);
   const stellar = presentation.scale === "micro";
   const beaconShape = stellar ? STELLAR_OUTLINE : ROUND_SIGNAL;
   const shadowGradientId = React.useId().replace(/:/g, "");
@@ -240,7 +234,7 @@ function LivingMapPinComponent({
   const [avatarRevision, setAvatarRevision] = React.useState(0);
   const loaded = useCallback(() => setAvatarRevision((value) => value + 1), []);
   const tracking = useMarkerTracking(JSON.stringify([
-    appearanceKey, presentation.scale, overflow, geometry, avatarRevision, relationships,
+    appearanceKey, presentation.scale, overflow, geometry, avatarRevision,
     members.map((member) => [member.visualRevision, equippedLooks?.[member.id.slice(7)]]),
   ]));
   const count = geometry.countBadge;
@@ -363,10 +357,6 @@ function LivingMapPinComponent({
               <>
                 {geometry.signal.glow && <Path d={beaconShape} fill="none" stroke="#CFB9FF" strokeWidth={geometry.signal.width >= 36 ? 8 : 5} opacity={0.36} strokeLinejoin="round" />}
                 <Path d={beaconShape} fill="#E8DFFD" stroke="#594A78" strokeWidth={3} strokeLinejoin="round" />
-                {relationships.map((relationship, index) => (
-                  <Path key={relationship} d={(stellar ? STELLAR_FACETS : ROUND_SIGNAL_FACETS)[index]} fill={mapIdentityColors[relationship]} />
-                ))}
-                <Path d={stellar ? STELLAR_CORE : ROUND_SIGNAL_CORE} fill="#FFF4DE" opacity={0.93} />
               </>
             )}
           </Svg>
@@ -513,7 +503,6 @@ export const LivingMapPin = React.memo(
     a.presentation === b.presentation &&
     a.appearanceKey === b.appearanceKey &&
     a.equippedLooks === b.equippedLooks &&
-    a.beaconStates === b.beaconStates &&
     a.onPress === b.onPress &&
     a.onMember === b.onMember &&
     a.categoryColors === b.categoryColors &&

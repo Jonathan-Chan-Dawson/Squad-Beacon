@@ -20,23 +20,11 @@ export function stellarDiameter(count: number) {
   return Math.min(56, Math.round(18 + 13 * Math.log10(Math.max(2, count) / 2)));
 }
 
-// All paths share a 100 × 100 view box. The colored facets meet the core.
+// All signal paths share a 100 × 100 view box.
 export const STELLAR_OUTLINE = "M50 4Q57 39 96 50Q57 61 50 96Q43 61 4 50Q43 39 50 4Z";
 export const ROUND_SIGNAL = "M50 7a43 43 0 1 0 0 86a43 43 0 1 0 0-86Z";
-export const ROUND_SIGNAL_CORE = "M50 36a14 14 0 1 0 0 28a14 14 0 1 0 0-28Z";
-export const ROUND_SIGNAL_FACETS = [
-  "M50 13a7 7 0 1 0 0 14a7 7 0 1 0 0-14Z",
-  "M80 60a7 7 0 1 0 0 14a7 7 0 1 0 0-14Z",
-  "M20 60a7 7 0 1 0 0 14a7 7 0 1 0 0-14Z",
-];
-export const STELLAR_CORE = "M50 21Q56 43 79 50Q56 57 50 79Q44 57 21 50Q44 43 50 21Z";
 export const STELLAR_OPACITY = 0.9;
 export const STELLAR_PERSON = "M50 43a13 13 0 1 0 0-26 13 13 0 0 0 0 26M23 84V73a27 27 0 0 1 54 0v11Z";
-export const STELLAR_FACETS = [
-  "M50 4Q55 34 62 45L50 50L46 40Z",
-  "M96 50Q66 55 55 63L50 50L60 46Z",
-  "M50 96Q45 66 38 55L50 50L54 60Z",
-];
 export const STELLAR_PEOPLE = "M42 40a9 9 0 1 0 0-18 9 9 0 0 0 0 18m22 3a8 8 0 1 0 0-16M22 70v-5a20 20 0 0 1 40 0v5zm46 0h11v-5a15 15 0 0 0-12-15";
 
 /** Keep geographic anchors fixed, and reserve the count before placing secondary artwork. */
@@ -213,14 +201,13 @@ function calculateBloomGeometry(item: NativeMapPresentation, allowCity = item.al
       }
     : undefined;
   const desiredDiameter = friendsOnly ? 18 : stellarDiameter(activityTotal + peopleCount);
-  const signal = grouped && distant
+  const signal = grouped && item.scale === "micro"
     ? [...new Set([desiredDiameter, Math.max(18, desiredDiameter - 6), 18])]
         .map(diameter => ({
           x: countBox.x,
           y: countBox.y - (countBox.height + diameter) / 2 + 2,
           width: diameter,
           height: diameter,
-          facets: friendsOnly ? 0 : diameter < desiredDiameter ? 1 : item.scale === "micro" ? 2 : 3,
           glow: !friendsOnly && diameter === desiredDiameter && clear({
             x: countBox.x, y: countBox.y - (countBox.height + diameter) / 2 + 2,
             width: diameter + 4, height: diameter + 4,

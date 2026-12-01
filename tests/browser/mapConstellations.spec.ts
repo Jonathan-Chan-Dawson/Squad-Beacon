@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { buildSync } from "esbuild";
+import { mapIdentityColors } from "../../src/features/maps/markerIdentity";
 
 // Exercise the actual DOM adapter and shared policy in a browser, without tiles.
 const script = buildSync({
@@ -24,13 +25,14 @@ test.beforeEach(async ({ page }) => {
   await page.addScriptTag({
     content: `
     window.selected = []; window.explorers = 0;
-    window.renderConstellation = (count, mode = 'stack', owned = false, kind = 'beacon') => {
+    window.renderConstellation = (count, mode = 'stack', owned = false, kind = 'beacon', squadHosted = false) => {
       const members = Array.from({length:count}, (_,i) => ({id:kind+':'+i,kind,category:'Social',latitude:41.88 + i*.00001,longitude:-87.64 + i*.00002}));
       const group = {id:'fixture',latitude:41.88,longitude:-87.64,members};
       const presentation = constellations.nativePresentation(group,mode,{},new Set(owned ? ['beacon:0'] : []));
       const rendered = constellations.webConstellation(presentation, {
         member: point => {const button=document.createElement('button');button.textContent=point.id;button.setAttribute('aria-label','Open '+point.id);button.onclick=()=>window.selected.push(point.id);button.style.cssText='width:64px;height:52px;background:white;border:1px solid green';return button},
         open:()=>window.explorers++,ink:'#183d37',surface:'#fff',line:'#ddd',ownership:'#168578',categoryColor:()=> '#168578',reducedMotion:true,
+        beaconState: () => squadHosted ? { squadHosted: true, friendHosted: true } : undefined,
       });
       document.getElementById('map').replaceChildren(rendered.node);
     };
@@ -64,13 +66,16 @@ test("distant Beacon constellations use a pearl signal and retain the exact coun
   const constellation = page.getByTestId("map-constellation");
   await expect(constellation).toHaveAttribute("data-beacon-count", "25");
   const signal = constellation.getByTestId("cluster-signal");
-  await expect(signal).toHaveAttribute("data-signal-kind", "round");
-  await expect(signal).toHaveCSS("opacity", "0.9");
-  await expect(signal.locator("[data-relationship]")).toHaveCount(1);
+  await expect(signal).toHaveCount(0);
   await page.evaluate(() => (window as any).renderConstellation(25, "micro"));
   await expect(signal).toHaveAttribute("data-signal-kind", "stellar");
-  await page.evaluate(() => (window as any).renderConstellation(1, "micro"));
-  await expect(page.getByTestId("map-single-stellar-beacon")).toHaveCSS("width", "11px");
+  await expect(signal).toHaveCSS("opacity", "0.9");
+  await expect(signal.locator("[data-relationship]")).toHaveCount(0);
+  await expect(constellation).toHaveAttribute("data-beacon-count", "25");
+  await page.evaluate(() => (window as any).renderConstellation(1, "micro", false, "beacon", true));
+  const single = page.getByTestId("map-single-stellar-beacon");
+  await expect(single).toHaveCSS("width", "11px");
+  await expect(single.locator("path")).toHaveAttribute("fill", mapIdentityColors.squad);
   await page.evaluate(() => (window as any).renderConstellation(1, "micro", false, "person"));
   await expect(page.getByTestId("map-single-person-signal")).toHaveCSS("width", "9px");
 });

@@ -1,7 +1,7 @@
 import { makeBeaconDraft } from "@/src/features/planning/domain";
 import type { PlanningThreadKind } from "@/src/features/planning/types";
 import { friendIds } from "./domain";
-import type { Data } from "./types";
+import type { Category, Data } from "./types";
 
 const chicago = [
   ["Logan Square", 41.928, -87.709], ["West Loop", 41.883, -87.666],
@@ -45,9 +45,21 @@ const ideas = [
   { category: "Gaming", ping: "Board games this week?", time: "Find a time for board games", vote: "Pick a game for the group", draw: "Draw the first game", choices: ["Cooperative game", "Quick card game"] },
   { category: "Study", ping: "Anyone free to study?", time: "Find a time to study", vote: "Choose a study format", draw: "Draw a study topic", choices: ["Quiet focus", "Work through questions"] },
   { category: "Other", ping: "Help with a cleanup?", time: "Find a time for a cleanup", vote: "Choose our cleanup project", draw: "Draw a cleanup team task", choices: ["Litter pickup", "Sort supplies"] },
+  { category: "Social", ping: "Anyone free for lunch?", time: "Find a time for lunch", vote: "Pick a lunch spot", draw: "Draw a lunch theme", choices: ["Sandwiches", "Noodles"] },
+  { category: "Fitness", ping: "Anyone down for pickleball?", time: "Find a time for pickleball", vote: "Pick a court format", draw: "Draw the first matchup", choices: ["Doubles", "Rotating pairs"] },
+  { category: "Creative", ping: "Want to make a zine?", time: "Find a time for zine making", vote: "Pick a zine theme", draw: "Draw a writing prompt", choices: ["Neighborhood stories", "Tiny adventures"] },
 ] as const;
 
-/** Add fictional group asks with one physical anchor per thread. */
+const beaconIdeas = [
+  ["Sunset bike ride", "Fitness"], ["Park yoga", "Fitness"], ["Pickup volleyball", "Fitness"],
+  ["Open-air watercolor", "Creative"], ["Film photo walk", "Creative"], ["Acoustic jam", "Creative"],
+  ["Puzzle swap", "Gaming"], ["Arcade night", "Gaming"], ["Co-op tournament", "Gaming"],
+  ["Language practice", "Study"], ["Exam review circle", "Study"], ["Library writing hour", "Study"],
+  ["Book and coffee swap", "Social"], ["Weekend brunch", "Social"], ["Baking exchange", "Social"],
+  ["Community garden workday", "Other"], ["Repair cafe", "Other"], ["Trail cleanup", "Other"],
+] as const satisfies readonly (readonly [string, Category])[];
+
+/** Add widely distributed, fictional Beacons and group asks to the demo Map. */
 export function addDemoPlanningMapFixtures(data: Data, viewer: string, now: number) {
   if (!data.is_demo || data.viewer_id !== viewer) return;
   const friends = new Set(friendIds(data, viewer));
@@ -60,6 +72,32 @@ export function addDemoPlanningMapFixtures(data: Data, viewer: string, now: numb
   ) => {
     const hosts = hostIds.filter((id) => friends.has(id));
     for (const [hubIndex, [place, lat, lng, timezone = "America/Chicago"]] of hubs.entries()) {
+      for (let index = 0; index < 8; index++) {
+        const id = `map-beacon-variety-${area}-${hubIndex}-${index}`;
+        const [title, category] = beaconIdeas[(hubIndex * 5 + index) % beaconIdeas.length];
+        const phase = (index + 1) * 2.399963 + hubIndex + 1.15;
+        const radius = (area === "regional" ? 0.059 : 0.039) * Math.sqrt((index + 1) / 8);
+        const starts = index % 4 === 0 ? -0.4 : 3 + (hubIndex * 11 + index * 7) % 60;
+        const squad = index === 1 && area === "chicago"
+          ? { id: "map-demo-roaming-crew", host: "map-friend-0" }
+          : index === 1 && area === "auburn"
+            ? { id: "auburn-hoops", host: "neighbor-22" }
+            : undefined;
+        const owner = squad?.host ?? (index % 3 === 0 || !hosts.length ? viewer : hosts[(hubIndex + index) % hosts.length]);
+        data.activities.push({
+          id, owner_id: owner,
+          title: `${title} · ${place}`, category, description: "", mode: "squad",
+          audience: squad ? "squad" : "friends", audience_id: squad?.id ?? null, timezone, status: "scheduled",
+          starts_at: at(starts), ends_at: at(starts + 1 + index % 3),
+          approval_required: index % 7 === 6, goal_id: null, habit_id: null,
+          plan_id: null, plan_step_index: null, aspiration_ids: [],
+        });
+        data.places.push({
+          activity_id: id, label: place, online_url: null,
+          latitude: lat + radius * Math.cos(phase),
+          longitude: lng + radius * Math.sin(phase) / Math.cos(lat * Math.PI / 180),
+        });
+      }
       for (let index = 0; index < perHub; index++) {
         const kind: PlanningThreadKind = kinds[index % kinds.length];
         const idea = ideas[(hubIndex + Math.floor(index / kinds.length)) % ideas.length];
@@ -103,7 +141,7 @@ export function addDemoPlanningMapFixtures(data: Data, viewer: string, now: numb
       }
     }
   };
-  addArea("chicago", chicago, 8, ["maya", "jordan"]);
-  addArea("auburn", auburn, 8, ["map-region-auburn-friend-0", "map-region-auburn-friend-1"]);
+  addArea("chicago", chicago, 12, ["maya", "jordan"]);
+  addArea("auburn", auburn, 12, ["map-region-auburn-friend-0", "map-region-auburn-friend-1"]);
   addArea("regional", otherCities, 4, ["maya", "jordan"]);
 }

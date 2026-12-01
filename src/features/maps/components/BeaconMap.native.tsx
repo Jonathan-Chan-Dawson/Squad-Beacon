@@ -1245,7 +1245,6 @@ export default function BeaconMap({
               members={modelsFor(presentation)}
               categoryColors={categoryColors}
               availabilityColors={availabilityColors}
-              beaconStates={markerStates}
               appearanceKey={clusterAppearanceKey}
               equippedLooks={identityData.equipped_looks}
               onPress={handlePresentation}
