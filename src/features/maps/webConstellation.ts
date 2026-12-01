@@ -18,7 +18,7 @@ import {
   bloomGeometry,
   bloomAccessibilityLabel,
   petalBookmarkVisible,
-  STELLAR_OUTLINE, STELLAR_PEOPLE, STELLAR_OPACITY, STELLAR_PERSON, ROUND_SIGNAL,
+  STELLAR_OUTLINE, STELLAR_PEOPLE, STELLAR_OPACITY, STELLAR_PERSON, clusterStarPaint, MIXED_STAR_CENTER,
 } from "./clusterBloom";
 import type { ClusterPoint } from "./cluster";
 import {
@@ -87,16 +87,14 @@ export function webConstellation(
       center + projector.x,
     );
   }
-  const stellar = presentation.scale === "micro";
-  const beaconShape = stellar ? STELLAR_OUTLINE : ROUND_SIGNAL;
   if (geometry.signal) {
     const { x, y, width, glow } = geometry.signal;
     const signal = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     signal.setAttribute("data-testid", "cluster-signal");
-    signal.setAttribute("data-signal-kind", geometry.friendsOnly ? "people" : stellar ? "stellar" : "round");
+    signal.setAttribute("data-signal-kind", geometry.friendsOnly ? "people" : "stellar");
     signal.setAttribute("aria-hidden", "true");
     signal.setAttribute("viewBox", "0 0 100 100");
-    signal.style.cssText = `position:absolute;left:${center + x - width / 2}px;top:${center + y - width / 2}px;width:${width}px;height:${width}px;opacity:${geometry.friendsOnly ? 1 : STELLAR_OPACITY};pointer-events:none;`;
+    signal.style.cssText = `position:absolute;left:${center + x - width / 2}px;top:${center + y - width / 2}px;width:${width}px;height:${width}px;pointer-events:none;`;
     const path = (d: string, color: string, stroke?: string, strokeWidth?: number) => {
       const part = document.createElementNS("http://www.w3.org/2000/svg", "path");
       part.setAttribute("d", d);
@@ -112,8 +110,11 @@ export function webConstellation(
     if (geometry.friendsOnly) {
       path(STELLAR_PEOPLE, "#B5CCEC", "#293750", 8);
     } else {
-      if (glow) path(beaconShape, "none", "#CFB9FF", width >= 36 ? 8 : 5).setAttribute("opacity", "0.36");
-      path(beaconShape, "#E8DFFD", "#594A78", 3);
+      const paint = clusterStarPaint(presentation.beacons.length, presentation.planning.length);
+      if (glow) path(STELLAR_OUTLINE, "none", paint.glow, width >= 36 ? 8 : 5).setAttribute("opacity", "0.42");
+      path(STELLAR_OUTLINE, paint.fill, paint.stroke, 3);
+      if (presentation.beacons.length && presentation.planning.length)
+        path(MIXED_STAR_CENTER, "#B477BE");
     }
     node.append(signal);
   }
@@ -177,12 +178,12 @@ export function webConstellation(
           : point.kind === "planning" ? planningMarkerArtwork[point.planningKind ?? "ping"].color
           : beaconMarkerColor(options.beaconState?.(point));
         const glyph = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-        glyph.setAttribute("data-testid", person ? "map-single-person-signal" : stellar ? "map-single-stellar-beacon" : "map-single-round-beacon");
+        glyph.setAttribute("data-testid", person ? "map-single-person-signal" : "map-single-stellar-beacon");
         glyph.setAttribute("aria-hidden", "true");
         glyph.setAttribute("viewBox", "0 0 100 100");
         glyph.style.cssText = `width:${markerSize}px;height:${markerSize}px;opacity:${STELLAR_OPACITY};pointer-events:none;`;
         const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-        path.setAttribute("d", person ? STELLAR_PERSON : beaconShape);
+        path.setAttribute("d", person ? STELLAR_PERSON : STELLAR_OUTLINE);
         path.setAttribute("fill", color);
         glyph.append(path);
         item.replaceChildren(glyph);

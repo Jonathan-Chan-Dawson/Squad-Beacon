@@ -27,7 +27,7 @@ const GROUP_RADIUS: Record<NativeMapMode, number> = {
   stack: 32,
   swarm: 40,
   atmosphere: 52,
-  micro: 64,
+  micro: 26,
 };
 const MIXED_RADIUS = 32;
 
@@ -39,8 +39,8 @@ export function nativeMapMode(
   const thresholds = {
     stack: [16 - BUFFER, Infinity],
     swarm: [12 - BUFFER, 16 + BUFFER],
-    atmosphere: [9 - BUFFER, 12 + BUFFER],
-    micro: [-Infinity, 9 + BUFFER],
+    atmosphere: [10 - BUFFER, 12 + BUFFER],
+    micro: [-Infinity, 10 + BUFFER],
   };
   if (
     previous &&
@@ -52,7 +52,7 @@ export function nativeMapMode(
     ? "stack"
     : zoom >= 12
       ? "swarm"
-      : zoom >= 9
+      : zoom >= 10
         ? "atmosphere"
         : "micro";
 }
@@ -468,7 +468,7 @@ function buildMapPresentations(
     for (const person of eligiblePeople) {
       const p = screen(person);
       let nearest: MapPointGroup | undefined,
-        distance = friendsProminent ? MIXED_RADIUS - 4 : MIXED_RADIUS;
+        distance = mode === "micro" ? Math.min(radius, MIXED_RADIUS) : friendsProminent ? MIXED_RADIUS - 4 : MIXED_RADIUS;
       for (let x = -1; x <= 1; x++)
         for (let y = -1; y <= 1; y++)
           for (const anchor of buckets.get(

@@ -53,7 +53,10 @@ for (const appearance of ["light", "dark"] as const) {
           await expect(map.getByTestId("map-beacon-projector")).toHaveCount(0);
           if (scale === "micro") await expect(map.getByTestId("map-cluster-projector")).toHaveCount(0);
         }
-        if (scale === "far" || scale === "micro") {
+        if (scale === "far") {
+          await expect(groups.locator('[data-signal-kind="stellar"]')).toHaveCount(0);
+        }
+        if (scale === "micro") {
           await expect(groups.locator('[data-signal-kind="stellar"]').first()).toBeVisible();
         }
         if (scale === "micro") {

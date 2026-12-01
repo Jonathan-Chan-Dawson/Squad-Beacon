@@ -2,9 +2,9 @@ import { getDesignColorTheme } from "../../src/theme/data";
 import { themeNames } from "../../src/theme/palettes";
 import { BEACON_NAME_MAX_WIDTH, EMPTY_MARKER_STATE, mapPersonOpacity } from "../../src/features/maps/markerIdentity";
 import { beaconPinSymbols } from "../../src/features/maps/beaconPinArtwork";
-import { appendBeaconUpperBeam, appendMapProjector, beaconProjectionDimensions, clusterPrism } from "../../src/features/maps/projector";
+import { appendBeaconUpperBeam, appendMapGlyph, appendMapProjector, beaconProjectionDimensions, clusterPrism } from "../../src/features/maps/projector";
 import { miniAvatarSvg } from "../../src/features/profile/avatarArt";
-import { ROUND_SIGNAL, STELLAR_OPACITY, STELLAR_OUTLINE } from "../../src/features/maps/clusterBloom";
+import { STELLAR_OPACITY, STELLAR_OUTLINE } from "../../src/features/maps/clusterBloom";
 import { planningKindLabels } from "../../src/features/planning/planningLabels";
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
@@ -46,7 +46,6 @@ const script = ts.transpileModule(
   const BEACON_NAME_MAX_WIDTH = ${BEACON_NAME_MAX_WIDTH};
   const STELLAR_OPACITY = ${STELLAR_OPACITY};
   const STELLAR_OUTLINE = ${JSON.stringify(STELLAR_OUTLINE)};
-  const ROUND_SIGNAL = ${JSON.stringify(ROUND_SIGNAL)};
   const planningKindLabels = ${JSON.stringify(planningKindLabels)};
   let colors = { green: "#218466", ink: "#182c30", white: "#fff", success: "#176B4A", outline: "#718078", surface: "#fff", textPrimary: "#182c30" };
   const reducedMotion = false, group = {}, coordinates = [];
@@ -55,9 +54,10 @@ const script = ts.transpileModule(
   const mapPersonOpacity = ${mapPersonOpacity.toString()};
   const clusterPrism = ${JSON.stringify(clusterPrism)};
   const appendMapProjector = ${appendMapProjector.toString()};
+  const appendMapGlyph = ${appendMapGlyph.toString()};
   const appendBeaconUpperBeam = ${appendBeaconUpperBeam.toString()};
   const beaconProjectionDimensions = ${beaconProjectionDimensions.toString()};
-  const presentationMode = { get current() { return zoom >= 16 ? "stack" : zoom >= 12 ? "swarm" : zoom >= 9 ? "atmosphere" : "micro"; } };
+  const presentationMode = { get current() { return zoom >= 16 ? "stack" : zoom >= 12 ? "swarm" : zoom >= 10 ? "atmosphere" : "micro"; } };
   let clicks = 0;
   const L = { DomEvent: { disableClickPropagation() {} }, divIcon: icon => icon,
     marker: (point, options) => ({ addTo() {
@@ -283,8 +283,8 @@ test("web Beacon ripple stays at the badge center across dot/full sizes, chips, 
         if (zoom < 16) {
           await expect(page.locator(".map-now-halo")).toHaveCount(0);
           await expect(page.getByTestId("map-beacon-projector")).toHaveCount(0);
-          if (zoom < 12 && !selected) {
-            await expect(page.getByTestId(zoom < 9 ? "map-single-stellar-beacon" : "map-single-round-beacon")).toHaveCSS("opacity", "0.9");
+          if (zoom < 10 && !selected) {
+            await expect(page.getByTestId("map-single-stellar-beacon")).toHaveCSS("opacity", "0.9");
           }
           await page.getByRole("button", { name: "Test Beacon" }).click();
           continue;
@@ -312,7 +312,7 @@ test("web Beacon ripple stays at the badge center across dot/full sizes, chips, 
           }, currentTime);
           expect(Math.abs(result.x)).toBeLessThan(0.1);
           expect(Math.abs(result.y)).toBeLessThan(0.1);
-          expect(result.anchor).toBe(zoom < 12 && !selected ? "[32,5]" : "[32,88]");
+          expect(result.anchor).toBe(zoom < 10 && !selected ? "[32,5]" : "[32,88]");
           expect(result.pointerEvents).toBe("none");
         }
         await page.getByRole("button", { name: "Test Beacon" }).click();

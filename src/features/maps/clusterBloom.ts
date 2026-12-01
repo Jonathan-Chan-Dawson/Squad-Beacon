@@ -22,8 +22,13 @@ export function stellarDiameter(count: number) {
 
 // All signal paths share a 100 × 100 view box.
 export const STELLAR_OUTLINE = "M50 4Q57 39 96 50Q57 61 50 96Q43 61 4 50Q43 39 50 4Z";
-export const ROUND_SIGNAL = "M50 7a43 43 0 1 0 0 86a43 43 0 1 0 0-86Z";
 export const STELLAR_OPACITY = 0.9;
+export const MIXED_STAR_CENTER = "M50 38 62 50 50 62 38 50Z";
+export function clusterStarPaint(beacons: number, planning: number) {
+  if (!beacons && planning) return { fill: "#F1BDFF", stroke: "#774480", glow: "#E0A3F4" };
+  if (planning) return { fill: "#FFFFFF", stroke: "#8B6CB4", glow: "#D8BCFF" };
+  return { fill: "#FFFFFF", stroke: "#8799C2", glow: "#D9E6FF" };
+}
 export const STELLAR_PERSON = "M50 43a13 13 0 1 0 0-26 13 13 0 0 0 0 26M23 84V73a27 27 0 0 1 54 0v11Z";
 export const STELLAR_PEOPLE = "M42 40a9 9 0 1 0 0-18 9 9 0 0 0 0 18m22 3a8 8 0 1 0 0-16M22 70v-5a20 20 0 0 1 40 0v5zm46 0h11v-5a15 15 0 0 0-12-15";
 
@@ -37,7 +42,7 @@ function calculateBloomGeometry(item: NativeMapPresentation, allowCity = item.al
   const grouped = activityTotal + peopleCount > 1;
   const street = item.scale === "close";
   const cityPetals = item.scale === "far" && allowCity && grouped && !friendsOnly;
-  const distant = !cityPetals && (item.scale === "far" || item.scale === "micro");
+  const distant = item.scale === "micro" || (grouped && item.scale === "far" && !cityPetals);
   let markerSize = distant
     ? friendsOnly
       ? 9
@@ -157,7 +162,7 @@ function calculateBloomGeometry(item: NativeMapPresentation, allowCity = item.al
     }
   }
   const projector = (() => {
-    if (distant || friendsOnly || !primary.length) return undefined;
+    if (distant || friendsOnly || !primary.length || (item.scale === "far" && !grouped)) return undefined;
     const x =
       offsets.reduce((sum, offset) => sum + offset.x, 0) / offsets.length;
     const bottom = Math.max(...offsets.map(({ y }) => y + markerSize / 2));

@@ -105,10 +105,11 @@ test("zoom transitions retain modes in both hysteresis buffers", () => {
   assert.equal(nativeMapMode(12), "swarm");
   assert.equal(nativeMapMode(11), "atmosphere");
   assert.equal(nativeMapMode(8), "micro");
-  assert.equal(nativeMapMode(8.7, "atmosphere"), "atmosphere");
-  assert.equal(nativeMapMode(8.6, "atmosphere"), "micro");
-  assert.equal(nativeMapMode(9.3, "micro"), "micro");
-  assert.equal(nativeMapMode(9.4, "micro"), "atmosphere");
+  assert.equal(nativeMapMode(9), "micro");
+  assert.equal(nativeMapMode(9.7, "atmosphere"), "atmosphere");
+  assert.equal(nativeMapMode(9.6, "atmosphere"), "micro");
+  assert.equal(nativeMapMode(10.3, "micro"), "micro");
+  assert.equal(nativeMapMode(10.4, "micro"), "atmosphere");
   assert.equal(nativeMapMode(15.7, "stack"), "stack");
   assert.equal(nativeMapMode(15.6, "stack"), "swarm");
   assert.equal(nativeMapMode(16.3, "swarm"), "swarm");
@@ -229,7 +230,6 @@ test("compact far-zoom groups retain all IDs while drawing only their previews",
   assert.equal(beaconItem.group.members.length, 16);
   assert.deepEqual(presentationArtworkPoints(beaconItem), []);
   assert.equal(bloomGeometry(beaconItem).signal?.width, 30);
-  assert.equal(bloomGeometry(beaconItem).signal?.facets, 2);
   assert.equal(bloomGeometry(beaconItem).countBadge?.text, "👥 11 · ✦ 5");
   const friendItem = nativePresentation(
     group(points(4, "person")),
@@ -238,7 +238,7 @@ test("compact far-zoom groups retain all IDs while drawing only their previews",
     new Set(),
   );
   assert.equal(friendItem.visible.length, 0);
-  assert.equal(bloomGeometry(friendItem).signal?.facets, 0);
+  assert.ok(bloomGeometry(friendItem).signal);
   assert.equal(presentationArtworkPoints(friendItem).length, 0);
 });
 
@@ -552,8 +552,8 @@ test("markers can touch before grouping at integer and fractional zooms in every
   for (const [mode, radius, zooms] of [
     ["stack", 32, [16, 16.75, 17, 17.95, 19]],
     ["swarm", 40, [12, 12.75, 14, 15.95]],
-    ["atmosphere", 52, [9, 9.75, 10.5, 11.95]],
-    ["micro", 64, [3, 5.75, 8.95]],
+    ["atmosphere", 52, [10, 10.5, 11.95]],
+    ["micro", 26, [3, 5.75, 9.95]],
   ] as const) {
     for (const zoom of zooms) {
       const camera = {
@@ -636,6 +636,10 @@ test("markers can touch before grouping at integer and fractional zooms in every
       const dense = Array.from({ length: 6 }, (_, i) =>
         point("beacon", String(i), i * 2),
       );
+      if (mode === "micro") {
+        const nearbyStars = Array.from({ length: 6 }, (_, i) => point("beacon", String(i), i * 30));
+        assert.equal(nativeMapPresentations(nearbyStars, camera, mode).length, 6);
+      }
       const result = nativeMapPresentations(dense, camera, mode);
       assert.equal(result.length, 1, `${mode}@${zoom} true dense cluster`);
       assert.equal(result[0].group.members.length, 6);

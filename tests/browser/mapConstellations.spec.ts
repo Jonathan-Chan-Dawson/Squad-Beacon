@@ -26,7 +26,10 @@ test.beforeEach(async ({ page }) => {
     content: `
     window.selected = []; window.explorers = 0;
     window.renderConstellation = (count, mode = 'stack', owned = false, kind = 'beacon', squadHosted = false) => {
-      const members = Array.from({length:count}, (_,i) => ({id:kind+':'+i,kind,category:'Social',latitude:41.88 + i*.00001,longitude:-87.64 + i*.00002}));
+      const members = Array.from({length:count}, (_,i) => {
+        const memberKind = kind === 'mixed' ? (i % 2 ? 'planning' : 'beacon') : kind;
+        return {id:memberKind+':'+i,kind:memberKind,category:'Social',latitude:41.88 + i*.00001,longitude:-87.64 + i*.00002};
+      });
       const group = {id:'fixture',latitude:41.88,longitude:-87.64,members};
       const presentation = constellations.nativePresentation(group,mode,{},new Set(owned ? ['beacon:0'] : []));
       const rendered = constellations.webConstellation(presentation, {
@@ -69,9 +72,14 @@ test("distant Beacon constellations use a pearl signal and retain the exact coun
   await expect(signal).toHaveCount(0);
   await page.evaluate(() => (window as any).renderConstellation(25, "micro"));
   await expect(signal).toHaveAttribute("data-signal-kind", "stellar");
-  await expect(signal).toHaveCSS("opacity", "0.9");
+  await expect(signal.locator('path[fill="#FFFFFF"]')).toHaveCount(1);
   await expect(signal.locator("[data-relationship]")).toHaveCount(0);
   await expect(constellation).toHaveAttribute("data-beacon-count", "25");
+  await page.evaluate(() => (window as any).renderConstellation(25, "micro", false, "planning"));
+  await expect(signal.locator('path[fill="#F1BDFF"]')).toHaveCount(1);
+  await page.evaluate(() => (window as any).renderConstellation(25, "micro", false, "mixed"));
+  await expect(signal.locator('path[fill="#FFFFFF"]')).toHaveCount(1);
+  await expect(signal.locator('path[fill="#B477BE"]')).toHaveCount(1);
   await page.evaluate(() => (window as any).renderConstellation(1, "micro", false, "beacon", true));
   const single = page.getByTestId("map-single-stellar-beacon");
   await expect(single).toHaveCSS("width", "11px");

@@ -12,7 +12,7 @@ import {
   bloomGeometry,
   bloomAccessibilityLabel,
   petalBookmarkVisible,
-  STELLAR_OUTLINE, STELLAR_PEOPLE, STELLAR_OPACITY, STELLAR_PERSON, ROUND_SIGNAL,
+  STELLAR_OUTLINE, STELLAR_PEOPLE, STELLAR_OPACITY, STELLAR_PERSON, clusterStarPaint, MIXED_STAR_CENTER,
 } from "../clusterBloom";
 import { Marker, Polygon } from "react-native-maps";
 import { MapProjector } from "./MapProjector";
@@ -227,8 +227,7 @@ function LivingMapPinComponent({
   const projectorBeacon = geometry.projector && !explorer
     ? members.find((member) => member.id === geometry.primary[0]?.id)
     : undefined;
-  const stellar = presentation.scale === "micro";
-  const beaconShape = stellar ? STELLAR_OUTLINE : ROUND_SIGNAL;
+  const starPaint = clusterStarPaint(presentation.beacons.length, presentation.planning.length);
   const shadowGradientId = React.useId().replace(/:/g, "");
   const shadowOpacity = geometry.friendsOnly ? CLUSTER_FRIEND_SHADOW_OPACITY : CLUSTER_SHADOW_OPACITY;
   const [avatarRevision, setAvatarRevision] = React.useState(0);
@@ -348,15 +347,15 @@ function LivingMapPinComponent({
               position: "absolute",
               left: geometry.center + geometry.signal.x - geometry.signal.width / 2,
               top: geometry.center + geometry.signal.y - geometry.signal.height / 2,
-              opacity: geometry.friendsOnly ? 1 : STELLAR_OPACITY,
             }}
           >
             {geometry.friendsOnly ? (
               <Path d={STELLAR_PEOPLE} fill="#B5CCEC" stroke="#293750" strokeWidth={8} strokeLinejoin="round" />
             ) : (
               <>
-                {geometry.signal.glow && <Path d={beaconShape} fill="none" stroke="#CFB9FF" strokeWidth={geometry.signal.width >= 36 ? 8 : 5} opacity={0.36} strokeLinejoin="round" />}
-                <Path d={beaconShape} fill="#E8DFFD" stroke="#594A78" strokeWidth={3} strokeLinejoin="round" />
+                {geometry.signal.glow && <Path d={STELLAR_OUTLINE} fill="none" stroke={starPaint.glow} strokeWidth={geometry.signal.width >= 36 ? 8 : 5} opacity={0.42} strokeLinejoin="round" />}
+                <Path d={STELLAR_OUTLINE} fill={starPaint.fill} stroke={starPaint.stroke} strokeWidth={3} strokeLinejoin="round" />
+                {!!presentation.beacons.length && !!presentation.planning.length && <Path d={MIXED_STAR_CENTER} fill="#B477BE" />}
               </>
             )}
           </Svg>
@@ -401,13 +400,13 @@ function LivingMapPinComponent({
               >
                 {geometry.distant ? (
                   <Svg
-                    testID={model.kind === "person" ? "map-single-person-signal" : stellar ? "map-single-stellar-beacon" : "map-single-round-beacon"}
+                    testID={model.kind === "person" ? "map-single-person-signal" : "map-single-stellar-beacon"}
                     width={32}
                     height={32}
                     viewBox="0 0 100 100"
                     style={{ opacity: STELLAR_OPACITY }}
                   >
-                    <Path d={model.kind === "person" ? STELLAR_PERSON : beaconShape} fill={color} />
+                    <Path d={model.kind === "person" ? STELLAR_PERSON : STELLAR_OUTLINE} fill={color} />
                   </Svg>
                 ) : (
                   <MemberArtwork
