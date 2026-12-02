@@ -232,13 +232,16 @@ export default function PlanningDetailScreen({
       </PlanningFrame>
     );
 
+  const guestShare = manages ? (
+    <GuestShareButton kind="decision" label="Share guest link" target={thread.id} title={thread.title} readOnly={thread.kind === "draw"} explainUnavailable />
+  ) : null;
   const kindLabel = planningCreationModes.find(({ kind }) => kind === thread.kind)!.label.toUpperCase();
   const choices = thread.kind === "vote" || thread.kind === "draw"
     ? <PlanningChoicesButton threadId={thread.id} onShow={onShowSuggested} />
     : undefined;
   if (thread.kind === "time" || thread.resolution_policy === "explicit") return <PlanningFrame embedded={embedded} title={thread.title} eyebrow={kindLabel} headerAction={choices}>
     <CouncilEnhancements threadId={thread.id}/>
-    {manages && <GuestShareButton kind="decision" target={thread.id} title={thread.title} readOnly={thread.kind === "draw"} />}
+    {guestShare}
     {thread.body && <Txt>{thread.body}</Txt>}
     <ShowPlanningOnMap threadId={thread.id} onShow={onShowSuggested} />
     {!thread.materialized_activity_id && <PlanningResponseControls threadId={thread.id}/>}
@@ -264,7 +267,7 @@ export default function PlanningDetailScreen({
       headerAction={choices}
     >
       <CouncilEnhancements threadId={thread.id}/>
-    {manages && <GuestShareButton kind="decision" target={thread.id} title={thread.title} readOnly={thread.kind === "draw"} />}
+      {guestShare}
       <ShowPlanningOnMap threadId={thread.id} onShow={onShowSuggested} />
       <View style={styles.card}>
         <View style={styles.row}>
