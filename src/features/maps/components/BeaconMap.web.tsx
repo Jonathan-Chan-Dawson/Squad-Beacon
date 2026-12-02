@@ -3,7 +3,7 @@ import { mapBeaconTitle } from "@/src/features/discovery/discoveryCardPresentati
 import { planPathArrowheads, planningClusterPoints } from "../contextFilters";
 import type { Category } from "@/src/shared/types";
 import { isBeaconLive } from "@/src/features/beacons/beaconLive";
-import { bloomGeometry, STELLAR_OPACITY, STELLAR_OUTLINE } from "../clusterBloom";
+import { bloomGeometry, miniStarStops, STELLAR_OPACITY, STELLAR_OUTLINE } from "../clusterBloom";
 import { KeyedMapLayers } from "../keyedMapLayers";
 import { ClusterArtworkCache, type ClusterMemberArtwork } from "../clusterArtwork";
 import { availabilityColors, nextAvailabilityExpiry } from "@/src/features/beacons/availability";
@@ -22,6 +22,7 @@ import {
   beaconGlyphSize,
   PUBLIC_BEACON_FACE_SIZE,
   beaconMarkerColor,
+  tintMapColor,
   personMarkerBadges,
   EMPTY_MARKER_STATE,
   publicBeaconMarkerState,
@@ -50,7 +51,7 @@ import {
   type NativeMapMode,
   crowdedBeaconMarkers,
 } from "../nativeMapPresentation";
-import { appendBeaconUpperBeam, appendMapGlyph, appendMapProjector, beaconProjectionDimensions, planningProjectionDimensions } from "../projector";
+import { appendBeaconUpperBeam, appendMapGlyph, appendMapProjector, appendStarGradient, beaconProjectionDimensions, planningProjectionDimensions } from "../projector";
 import { webConstellation } from "../webConstellation";
 import { beaconMapLook } from "@/src/features/beacons/rewardLooks";
 import type { ClusterPoint } from "../cluster";
@@ -982,13 +983,15 @@ export default function BeaconMap(props: MapProps) {
         const badge = document.createElement("span");
         if (!dot) addBeaconGlyph(badge, text as Category, beaconGlyphSize(visualSize), customIcon);
         if (publicMarker && !dot) badge.dataset.publicBeaconFace = "true";
-        badge.style.cssText = `position:relative;box-sizing:border-box;flex-shrink:0;width:${visualSize}px;height:${visualSize}px;border:${dot ? 1 : compact ? 2 : 3}px solid ${dot ? colors.white : identity?.lifecycle === "cancelled" ? "#D4969D" : tone};border-radius:${publicMarker && !dot ? (compact ? 8 : 11) : visualSize / 2}px;background:${dot ? tone : colors.surface};display:flex;align-items:center;justify-content:center;box-shadow:${dot ? "none" : `0 0 10px ${tone}85,0 3px 10px #172c2940`};font-size:${compact ? 20 : 22}px;`;
+        badge.style.cssText = `position:relative;box-sizing:border-box;flex-shrink:0;width:${visualSize}px;height:${visualSize}px;border:${dot ? 1 : compact ? 2 : 3}px solid ${dot ? colors.white : identity?.lifecycle === "cancelled" ? "#D4969D" : tone};border-radius:${publicMarker && !dot ? (compact ? 8 : 11) : visualSize / 2}px;background:${dot ? tone : tintMapColor(colors.surface, tone)};display:flex;align-items:center;justify-content:center;box-shadow:${dot ? "none" : `0 0 10px ${tone}85,0 3px 10px #172c2940`};font-size:${compact ? 20 : 22}px;`;
         if (dot) {
           badge.dataset.testid = "map-single-stellar-beacon";
           badge.style.border = "0";
           badge.style.background = "transparent";
           badge.style.opacity = String(STELLAR_OPACITY);
-          badge.innerHTML = `<svg aria-hidden="true" width="${visualSize}" height="${visualSize}" viewBox="0 0 100 100"><path d="${STELLAR_OUTLINE}" fill="${tone}"/></svg>`;
+          badge.innerHTML = `<svg aria-hidden="true" width="${visualSize}" height="${visualSize}" viewBox="0 0 100 100"><path d="${STELLAR_OUTLINE}"/></svg>`;
+          const svg = badge.querySelector("svg")!;
+          svg.querySelector("path")!.setAttribute("fill", appendStarGradient(svg, miniStarStops(tone)));
         }
         if (!dot && identity?.lifecycle === "upcoming") badge.style.borderStyle = "dashed";
         if (upperLight) {
@@ -1286,12 +1289,12 @@ export default function BeaconMap(props: MapProps) {
             const node = document.createElement("button");
             node.type = "button";
             node.setAttribute("aria-label", `${art.label}: ${point.title}${deadlineSoon ? ", decision deadline soon" : ""}`);
-            node.style.cssText = `position:relative;width:44px;height:48px;padding:0;border:0;background:transparent;color:${art.color};cursor:pointer;`;
+            node.style.cssText = `position:relative;width:44px;height:48px;padding:0;border:0;background:transparent;color:${tintMapColor(colors.ink, art.color, 0.48)};cursor:pointer;`;
             const projection = planningProjectionDimensions(faceSize);
             appendMapProjector(node, art.color, 16 + faceSize / 2 - 4, projection.height, projection.width, projection.opacity, "planning");
             const lens = document.createElement("span");
             lens.dataset.testid = "map-planning-face";
-            lens.style.cssText = `box-sizing:border-box;position:absolute;display:grid;place-items:center;left:50%;top:16px;transform:translate(-50%,-50%);width:${faceSize}px;height:${faceSize}px;border:1.5px solid ${art.color};border-radius:50%;background:${colors.surface};box-shadow:0 0 7px ${art.color}55;`;
+            lens.style.cssText = `box-sizing:border-box;position:absolute;display:grid;place-items:center;left:50%;top:16px;transform:translate(-50%,-50%);width:${faceSize}px;height:${faceSize}px;border:1.5px solid ${art.color};border-radius:50%;background:${tintMapColor(colors.surface, art.color)};box-shadow:0 0 7px ${art.color}38;`;
             appendMapGlyph(lens, art.path, Math.round(faceSize * 0.59), 2);
             if (planningSelected) {
               node.setAttribute("aria-current", "true");
@@ -1346,9 +1349,9 @@ export default function BeaconMap(props: MapProps) {
         const node = document.createElement("button");
         node.type = "button";
         node.setAttribute("aria-label", `${art.label}: ${member.title}`);
-        node.style.cssText = `padding:0;border:0;background:transparent;color:${art.color};display:flex;align-items:center;justify-content:center;`;
+        node.style.cssText = `padding:0;border:0;background:transparent;color:${tintMapColor(colors.ink, art.color, 0.48)};display:flex;align-items:center;justify-content:center;`;
         const face = document.createElement("span");
-        face.style.cssText = `box-sizing:border-box;width:26px;height:26px;display:grid;place-items:center;border:1.5px solid currentColor;border-radius:50%;background:${colors.surface};`;
+        face.style.cssText = `box-sizing:border-box;width:26px;height:26px;display:grid;place-items:center;border:1.5px solid ${art.color};border-radius:50%;background:${tintMapColor(colors.surface, art.color)};`;
         appendMapGlyph(face, art.path, 15);
         node.append(face);
         node.onclick = () => {
@@ -1441,6 +1444,9 @@ export default function BeaconMap(props: MapProps) {
         bloomGeometry(presentation).signal,
         bloomGeometry(presentation).shadowSize,
         bloomGeometry(presentation).projector,
+        bloomGeometry(presentation).projector
+          ? presentation.beacons.map((point) => beaconMarkerColor(markerStates.get(point.id.slice(7))))
+          : null,
         presentation.owned.map((point) => point.id),
         presentationArtworkPoints(presentation).map((point) => [
           point.id,
@@ -1485,6 +1491,7 @@ export default function BeaconMap(props: MapProps) {
               const seed = profile.avatar_seed ?? avatarSeed(profile.id);
               return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(miniAvatarSvg(seed));
             },
+            friendOpacity: (point) => mapPersonOpacity(models.get(point.id)?.age ?? "", false),
             categoryColor: (category) => categories[category].color,
             beaconState: (point) => !dimmed && !onPick ? markerStates.get(point.id.slice(7)) : undefined,
           });

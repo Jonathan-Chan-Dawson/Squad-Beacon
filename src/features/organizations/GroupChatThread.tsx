@@ -1,3 +1,5 @@
+import { NotificationMenu } from "@/src/features/messages/NotificationMenu";
+import { useChatNotificationFocus } from "@/src/features/messages/useChatNotificationFocus";
 import { PlanChatPreview } from "@/src/features/plans/PlanChatPreview";
 import {LinkedPlanningBeacon} from "@/src/features/planning/ConnectedPlanningActions";
 import React, { useState } from "react";
@@ -44,6 +46,7 @@ export function GroupChatThread({
   const router = useRouter();
   const now = useNow();
   const [itemsOpen, setItemsOpen] = useState(false);
+  const [replyId, setReplyId] = useState<string>();
   const [sendSignal, setSendSignal] = useState(0);
   const scopeId = scope === "organization" ? organizationId : squadId;
   const canWrite =
@@ -74,6 +77,7 @@ export function GroupChatThread({
     authorId: message.author_id,
     body: message.body,
     createdAt: message.created_at,
+          replyToId: message.reply_to_id ?? undefined,
   }));
   const conversationKey = `${userId ?? "signed-out"}:${scope}:${scopeId ?? "unavailable"}`;
   const chat = useOptimisticChat({
@@ -81,13 +85,14 @@ export function GroupChatThread({
     authorId: userId,
     canonical,
     canWrite,
-    send: (body) =>
+    send: (body, replyToId) =>
       act("send_group_message", {
         scope,
         ...(scope === "organization"
           ? { organization_id: scopeId }
           : { squad_id: scopeId }),
         body,
+        ...(replyToId ? { reply_to_id: replyToId } : {}),
       }),
   });
   const planning =
@@ -104,6 +109,9 @@ export function GroupChatThread({
     (thread) =>
       thread.status === "open" && Date.parse(thread.deadline_at) > now,
   );
+  const reply = canonical.find((row) => row.id === replyId);
+  const replyingEnabled = canWrite && !!(data.is_demo || data.capabilities?.smart_notifications);
+  useChatNotificationFocus(scope === "squad" ? "squad_chat" : "organization_chat", scopeId, canWrite);
   const read = useChatReadPosition({
     scopeKey: conversationKey,
     canonical,
@@ -231,6 +239,7 @@ export function GroupChatThread({
           <Text style={{ color: colors.accent }}>View ›</Text>
         </Pressable>
       ) : null}
+      {canWrite && scope === "organization" && scopeId ? <NotificationMenu scope="organization_chat" target={scopeId} /> : null}
       <ChatBubbleList
         presentation="group"
         firstUnreadId={read.firstUnreadId}
@@ -250,18 +259,25 @@ export function GroupChatThread({
             : undefined;
         }}
         onRetry={(id) => {
-          void chat.submit(id);
+          const originalReply = chat.rows.find((row) => row.id === id)?.replyToId;
+            void chat.submit(id).then((sent) => {
+              if (sent && originalReply) setReplyId((current) => current === originalReply ? undefined : current);
+            });
         }}
         retryDisabled={!canWrite || chat.busy}
         onOpener={chat.setDraft}
+        onReply={replyingEnabled ? setReplyId : undefined}
       />
       {canWrite ? (
         <ChatComposer
+          reply={reply && replyingEnabled ? { body: reply.body, onCancel: () => setReplyId(undefined) } : undefined}
           body={chat.draft}
           onChange={chat.setDraft}
           onSend={() => {
             setSendSignal((value) => value + 1);
-            void chat.submit();
+            void chat.submit(undefined, replyingEnabled ? reply?.id : undefined).then((sent) => {
+                if (sent) setReplyId((current) => current === reply?.id ? undefined : current);
+              });
           }}
           onMore={onMoreActions}
           busy={chat.busy}

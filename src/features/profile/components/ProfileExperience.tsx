@@ -1,6 +1,7 @@
 import { DiscoveryBeaconCard } from "@/src/features/discovery/DiscoveryBeaconCard";
 import { SemanticEmpty } from "@/src/features/onboarding/OnboardingUI";
 import { LoginToUse } from "@/src/features/auth/LoginToUse";
+import type { LoginPreviewKind } from "@/src/features/auth/loginPreview";
 import { openGuestEntry } from "@/src/features/auth/guestEntry";
 import {
   LivingActivitySection,
@@ -286,10 +287,10 @@ export function ProfileExperience({
       pathname: "/profile/edit",
       params: section ? { section } : {},
     });
-  const loginSection = (title: string, detail: string) => (
+  const loginSection = (title: string, detail: string, preview: LoginPreviewKind) => (
     <View style={{ gap: 8 }}>
       <Text style={styles.h2}>{title}</Text>
-      <LoginToUse destination="/profile" params={{ section: tab }} detail={detail} />
+      <LoginToUse destination="/profile" params={{ section: tab }} detail={detail} preview={preview} />
     </View>
   );
   function openContext(context: (typeof contexts)[number]) {
@@ -570,7 +571,7 @@ export function ProfileExperience({
         <View
           style={{ display: tab === "Overview" ? "flex" : "none", gap: 22 }}
         >
-          {!profile ? loginSection("Up Next", "Log in to see what you have planned.") : data.is_demo || data.capabilities?.living_activity ? (
+          {!profile ? loginSection("Up Next", "Log in to see what you have planned.", "upcoming") : data.is_demo || data.capabilities?.living_activity ? (
             <LivingActivitySection key={profile.id} personId={profile.id} compact dashboard />
           ) : (
             <UpNextCard personId={profile.id} />
@@ -653,12 +654,12 @@ export function ProfileExperience({
               </View>
             </MotionPressable>
           )}
-          {profile ? overviewAccessory : loginSection("Membership", "Log in to see your membership.")}
+          {profile ? overviewAccessory : loginSection("Membership", "Log in to see your membership.", "communities")}
           {profile ? <ProfileAlbums
             personId={profile.id}
             own={own}
             active={tab === "Overview"}
-          /> : loginSection("Albums", "Log in to see your albums.")}
+          /> : loginSection("Albums", "Log in to see your albums.", "albums")}
           {!own &&
             (contexts.length > 0 ||
               sharedInterests.length > 0 ||
@@ -713,7 +714,7 @@ export function ProfileExperience({
                 )}
               </View>
             )}
-          {!profile ? loginSection("Interests", "Log in to add your interests.") : (own || profile.interests.length > 0) && (
+          {!profile ? loginSection("Interests", "Log in to add your interests.", "interests") : (own || profile.interests.length > 0) && (
             <View style={{ gap: 10 }}>
               <View style={styles.between}>
                 <Text style={styles.h2}>Interests</Text>
@@ -732,7 +733,7 @@ export function ProfileExperience({
               )}
             </View>
           )}
-          {!profile ? loginSection("My Space", "Log in to open your collection and settings.") : own && (
+          {!profile ? loginSection("My Space", "Log in to open your collection and settings.", "collections") : own && (
             <View style={{ gap: 8 }}>
               <Text style={styles.h2}>My Space</Text>
               <View style={{ flexDirection: "row", gap: 8 }}>
@@ -771,7 +772,7 @@ export function ProfileExperience({
           )}
         </View>
         <View style={{ display: tab === "Beacons" ? "flex" : "none" }}>
-          {profile ? <BeaconHistory personId={profile.id} /> : loginSection("Beacon History", "Log in to see your Beacons.")}
+          {profile ? <BeaconHistory personId={profile.id} /> : loginSection("Beacon History", "Log in to see your Beacons.", "history")}
         </View>
         <View style={{ display: tab === "About" ? "flex" : "none", gap: 20 }}>
           {profile ? <>
@@ -878,7 +879,7 @@ export function ProfileExperience({
                 )}
             </View>
           )}
-          </> : loginSection("About you", "Log in to add your interests, identity, and goals.")}
+          </> : loginSection("About you", "Log in to add your interests, identity, and goals.", "profile")}
         </View>
       </Animated.View>
       <Sheet

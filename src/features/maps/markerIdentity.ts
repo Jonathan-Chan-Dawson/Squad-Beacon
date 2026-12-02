@@ -50,16 +50,25 @@ export const mapIdentityColors = {
   joined: "#E8A54D",
   friend: "#77B9FA",
   squad: "#68D6A2",
-  other: "#B29CE9",
+  other: "#A29AF5",
   personOther: "#94A3B8",
   selection: "#CBBBF8",
-  cluster: "#F4F8FF",
+  cluster: "#FFF0D7",
   live: "#FF9F58",
   interest: "#FF83C5",
 };
 
 export function beaconRelationship(state?: BeaconMarkerState | null) {
   return state?.owned ? "ownership" : state?.joined || state?.participatingLive ? "joined" : state?.squadHosted ? "squad" : state?.friendHosted ? "friend" : "other";
+}
+
+export function tintMapColor(base: string, tint: string, strength = 0.16) {
+  if (!/^#[0-9a-f]{6}$/i.test(base) || !/^#[0-9a-f]{6}$/i.test(tint)) return base;
+  return "#" + [1, 3, 5].map((offset) => {
+    const a = parseInt(base.slice(offset, offset + 2), 16);
+    const b = parseInt(tint.slice(offset, offset + 2), 16);
+    return Math.round(a + (b - a) * strength).toString(16).padStart(2, "0");
+  }).join("");
 }
 
 export function beaconMarkerColor(state?: BeaconMarkerState | null) {
@@ -149,10 +158,10 @@ export function quietBeacon(state: BeaconMarkerState | null | undefined) {
 }
 
 export const planningMarkerArtwork = {
-  ping: { color: "#EF3485", path: "M12 12h.01M9 9a4.24 4.24 0 0 0 0 6m6-6a4.24 4.24 0 0 1 0 6M6 6a8.49 8.49 0 0 0 0 12m12-12a8.49 8.49 0 0 1 0 12", label: planningKindLabels.ping },
-  time: { color: "#CE49CF", path: "M7 3v4m10-4v4M4 10h16M10 20H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4m2 6a5 5 0 1 1-10 0 5 5 0 0 1 10 0Zm-5-2v2l1 1", label: planningKindLabels.time },
-  vote: { color: "#E22CAC", path: "M4 13h16l2 3v5H2v-5l2-3Zm4 0 3-10 8 3-2 7m-7-5 2 2 4-3M8 17h8", label: planningKindLabels.vote },
-  draw: { color: "#B640D6", path: "M3 5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v4m-6 6H5a2 2 0 0 1-2-2V5m3 1h.01M9 9h.01m3 3h8a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2Zm1 3h.01m6 4h.01", label: planningKindLabels.draw },
+  ping: { color: "#F39BB8", path: "M12 12h.01M9 9a4.24 4.24 0 0 0 0 6m6-6a4.24 4.24 0 0 1 0 6M6 6a8.49 8.49 0 0 0 0 12m12-12a8.49 8.49 0 0 1 0 12", label: planningKindLabels.ping },
+  time: { color: "#ECA9D1", path: "M7 3v4m10-4v4M4 10h16M10 20H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4m2 6a5 5 0 1 1-10 0 5 5 0 0 1 10 0Zm-5-2v2l1 1", label: planningKindLabels.time },
+  vote: { color: "#DE94D8", path: "M4 13h16l2 3v5H2v-5l2-3Zm4 0 3-10 8 3-2 7m-7-5 2 2 4-3M8 17h8", label: planningKindLabels.vote },
+  draw: { color: "#D28DC5", path: "M3 5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v4m-6 6H5a2 2 0 0 1-2-2V5m3 1h.01M9 9h.01m3 3h8a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2Zm1 3h.01m6 4h.01", label: planningKindLabels.draw },
 } as const;
 
 export function planningFaceSize(street: boolean, selected: boolean) {

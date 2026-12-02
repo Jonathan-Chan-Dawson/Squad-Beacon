@@ -1,3 +1,4 @@
+import { NotificationMenu } from "@/src/features/messages/NotificationMenu";
 import { CommunityAvatar } from "@/src/features/people/components/CommunityAvatar";
 import React, { useId, useRef, useState } from "react";
 import { Text, View } from "react-native";
@@ -59,6 +60,7 @@ export default function SquadChatRoute() {
                   }
                 />
               </View>
+              <NotificationMenu compact scope="squad_chat" target={squadId} />
             </View>
             <GroupChatThread
               key={`${userId}:${squadId}`}

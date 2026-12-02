@@ -43,7 +43,7 @@ function Navigation() {
     // Capture incoming routes, not readiness changes caused by sign-out.
     rememberEntryIntent(pathname, JSON.parse(query));
   }, [pathname, query]);
-  useNotificationHandling(readiness.state === "ready", refresh);
+  useNotificationHandling(readiness.state === "ready", refresh, account.userId);
   return <AppNavigation renderScreen={renderAccountScreen} />;
 }
 function renderAccountScreen(name: string, children: React.ReactNode) {

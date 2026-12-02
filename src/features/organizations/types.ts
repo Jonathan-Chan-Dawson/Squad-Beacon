@@ -50,6 +50,7 @@ export interface OrganizationBan {
 
 export type GroupMessageScope = "squad" | "organization";
 export interface GroupMessage {
+  reply_to_id?: ID | null;
   plan_id?: ID | null;
   id: ID;
   scope: GroupMessageScope;

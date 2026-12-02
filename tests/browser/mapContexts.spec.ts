@@ -19,7 +19,7 @@ for (const example of [
   }) => {
     await mockOnboardingAccount(page, { signedOut: true });
     await page.goto(example.route);
-    await page.getByRole("button", { name: "Login to use", exact: true }).click();
+    await page.getByRole("button", { name: "Sign in to continue", exact: true }).click();
     await startDemoFromEntry(page);
     await page
       .getByRole("button", { name: example.action, exact: true })
@@ -65,7 +65,7 @@ test("suggested Beacon context is removable independently of normal filters", as
 }) => {
   await mockOnboardingAccount(page, { signedOut: true });
   await page.goto("/council/demo-draw-result?mode=manage");
-  await page.getByRole("button", { name: "Login to use", exact: true }).click();
+  await page.getByRole("button", { name: "Sign in to continue", exact: true }).click();
   await startDemoFromEntry(page);
   await page
     .getByRole("button", { name: "Show on Map", exact: true })

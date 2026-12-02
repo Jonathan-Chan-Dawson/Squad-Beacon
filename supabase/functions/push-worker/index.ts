@@ -18,6 +18,10 @@ Deno.serve(async (request) => {
       token: string;
       body: string;
       activity_id: string | null;
+      recipient_id?: string;
+      kind?: string;
+      target_id?: string;
+      collapse_key?: string;
     }[];
     for (const job of jobs) {
       try {
@@ -35,7 +39,13 @@ Deno.serve(async (request) => {
             body: job.body,
             sound: "default",
             channelId: "default",
-            data: { activity_id: job.activity_id },
+            ...(job.collapse_key ? { collapseId: job.collapse_key, tag: job.collapse_key } : {}),
+            data: {
+              activity_id: job.activity_id,
+              recipient_id: job.recipient_id,
+              kind: job.kind,
+              target_id: job.target_id,
+            },
           }),
         });
         if (!response.ok) throw new Error("Push request failed");

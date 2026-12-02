@@ -724,7 +724,7 @@ export function SocialFriendsSection() {
         />
       </View>
       {!userId ? (
-        <LoginToUse destination="/activities" detail="Log in to see friends and make plans together." resumeCurrentPage />
+        <LoginToUse destination="/activities" preview="friends" detail="Log in to see friends and make plans together." resumeCurrentPage />
       ) : <>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
         {filters.map(({ label, count, scope, filter }) => {

@@ -78,6 +78,21 @@ async function enterAccount(page: Page) {
     .click();
 }
 
+test("private screens show different fictional previews without loading personal data", async ({ page }, info) => {
+  const { account } = await guest(page);
+  for (const [path, example, screenshot] of [
+    ["/responses", "Coffee this weekend?", "responses"],
+    ["/messages/private-conversation-preview-test", "Weekend crew", "chats"],
+  ]) {
+    await page.goto(path);
+    const card = page.getByTestId("login-to-use-card");
+    await expect(card.getByTestId("guest-feature-preview")).toContainText(example);
+    await expect(card).not.toContainText("private-conversation-preview-test");
+    await card.screenshot({ path: info.outputPath(`${screenshot}.png`) });
+  }
+  expect(account.snapshotReads).toBe(0);
+});
+
 test.beforeEach(async ({ page }) => {
   page.on("pageerror", (error) => {
     throw error;
@@ -116,7 +131,9 @@ test("signing in from the visitor welcome does not show a second welcome", async
   const { account } = await guest(page);
   await page.goto("/activities");
   await page.getByRole("dialog", { name: "Welcome to Squad Beacon!" }).getByRole("button", { name: "Skip introduction" }).click();
-  await page.getByTestId("home-friends-section").getByRole("button", { name: "Login to use", exact: true }).click();
+  const friends = page.getByTestId("home-friends-section");
+  await expect(friends.getByTestId("guest-feature-preview")).toContainText("Saturday coffee walk");
+  await friends.getByRole("button", { name: "Sign in to continue", exact: true }).click();
   await enterAccount(page);
   await expect(page).toHaveURL(/\/activities$/);
   await expect(page.locator('[data-testid="saved-tools-entry"]:visible')).toBeVisible();
@@ -129,7 +146,7 @@ test("signing in from the visitor welcome does not show a second welcome", async
 test("email confirmation restores Create without private draft parameters", async ({ page }) => {
   await guest(page);
   await page.goto("/create?kind=ping&draftId=private-draft");
-  await expect(page.getByRole("button", { name: "Login to use", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sign in to continue", exact: true })).toBeVisible();
   await page.goto("/auth/confirm?token_hash=fixture-email&type=email");
   await page.getByRole("button", { name: "Confirm and continue", exact: true }).click();
   await expect(page).toHaveURL(/\/create$/);
@@ -162,8 +179,9 @@ test("signed-out visitors see the original Map, tabs and Create button", async (
   await expect(page.getByTestId("full-map-screen")).toBeVisible();
   await page.getByRole("tab", { name: "Profile", exact: true }).click();
   const identity = page.getByTestId("profile-identity");
-  const login = identity.getByRole("button", { name: "Login to use", exact: true });
+  const login = identity.getByRole("button", { name: "Sign in to continue", exact: true });
   await expect(page.getByTestId("profile-tabs")).toBeVisible();
+  await expect(identity.getByTestId("guest-feature-preview")).toContainText("Jordan Lee");
   await identity.getByRole("button", { name: "Dismiss login card", exact: true }).click();
   await expect(identity.getByTestId("login-to-use-card")).toHaveCount(0);
   await login.click();
@@ -244,7 +262,7 @@ test("protected direct links show existing authentication without reading privat
     `/activity/${beaconId}/chat`,
   ]) {
     await page.goto(path);
-    await page.getByRole("button", { name: "Login to use", exact: true }).click();
+    await page.getByRole("button", { name: "Sign in to continue", exact: true }).click();
     await expect(page.getByLabel("Email", { exact: true })).toBeVisible();
   }
   expect(runtime.account.snapshotReads).toBe(0);
@@ -259,7 +277,7 @@ test("guest Squads retains the Communities tab when sign-in is cancelled", async
   await communities.click();
   await expect(page.getByRole("heading", { name: "Your Communities" })).toBeVisible();
   await page.screenshot({ path: info.outputPath("guest-communities.png"), animations: "disabled" });
-  await page.getByRole("button", { name: "Login to use", exact: true }).click();
+  await page.getByRole("button", { name: "Sign in to continue", exact: true }).click();
   await expect(page.getByLabel("Email", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Keep exploring" }).click();
   await expect(communities).toHaveAttribute("aria-pressed", "true");

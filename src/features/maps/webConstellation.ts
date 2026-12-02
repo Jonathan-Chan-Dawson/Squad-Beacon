@@ -1,14 +1,16 @@
-import { appendBeaconUpperBeam, appendMapProjector } from "./projector";
+import { appendBeaconUpperBeam, appendMapProjector, appendStarGradient, clusterProjectionAccent } from "./projector";
 import {
   beaconPinEmphasis,
   beaconMarkerColor,
   mapIdentityColors,
+  tintMapColor,
   planningMarkerArtwork,
   distantBeaconPinEmphasis,
   type BeaconMarkerState,
 } from "./markerIdentity";
 import {
   clusterCountParts,
+  clusterCountPaint,
   clusterCountAccessibilityLabel,
   CLUSTER_COUNT_PATHS,
   CLUSTER_FRIEND_SHADOW_OPACITY,
@@ -18,7 +20,7 @@ import {
   bloomGeometry,
   bloomAccessibilityLabel,
   petalBookmarkVisible,
-  STELLAR_OUTLINE, STELLAR_PEOPLE, STELLAR_OPACITY, STELLAR_PERSON, clusterStarPaint, MIXED_STAR_CENTER,
+  STELLAR_OUTLINE, STELLAR_PEOPLE, STELLAR_OPACITY, STELLAR_PERSON, clusterStarPaint, miniStarStops,
 } from "./clusterBloom";
 import type { ClusterPoint } from "./cluster";
 import {
@@ -32,6 +34,7 @@ type Options = {
   ink: string;
   friendColor?: (point: ClusterPoint) => string;
   friendAvatar?: (point: ClusterPoint) => string | undefined;
+  friendOpacity?: (point: ClusterPoint) => number;
   surface: string;
   line: string;
   categoryColor: (category: NonNullable<ClusterPoint["category"]>) => string;
@@ -78,7 +81,10 @@ export function webConstellation(
     const primary = geometry.primary[0];
     appendMapProjector(
       node,
-      explorer ? mapIdentityColors.cluster : beaconMarkerColor(options.beaconState?.(primary)),
+      explorer
+        ? clusterProjectionAccent(presentation.beacons.map((point) => beaconMarkerColor(options.beaconState?.(point))), presentation.planning.length)
+        : primary.kind === "planning" ? planningMarkerArtwork[primary.planningKind ?? "ping"].color
+        : beaconMarkerColor(options.beaconState?.(primary)),
       center + projector.top,
       projector.height,
       projector.width,
@@ -112,9 +118,7 @@ export function webConstellation(
     } else {
       const paint = clusterStarPaint(presentation.beacons.length, presentation.planning.length);
       if (glow) path(STELLAR_OUTLINE, "none", paint.glow, width >= 36 ? 8 : 5).setAttribute("opacity", "0.42");
-      path(STELLAR_OUTLINE, paint.fill, paint.stroke, 3);
-      if (presentation.beacons.length && presentation.planning.length)
-        path(MIXED_STAR_CENTER, "#B477BE");
+      path(STELLAR_OUTLINE, appendStarGradient(signal, paint.stops), paint.stroke, 3);
     }
     node.append(signal);
   }
@@ -184,7 +188,7 @@ export function webConstellation(
         glyph.style.cssText = `width:${markerSize}px;height:${markerSize}px;opacity:${STELLAR_OPACITY};pointer-events:none;`;
         const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
         path.setAttribute("d", person ? STELLAR_PERSON : STELLAR_OUTLINE);
-        path.setAttribute("fill", color);
+        path.setAttribute("fill", person ? color : appendStarGradient(glyph, miniStarStops(color)));
         glyph.append(path);
         item.replaceChildren(glyph);
       } else {
@@ -206,7 +210,9 @@ export function webConstellation(
     dot.dataset.testid = "cluster-friend-satellite";
     dot.dataset.memberId = point.id;
     dot.setAttribute("aria-hidden", "true");
-    dot.style.cssText = `position:absolute;left:${center + offset.x - s / 2}px;top:${center + offset.y - s / 2}px;width:${s}px;height:${s}px;box-sizing:border-box;border-radius:50%;background:${options.surface};color:${options.ink};border:1px solid ${options.line};padding:1px;display:flex;align-items:center;justify-content:center;line-height:0;z-index:30;pointer-events:none;opacity:${presentation.friendsProminent ? 0.8 : 0.62};`;
+    const rim = tintMapColor(options.line, options.friendColor?.(point) ?? mapIdentityColors.friend, 0.55);
+    const opacity = (presentation.friendsProminent ? 0.96 : 0.86) * (options.friendOpacity?.(point) ?? 1);
+    dot.style.cssText = `position:absolute;left:${center + offset.x - s / 2}px;top:${center + offset.y - s / 2}px;width:${s}px;height:${s}px;box-sizing:border-box;border-radius:50%;background:${options.surface};color:${options.ink};border:1px solid ${rim};padding:1px;display:flex;align-items:center;justify-content:center;line-height:0;z-index:30;pointer-events:none;opacity:${opacity};`;
     appendFriendAvatar(dot, point);
     node.append(dot);
   });
@@ -254,7 +260,7 @@ export function webConstellation(
       icon.setAttribute("width", String(fontSize));
       icon.setAttribute("height", String(fontSize));
       icon.setAttribute("fill", "none");
-      icon.setAttribute("stroke", "currentColor");
+      icon.setAttribute("stroke", clusterCountPaint.icons[part.kind]);
       icon.setAttribute("stroke-width", "1.8");
       icon.setAttribute("stroke-linecap", "round");
       icon.setAttribute("stroke-linejoin", "round");
@@ -278,6 +284,9 @@ export function webConstellation(
       return;
     }
     clusterBadge.style.display = "block";
+    clusterBadge.style.backgroundColor = clusterCountPaint.surface;
+    clusterBadge.style.borderColor = clusterCountPaint.line;
+    clusterBadge.style.color = clusterCountPaint.ink;
     clusterBadge.style.left = `${center + anchor.offset.x - anchor.width / 2}px`;
     clusterBadge.style.top = `${center + anchor.offset.y - anchor.height / 2}px`;
     clusterBadge.style.right = "auto";

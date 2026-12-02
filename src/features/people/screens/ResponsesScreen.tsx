@@ -1,3 +1,5 @@
+import { NotificationMenu } from "@/src/features/messages/NotificationMenu";
+import { planningIsMuted } from "@/src/features/messages/notificationPreferences";
 import { PlanningModeMenu } from "@/src/features/planning/PlanningKindSelector";
 import { SemanticEmpty } from "@/src/features/onboarding/OnboardingUI";
 import { BeaconParticipation } from "@/src/features/beacons/useBeaconParticipation";
@@ -15,7 +17,8 @@ import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { Action, Button, Screen, Txt, useTheme } from "@/src/shared/ui";
 import { useBeacon } from "@/src/shared/store";
 import { useNow } from "@/src/shared/useNow";
-import { usePlanningResponses } from "../usePlanningResponses";
+import { informationalNotices, responseScope } from "../attention";
+import { useResponseInvitations } from "../usePlanningResponses";
 import {
   planningInbox,
   inboxSections,
@@ -36,10 +39,13 @@ function ResponsesContent() {
   const { styles, colors } = useTheme();
   const { data, userId, loading, error, refresh, act } = useBeacon();
   const now = useNow();
-  const { invitations } = usePlanningResponses(now);
-  const params = useLocalSearchParams<{ threadId?: string; section?: string }>();
+  const allInvitations = useResponseInvitations(now);
+  const params = useLocalSearchParams<{ threadId?: string; section?: string; scope?: string }>();
+  const scope = !params.threadId && (params.scope === "beacons" || params.scope === "communities" || params.scope === "profile") ? params.scope : undefined;
+  const showPlanning = !scope || scope === "beacons";
+  const invitations = allInvitations.filter((row) => !scope || responseScope(row.id) === scope);
   const [section, setSection] = useState<"actions" | "updates">(params.section === "updates" && !params.threadId ? "updates" : "actions");
-  const notices = data.viewer_id === userId ? data.notices.slice().sort((a, b) => b.created_at.localeCompare(a.created_at)) : [];
+  const notices = informationalNotices(data, userId).sort((a, b) => b.created_at.localeCompare(a.created_at));
   const unread = notices.filter((notice) => !notice.read_at).length;
   const [filter, setFilter] = useState<Filter>("All");
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -67,7 +73,7 @@ function ResponsesContent() {
   const [completedInvites, setCompletedInvites] = useState<
     { id: string; title: string }[]
   >([]);
-  const decisions = planningInbox(data, userId, now);
+  const decisions = showPlanning ? planningInbox(data, userId, now) : [];
   const linkedSection = params.threadId
     ? String(
         decisions.find((item) => item.thread.id === params.threadId)?.section ??
@@ -112,6 +118,11 @@ function ResponsesContent() {
           } as const
         )[item.thread.kind],
   );
+  const mutedRows = rows.filter((item) =>
+    (item.section === "Organizer Actions" || item.section === "Needs Response") &&
+    planningIsMuted(data, userId, item.thread, now) && item.thread.id !== params.threadId,
+  );
+  const mutedIds = new Set(mutedRows.map((item) => item.thread.id));
   const showInvites = filter === "All" || filter === "Invites";
   function freezePlacement() {
     setPlacement((current) =>
@@ -130,7 +141,7 @@ function ResponsesContent() {
       ? (placement.sections[item.thread.id] ?? item.section)
       : item.section;
   const answered =
-    data.viewer_id === userId && userId
+    showPlanning && data.viewer_id === userId && userId
       ? data.activities
           .filter(
             (activity) =>
@@ -222,7 +233,7 @@ function ResponsesContent() {
           marginBottom: -8,
         }}
       >
-        <Pressable
+        {showPlanning ? <Pressable
           accessibilityRole="button"
           accessibilityLabel="+ New"
           accessibilityState={{ expanded: creating }}
@@ -243,7 +254,7 @@ function ResponsesContent() {
             <Plus size={14} color={colors.ink} />
             <Text style={[styles.label, { fontSize: 12 }]}>New</Text>
           </View>
-        </Pressable>
+        </Pressable> : null}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={refreshing ? "Refreshing" : "Refresh"}
@@ -283,7 +294,7 @@ function ResponsesContent() {
           {refreshError}
         </Text>
       )}
-      {creating && (
+      {showPlanning && creating && (
         <PlanningModeMenu onSelect={(kind) => {
           setCreating(false);
           router.push({ pathname: "/planning/create", params: { kind, sessionId: randomUUID() } });
@@ -347,7 +358,7 @@ function ResponsesContent() {
             style={{ flexGrow: 0, marginBottom: -6 }}
             contentContainerStyle={{ gap: 6 }}
           >
-            {filters.map((value) => (
+            {(showPlanning ? filters : (["All"] as const)).map((value) => (
               <Pressable
                 key={value}
                 accessibilityRole="button"
@@ -400,7 +411,7 @@ function ResponsesContent() {
             >
               {inboxSections.map((section) => {
                 const items = rows.filter(
-                  (item) => sectionFor(item) === section,
+                  (item) => sectionFor(item) === section && !mutedIds.has(item.thread.id),
                 );
                 if (!items.length) return null;
                 return (
@@ -508,11 +519,27 @@ function ResponsesContent() {
                             );
                           }}
                         />
+                        {expandedId === item.thread.id ? <NotificationMenu scope="planning" target={item.thread.id} /> : null}
                       </View>
                     ))}
                   </View>
                 );
               })}
+              {mutedRows.length ? (
+                <View style={{ gap: 6, marginTop: 18 }}>
+                  <Txt muted>Muted · {mutedRows.length}</Txt>
+                  {mutedRows.map((item) => (
+                    <View key={item.thread.id}><DecisionRow
+                      item={item}
+                      expanded={expandedId === item.thread.id}
+                      onBeforeRespond={freezePlacement}
+                      onExpand={() => setExpandedId((current) => current === item.thread.id ? null : item.thread.id)}
+                    />
+                    {expandedId === item.thread.id ? <NotificationMenu scope="planning" target={item.thread.id} /> : null}
+                    </View>
+                  ))}
+                </View>
+              ) : null}
               {showInvites
                 ? invitations.map((item) =>
                     row(

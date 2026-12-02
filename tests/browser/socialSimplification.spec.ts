@@ -165,7 +165,7 @@ test("new account has two useful actions and no empty community sections or filt
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Responses & Invitations", exact: true }),
-  ).toBeVisible();
+  ).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: /Responses & Invitations, \d+ pending/ }),
   ).toHaveCount(0);

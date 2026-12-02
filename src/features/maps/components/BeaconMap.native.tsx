@@ -2,6 +2,7 @@ import {
   EMPTY_MARKER_STATE,
   publicBeaconMarkerState,
   beaconFaceSize,
+  beaconMarkerColor,
   planningMarkerArtwork,
   planningFaceSize,
   planningDeadlineSoon,
@@ -32,7 +33,8 @@ import {
 } from "../nativeMapPresentation";
 import { MapProjector } from "./MapProjector";
 import { PlanningPinFace } from "./PlanningPinFace";
-import { planningProjectionDimensions } from "../projector";
+import { clusterProjectionAccent, planningProjectionDimensions } from "../projector";
+import { bloomGeometry } from "../clusterBloom";
 import { LivingMapPin } from "./LivingMapMarkers.native";
 import React, {
   useCallback,
@@ -1242,6 +1244,9 @@ export default function BeaconMap({
             <LivingMapPin
               key={presentation.group.id}
               presentation={presentation}
+              projectorAccent={presentationOpensExplorer(presentation) && bloomGeometry(presentation).projector
+                ? clusterProjectionAccent(presentation.beacons.map((point) => beaconMarkerColor(markerStates.get(point.id.slice(7)))), presentation.planning.length)
+                : undefined}
               members={modelsFor(presentation)}
               categoryColors={categoryColors}
               availabilityColors={availabilityColors}

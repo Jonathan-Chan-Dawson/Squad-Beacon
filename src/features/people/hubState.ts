@@ -1,3 +1,4 @@
+import { isMuted, notificationPreference } from "@/src/features/messages/notificationPreferences";
 import type { Data, Profile, SquadIconKey } from "@/src/shared/types";
 import { matchesSearch } from "@/src/shared/search";
 import { canViewProfile } from "@/src/features/profile/privacy";
@@ -27,6 +28,7 @@ export interface HubConversation {
   preview: string;
   pingId?: string;
   unread: number;
+  muted?: boolean;
   starred: boolean;
 }
 
@@ -171,6 +173,7 @@ export function selectHubConversations(
         preview: summary.preview,
         pingId: summary.pingId,
         starred: starred("squad", squad.id),
+        muted: isMuted(notificationPreference(data, viewerId, "squad_chat", squad.id), now),
         unread: messages.filter(
           (message) =>
             message.author_id !== viewerId && afterReadMarker(message, read),
@@ -203,6 +206,7 @@ export function selectHubConversations(
               afterReadMarker(row, dmReads.get(person.id)),
           ).length,
           starred: starred("friend", person.id),
+          muted: isMuted(notificationPreference(data, viewerId, "dm", person.id), now),
         },
       ];
     });

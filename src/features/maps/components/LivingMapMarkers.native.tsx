@@ -12,10 +12,11 @@ import {
   bloomGeometry,
   bloomAccessibilityLabel,
   petalBookmarkVisible,
-  STELLAR_OUTLINE, STELLAR_PEOPLE, STELLAR_OPACITY, STELLAR_PERSON, clusterStarPaint, MIXED_STAR_CENTER,
+  STELLAR_OUTLINE, STELLAR_PEOPLE, STELLAR_OPACITY, STELLAR_PERSON, clusterStarPaint, miniStarStops,
 } from "../clusterBloom";
 import { Marker, Polygon } from "react-native-maps";
 import { MapProjector } from "./MapProjector";
+import { MapStar } from "./MapStar.native";
 import { AvatarStatusBadge } from "@/src/features/profile/AvatarStatusBadge";
 import { BeaconPinGlyph } from "./BeaconPinGlyph";
 import { PlanningPinFace } from "./PlanningPinFace";
@@ -29,6 +30,8 @@ import {
   beaconPinEmphasis,
   beaconGlyphSize,
   beaconMarkerColor,
+  tintMapColor,
+  mapPersonOpacity,
   planningMarkerArtwork,
   distantBeaconPinEmphasis,
   mapIdentityColors,
@@ -36,6 +39,7 @@ import {
 } from "../markerIdentity";
 import {
   CLUSTER_COUNT_PATHS,
+  clusterCountPaint,
   CLUSTER_OWNERSHIP_ANCHOR,
   CLUSTER_FRIEND_SHADOW_OPACITY,
   CLUSTER_SHADOW_OPACITY,
@@ -121,7 +125,7 @@ const MemberArtwork = React.memo(function MemberArtwork({
           borderRadius: model.publicMarker ? 8 : size / 2,
           borderWidth: 2,
           borderColor: color,
-          backgroundColor: colors.surface,
+          backgroundColor: tintMapColor(colors.surface, color),
           alignItems: "center",
           justifyContent: "center",
         }}
@@ -206,6 +210,7 @@ export function OwnedMapAnchor({
 
 function LivingMapPinComponent({
   presentation,
+  projectorAccent,
   onPress,
   onMember,
   appearanceKey,
@@ -215,6 +220,7 @@ function LivingMapPinComponent({
   equippedLooks,
 }: ArtworkProps & {
   presentation: NativeMapPresentation;
+  projectorAccent?: string;
   appearanceKey: string;
   equippedLooks?: Record<string, EquippedLooks>;
   onPress: (presentation: NativeMapPresentation) => void;
@@ -228,12 +234,15 @@ function LivingMapPinComponent({
     ? members.find((member) => member.id === geometry.primary[0]?.id)
     : undefined;
   const starPaint = clusterStarPaint(presentation.beacons.length, presentation.planning.length);
+  const projectorColor = projectorAccent ?? (projectorBeacon?.kind === "planning"
+      ? planningMarkerArtwork[projectorBeacon.planningKind ?? "ping"].color
+      : beaconMarkerColor(projectorBeacon?.kind === "beacon" ? projectorBeacon.markerState : undefined));
   const shadowGradientId = React.useId().replace(/:/g, "");
   const shadowOpacity = geometry.friendsOnly ? CLUSTER_FRIEND_SHADOW_OPACITY : CLUSTER_SHADOW_OPACITY;
   const [avatarRevision, setAvatarRevision] = React.useState(0);
   const loaded = useCallback(() => setAvatarRevision((value) => value + 1), []);
   const tracking = useMarkerTracking(JSON.stringify([
-    appearanceKey, presentation.scale, overflow, geometry, avatarRevision,
+    appearanceKey, presentation.scale, overflow, geometry, avatarRevision, projectorColor,
     members.map((member) => [member.visualRevision, equippedLooks?.[member.id.slice(7)]]),
   ]));
   const count = geometry.countBadge;
@@ -332,7 +341,7 @@ function LivingMapPinComponent({
             height={geometry.projector.height}
             width={geometry.projector.width}
             opacity={geometry.projector.opacity}
-            color={explorer ? mapIdentityColors.cluster : beaconMarkerColor(projectorBeacon?.kind === "beacon" ? projectorBeacon.markerState : undefined)}
+            color={projectorColor}
           />
         )}
         {geometry.signal && (
@@ -354,8 +363,7 @@ function LivingMapPinComponent({
             ) : (
               <>
                 {geometry.signal.glow && <Path d={STELLAR_OUTLINE} fill="none" stroke={starPaint.glow} strokeWidth={geometry.signal.width >= 36 ? 8 : 5} opacity={0.42} strokeLinejoin="round" />}
-                <Path d={STELLAR_OUTLINE} fill={starPaint.fill} stroke={starPaint.stroke} strokeWidth={3} strokeLinejoin="round" />
-                {!!presentation.beacons.length && !!presentation.planning.length && <Path d={MIXED_STAR_CENTER} fill="#B477BE" />}
+                <MapStar stops={starPaint.stops} stroke={starPaint.stroke} />
               </>
             )}
           </Svg>
@@ -406,7 +414,7 @@ function LivingMapPinComponent({
                     viewBox="0 0 100 100"
                     style={{ opacity: STELLAR_OPACITY }}
                   >
-                    <Path d={model.kind === "person" ? STELLAR_PERSON : STELLAR_OUTLINE} fill={color} />
+                    {model.kind === "person" ? <Path d={STELLAR_PERSON} fill={color} /> : <MapStar stops={miniStarStops(color)} />}
                   </Svg>
                 ) : (
                   <MemberArtwork
@@ -426,7 +434,8 @@ function LivingMapPinComponent({
         {geometry.satellites.map((point, index) => {
           const offset = geometry.satelliteOffsets[index],
             s = geometry.satelliteSize;
-          const profile = members.find((member) => member.id === point.id)?.profile;
+          const model = members.find((member) => member.id === point.id);
+          const profile = model?.profile;
           return (
             <View
               key={point.id}
@@ -440,9 +449,9 @@ function LivingMapPinComponent({
                 height: s,
                 borderRadius: s / 2,
                 borderWidth: 1,
-                borderColor: colors.line,
+                borderColor: tintMapColor(colors.line, model?.relationshipColor ?? mapIdentityColors.friend, 0.55),
                 backgroundColor: colors.surface,
-                opacity: presentation.friendsProminent ? 1 : 0.92,
+                opacity: (presentation.friendsProminent ? 0.96 : 0.86) * mapPersonOpacity(model?.age ?? "", false),
                 alignItems: "center",
                 justifyContent: "center",
                 zIndex: 30,
@@ -465,8 +474,8 @@ function LivingMapPinComponent({
               height: count.height,
               borderRadius: 10,
               borderWidth: 1,
-              borderColor: colors.line,
-              backgroundColor: colors.white,
+              borderColor: clusterCountPaint.line,
+              backgroundColor: clusterCountPaint.surface,
               alignItems: "center",
               justifyContent: "center",
               flexDirection: "row",
@@ -476,13 +485,13 @@ function LivingMapPinComponent({
           >
             {count.parts.map((part, index) => (
               <React.Fragment key={part.kind}>
-                {index > 0 && <Text style={{ color: colors.ink, fontSize: count.fontSize }}>·</Text>}
+                {index > 0 && <Text style={{ color: clusterCountPaint.ink, fontSize: count.fontSize }}>·</Text>}
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 3 }}>
                   <Svg width={count.fontSize} height={count.fontSize} viewBox="0 0 24 24">
-                    <Path d={CLUSTER_COUNT_PATHS[part.kind]} fill="none" stroke={colors.ink}
+                    <Path d={CLUSTER_COUNT_PATHS[part.kind]} fill="none" stroke={clusterCountPaint.icons[part.kind]}
                       strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
                   </Svg>
-                  <Text style={{ color: colors.ink, fontSize: count.fontSize,
+                  <Text style={{ color: clusterCountPaint.ink, fontSize: count.fontSize,
                     fontWeight: "700", fontVariant: ["tabular-nums"] }}>
                     {part.count}
                   </Text>
@@ -500,6 +509,7 @@ export const LivingMapPin = React.memo(
   LivingMapPinComponent,
   (a, b) =>
     a.presentation === b.presentation &&
+    a.projectorAccent === b.projectorAccent &&
     a.appearanceKey === b.appearanceKey &&
     a.equippedLooks === b.equippedLooks &&
     a.onPress === b.onPress &&

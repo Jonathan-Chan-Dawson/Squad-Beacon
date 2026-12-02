@@ -172,9 +172,6 @@ test("reporting opens only after the action menu dismisses and cancellation send
   await report.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(report).toHaveCount(0);
   await page.getByRole("button", { name: /^Notifications/ }).click();
-  await page
-    .getByRole("button", { name: "Responses & Invitations", exact: true })
-    .click();
   await expect(page).toHaveURL(/responses/);
 });
 

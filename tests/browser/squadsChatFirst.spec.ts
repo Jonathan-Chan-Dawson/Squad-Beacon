@@ -242,6 +242,7 @@ test("a response prompt jumps to its exact Squad Ping and shares its response st
   page,
 }) => {
   await squads(page);
+  await page.getByRole("tab", { name: "Beacons", exact: true }).click();
   await page
     .getByRole("button", { name: /Responses & Invitations, \d+ pending/ })
     .click();
@@ -296,6 +297,7 @@ test("a friend-audience Ping does not offer a Squad chat destination", async ({
   page,
 }) => {
   await squads(page);
+  await page.getByRole("tab", { name: "Beacons", exact: true }).click();
   await page
     .getByRole("button", { name: /Responses & Invitations, \d+ pending/ })
     .click();

@@ -1,3 +1,4 @@
+import { selectAttention, informationalNotices } from "@/src/features/people/attention";
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
@@ -220,6 +221,7 @@ test("pending social count includes actionable invitations and fails closed for 
     recipient_id: "viewer",
     status: "pending",
   });
+  data.squads.push({ id: "squad", name: "Squad", description: "", owner_id: "owner" });
   data.squad_invites.push({
     id: "invite",
     squad_id: "squad",
@@ -265,4 +267,44 @@ test("search-only People results exclude friends, private profiles, blocks, and 
   assert.deepEqual(searchablePeople(data, "viewer", "Private"), []);
   data.viewer_id = "someone-else";
   assert.deepEqual(searchablePeople(data, "viewer", "Public"), []);
+});
+
+test("tab attention splits actions, unread conversations, and requests while preserving muted unread state", () => {
+  const { data, thread } = squadPingData();
+  const now = Date.now();
+  data.planning_threads = [thread];
+  for (const id of ["one", "two"]) {
+    data.group_messages.push({
+      id, scope: "squad", scope_id: "squad", squad_id: "squad", organization_id: null,
+      author_id: "host", body: id, created_at: new Date(now).toISOString(),
+    });
+  }
+  data.friendships.push({ id: "friend", sender_id: "someone", recipient_id: "viewer", status: "pending" });
+  assert.deepEqual(selectAttention(data, "viewer", now), { beacons: 1, chats: 1, communities: 0, profile: 1 });
+  data.notification_preferences = [{
+    scope: "squad_chat", target_id: "squad", mode: "all", muted_indefinitely: false,
+    mute_until: new Date(now + 3600_000).toISOString(),
+  }, {
+    scope: "squad_planning", target_id: "squad", mode: "mentions", muted_indefinitely: true,
+    mute_until: null,
+  }];
+  assert.deepEqual(selectAttention(data, "viewer", now), { beacons: 0, chats: 0, communities: 0, profile: 1 });
+  assert.equal(pendingSocialCount(data, "viewer", now), 2);
+  assert.equal(selectAttention(data, "viewer", now + 3600_000).chats, 1);
+  assert.deepEqual(selectAttention(data, "different-account", now), { beacons: 0, chats: 0, communities: 0, profile: 0 });
+});
+
+test("Updates exclude chat and planning delivery events and hide blocked senders", () => {
+  const { data } = squadPingData();
+  data.blocks.push({ blocker_id: "viewer", blocked_id: "blocked" });
+  const base = { recipient_id: "viewer", body: "An update", activity_id: null, created_at: new Date().toISOString(), read_at: null };
+  data.notices.push(
+    { ...base, id: "update" },
+    { ...base, id: "blocked", actor_id: "blocked" },
+    { ...base, id: "planning", delivery_kind: "planning" },
+    { ...base, id: "chat", delivery_kind: "dm" },
+    { ...base, id: "old-chat", body: "You have a new message." },
+    { ...base, id: "important", delivery_kind: "beacon_change" },
+  );
+  assert.deepEqual(informationalNotices(data, "viewer").map((row) => row.id), ["update", "important"]);
 });

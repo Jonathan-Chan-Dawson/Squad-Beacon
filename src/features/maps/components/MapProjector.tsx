@@ -30,11 +30,10 @@ export function MapProjector({
   const prism = kind === "cluster";
   const beamStops = prism
     ? [
-        ["0%", clusterPrism.ice, 0],
-        ["28%", clusterPrism.ice, 1],
-        ["55%", clusterPrism.pearl, 1],
-        ["78%", clusterPrism.lilac, 1],
-        ["100%", clusterPrism.blush, 1],
+        ["0%", color, 0],
+        ["30%", color, 1],
+        ["60%", clusterPrism.pearl, 1],
+        ["100%", color, 1],
       ] as const
     : [["0%", color, 0], ["52%", color, 1], ["100%", color, 1]] as const;
   return (
@@ -59,9 +58,9 @@ export function MapProjector({
         </LinearGradient>
         <RadialGradient id={`${id}base`}>
           <Stop offset="8%" stopColor="#fff" stopOpacity={0.7} />
-          <Stop offset="22%" stopColor={prism ? clusterPrism.ice : color} />
+          <Stop offset="22%" stopColor={color} />
           <Stop offset="48%" stopColor={color} stopOpacity={0} />
-          <Stop offset="61%" stopColor={prism ? clusterPrism.lilac : color} />
+          <Stop offset="61%" stopColor={color} />
           <Stop offset="72%" stopColor={color} stopOpacity={0} />
         </RadialGradient>
       </Defs>

@@ -5,7 +5,7 @@ import Swipeable, {
   type SwipeableMethods,
 } from "react-native-gesture-handler/ReanimatedSwipeable";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
-import { CalendarClock, Star, UsersRound } from "lucide-react-native";
+import { BellOff, CalendarClock, Star, UsersRound } from "lucide-react-native";
 import type { HubConversation } from "../hubState";
 import { ProfileAvatar } from "@/src/features/profile/ProfileAvatar";
 import { Button, useTheme } from "@/src/shared/ui";
@@ -263,6 +263,7 @@ export function HubConversationRow({
                 >
                   {chat.preview}
                 </Text>
+                {chat.muted ? <BellOff size={15} color={colors.muted} accessibilityLabel="Muted conversation" /> : null}
                 {chat.unread > 0 ? (
                   <View
                     style={{

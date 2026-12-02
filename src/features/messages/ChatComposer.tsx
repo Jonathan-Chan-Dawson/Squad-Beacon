@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Keyboard, Text, TextInput, View } from "react-native";
-import { ArrowUp, Plus, Smile } from "lucide-react-native";
+import { ArrowUp, Plus, Reply, Smile, X } from "lucide-react-native";
 import { MotionPressable } from "@/src/shared/MotionPressable";
 import { useDesignTheme } from "@/src/shared/design-system";
 import { radius, space } from "@/src/theme/data";
@@ -13,6 +13,7 @@ export function ChatComposer({
   busy,
   disabled,
   error,
+  reply,
   placeholder = "Message…",
 }: {
   body: string;
@@ -22,13 +23,23 @@ export function ChatComposer({
   busy: boolean;
   disabled?: boolean;
   error?: string;
+  reply?: { body: string; onCancel: () => void };
   placeholder?: string;
 }) {
   const { colors } = useDesignTheme();
   const [height, setHeight] = useState(44);
   const [emojiOpen, setEmojiOpen] = useState(false);
   return (
-    <View style={{ paddingTop: space.sm, gap: space.xs }}>
+    <View style={{ paddingVertical: space.sm, gap: space.xs }}>
+      {reply ? (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.sm, backgroundColor: colors.surface, borderRadius: radius.md }}>
+          <Reply size={16} color={colors.accent} />
+          <Text numberOfLines={1} style={{ flex: 1, color: colors.textSecondary }}>Replying to {reply.body}</Text>
+          <MotionPressable accessibilityRole="button" accessibilityLabel="Cancel reply" onPress={reply.onCancel} style={{ minHeight: 44, minWidth: 44, alignItems: "center", justifyContent: "center" }}>
+            <X size={18} color={colors.textSecondary} />
+          </MotionPressable>
+        </View>
+      ) : null}
       {emojiOpen && !disabled ? (
         <View
           style={{

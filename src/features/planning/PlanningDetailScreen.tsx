@@ -1,3 +1,4 @@
+import { NotificationMenu } from "@/src/features/messages/NotificationMenu";
 import {CouncilEnhancements} from "./CouncilEnhancements";
 import {EarlierTimeSlots} from "./TimeFinder";
 import { GuestShareButton } from "@/src/features/sharing/GuestShareSheet";
@@ -236,7 +237,7 @@ export default function PlanningDetailScreen({
   const choices = thread.kind === "vote" || thread.kind === "draw"
     ? <PlanningChoicesButton threadId={thread.id} onShow={onShowSuggested} />
     : undefined;
-  if (thread.kind === "time" || thread.resolution_policy === "explicit") return <PlanningFrame embedded={embedded} title={thread.title} eyebrow={kindLabel} headerAction={choices}>
+  if (thread.kind === "time" || thread.resolution_policy === "explicit") return <PlanningFrame embedded={embedded} title={thread.title} eyebrow={kindLabel} headerAction={<View style={{ flexDirection: "row", alignItems: "center" }}><NotificationMenu compact key={thread.id} scope="planning" target={thread.id} />{choices}</View>}>
     <CouncilEnhancements threadId={thread.id}/>
     {manages && <GuestShareButton kind="decision" target={thread.id} title={thread.title} readOnly={thread.kind === "draw"} />}
     {thread.body && <Txt>{thread.body}</Txt>}
@@ -261,7 +262,7 @@ export default function PlanningDetailScreen({
       embedded={embedded}
       title={thread.title}
       eyebrow={kindLabel}
-      headerAction={choices}
+      headerAction={<View style={{ flexDirection: "row", alignItems: "center" }}><NotificationMenu compact key={thread.id} scope="planning" target={thread.id} />{choices}</View>}
     >
       <CouncilEnhancements threadId={thread.id}/>
     {manages && <GuestShareButton kind="decision" target={thread.id} title={thread.title} readOnly={thread.kind === "draw"} />}

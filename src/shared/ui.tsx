@@ -25,8 +25,7 @@ import {
 } from "@/src/shared/design-system";
 import { usePreferences } from "@/src/shared/preferences";
 import { useBeacon } from "@/src/shared/store";
-import { useNow } from "@/src/shared/useNow";
-import { pendingSocialCount } from "@/src/features/people/communication";
+import { informationalNotices } from "@/src/features/people/attention";
 import {
   themeNames,
   themeVariants,
@@ -1657,7 +1656,6 @@ export function BackButton({ iconOnly = false }: { iconOnly?: boolean }) {
 export function InboxButton() {
   const { semanticColors: colors, tokens } = useTheme();
   const { data, userId } = useBeacon();
-  const now = useNow();
   const params = useLocalSearchParams<{ inbox?: string }>();
   useFocusEffect(useCallback(() => {
     if (params.inbox === "yes") {
@@ -1665,11 +1663,9 @@ export function InboxButton() {
       router.push("/responses");
     }
   }, [params.inbox]));
-  const pending = pendingSocialCount(data, userId, now);
-  const unread = userId && data.viewer_id === userId ? data.notices.filter((notice) => !notice.read_at).length : 0;
-  const count = pending || unread;
-  const label = ["Notifications", pending ? `${pending} pending responses and invitations` : null, unread ? `${unread} unread` : null].filter(Boolean).join(", ");
-  return <IconButton label={label} onPress={() => router.push("/responses")}>
+  const count = informationalNotices(data, userId).filter((notice) => !notice.read_at).length;
+  const label = count ? `Notifications, ${count} unread updates` : "Notifications";
+  return <IconButton label={label} onPress={() => router.push({ pathname: "/responses", params: { section: "updates" } })}>
     <View style={{ alignItems: "center", justifyContent: "center" }}>
       <Bell size={tokens.iconSize.md} color={colors.textPrimary} />
       {count > 0 && <View testID="notifications-badge" accessible={false} style={{ position: "absolute", top: -4, right: -7, borderRadius: tokens.radius.circle, backgroundColor: colors.accent, minWidth: 16, height: 16, alignItems: "center", justifyContent: "center", paddingHorizontal: 3 }}>

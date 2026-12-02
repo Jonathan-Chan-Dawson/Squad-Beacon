@@ -6,15 +6,16 @@ async function chats(page: Page) {
   await page.getByRole("tab", { name: "Squads", exact: true }).click();
   await expect(
     page.getByRole("button", { name: /Responses & Invitations, \d+ pending/ }),
-  ).toBeVisible();
+  ).toHaveCount(0);
 }
 
-test("Chats has one compact response row and a full-screen filtered inbox", async ({
+test("Beacons opens the filtered planning inbox while Chats stays focused", async ({
   page,
 }) => {
   await chats(page);
   await expect(page.getByTestId(/^planning-prompt-/)).toHaveCount(0);
   await page.screenshot({ path: "test-results/planning-chats-390.png" });
+  await page.getByRole("tab", { name: "Beacons", exact: true }).click();
   await page
     .getByRole("button", { name: /Responses & Invitations, \d+ pending/ })
     .click();
@@ -53,6 +54,7 @@ test("Interested After saves availability independently and allows removal", asy
   page,
 }) => {
   await chats(page);
+  await page.getByRole("tab", { name: "Beacons", exact: true }).click();
   await page
     .getByRole("button", { name: /Responses & Invitations, \d+ pending/ })
     .click();
@@ -106,6 +108,7 @@ test("small-phone inbox and New Message keep conversations accessible", async ({
     page.getByRole("button", { name: /^Message / }).first(),
   ).toBeVisible();
   await page.screenshot({ path: "test-results/planning-chats-320.png" });
+  await page.getByRole("tab", { name: "Beacons", exact: true }).click();
   await page
     .getByRole("button", { name: /Responses & Invitations, \d+ pending/ })
     .click();

@@ -1,3 +1,4 @@
+import { useChatNotificationFocus } from "@/src/features/messages/useChatNotificationFocus";
 import React, { useEffect, useId, useRef, useState } from "react";
 import { Text, View, ScrollView } from "react-native";
 import { useRouter } from "expo-router";
@@ -34,6 +35,7 @@ export function ChatThread({
   const { data, userId, act } = useBeacon();
   const router = useRouter();
   const [actionsOpen, setActionsOpen] = useState(false);
+  const [replyId, setReplyId] = useState<string>();
   const [sendSignal, setSendSignal] = useState(0);
   const seed = useId();
   const intent = useRef(0);
@@ -70,6 +72,7 @@ export function ChatThread({
           authorId: message.author_id,
           body: message.body,
           createdAt: message.created_at,
+          replyToId: message.reply_to_id ?? undefined,
         }))
     : [];
   const scope = `${userId ?? "signed-out"}:${activityId ? "beacon" : "dm"}:${activityId ?? personId ?? "unavailable"}`;
@@ -98,17 +101,21 @@ export function ChatThread({
     authorId: userId,
     canonical,
     canWrite,
-    send: (body) =>
+    send: (body, replyToId) =>
       act("send_message", {
         ...(activityId
           ? { activity_id: activityId }
           : { recipient_id: personId }),
         body,
+        ...(replyToId ? { reply_to_id: replyToId } : {}),
       }),
   });
   const events = [...canonical, ...(canRead ? chat.rows : [])]
     .sort(compareChatMessages)
     .map((message) => ({ kind: "message" as const, message }));
+  const reply = canonical.find((row) => row.id === replyId);
+  const replyingEnabled = canWrite && !!(data.is_demo || data.capabilities?.smart_notifications) && !activityId;
+  useChatNotificationFocus("dm", personId, canRead && !activityId);
   const read = useChatReadPosition({
     scopeKey: scope,
     canonical,
@@ -156,18 +163,25 @@ export function ChatThread({
               : undefined;
           }}
           onRetry={(id) => {
-            void chat.submit(id);
+            const originalReply = chat.rows.find((row) => row.id === id)?.replyToId;
+            void chat.submit(id).then((sent) => {
+              if (sent && originalReply) setReplyId((current) => current === originalReply ? undefined : current);
+            });
           }}
           retryDisabled={!canWrite || chat.busy}
           onOpener={chat.setDraft}
+          onReply={replyingEnabled ? setReplyId : undefined}
         />
         {canWrite ? (
           <ChatComposer
+            reply={reply && replyingEnabled ? { body: reply.body, onCancel: () => setReplyId(undefined) } : undefined}
             body={chat.draft}
             onChange={chat.setDraft}
             onSend={() => {
               setSendSignal((value) => value + 1);
-              void chat.submit();
+              void chat.submit(undefined, replyingEnabled ? reply?.id : undefined).then((sent) => {
+                if (sent) setReplyId((current) => current === reply?.id ? undefined : current);
+              });
             }}
             onMore={() => setActionsOpen(true)}
             busy={chat.busy}

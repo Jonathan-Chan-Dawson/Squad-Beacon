@@ -2,9 +2,9 @@ import { getDesignColorTheme } from "../../src/theme/data";
 import { themeNames } from "../../src/theme/palettes";
 import { BEACON_NAME_MAX_WIDTH, EMPTY_MARKER_STATE, mapPersonOpacity } from "../../src/features/maps/markerIdentity";
 import { beaconPinSymbols } from "../../src/features/maps/beaconPinArtwork";
-import { appendBeaconUpperBeam, appendMapGlyph, appendMapProjector, beaconProjectionDimensions, clusterPrism } from "../../src/features/maps/projector";
+import { appendBeaconUpperBeam, appendMapGlyph, appendMapProjector, appendStarGradient, beaconProjectionDimensions, clusterPrism } from "../../src/features/maps/projector";
 import { miniAvatarSvg } from "../../src/features/profile/avatarArt";
-import { STELLAR_OPACITY, STELLAR_OUTLINE } from "../../src/features/maps/clusterBloom";
+import { miniStarStops, STELLAR_OPACITY, STELLAR_OUTLINE } from "../../src/features/maps/clusterBloom";
 import { planningKindLabels } from "../../src/features/planning/planningLabels";
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
@@ -55,6 +55,9 @@ const script = ts.transpileModule(
   const clusterPrism = ${JSON.stringify(clusterPrism)};
   const appendMapProjector = ${appendMapProjector.toString()};
   const appendMapGlyph = ${appendMapGlyph.toString()};
+  let nextStarGradientId = 0;
+  const appendStarGradient = ${appendStarGradient.toString()};
+  const miniStarStops = ${miniStarStops.toString()};
   const appendBeaconUpperBeam = ${appendBeaconUpperBeam.toString()};
   const beaconProjectionDimensions = ${beaconProjectionDimensions.toString()};
   const presentationMode = { get current() { return zoom >= 16 ? "stack" : zoom >= 12 ? "swarm" : zoom >= 10 ? "atmosphere" : "micro"; } };
@@ -85,7 +88,7 @@ const script = ts.transpileModule(
       document.body.append(result);
     }
   };
-  window.renderClusterProjector = () => appendMapProjector(document.body, clusterPrism.pearl, 14, 24, 36, 1, "cluster");
+  window.renderClusterProjector = () => appendMapProjector(document.body, clusterPrism.neutral, 14, 24, 36, 1, "cluster");
   window.renderIdentityMarker = input => {
     document.querySelectorAll(".beacon-marker").forEach(node => node.remove());
     zoom = 16;
@@ -202,7 +205,7 @@ test("public Beacons have a larger rounded-square lens and an anchored projector
   const projector = page.getByTestId("map-beacon-projector");
   await expect(face).toHaveCSS("width", "44px");
   await expect(face).toHaveCSS("border-radius", "11px");
-  await expect(face).toHaveCSS("border-top-color", "rgb(178, 156, 233)");
+  await expect(face).toHaveCSS("border-top-color", "rgb(162, 154, 245)");
   await expect(projector).toHaveCSS("height", "21px");
   const lens = (await face.boundingBox())!;
   const beam = (await projector.boundingBox())!;
@@ -215,7 +218,7 @@ test("cluster projector has a static pearl and prism gradient", async ({ page })
   await page.evaluate(() => (window as any).renderClusterProjector());
   const projector = page.getByTestId("map-cluster-projector");
   await expect(projector.locator(":scope > span").first()).toHaveCSS(
-    "background-image", /rgb\(165, 232, 255\).*rgb\(244, 248, 255\).*rgb\(207, 185, 255\)/,
+    "background-image", /rgb\(255, 240, 215\).*rgb\(255, 247, 235\)/,
   );
   await expect(projector).toHaveCSS("animation-name", "none");
 });

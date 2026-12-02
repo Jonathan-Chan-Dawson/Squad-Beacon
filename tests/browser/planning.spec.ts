@@ -4,7 +4,7 @@ import { startDemoFromEntry } from "./demoEntry";
 async function openPlanning(page: Page) {
   await page.goto("/auth/sign-in");
   await startDemoFromEntry(page);
-  await page.getByRole("tab", { name: "Squads", exact: true }).click();
+  await page.getByRole("tab", { name: "Beacons", exact: true }).click();
   await page
     .getByRole("button", { name: /Responses & Invitations, \d+ pending/ })
     .click();

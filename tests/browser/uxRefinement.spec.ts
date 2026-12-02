@@ -8,6 +8,7 @@ test("Chats uses a compact response row and opens the canonical inbox", async ({
   await page.getByRole("button", { name: /Explore the demo/ }).click();
   await page.getByRole("tab", { name: "Squads", exact: true }).click();
   await expect(page.getByTestId(/^planning-prompt-/)).toHaveCount(0);
+  await page.getByRole("tab", { name: "Beacons", exact: true }).click();
   await page
     .getByRole("button", { name: /Responses & Invitations, \d+ pending/ })
     .click();

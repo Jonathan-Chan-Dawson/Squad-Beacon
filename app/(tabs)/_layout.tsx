@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Animated, Text, View } from "react-native";
+import { Animated, Platform, Text, View } from "react-native";
 import { Tabs, router, usePathname } from "expo-router";
 import {
   Map,
@@ -13,7 +13,7 @@ import { GlassBar } from "@/src/shared/design-system";
 import { MotionPressable } from "@/src/shared/MotionPressable";
 import { useBeacon } from "@/src/shared/store";
 import { useNow } from "@/src/shared/useNow";
-import { pendingSocialCount } from "@/src/features/people/communication";
+import { selectAttention } from "@/src/features/people/attention";
 import { useReducedMotion } from "react-native-reanimated";
 import { AccountGate } from "@/src/features/auth/AccountGate";
 
@@ -36,7 +36,8 @@ export default function TabLayout() {
   const { semanticColors, tokens } = useTheme();
   const account = useBeacon();
   const { data, userId } = account;
-  const pending = pendingSocialCount(data, userId, useNow());
+  const now = useNow();
+  const attention = React.useMemo(() => selectAttention(data, userId, now), [data, userId, now]);
   const pathname = usePathname();
   const reducedMotion = useReducedMotion();
   const [createPulse, setCreatePulse] = useState(false);
@@ -111,6 +112,10 @@ export default function TabLayout() {
                     (item) => item.name === name,
                   )!;
                   const focused = state.routes[state.index].name === name;
+                  const pending = name === "activities" ? attention.beacons : name === "profile" ? attention.profile : name === "squads" ? attention.chats + attention.communities : 0;
+                  const reason = name === "activities" ? "Beacon and planning actions" : name === "profile" ? "friend requests" : "unread conversations and community requests";
+                  const badgeDescription = pending ? `${pending} ${reason}` : undefined;
+                  const descriptionId = `${name}-tab-attention-description`;
                   return (
                     <React.Fragment key={name}>
                       {index === 2 ? (
@@ -121,6 +126,8 @@ export default function TabLayout() {
                       <MotionPressable
                         accessibilityRole="tab"
                         accessibilityLabel={label}
+                        accessibilityHint={badgeDescription}
+                        {...(Platform.OS === "web" && badgeDescription ? { "aria-describedby": descriptionId } : {})}
                         accessibilityState={{ selected: focused }}
                         aria-selected={focused}
                         onPress={() => {
@@ -156,9 +163,10 @@ export default function TabLayout() {
                                 : semanticColors.textSecondary
                             }
                           />
-                          {name === "squads" && pending > 0 ? (
+                          {pending > 0 ? (
                             <View
-                              testID="squads-tab-badge"
+                              testID={`${name}-tab-badge`}
+                              accessible={false}
                               style={{
                                 position: "absolute",
                                 top: -4,
@@ -172,8 +180,8 @@ export default function TabLayout() {
                                 justifyContent: "center",
                               }}
                             >
+                              {Platform.OS === "web" ? <Text nativeID={descriptionId} style={{ display: "none" }}>{badgeDescription}</Text> : null}
                               <Text
-                                accessibilityLabel={`${pending} pending responses`}
                                 maxFontSizeMultiplier={
                                   tokens.type.denseMaxMultiplier
                                 }

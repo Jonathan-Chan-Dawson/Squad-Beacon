@@ -29,14 +29,8 @@ for (const width of [320, 390, 430]) {
       const responses = page.getByRole("button", {
         name: /Responses & Invitations, \d+ pending/,
       });
-      await expect(responses).toBeVisible();
-      const countLabel = await responses.getAttribute("aria-label");
-      const divider = page.getByTestId("chat-list-divider");
-      await expect(divider).toBeVisible();
-      expect((await divider.boundingBox())!.y).toBeGreaterThanOrEqual(
-        (await responses.boundingBox())!.y +
-          (await responses.boundingBox())!.height,
-      );
+      await expect(responses).toHaveCount(0);
+      await expect(page.getByTestId("chat-list-divider")).toBeVisible();
       await page.screenshot({
         path: `.expo/chat-controls/squads-${width}-${appearance}.png`,
       });
@@ -59,9 +53,7 @@ for (const width of [320, 390, 430]) {
       await unread.focus();
       await page.keyboard.press("Enter");
       await expect(unread).toHaveAttribute("aria-pressed", "true");
-      await expect(responses).toHaveAttribute("aria-label", countLabel!);
-      await responses.click();
-      await expect(page).toHaveURL(/responses/);
+      await expect(responses).toHaveCount(0);
     });
   }
 }

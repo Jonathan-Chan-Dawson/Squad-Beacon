@@ -1,3 +1,5 @@
+import { canReadBeaconActivity } from "@/src/features/beacons/beaconModules";
+import { canManageBeacon } from "@/src/features/beacons/permissions";
 import type { Data, ID, Profile } from "@/src/shared/types";
 import { friendIds } from "@/src/shared/domain";
 import { chatTimestamp } from "@/src/features/messages/readMarkers";
@@ -181,37 +183,47 @@ export function searchablePeople(
     .slice(0, 6);
 }
 
-/** Count durable responses, not informational notifications or chat messages. */
-export function pendingSocialCount(
-  data: Data,
-  userId: ID | null,
-  now = Date.now(),
-) {
-  if (!userId || data.viewer_id !== userId) return 0;
-  return (
-    pendingCommunityJoinRequests(data, userId).length +
-    pendingPlanningThreads(data, normalizePlanningData(data), userId, now)
-      .length +
-    data.friendships.filter(
-      (row) => row.recipient_id === userId && row.status === "pending",
-    ).length +
-    data.squad_invites.filter((row) => row.recipient_id === userId).length +
-    (data.organization_members ?? []).filter(
-      (row) => row.user_id === userId && row.status === "invited",
-    ).length +
-    data.space_members.filter(
-      (row) => row.user_id === userId && row.status === "invited",
-    ).length +
-    data.rsvps.filter((row) => {
-      const beacon = data.activities.find(
-        (activity) => activity.id === row.activity_id,
-      );
-      return (
-        beacon?.status === "scheduled" &&
-        Date.parse(beacon.ends_at) > now &&
-        ((row.user_id === userId && row.status === "invited") ||
-          (beacon.owner_id === userId && row.status === "requested"))
-      );
-    }).length
-  );
+export function pendingInvitationRows(data: Data, viewer: ID | null, now = Date.now()) {
+  const current = !!viewer && data.viewer_id === viewer;
+  const blocked = new Set(data.blocks.flatMap((row) =>
+    row.blocker_id === viewer ? [row.blocked_id] : row.blocked_id === viewer ? [row.blocker_id] : [],
+  ));
+  const activities = new Map(data.activities.map((activity) => [activity.id, activity]));
+  return {
+    friends: current ? data.friendships.filter((row) =>
+      row.recipient_id === viewer && row.status === "pending" && !blocked.has(row.sender_id),
+    ) : [],
+    squads: current ? data.squad_invites.filter((row) =>
+      row.recipient_id === viewer && !blocked.has(row.sender_id) && data.squads.some((squad) =>
+        squad.id === row.squad_id && !squad.archived_at && !blocked.has(squad.owner_id),
+      ) && !data.squad_bans.some((ban) => ban.squad_id === row.squad_id && ban.user_id === viewer),
+    ) : [],
+    organizations: current ? (data.organization_members ?? []).filter((row) =>
+      row.user_id === viewer && row.status === "invited" && (!row.invited_by || !blocked.has(row.invited_by)) && data.organizations.some(
+        (org) => org.id === row.organization_id && !blocked.has(org.owner_id),
+      ),
+    ) : [],
+    spaces: current ? data.space_members.filter((row) =>
+      row.user_id === viewer && row.status === "invited" && (!row.invited_by || !blocked.has(row.invited_by)) && data.spaces.some(
+        (space) => space.id === row.space_id && !blocked.has(space.owner_id),
+      ),
+    ) : [],
+    requests: pendingCommunityJoinRequests(data, viewer),
+    beacons: current ? data.rsvps.filter((row) => {
+      const beacon = activities.get(row.activity_id);
+      return beacon?.status === "scheduled" && Date.parse(beacon.ends_at) > now &&
+        !blocked.has(beacon.owner_id) && !blocked.has(row.user_id) && !!viewer &&
+        canReadBeaconActivity(data, beacon, viewer) &&
+        ((row.user_id === viewer && row.status === "invited") ||
+          (row.status === "requested" && canManageBeacon(data, beacon, viewer)));
+    }) : [],
+  };
+}
+
+/** Count durable responses independently of delivery and mute preferences. */
+export function pendingSocialCount(data: Data, viewer: ID | null, now = Date.now()) {
+  if (!viewer || data.viewer_id !== viewer) return 0;
+  const invitations = pendingInvitationRows(data, viewer, now);
+  return Object.values(invitations).reduce((total, rows) => total + rows.length, 0) +
+    new Set(pendingPlanningThreads(data, normalizePlanningData(data), viewer, now).map((row) => row.id)).size;
 }

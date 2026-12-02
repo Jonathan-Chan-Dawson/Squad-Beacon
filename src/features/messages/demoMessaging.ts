@@ -1,3 +1,5 @@
+import { muteHours, type NotificationScope } from "./notificationPreferences";
+import { canReadPlanningThread } from "@/src/features/planning/domain";
 import type { Data, Payload } from "@/src/shared/types";
 import {
   privateListName,
@@ -15,6 +17,34 @@ export function applyDemoMessaging(
   payload: Payload,
   newId: () => string,
 ) {
+  if (action === "set_notification_preference") {
+    if (data.viewer_id !== viewer) throw new Error("Refresh before continuing.");
+    const scope = String(payload.scope);
+    const target = String(payload.target_id ?? "");
+    const allowed = scope === "dm" ? selectListPeople(data, viewer).has(target)
+      : scope === "squad_chat" || scope === "squad_planning" ? !!activeSquadMembership(data, target, viewer)
+      : scope === "organization_chat" ? canReadOrganizationMembers(data, target, viewer)
+      : scope === "planning" && !!data.planning_threads?.some((thread) => thread.id === target && canReadPlanningThread(data, thread, viewer));
+    if (!allowed) throw new Error("Notifications are unavailable for this item.");
+    const mode = payload.mode;
+    const duration = payload.duration;
+    if ((mode !== undefined && mode !== "mentions" && mode !== "all") ||
+        (mode !== undefined && (scope === "planning" || scope === "squad_planning")) ||
+        (duration !== undefined && duration !== "forever" && !muteHours.some((hours) => hours === duration)))
+      throw new Error("Choose a supported setting.");
+    const rows = data.notification_preferences ?? [];
+    const previous = rows.find((row) => row.scope === scope && row.target_id === target);
+    data.notification_preferences = [
+      ...rows.filter((row) => row !== previous),
+      {
+        scope: scope as NotificationScope, target_id: target,
+        mode: mode === "all" || mode === "mentions" ? mode : previous?.mode ?? "mentions",
+        mute_until: typeof duration === "number" ? new Date(Date.now() + duration * 3600000).toISOString() : null,
+        muted_indefinitely: duration === "forever",
+      },
+    ];
+    return true;
+  }
   if (
     ![
       "create_list",

@@ -5,7 +5,7 @@ test("decision sections collapse independently and preserve saved responses", as
 }) => {
   await page.goto("/");
   await page.getByRole("button", { name: /Explore the demo/ }).click();
-  await page.getByRole("tab", { name: "Squads", exact: true }).click();
+  await page.getByRole("tab", { name: "Beacons", exact: true }).click();
   await page
     .getByRole("button", { name: /Responses & Invitations, \d+ pending/ })
     .click();
@@ -42,7 +42,7 @@ for (const width of [320, 390, 430]) {
     await page.setViewportSize({ width, height: 844 });
     await page.goto("/");
     await page.getByRole("button", { name: /Explore the demo/ }).click();
-    await page.getByRole("tab", { name: "Squads", exact: true }).click();
+    await page.getByRole("tab", { name: "Beacons", exact: true }).click();
     await page
       .getByRole("button", { name: /Responses & Invitations, \d+ pending/ })
       .click();

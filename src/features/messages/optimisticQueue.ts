@@ -2,6 +2,7 @@ export type CanonicalChatMessage = {
   id: string;
   authorId: string;
   body: string;
+  replyToId?: string;
   createdAt: string;
 };
 export type QueuedChatMessage = CanonicalChatMessage & {
@@ -62,12 +63,13 @@ export class OptimisticChatQueue {
     );
   }
 
-  begin(body: string, authorId: string, canonical: CanonicalChatMessage[]) {
+  begin(body: string, authorId: string, canonical: CanonicalChatMessage[], replyToId?: string) {
     if (this.busy || !body.trim()) return undefined;
     const row: QueuedChatMessage = {
       id: `local:${++this.sequence}`,
       body: body.trim(),
       authorId,
+      replyToId,
       createdAt: this.now(),
       state: "sending",
       baselineIds: new Set(canonical.map((message) => message.id)),
@@ -138,6 +140,7 @@ export class OptimisticChatQueue {
               !this.claimedIds.has(message.id) &&
               message.authorId === row.authorId &&
               message.body === row.body &&
+              message.replyToId === row.replyToId &&
               // Best effort only: tolerate 60s of clock skew; text/time cannot prove send identity.
               Date.parse(message.createdAt) >=
                 Date.parse(row.createdAt) - 60_000,

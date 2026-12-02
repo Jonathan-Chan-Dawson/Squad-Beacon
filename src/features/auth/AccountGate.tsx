@@ -56,7 +56,7 @@ export function AccountGate({
         <LoginToUse
           destination={path}
           params={Object.fromEntries(Object.entries(params).filter((entry): entry is [string, string] => typeof entry[1] === "string"))}
-          detail="Log in to open this page."
+          detail="Sign in to open this section."
           dismissible={false}
           resumeCurrentPage
         />

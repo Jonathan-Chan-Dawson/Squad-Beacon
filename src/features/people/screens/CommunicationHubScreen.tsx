@@ -49,7 +49,6 @@ import {
 import { HubConversationRow } from "../components/HubConversationRow";
 import { HubDirectory } from "../components/HubDirectory";
 import { ProfileActions } from "../components/ProfilePrimitives";
-import { ResponsesSheet } from "../components/ResponsesSheet";
 import {
   filterHubConversations,
   selectHubConversations,
@@ -59,7 +58,7 @@ import {
 } from "../hubState";
 import { selectListPeople, type PeopleListSelection } from "../privateLists";
 import { activeSquadMembership, canOpenSquadProfile } from "../squadProfile";
-import { usePlanningResponses } from "../usePlanningResponses";
+import { pendingInvitationRows } from "../communication";
 
 export type { ChatFilter } from "../hubState";
 type Section = "Chats" | "Communities";
@@ -163,9 +162,6 @@ export function CommunicationHub({
     : networkOnly
       ? communityDirectoryTypes.slice(0, 1)
       : communityDirectoryTypes;
-  const [responsesOpen, setResponsesOpen] = useState(
-    initialSection === "Pings",
-  );
   const [exploreOpen, setExploreOpen] = useState(false);
   const setRowGestureActive = useCallback(() => {}, []);
   const [refreshing, setRefreshing] = useState(false);
@@ -193,12 +189,11 @@ export function CommunicationHub({
             (row) =>
               activeList === `custom:${row.id}` && row.owner_id === userId,
           )?.name ?? "Private list");
-  const { cards, invitations, count, summary } = usePlanningResponses(now, () =>
-    setResponsesOpen(false),
-  );
+  const invites = pendingInvitationRows(data, userId, now);
+  const communityCount = invites.squads.length + invites.organizations.length + invites.spaces.length + invites.requests.length;
   const allChats = useMemo(
-    () => selectHubConversations(data, userId),
-    [data, userId],
+    () => selectHubConversations(data, userId, now),
+    [data, userId, now],
   );
   const chats = filterHubConversations(
     allChats,
@@ -813,36 +808,6 @@ export function CommunicationHub({
                 <Text style={styles.body}>{listName} ×</Text>
               </Pressable>
             ) : null}
-            {count > 0 ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`Responses & Invitations, ${count} pending`}
-                onPress={() => setResponsesOpen(true)}
-                style={{
-                  minHeight: 56,
-                  flexDirection: "row",
-                  alignItems: "center",
-                  gap: 10,
-                  backgroundColor: colors.white,
-                  borderRadius: 12,
-                  paddingHorizontal: 12,
-                }}
-              >
-                <Bell size={20} color={colors.green} />
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text numberOfLines={1} style={styles.body}>
-                    Responses & Invitations
-                  </Text>
-                  <Text numberOfLines={1} style={styles.muted}>
-                    {summary}
-                  </Text>
-                </View>
-                <Text style={{ color: colors.green, fontWeight: "700" }}>
-                  {count}
-                </Text>
-                <ChevronRight size={18} color={colors.muted} />
-              </Pressable>
-            ) : null}
             <View
               testID="chat-list-divider"
               accessibilityElementsHidden
@@ -939,10 +904,37 @@ export function CommunicationHub({
         keyExtractor={(item) => item.key}
         renderItem={({ item }) => renderItem(item)}
         getItemType={(item) => item.type}
-        ListHeaderComponent={controls(pageName)}
-        ListFooterComponent={
-          pageName === "Communities" ? renderDiscovery() : undefined
-        }
+        ListHeaderComponent={<View style={{ gap: 8 }}>{controls(pageName)}{pageName === "Communities" && communityCount > 0 ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Community requests, ${communityCount} pending`}
+                onPress={() => router.push({ pathname: "/responses", params: { scope: "communities" } })}
+                style={{
+                  minHeight: 56,
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 10,
+                  backgroundColor: colors.white,
+                  borderRadius: 12,
+                  paddingHorizontal: 12,
+                }}
+              >
+                <Bell size={20} color={colors.green} />
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text numberOfLines={1} style={styles.body}>
+                    Community requests
+                  </Text>
+                  <Text numberOfLines={1} style={styles.muted}>
+                    Invitations and membership requests
+                  </Text>
+                </View>
+                <Text style={{ color: colors.green, fontWeight: "700" }}>
+                  {communityCount > 99 ? "99+" : communityCount}
+                </Text>
+                <ChevronRight size={18} color={colors.muted} />
+              </Pressable>
+            ) : null}</View>}
+        ListFooterComponent={pageName === "Communities" ? renderDiscovery() : undefined}
         ItemSeparatorComponent={() => (
           <View style={{ height: pageName === "Chats" ? 0 : 8 }} />
         )}
@@ -999,18 +991,6 @@ export function CommunicationHub({
           {page(destination)}
         </View>
       ))}
-      <ResponsesSheet
-        visible={responsesOpen}
-        onClose={() => setResponsesOpen(false)}
-        pings={cards.filter((item) => item.kind === "ping")}
-        votes={cards.filter((item) => item.kind === "vote")}
-        draws={cards.filter((item) => item.kind === "draw")}
-        invitations={invitations}
-        onCreate={() => {
-          setResponsesOpen(false);
-          router.push("/councils");
-        }}
-      />
       <View style={{ height: 0, overflow: "hidden" }}>
         <SpacesDirectory
           hideWhenEmpty

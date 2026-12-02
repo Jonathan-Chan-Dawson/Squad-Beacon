@@ -719,7 +719,7 @@ export function CreateHome({
       <Text style={styles.h2}>Quick Access</Text>
       <Button compact secondary title="Activity Note" icon={<Pencil size={17} color={colors.green} />} onPress={() => router.push("/activity-note")} />
       {userId ? <CreationSavedDrafts key={userId} savedToken={routeContext.savedDraft} /> : (
-        <LoginToUse destination="/create" params={context} detail="Log in to see your saved drafts." resumeCurrentPage />
+        <LoginToUse destination="/create" params={context} preview="drafts" detail="Log in to see your saved drafts." resumeCurrentPage />
       )}
       <Field
         label="Search activities or templates"

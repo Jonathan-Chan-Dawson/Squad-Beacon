@@ -1,3 +1,4 @@
+import { pendingInvitationRows } from "@/src/features/people/communication";
 import {
   PremiumHeaderButton,
   PersonalMembershipSummary,
@@ -6,7 +7,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Modal, Pressable, Share, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Pencil, Settings, Sparkles, X } from "lucide-react-native";
+import { Pencil, Settings, Sparkles, UserRoundPlus, X } from "lucide-react-native";
 import { useBeacon } from "@/src/shared/store";
 import { LoginToUse } from "@/src/features/auth/LoginToUse";
 import {
@@ -97,6 +98,7 @@ function ProfileScreenBody() {
     data.viewer_id === userId
       ? data.profiles.find((p) => p.id === userId)
       : undefined;
+  const friendRequests = pendingInvitationRows(data, userId).friends.length;
   const personalizationEntry =
     profile && profile.onboarding_survey_status !== "completed" ? (
       <View
@@ -130,6 +132,11 @@ function ProfileScreenBody() {
       scrollRequest={sectionScroll}
       headerAction={
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          {friendRequests > 0 ? (
+            <IconButton label={`Friend requests, ${friendRequests} pending`} onPress={() => router.push({ pathname: "/responses", params: { scope: "profile" } })}>
+              <UserRoundPlus size={20} color={colors.textPrimary} />
+            </IconButton>
+          ) : null}
           <PremiumHeaderButton />
           <IconButton label="Settings" onPress={() => router.push("/settings")}>
             <Settings size={22} color={colors.textPrimary} />
@@ -168,7 +175,7 @@ function ProfileScreenBody() {
             </>
           ) : (
             <View style={{ width: "100%" }}>
-              <LoginToUse destination="/profile" params={{ section: displayedTab }} detail="Log in to personalize and share your profile." />
+              <LoginToUse destination="/profile" params={{ section: displayedTab }} preview="profile" detail="Log in to personalize and share your profile." />
             </View>
           )
           }

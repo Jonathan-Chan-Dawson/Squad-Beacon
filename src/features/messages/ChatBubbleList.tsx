@@ -39,6 +39,8 @@ function Bubble({
   onRetry,
   retryDisabled,
   onAuthorPress,
+  onReply,
+  replyBody,
 }: {
   message: CanonicalChatMessage | QueuedChatMessage;
   own: boolean;
@@ -48,6 +50,8 @@ function Bubble({
   onRetry: (id: string) => void;
   retryDisabled: boolean;
   onAuthorPress?: (id: string) => void;
+  onReply?: (id: string) => void;
+  replyBody?: string;
 }) {
   const { colors } = useDesignTheme();
   const reducedMotion = useReducedMotion();
@@ -117,6 +121,9 @@ function Bubble({
             borderColor: colors.border,
           }}
         >
+          {message.replyToId ? <Text numberOfLines={1} style={{ color: own ? colors.onAccent : colors.textSecondary, fontSize: 11, marginBottom: 4 }}>
+            {replyBody ? `Reply to ${replyBody}` : "Reply to an unavailable message"}
+          </Text> : null}
           {!own && !grouped && groupMode ? (
             <Text
               accessibilityRole={
@@ -155,6 +162,11 @@ function Bubble({
             {message.body}
           </Text>
         </MotionPressable>
+        {onReply && !state && revealedId === message.id ? (
+          <MotionPressable accessibilityRole="button" accessibilityLabel="Reply to message" onPress={() => onReply(message.id)} style={{ minHeight: 44, justifyContent: "center" }}>
+            <Text style={{ color: colors.accent, fontSize: 13 }}>Reply</Text>
+          </MotionPressable>
+        ) : null}
         <BeaconMessagePreview body={message.body} />
         {!grouped || revealedId === message.id ? (
           <Text
@@ -201,6 +213,7 @@ export function ChatBubbleList({
   focusedId,
   scopeKey,
   onAuthorPress,
+  onReply,
   presentation = "group",
   firstUnreadId,
   onLatestVisible,
@@ -215,11 +228,13 @@ export function ChatBubbleList({
   focusedId?: string;
   scopeKey: string;
   onAuthorPress?: (id: string) => void;
+  onReply?: (id: string) => void;
   presentation?: "direct" | "group";
   firstUnreadId?: string;
   onLatestVisible?: (id: string | null) => void;
   sendSignal?: number;
 }) {
+  const replyBodies = new Map(events.flatMap((event) => event.kind === "message" && !("state" in event.message) ? [[event.message.id, event.message.body] as const] : []));
   const { colors } = useDesignTheme();
   const reducedMotion = useReducedMotion();
   const list = useRef<FlashListRef<ChatListEvent>>(null);
@@ -428,6 +443,8 @@ export function ChatBubbleList({
                   onRetry={onRetry}
                   retryDisabled={retryDisabled}
                   onAuthorPress={onAuthorPress}
+                  onReply={onReply}
+                  replyBody={item.message.replyToId ? replyBodies.get(item.message.replyToId) : undefined}
                 />
               )}
             </View>

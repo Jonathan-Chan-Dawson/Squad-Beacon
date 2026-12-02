@@ -292,6 +292,8 @@ export interface LocationSession {
 export interface Notice {
   id: ID;
   recipient_id: ID;
+  actor_id?: ID | null;
+  delivery_kind?: string | null;
   body: string;
   activity_id: ID | null;
   created_at: string;
@@ -330,6 +332,7 @@ export interface BeaconModuleDefaults {
   enable_music: boolean;
 }
 export interface Message {
+  reply_to_id?: ID | null;
   id: ID;
   author_id: ID;
   activity_id: ID | null;
@@ -501,6 +504,7 @@ export interface Data {
   plans: Plan[];
   plan_templates: PlanTemplate[];
   messages: Message[];
+  notification_preferences?: import("@/src/features/messages/notificationPreferences").NotificationPreference[];
   dm_message_reads: import("@/src/features/messages/readMarkers").DirectMessageRead[];
   beacon_checklist_items: BeaconChecklistItem[];
   beacon_checklist_sections: BeaconChecklistSection[];
@@ -555,7 +559,7 @@ export interface Data {
   rsvps: RSVP[];
   resolved_beacon_responses?: RSVP[];
   presence?: Presence[];
-  capabilities?: { beacon_topics?: boolean; beacon_map_icons?: boolean; beacon_expansion?: boolean; beacon_hosting?:boolean; beacon_stories?:boolean; beacon_specialized?:boolean; advanced_beacon_tools?:boolean; premium_tools?: boolean; squad_boosts?: boolean; premium?: boolean; plan_editor?: boolean; recurrence_v2?: boolean; guest_sharing?: boolean; guest_planning?: boolean; living_plans?: boolean; collaborative_plans?: boolean; repeatable_plans?: boolean; connected_planning?: boolean; living_activity?: boolean; timed_availability?: boolean; rsvp_decline?: boolean; beacon_supplies?: boolean; status_privacy?: boolean; status_attachments?: boolean; status_current_beacon?: boolean };
+  capabilities?: { smart_notifications?: boolean; beacon_topics?: boolean; beacon_map_icons?: boolean; beacon_expansion?: boolean; beacon_hosting?:boolean; beacon_stories?:boolean; beacon_specialized?:boolean; advanced_beacon_tools?:boolean; premium_tools?: boolean; squad_boosts?: boolean; premium?: boolean; plan_editor?: boolean; recurrence_v2?: boolean; guest_sharing?: boolean; guest_planning?: boolean; living_plans?: boolean; collaborative_plans?: boolean; repeatable_plans?: boolean; connected_planning?: boolean; living_activity?: boolean; timed_availability?: boolean; rsvp_decline?: boolean; beacon_supplies?: boolean; status_privacy?: boolean; status_attachments?: boolean; status_current_beacon?: boolean };
   comments: Comment[];
   reactions: Reaction[];
   locations: LocationSession[];
@@ -669,6 +673,8 @@ export function normalizeData(value: Partial<Data> | null | undefined): Data {
   data.capabilities = { connected_planning: data.is_demo === true || data.capabilities?.connected_planning === true, living_activity: data.is_demo === true || data.capabilities?.living_activity === true, status_attachments: data.is_demo === true || data.capabilities?.status_attachments === true, beacon_supplies: data.is_demo === true || data.capabilities?.beacon_supplies === true, status_privacy: data.is_demo === true || data.capabilities?.status_privacy === true, status_current_beacon: data.is_demo === true || data.capabilities?.status_current_beacon === true, rsvp_decline: data.is_demo === true || data.capabilities?.rsvp_decline === true };
   data.dm_message_reads = Array.isArray(data.dm_message_reads) ? data.dm_message_reads : [];
   data.plan_stops = Array.isArray(data.plan_stops) ? data.plan_stops : [];
+  data.capabilities.smart_notifications = data.is_demo === true || value?.capabilities?.smart_notifications === true;
+  data.notification_preferences = Array.isArray(value?.notification_preferences) ? value.notification_preferences : [];
   data.capabilities.beacon_topics = data.is_demo === true || value?.capabilities?.beacon_topics === true;
   data.capabilities.beacon_map_icons = data.is_demo === true || value?.capabilities?.beacon_map_icons === true;
   data.capabilities.beacon_hosting = data.is_demo === true || value?.capabilities?.beacon_hosting === true;

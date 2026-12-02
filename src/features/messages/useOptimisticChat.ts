@@ -21,7 +21,7 @@ export function useOptimisticChat({
   authorId: string | null;
   canonical: CanonicalChatMessage[];
   canWrite: boolean;
-  send: (body: string) => Promise<unknown>;
+  send: (body: string, replyToId?: string) => Promise<unknown>;
 }) {
   const [queue] = useState(() => new OptimisticChatQueue());
   const snapshot = useSyncExternalStore(
@@ -51,7 +51,7 @@ export function useOptimisticChat({
     };
   }, [queue]);
 
-  async function submit(retryId?: string) {
+  async function submit(retryId?: string, replyToId?: string) {
     const current = latest.current;
     if (!current.canWrite || !current.authorId) {
       setErrorState({
@@ -62,13 +62,13 @@ export function useOptimisticChat({
     }
     const token = retryId
       ? queue.retry(retryId, current.canonical)
-      : queue.begin(draft, current.authorId, current.canonical);
+      : queue.begin(draft, current.authorId, current.canonical, replyToId);
     if (!token) return;
     const row = queue.rows.find((item) => item.id === token.id)!;
     const submittedBody = row.body;
     setErrorState({ scope: current.scope, text: "" });
     try {
-      const result = await current.send(submittedBody);
+      const result = await current.send(submittedBody, row.replyToId);
       if (!queue.isCurrentAttempt(token)) return;
       const id =
         result &&
@@ -94,6 +94,7 @@ export function useOptimisticChat({
             : previous,
         );
       }
+      return true;
     } catch (error) {
       if (!queue.isCurrentAttempt(token)) return;
       queue.fail(

@@ -48,7 +48,7 @@ test("new signed-out account signs in, completes only required setup and enters 
   });
   await page.goto("/activities");
   await page.getByRole("dialog", { name: "Welcome to Squad Beacon!" }).getByRole("button", { name: "Skip introduction" }).click();
-  await page.getByTestId("home-friends-section").getByRole("button", { name: "Login to use", exact: true }).click();
+  await page.getByTestId("home-friends-section").getByRole("button", { name: "Sign in to continue", exact: true }).click();
   await signIn(page);
   await expect(
     page.getByText("Just the basics, then you’re in."),
@@ -161,13 +161,13 @@ test("sign-out and another account reject delayed progress from the first accoun
     .getByRole("button", { name: "Sign out", exact: true })
     .last()
     .click();
-  await expect(page.getByRole("button", { name: "Login to use", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sign in to continue", exact: true })).toBeVisible();
   await mockOnboardingAccount(page, {
     viewer: "92222222-2222-4222-8222-222222222222",
     signedOut: true,
     eligible: false,
   });
-  await page.getByRole("button", { name: "Login to use", exact: true }).click();
+  await page.getByRole("button", { name: "Sign in to continue", exact: true }).click();
   await signIn(page);
   await expect(page.getByRole("textbox", { name: "Search settings", exact: true })).toBeVisible();
   await page.goBack();

@@ -11,6 +11,7 @@ import {
   mapPersonOpacity,
   beaconBadgeArtwork,
   beaconMarkerColor,
+  tintMapColor,
   MAP_BADGE_INK,
   beaconGlyphSize,
   PUBLIC_BEACON_FACE_SIZE,
@@ -40,7 +41,8 @@ import type { activeAvailability } from "@/src/features/beacons/availability";
 import { CLUSTER_PREVIEW_LIMIT } from "../mapClusterPolicy";
 import React, { useEffect, useRef, useState } from "react";
 import { BeaconPinGlyph } from "./BeaconPinGlyph";
-import { STELLAR_OPACITY, STELLAR_OUTLINE } from "../clusterBloom";
+import { miniStarStops, STELLAR_OPACITY } from "../clusterBloom";
+import { MapStar } from "./MapStar.native";
 import { Image, Text, View } from "react-native";
 import { Circle as MapCircle, Marker } from "react-native-maps";
 import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from "react-native-svg";
@@ -446,7 +448,7 @@ export function BeaconMarkerArtwork({
             borderWidth: 2,
             borderColor: markerState.lifecycle === "cancelled" ? "#D4969D" : markerColor,
             borderStyle: markerState.lifecycle === "upcoming" ? "dashed" : "solid",
-            backgroundColor: colors.surface,
+            backgroundColor: tintMapColor(colors.surface, markerColor),
             alignItems: "center",
             justifyContent: "center",
             elevation: 5,
@@ -580,7 +582,7 @@ function BeaconMapPinComponent({
           }}
         >
           <Svg testID={"map-single-stellar-beacon"} width={10} height={10} viewBox="0 0 100 100" style={{ opacity: STELLAR_OPACITY }}>
-            <Path d={STELLAR_OUTLINE} fill={beaconMarkerColor(markerState)} />
+            <MapStar stops={miniStarStops(beaconMarkerColor(markerState))} />
           </Svg>
         </View>
       </Marker>

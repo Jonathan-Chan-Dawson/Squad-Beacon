@@ -271,13 +271,15 @@ test("Responses uses the existing actionable flow and community legacy entry lan
   page,
 }) => {
   await openHub(page);
+  await page.getByRole("tab", { name: "Beacons", exact: true }).click();
   const responses = page.getByRole("button", {
     name: /^Responses & Invitations, \d+ pending$/,
   });
   await expect(responses).toBeVisible();
   await responses.click();
-  await expect(page).toHaveURL(/\/responses$/);
+  await expect(page).toHaveURL(/\/responses\?scope=beacons$/);
   await page.getByRole("button", { name: "Back", exact: true }).click();
+  await page.getByRole("tab", { name: "Squads", exact: true }).click();
   await page.getByRole("button", { name: "Communities", exact: true }).click();
   await expect(
     page.getByRole("textbox", { name: "Search communities", exact: true }),

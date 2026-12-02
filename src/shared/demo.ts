@@ -866,8 +866,16 @@ function applyDemoOrganizationAction(
     const body = String(payload.body ?? "").trim();
     if (!body || body.length > 2000)
       throw new Error("Messages must be 1 to 2000 characters.");
+    const replyTo = payload.reply_to_id == null ? null : data.group_messages.find((row) =>
+      row.id === payload.reply_to_id && row.scope === scope && row.scope_id === scopeId &&
+      !data.blocks.some((block) =>
+        (block.blocker_id === row.author_id && block.blocked_id === userId) ||
+        (block.blocker_id === userId && block.blocked_id === row.author_id)),
+    );
+    if (payload.reply_to_id && !replyTo) throw new Error("That message is no longer available.");
     const createdAt = new Date().toISOString();
     data.group_messages.push({
+      reply_to_id: replyTo?.id,
       id: newId(),
       scope,
       scope_id: scopeId,
@@ -2741,8 +2749,15 @@ function demoActionInner(previous: Data, action: string, p: Payload): Data {
       )
     )
       throw new Error("Connect as friends to message.");
+    const replyTo = p.reply_to_id == null ? null : d.messages.find((row) =>
+      row.id === p.reply_to_id && !p.activity_id && !row.activity_id &&
+      ((row.author_id === uid && row.recipient_id === p.recipient_id) ||
+        (row.author_id === p.recipient_id && row.recipient_id === uid)),
+    );
+    if (p.reply_to_id && !replyTo) throw new Error("That message is no longer available.");
     d.messages.push({
       id: newId(),
+      reply_to_id: replyTo?.id,
       author_id: uid,
       activity_id: a?.id ?? null,
       recipient_id: p.recipient_id ? String(p.recipient_id) : null,

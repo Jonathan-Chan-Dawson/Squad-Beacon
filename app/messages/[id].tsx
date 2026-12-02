@@ -1,3 +1,4 @@
+import { NotificationMenu } from "@/src/features/messages/NotificationMenu";
 import React from "react";
 import { View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -57,6 +58,7 @@ export default function Messages() {
               }
             />
           </View>
+          {selection.canMessage ? <NotificationMenu compact key={`${userId}:${id}`} scope="dm" target={id} /> : null}
         </View>
         {selection.canMessage ? (
           <ChatThread key={`${userId}:${id}`} personId={id} />

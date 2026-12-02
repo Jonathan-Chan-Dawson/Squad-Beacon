@@ -11,7 +11,7 @@ test(`Find a Time saves independent answers and finalizes without publishing at 
   page,
 }) => {
   await page.setViewportSize({ width, height: 844 });
-  await page.getByRole("tab", { name: "Squads", exact: true }).click();
+  await page.getByRole("tab", { name: "Beacons", exact: true }).click();
   await page
     .getByRole("button", { name: /Responses & Invitations, \d+ pending/ })
     .click();
@@ -112,7 +112,7 @@ test(`Find a Time saves independent answers and finalizes without publishing at 
 test("approval choices require Save and retain multiple saved choices", async ({
   page,
 }) => {
-  await page.getByRole("tab", { name: "Squads", exact: true }).click();
+  await page.getByRole("tab", { name: "Beacons", exact: true }).click();
   await page
     .getByRole("button", { name: /Responses & Invitations, \d+ pending/ })
     .click();
@@ -155,7 +155,7 @@ test("approval choices require Save and retain multiple saved choices", async ({
 test("source result exposes canonical participation and direct Beacon access", async ({
   page,
 }) => {
-  await page.getByRole("tab", { name: "Squads", exact: true }).click();
+  await page.getByRole("tab", { name: "Beacons", exact: true }).click();
   await page
     .getByRole("button", { name: /Responses & Invitations, \d+ pending/ })
     .click();

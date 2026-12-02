@@ -1,3 +1,4 @@
+import { selectBeaconAttention } from "@/src/features/people/attention";
 import { PremiumHeaderButton } from "@/src/features/profile/components/PremiumEntry";
 import { UpNextCard, LivingActivitySection } from "../components/feed/LivingActivitySection";
 import { homePresentation } from "@/src/features/onboarding/presentation";
@@ -32,6 +33,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   Bookmark,
   CalendarDays,
+  ChevronRight,
+  ClipboardList,
   FolderOpen,
   LayoutTemplate,
 } from "lucide-react-native";
@@ -88,6 +91,7 @@ export default function ActivitiesScreen() {
   const exploration = useExploration();
   const insets = useSafeAreaInsets();
   const now = useNow();
+  const responseCount = selectBeaconAttention(data, userId, now);
   const publicBeacons = usePublicBeacons("", null, undefined, !userId);
   const publicNow = publicBeacons.rows.filter((row) =>
     Date.parse(row.starts_at) <= now && Date.parse(row.ends_at) > now).slice(0, 2);
@@ -558,6 +562,20 @@ export default function ActivitiesScreen() {
             tokens.layout.scrollClearance,
         }}
       >
+        {userId ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={responseCount ? `Responses & Invitations, ${responseCount} pending` : "Responses & Invitations"}
+            onPress={() => router.push({ pathname: "/responses", params: { scope: "beacons" } })}
+            style={{ flexDirection: "row", alignItems: "center", gap: tokens.space.sm, minHeight: tokens.layout.minTapTarget, borderRadius: tokens.radius.md, backgroundColor: designColors.surface, paddingHorizontal: tokens.space.md }}
+          >
+            <ClipboardList size={18} color={designColors.accent} />
+            <Text style={{ flex: 1, color: designColors.textPrimary, fontWeight: "700" }}>Responses &amp; Invitations</Text>
+            {responseCount ? <Text style={{ color: designColors.accent }}>{responseCount > 99 ? "99+" : responseCount}</Text> : null}
+            <ChevronRight size={16} color={designColors.textSecondary} />
+          </Pressable>
+        ) : null}
+
         {visibleError ? (
           <View
             accessibilityRole="alert"

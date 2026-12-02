@@ -193,7 +193,7 @@ for (const appearance of ["light", "dark"] as const) {
           .click();
         await expect(
           page
-            .getByRole("button", { name: "Login to use" })
+            .getByRole("button", { name: "Sign in to continue" })
             .or(page.getByLabel("Email", { exact: true }))
             .first(),
         ).toBeVisible();

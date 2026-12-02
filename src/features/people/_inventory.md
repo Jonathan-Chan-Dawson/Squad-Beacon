@@ -8,8 +8,8 @@ People feature
 
 - components/CommunityAvatar.tsx, SquadIconPicker.tsx and squadIcons.ts: shared group/list symbols and an admin-only persisted Squad icon choice. People keep the existing privacy-aware ProfileAvatar minis/photos.
 
-- screens/ResponsesScreen.tsx: full-screen live decision/invitation/join-request inbox; compact filters/rows and existing canonical actions. components/ResponsesSheet.tsx retains compatibility for existing launchers.
-- MessagingHubScreen and CommunicationHubScreen use Chats/Communities access, one compact response row and a searchable vertical New Message directory. Interactive Ping cards remain in Squad chat.
+- screens/ResponsesScreen.tsx: full-screen live decision/invitation/join-request inbox; compact filters/rows and existing canonical actions. Tab-specific shortcuts filter the existing screen.
+- MessagingHubScreen and CommunicationHubScreen use Chats/Communities access, one compact community requests row and a searchable vertical New Message directory. Interactive Ping cards remain in Squad chat.
 
 - screens/SquadProfileScreen.tsx: one member-gated Squad Info overview; focused Members, Invite, Beacons & Plans and Settings routes retain existing handlers and normal Back navigation. Legacy tab parameters remain valid.
 - squadProfile.ts: current-snapshot Squad membership, privacy, Beacon, Plan, Routine, Ping/Vote and linked-Organization selectors; Space parent access is selected in spaces/domain.ts.
@@ -31,7 +31,7 @@ People feature
 
 - components/FriendFilterSelector.tsx and friendGroupFilters.ts: SocialSelector's filterFriends mode for invitations and Sonar; authorized group/list browsing narrows context-eligible accepted friends without selecting group audiences. Private List management stays inline.
 
-- ResponsesScreen owns Needs Action and ordinary notice Updates. Bell/Chats enter /responses directly; unread notice counts remain separate from action counts. FriendFilterSelector compact filters preserve complete eligible bulk sets and reject unions above the caller limit.
+- ResponsesScreen owns Needs Action and ordinary notice Updates. The global bell opens Updates. attention.ts derives tab counts from the same actionable invitations, planning rules, and chat boundaries used in the visible lists. FriendFilterSelector compact filters preserve complete eligible bulk sets and reject unions above the caller limit.
 
 - MessagingHubScreen bounds its Chats/Communities header and virtualized content to the shared Profile content-width token; scrolling and retained section state remain in CommunicationHub.
 
