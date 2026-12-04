@@ -123,6 +123,12 @@ test("Chicago and Auburn demo planning is discoverable and the Lee County Beacon
       assert.ok(resolveMapContext(data, DEMO_ID, { kind: "thread", id })?.points.length);
     }
   }
+  assert.equal(data.equipped_looks?.["map-planning-chicago-ping"]?.skin, "aurora");
+  assert.equal(data.equipped_looks?.["map-planning-auburn-ping"]?.skin, "celestial");
+  for (const id of ["neighborhood-0", "neighborhood-6", "neighborhood-8"]) {
+    assert.ok(data.activities.some((row) => row.id === id));
+    assert.ok(data.equipped_looks?.[id]?.skin);
+  }
   const county = data.places.filter((row) => row.activity_id.startsWith("map-lee-county-"));
   assert.equal(county.length, 6);
   assert.ok(Math.max(...county.map((row) => row.longitude!)) - Math.min(...county.map((row) => row.longitude!)) > 0.4);

@@ -1,7 +1,7 @@
 import { ThemedSwitch } from "@/src/shared/ThemedSwitch";
 import React from "react";
 import { Pressable, Text, View } from "react-native";
-import { ChevronRight } from "lucide-react-native";
+import { AppWindow, type LucideIcon } from "lucide-react-native";
 import { Button, Field, Txt, useTheme } from "@/src/shared/ui";
 import type { BeaconControlValues } from "../controls";
 import {
@@ -9,34 +9,68 @@ import {
   recommendedCreationModules,
 } from "../creationModules";
 
+export function CreationRowGroup({ children }: { children: React.ReactNode }) {
+  const { semanticColors, tokens } = useTheme();
+  return (
+    <View style={{
+      backgroundColor: semanticColors.surface,
+      borderColor: semanticColors.border,
+      borderWidth: 1,
+      borderRadius: tokens.radius.md,
+      padding: tokens.space.xxs,
+    }}>
+      {children}
+    </View>
+  );
+}
+
+export function CreationRowIcon({ icon: Icon }: { icon: LucideIcon }) {
+  const { semanticColors, tokens } = useTheme();
+  return (
+    <View accessible={false} style={{
+      width: 30,
+      height: 30,
+      alignItems: "center",
+      justifyContent: "center",
+      borderRadius: tokens.radius.sm,
+      backgroundColor: semanticColors.surfaceSelected,
+    }}>
+      <Icon size={16} color={semanticColors.accent} />
+    </View>
+  );
+}
+
 export function CreationRow({
   title,
   detail,
   icon,
+  actionLabel,
+  accessibilityLabel,
   onPress,
 }: {
   title: string;
   detail?: string;
   icon?: React.ReactNode;
+  actionLabel?: string;
+  accessibilityLabel?: string;
   onPress: () => void;
 }) {
   const { styles, colors } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={[title, detail].filter(Boolean).join(", ")}
+      accessibilityLabel={accessibilityLabel ?? [title, detail].filter(Boolean).join(", ")}
+      {...{ "aria-haspopup": "dialog" as const }}
       onPress={onPress}
       style={({ pressed }) => ({
         minHeight: 58,
         paddingVertical: 10,
         paddingHorizontal: 12,
-        borderRadius: 0,
-        borderBottomWidth: 1,
-        borderColor: colors.line,
+        borderRadius: 10,
+        backgroundColor: pressed ? colors.surfaceSelected : undefined,
         flexDirection: "row",
         alignItems: "center",
         gap: 10,
-        opacity: pressed ? 0.7 : 1,
       })}
     >
       {icon}
@@ -48,7 +82,8 @@ export function CreationRow({
           <Text style={[styles.muted, { fontSize: 12 }]}>{detail}</Text>
         ) : null}
       </View>
-      <ChevronRight size={17} color={colors.muted} />
+      {actionLabel ? <Text style={[styles.muted, { fontSize: 12 }]}>{actionLabel}</Text> : null}
+      <AppWindow size={17} color={colors.muted} aria-hidden />
     </Pressable>
   );
 }

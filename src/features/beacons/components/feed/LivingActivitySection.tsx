@@ -1,4 +1,9 @@
 import { DiscoveryBeaconCard } from "@/src/features/discovery/DiscoveryBeaconCard";
+import { PeopleActivityLine } from "./PeopleActivityLine";
+import { ownPeopleActivity } from "../../socialFriends";
+import { beaconMarkerColor, beaconMarkerState, prepareMapIdentity } from "@/src/features/maps/markerIdentity";
+import { planningDestination } from "@/src/features/planning/inbox";
+import { usePreferences } from "@/src/shared/preferences";
 import { ActivityCategoryChoices } from "../ActivityCategoryChoices";
 import { activeAvailability, availabilityColors } from "../../availability";
 import { useAvailabilityNow } from "../../availabilityClock";
@@ -25,10 +30,12 @@ import { useNow } from "@/src/shared/useNow";
 import { randomUUID } from "expo-crypto";
 import { router } from "expo-router";
 import {
+  CalendarDays,
   Check,
   ChevronDown,
   ChevronRight,
   EyeOff,
+  ListChecks,
   MoreHorizontal,
   Minus,
   Pencil,
@@ -38,7 +45,7 @@ import {
   Vote,
   Zap,
 } from "lucide-react-native";
-import React, { useRef, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { Modal, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { eligibleCurrentBeacons } from "../../currentStatusBeacon";
 import {
@@ -304,18 +311,21 @@ export function ActivityNoteEditor({
 export function LivingStatusHeader({
   onEditStatus,
   variant = "profile",
+  cardList = false,
   renderIdentity,
   noteAccessory,
   onLegacyAvailability,
 }: {
   onEditStatus(): void;
   variant?: "compact" | "profile" | "card";
+  cardList?: boolean;
   renderIdentity?: (availability: React.ReactNode) => React.ReactNode;
   noteAccessory?: React.ReactNode;
   onLegacyAvailability?: () => void;
 }) {
-  const { data, userId, act } = useBeacon();
-  const now = useNow(1000);
+  const { data, userId, act, getCurrentData } = useBeacon();
+  const { showAvatars } = usePreferences();
+  const now = useNow(variant === "card" ? 30000 : 1000);
   const initialPresence = userId && data.viewer_id === userId ? presenceFor(data, userId) : undefined;
   const availabilityNow = useAvailabilityNow(Date.parse(initialPresence?.availability_until ?? ""));
   const timed = data.is_demo || data.capabilities?.timed_availability === true;
@@ -323,6 +333,10 @@ export function LivingStatusHeader({
   const viewport = useWindowDimensions();
   const [anchor, setAnchor] = useState({ x: 0, y: 0, width: 0, height: 0 });
   const { colors, styles, tokens } = useTheme();
+  const cardIdentity = useMemo(
+    () => variant === "card" ? prepareMapIdentity(data, userId) : undefined,
+    [data, userId, variant],
+  );
   const [open, setOpen] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
@@ -384,6 +398,10 @@ export function LivingStatusHeader({
           ? "unavailable"
           : "unknown"
     ];
+  const cardActivity = variant === "card" ? ownPeopleActivity(data, userId, now, status) : undefined;
+  const cardActivityColor = cardActivity?.kind === "beacon" && cardIdentity
+    ? beaconMarkerColor(beaconMarkerState(data, cardActivity.beacon, cardIdentity, now))
+    : undefined;
   const availabilityControl = (
     <View
       style={{
@@ -399,6 +417,7 @@ export function LivingStatusHeader({
         accessibilityRole="button"
         ref={availabilityAnchor}
         accessibilityLabel="Change availability"
+        accessibilityHint={variant === "card" ? availabilityDetail?.label : undefined}
         accessibilityState={{ expanded: open, disabled: busy }}
         disabled={busy}
         onPress={onLegacyAvailability ?? (() => {
@@ -414,6 +433,7 @@ export function LivingStatusHeader({
           });
         })}
         style={{
+          minWidth: variant === "card" ? 44 : undefined,
           minHeight: 44,
           flexShrink: 1,
           flexDirection: "row",
@@ -422,7 +442,11 @@ export function LivingStatusHeader({
           justifyContent: "center",
         }}
       >
-        <View
+        {variant === "card" ? (
+          <Text numberOfLines={1} style={{ ...tokens.type.caption, color: availability ? availabilityTone.color : colors.muted, flexShrink: 1 }}>
+            {availabilityDetail?.label ?? (availability === "available" ? "Free" : availability === "busy" ? "Busy" : "Set availability")}
+          </Text>
+        ) : <View
           testID="availability-pill-visual"
           style={{
             minHeight: 30,
@@ -464,7 +488,7 @@ export function LivingStatusHeader({
                   : "Not sharing"}
           </Text>
           {variant !== "compact" && <ChevronDown size={13} color={colors.muted} />}
-        </View>
+        </View>}
       </Pressable>
       {presence?.sharing === false && <EyeOff size={17} color={colors.muted} />}
     </View>
@@ -515,18 +539,68 @@ export function LivingStatusHeader({
       style={{ gap: 4 }}
     >
       {variant === "card" ? (
-        <View style={{ padding: 10, gap: 4 }}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Open your profile" onPress={() => router.push("/(tabs)/profile")}>
-            <ProfileAvatar profile={profile} size={48} />
-          </Pressable>
-          <Text style={styles.label}>You</Text>
-          {availabilityControl}
-          <Pressable testID="living-status-message" accessibilityRole="button" accessibilityLabel="Edit Status Note" onPress={onEditStatus}
-            style={{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: 6 }}>
-            <Text numberOfLines={2} style={[styles.muted, { flex: 1 }]}>{text || "Add a status note"}</Text>
-            <Pencil size={15} color={colors.accent} />
-          </Pressable>
-          <ProfileSonarCard compact pill />
+        <View style={{ paddingHorizontal: 9, paddingTop: cardList ? 0 : 8, flexDirection: cardList ? "row" : "column", gap: cardList ? 6 : 0 }}>
+          {cardList && showAvatars && (
+            <Pressable accessibilityRole="button" accessibilityLabel="Open your profile" onPress={() => router.push("/(tabs)/profile")}
+              style={{ minWidth: 44, minHeight: 44, alignSelf: "center", justifyContent: "center" }}>
+              <ProfileAvatar profile={profile} size={38} status={availability === "busy" ? "unavailable" : availability ?? undefined} />
+            </Pressable>
+          )}
+          <View style={{ flex: cardList ? 1 : undefined, minWidth: 0 }}>
+            {!cardList && (
+              <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 4 }}>
+                <Pressable accessibilityRole="button" accessibilityLabel="Open your profile" onPress={() => router.push("/(tabs)/profile")}
+                  style={{ minWidth: 44, minHeight: 44, justifyContent: "center" }}>
+                  {showAvatars ? <ProfileAvatar profile={profile} size={44} status={availability === "busy" ? "unavailable" : availability ?? undefined} /> : <Text style={styles.label}>Profile</Text>}
+                </Pressable>
+                <ProfileSonarCard compact inline />
+              </View>
+            )}
+            {!cardList && (
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                <Text style={{ ...tokens.type.secondary, color: colors.ink, fontWeight: "700" }}>You</Text>
+                {availabilityControl}
+              </View>
+            )}
+            <View style={{ flexDirection: cardList ? "row" : "column", alignItems: cardList ? "center" : "stretch", minHeight: 44, gap: cardList ? 6 : 0 }}>
+              <Pressable testID="living-status-message" accessibilityRole="button" accessibilityLabel="Edit Status Note" onPress={onEditStatus}
+                style={{ minHeight: 44, minWidth: 44, flex: cardList ? 1 : undefined, justifyContent: "center" }}>
+                {cardList && (
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
+                    <Text style={{ ...tokens.type.secondary, color: colors.ink, fontWeight: "700" }}>You</Text>
+                    <Text style={{ ...tokens.type.caption, color: colors.accent }}>Edit</Text>
+                  </View>
+                )}
+                {!cardList && text && (
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+                    <Pencil size={11} color={colors.accent} accessible={false} />
+                    <Text style={{ ...tokens.type.caption, color: colors.accent }}>Edit note</Text>
+                  </View>
+                )}
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
+                  <Text numberOfLines={cardList ? 1 : 2} style={{ ...tokens.type.caption, color: colors.muted, flex: 1 }}>{text || "Add a status note"}</Text>
+                </View>
+              </Pressable>
+              {cardList && availabilityControl}
+            </View>
+            <View style={{ flexDirection: "row", justifyContent: "space-between", minHeight: 44, gap: 8, borderTopWidth: cardActivity ? 1 : 0, borderTopColor: colors.border }}>
+              {cardActivity && (
+                <PeopleActivityLine activity={cardActivity} now={now} color={cardActivityColor} list={cardList}
+                  onPress={() => {
+                    const snapshot = getCurrentData();
+                    if (!snapshot || snapshot.viewer_id !== userId) return;
+                    const observed = Date.now();
+                    const fresh = ownPeopleActivity(snapshot, userId, observed, liveOwnedStatuses(snapshot, userId, observed)[0]);
+                    if (fresh?.kind !== cardActivity.kind || fresh.id !== cardActivity.id) return;
+                    if (fresh.kind === "beacon") router.push({ pathname: "/activity/[id]", params: { id: fresh.id } });
+                    else if (fresh.kind === "personal") router.push({ pathname: "/activity-note", params: { id: fresh.id } });
+                    else router.push(planningDestination(fresh.id, "manage"));
+                  }}
+                />
+              )}
+              {cardList && <ProfileSonarCard compact inline />}
+            </View>
+          </View>
         </View>
       ) : variant === "compact" ? (
         <View
@@ -924,7 +998,7 @@ export function LivingActivitySection({
     </>
   );
   return (
-    <View style={{ gap: compact ? 4 : 12 }}>
+    <View style={{ gap: dashboard ? 10 : compact ? 4 : 12 }}>
       {(own || current || featured) && (
         <View
           testID={dashboard || divider ? "current-activity-section" : undefined}
@@ -961,27 +1035,13 @@ export function LivingActivitySection({
               {note && <Button compact secondary title="Do with others" onPress={() => setSocial(true)} />}
             </>
           ) : !current && own && dashboard ? (
-            <Pressable
-              accessibilityRole="button"
+            <PersonalActivityLink
               accessibilityLabel="Add activity"
+              title="Share what you’re up to"
+              detail={canFeature ? "Add a note or feature an activity" : "Add an activity note"}
+              Icon={Plus}
               onPress={() => setManage("home")}
-              style={({ pressed }) => ({
-                minHeight: 50,
-                flexDirection: "row",
-                alignItems: "center",
-                gap: 10,
-                paddingHorizontal: 10,
-                paddingVertical: 7,
-                borderRadius: 12,
-                backgroundColor: colors.surfaceRaised,
-                opacity: pressed ? 0.75 : 1,
-              })}
-            >
-              <View style={{ width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: colors.accent + "20" }}>
-                <Plus size={17} color={colors.accent} accessible={false} />
-              </View>
-              <Text style={[styles.body, { flex: 1, color: colors.muted }]}>Share what you&apos;re up to</Text>
-            </Pressable>
+            />
           ) : !current && own ? (
             <View>
               <Pressable
@@ -1189,6 +1249,14 @@ export function LivingActivitySection({
       )}
       {own && sonar && <ProfileSonarCard compact row />}
       {showLower && <UpNextCard personId={personId} />}
+      {dashboard && suggestIdeas && own && (
+        <PersonalActivityLink
+          title="Plans"
+          detail="Collect ideas and plan what’s next"
+          Icon={ListChecks}
+          onPress={() => router.push("/plans")}
+        />
+      )}
       {!!error && !manage && (
         <Text accessibilityRole="alert" style={styles.error}>
           {error}
@@ -1315,9 +1383,44 @@ export function LivingActivitySection({
   );
 }
 
+function PersonalActivityLink({ title, detail, Icon, accessibilityLabel, onPress }: {
+  title: string;
+  detail: string;
+  Icon: typeof Plus;
+  accessibilityLabel?: string;
+  onPress: () => void;
+}) {
+  const { styles, colors } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? title}
+      accessibilityHint={detail}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        minHeight: 58, flexDirection: "row", alignItems: "center", gap: 10,
+        paddingHorizontal: 11, paddingVertical: 8, borderRadius: 13,
+        backgroundColor: pressed ? colors.lime : colors.surfaceRaised,
+      })}
+    >
+      <View style={{
+        width: 34, height: 34, borderRadius: 10, backgroundColor: colors.accent + "20",
+        alignItems: "center", justifyContent: "center",
+      }}>
+        <Icon size={17} color={colors.accent} accessible={false} />
+      </View>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={styles.label}>{title}</Text>
+        <Text style={[styles.muted, { fontSize: 12 }]}>{detail}</Text>
+      </View>
+      <ChevronRight size={16} color={colors.muted} accessible={false} />
+    </Pressable>
+  );
+}
+
 export function UpNextCard({ personId }: { personId: string }) {
   const { data, userId } = useBeacon();
-  const { styles, colors } = useTheme();
+  const { styles } = useTheme();
   const now = useNow();
   if (personId !== userId || data.viewer_id !== userId) return null;
   const next = upNext(data, userId, now);
@@ -1337,10 +1440,12 @@ export function UpNextCard({ personId }: { personId: string }) {
           onDetails={() => router.push({ pathname: "/activity/[id]", params: { id: next.id } })}
         />
       ) : (
-        <View style={{ gap: 6, padding: 10, borderRadius: 12, backgroundColor: colors.surfaceRaised }}>
-          <Txt muted>Nothing coming up yet.</Txt>
-          <Button compact secondary title="Create Beacon" onPress={() => router.push({ pathname: "/create", params: { editor: "yes" } })} />
-        </View>
+        <PersonalActivityLink
+          title="Create Beacon"
+          detail="No upcoming Beacons"
+          Icon={CalendarDays}
+          onPress={() => router.push({ pathname: "/create", params: { editor: "yes" } })}
+        />
       )}
     </View>
   );

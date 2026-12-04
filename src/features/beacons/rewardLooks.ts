@@ -26,22 +26,22 @@ export const rewardLooks = {
   aurora: {
     name: "Aurora",
     slot: "skin",
-    color: "#B19AFF",
-    beam: "#75F3CD",
+    color: "#B7A3FF",
+    beam: "#56E9CF",
     price: 500,
   },
   celestial: {
     name: "Celestial",
     slot: "skin",
-    color: "#C6BBFF",
-    beam: "#A2CAFF",
+    color: "#B7D7FF",
+    beam: "#A498FF",
     price: 1200,
   },
   legendary: {
     name: "Legendary",
     slot: "skin",
-    color: "#FFE097",
-    beam: "#FFC45A",
+    color: "#FFE29B",
+    beam: "#FFAC51",
     price: 3500,
   },
   "starter-ring": {

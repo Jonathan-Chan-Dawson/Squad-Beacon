@@ -12,6 +12,7 @@ import { CommunicationHub, type ChatFilter } from "../CommunicationHub";
 import { PrivateListsSheet } from "../components/PrivateListsSheet";
 import type { PeopleListSelection } from "../privateLists";
 import { PrimaryTab } from "@/src/shared/NavigationTabs";
+import { HubHeader } from "@/src/shared/HubHeader";
 import { Action, Button, Field, Sheet, Txt, useTheme } from "@/src/shared/ui";
 
 export default function MessagingHubScreen({
@@ -103,6 +104,7 @@ export default function MessagingHubScreen({
   }
   return (
     <SafeAreaView edges={["top"]} style={styles.screen}>
+      {!focusedType ? <HubHeader title="Squads" showActions={!!userId} testID="squads-header-column" /> : null}
       <View
         testID="chats-content-column"
         style={{

@@ -9,29 +9,33 @@ import { boostBalance } from "@/src/features/people/squadBoosts";
 import { ProfileLink } from "@/src/features/people/components/ProfilePrimitives";
 
 export function PremiumHeaderButton() {
-  const { semanticColors: colors } = useTheme();
+  const { semanticColors: colors, tokens } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel="BEACON+ · Explore benefits"
       onPress={() => router.push("/settings/premium")}
       style={({ pressed }) => ({
-        minHeight: 44,
-        paddingHorizontal: 9,
-        borderRadius: 12,
-        flexDirection: "row",
+        minHeight: tokens.layout.minTapTarget,
         alignItems: "center",
-        gap: 5,
-        borderWidth: 1,
-        borderColor: colors.border,
-        backgroundColor: colors.surface,
+        justifyContent: "center",
         opacity: pressed ? 0.7 : 1,
       })}
     >
-      <Sparkles size={15} color={colors.accent} />
-      <Text style={{ color: colors.accent, fontSize: 12, fontWeight: "700" }}>
-        BEACON+
-      </Text>
+      <View style={{
+        minHeight: 28,
+        paddingHorizontal: tokens.space.sm,
+        borderRadius: tokens.radius.circle,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: tokens.space.xs,
+        backgroundColor: colors.surfaceSelected,
+      }}>
+        <Sparkles size={13} color={colors.accent} />
+        <Text style={{ color: colors.accent, fontSize: 12, fontWeight: "700" }}>
+          BEACON+
+        </Text>
+      </View>
     </Pressable>
   );
 }

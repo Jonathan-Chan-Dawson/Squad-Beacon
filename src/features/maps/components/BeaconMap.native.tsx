@@ -1186,6 +1186,7 @@ export default function BeaconMap({
             }
             const kind = point.planningKind ?? "ping";
             const art = planningMarkerArtwork[kind];
+            const cosmetic = beaconMapLook(point.threadId ? identityData.equipped_looks?.[point.threadId] : undefined);
             const planningSelected = selectedPlanningPointId === point.id;
             const deadlineSoon = planningDeadlineSoon(point.planningDeadline, now);
             const faceSize = planningFaceSize(presentationMode === "stack", planningSelected);
@@ -1214,9 +1215,9 @@ export default function BeaconMap({
                 }}
               >
                 <View style={{ width: 44, height: 48, alignItems: "center", paddingTop: 16 - faceSize / 2 }}>
-                  <MapProjector kind="planning" color={art.color} center={22}
+                  <MapProjector kind="planning" color={cosmetic.beam ?? art.color} center={22}
                     top={16 + faceSize / 2 - 4} {...planningProjectionDimensions(faceSize)} />
-                  <PlanningPinFace kind={kind} size={faceSize} selected={planningSelected} deadlineSoon={deadlineSoon} />
+                  <PlanningPinFace kind={kind} size={faceSize} frame={cosmetic.frame} selected={planningSelected} deadlineSoon={deadlineSoon} />
                 </View>
               </Marker>
             );

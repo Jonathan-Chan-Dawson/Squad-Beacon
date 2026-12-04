@@ -3,13 +3,14 @@ import {
   SocialChoiceRow,
   SocialCategoryRail,
 } from "@/src/shared/SocialChoiceRow";
+import { Building2, Eye, UsersRound } from "lucide-react-native";
 import React, { useState } from "react";
 import { Pressable, Text, View, type TextInput } from "react-native";
 import { AudiencePicker, Button, Field, Txt, useTheme } from "@/src/shared/ui";
 import type { SocialEntityType } from "@/src/features/social/types";
 import type { Audience } from "@/src/shared/types";
 import type { BeaconControlValues } from "../controls";
-import { CreationRow, CreationSwitch } from "./CreationControls";
+import { CreationRow, CreationRowGroup, CreationRowIcon, CreationSwitch } from "./CreationControls";
 import { CreationDisclosure } from "./CreationDisclosure";
 import {
   communityTypeLabel,
@@ -220,7 +221,7 @@ export function CreationPeople({
   panel: CreationPeoplePanel;
   onPanel: (value: CreationPeoplePanel) => void;
 }) {
-  const { styles, colors } = useTheme();
+  const { styles, tokens } = useTheme();
   const [query, setQuery] = useState("");
   const [communityKind, setCommunityKind] = useState("all");
   const toggle = (value: CreationPeoplePanel) =>
@@ -249,60 +250,75 @@ export function CreationPeople({
         .includes(query.trim().toLowerCase()),
     );
   return (
-    <View
-      style={{
-        gap: 6,
-        borderTopWidth: 1,
-        borderColor: colors.line,
-        paddingTop: 14,
-      }}
-    >
+    <View style={{ gap: tokens.space.sm, paddingTop: tokens.space.xs }}>
       <Text accessibilityRole="header" style={styles.h2}>
         People & Access
       </Text>
-      <CreationDisclosure
-        compact
-        title="Visibility"
-        summary={audienceLabel}
-        open={panel === "visibility"}
-        onToggle={() => toggle("visibility")}
-      >
-        <AudiencePicker
-          inline
-          value={audience}
-          id={audienceId}
-          onChange={(value, id) => {
-            onAudience(value, id);
-            onPanel("none");
-          }}
+      <CreationRowGroup>
+        <CreationDisclosure
+          title="Visibility"
+          icon={<CreationRowIcon icon={Eye} />}
+          summary={audienceLabel}
+          open={panel === "visibility"}
+          onToggle={() => toggle("visibility")}
+        >
+          <ContextTip name="visibility" />
+          <AudiencePicker
+            inline
+            value={audience}
+            id={audienceId}
+            onChange={(value, id) => {
+              onAudience(value, id);
+              onPanel("none");
+            }}
+          />
+        </CreationDisclosure>
+        {notice ? (
+          <View style={{ paddingHorizontal: 12 }}>
+            <Txt muted>{notice}</Txt>
+          </View>
+        ) : null}
+        <View style={{ gap: tokens.space.xxs, paddingHorizontal: 12, paddingVertical: 10 }}>
+          <Text style={[styles.body, { fontWeight: "600", fontSize: 14 }]}>Invite friends</Text>
+          {invitations}
+        </View>
+        <CreationRow
+          title="Community"
+          icon={
+            selectedCommunity ? (
+              <CommunityAvatar type={selectedCommunity.entity_type} size={30} />
+            ) : <CreationRowIcon icon={Building2} />
+          }
+          detail={community ?? "None"}
+          onPress={() => toggle("community")}
         />
-      </CreationDisclosure>
-      <ContextTip name="visibility" />
-      {notice ? <Txt muted>{notice}</Txt> : null}
-      <View
-        style={{
-          gap: 2,
-          borderTopWidth: 1,
-          borderColor: colors.line,
-          paddingTop: 10,
-          paddingBottom: 4,
-        }}
-      >
-        <Text style={styles.label}>Invite friends</Text>
-        {invitations}
-      </View>
-      <CreationRow
-        title="Community"
-        icon={
-          selectedCommunity && (
-            <CommunityAvatar type={selectedCommunity.entity_type} size={26} />
-          )
-        }
-        detail={community ?? "None"}
-        onPress={() => toggle("community")}
-      />
-      {communityDetails}
+        {communityDetails ? <View style={{ paddingHorizontal: 12 }}>{communityDetails}</View> : null}
+        <CreationDisclosure
+          title="Joining"
+          icon={<CreationRowIcon icon={UsersRound} />}
+          summary={`${approval === "Host approval" ? "Host Approval" : "Open Joining"} · ${controls.capacity_limit == null ? "Unlimited" : `${controls.capacity_limit} spots`}${controls.capacity_policy === "strict" ? " · Enforced" : ""}`}
+          open={panel === "joining"}
+          onToggle={() => toggle("joining")}
+        >
+          {["Open joining", "Host approval"].map((value) => (
+            <Choice
+              key={value}
+              title={value === "Open joining" ? "Open Joining" : "Host Approval"}
+              selected={approval === value}
+              onPress={() => onApproval(value)}
+            />
+          ))}
+          <CreationCapacity
+            value={controls}
+            onChange={onControls}
+            inputRef={capacityRef}
+          />
+        </CreationDisclosure>
+        {listing}
+      </CreationRowGroup>
+      {review}
       <CreationPicker
+        centered
         title="Choose a community"
         visible={panel === "community"}
         onClose={closeCommunity}
@@ -371,29 +387,6 @@ export function CreationPeople({
         ))}
         {!choices.length && <Txt muted>No matching communities.</Txt>}
       </CreationPicker>
-      <CreationDisclosure
-        compact
-        title="Joining"
-        summary={`${approval === "Host approval" ? "Host Approval" : "Open Joining"} · ${controls.capacity_limit == null ? "Unlimited" : `${controls.capacity_limit} spots`}${controls.capacity_policy === "strict" ? " · Enforced" : ""}`}
-        open={panel === "joining"}
-        onToggle={() => toggle("joining")}
-      >
-        {["Open joining", "Host approval"].map((value) => (
-          <Choice
-            key={value}
-            title={value === "Open joining" ? "Open Joining" : "Host Approval"}
-            selected={approval === value}
-            onPress={() => onApproval(value)}
-          />
-        ))}
-        <CreationCapacity
-          value={controls}
-          onChange={onControls}
-          inputRef={capacityRef}
-        />
-      </CreationDisclosure>
-      {listing}
-      {review}
     </View>
   );
 }

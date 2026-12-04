@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Animated, Pressable, Text, View } from "react-native";
 import { useReducedMotion } from "@/src/shared/design-system";
-import { Txt, useTheme } from "@/src/shared/ui";
+import { useTheme } from "@/src/shared/ui";
 import { ChevronDown } from "lucide-react-native";
 export function CreationDisclosure({
   title,
@@ -9,18 +9,16 @@ export function CreationDisclosure({
   open,
   onToggle,
   children,
-  compact = false,
   icon,
 }: {
   icon?: React.ReactNode;
-  compact?: boolean;
   title: string;
   summary?: string;
   open: boolean;
   onToggle: () => void;
   children: React.ReactNode;
 }) {
-  const { styles, colors } = useTheme();
+  const { styles, colors, semanticColors } = useTheme();
   const reducedMotion = useReducedMotion();
   const [rotation] = useState(() => new Animated.Value(open ? 1 : 0));
   useEffect(() => {
@@ -34,40 +32,40 @@ export function CreationDisclosure({
   return (
     <View
       style={{
-        borderBottomWidth: 1,
-        borderColor: colors.line,
-        borderRadius: open ? 12 : 0,
-        backgroundColor: open ? colors.white : "transparent",
-        paddingHorizontal: 10,
-        paddingTop: compact ? 2 : 4,
-        paddingBottom: open ? 10 : 2,
-        gap: compact ? 2 : 8,
+        borderRadius: 10,
+        backgroundColor: open ? semanticColors.surfaceRaised : undefined,
       }}
     >
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={title}
-        accessibilityHint={compact ? summary : undefined}
+        accessibilityHint={summary}
         accessibilityState={{ expanded: open }}
         aria-expanded={open}
         onPress={onToggle}
-        style={{
-          minHeight: compact ? 44 : 52,
+        style={({ pressed }) => ({
+          minHeight: 58,
+          paddingHorizontal: 12,
+          paddingVertical: 10,
+          borderRadius: 10,
+          borderBottomLeftRadius: open ? 0 : 10,
+          borderBottomRightRadius: open ? 0 : 10,
+          backgroundColor: open || pressed ? semanticColors.surfaceSelected : undefined,
           flexDirection: "row",
           alignItems: "center",
-          gap: 12,
-        }}
+          gap: 10,
+        })}
       >
         {icon}
-        <View style={{ flex: 1, gap: 4 }}>
-          <Text style={compact ? styles.label : styles.h2}>{title}</Text>
-          {summary ? <Txt muted>{summary}</Txt> : null}
+        <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+          <Text style={[styles.body, { fontWeight: "600", fontSize: 14 }]}>{title}</Text>
+          {summary ? <Text style={[styles.muted, { fontSize: 12 }]}>{summary}</Text> : null}
         </View>
         <Animated.View
           accessible={false}
           style={[
             {
-              width: 22,
+              width: 17,
               alignItems: "center",
               justifyContent: "center",
               transform: [
@@ -81,16 +79,15 @@ export function CreationDisclosure({
             },
           ]}
         >
-          <ChevronDown size={18} strokeWidth={2} color={colors.muted} />
+          <ChevronDown size={18} strokeWidth={2} color={open ? semanticColors.accent : colors.muted} />
         </Animated.View>
       </Pressable>
       {open ? (
         <View
           style={{
             gap: 8,
-            borderTopWidth: 1,
-            borderTopColor: colors.line,
-            paddingTop: 8,
+            marginHorizontal: 12,
+            paddingVertical: 10,
           }}
         >
           {children}

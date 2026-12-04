@@ -32,6 +32,7 @@ function ProfileSonarControl({
   compact = false,
   row = false,
   pill = false,
+  inline = false,
   iconOnly = false,
   autoOpen = false,
   onDismiss,
@@ -39,6 +40,7 @@ function ProfileSonarControl({
   compact?: boolean;
   row?: boolean;
   pill?: boolean;
+  inline?: boolean;
   iconOnly?: boolean;
   autoOpen?: boolean;
   onDismiss?: () => void;
@@ -77,12 +79,12 @@ function ProfileSonarControl({
       : undefined;
   useEffect(() => {
     pulse.set(
-      session && !reducedMotion && !row && !pill
+      session && !reducedMotion && !row && !pill && !inline
         ? withRepeat(withTiming(0.45, { duration: 900 }), -1, true)
         : 1,
     );
     return () => cancelAnimation(pulse);
-  }, [session, reducedMotion, pulse, row, pill]);
+  }, [session, reducedMotion, pulse, row, pill, inline]);
   const accepted = userId
     ? friendIds(data, userId).filter(
         (id) =>
@@ -269,12 +271,22 @@ function ProfileSonarControl({
     <View
       style={
         compact
-          ? { gap: 0, ...(pill ? { flexShrink: 1, minWidth: 0 } : {}) }
+          ? { gap: 0, ...(pill || inline ? { flexShrink: 1, minWidth: 0 } : {}) }
           : [styles.card, { gap: 12 }]
       }
       testID={compact ? "home-sonar-control" : "profile-sonar-card"}
     >
-      {pill ? (
+      {inline ? (
+        <Pressable accessibilityRole="button"
+          accessibilityLabel={session ? "Manage active Sonar" : "Open Sonar"}
+          disabled={busy} onPress={openConfirmation}
+          style={{ minWidth: 44, minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4 }}>
+          <Radio size={13} color={session ? colors.accent : colors.textSecondary} accessible={false} />
+          <Text numberOfLines={1} style={{ ...tokens.type.caption, color: session ? colors.accent : colors.textSecondary }}>
+            {session ? `Sonar ${sonarMinutesRemaining(session.expires_at, now)}m` : "Sonar"}
+          </Text>
+        </Pressable>
+      ) : pill ? (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={session ? "Manage active Sonar" : "Open Sonar"}

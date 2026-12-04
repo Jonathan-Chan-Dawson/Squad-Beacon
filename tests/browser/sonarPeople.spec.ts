@@ -1,4 +1,40 @@
 import { expect, test } from "@playwright/test";
+import { startDemoFromEntry } from "./demoEntry";
+
+test("private lists support bulk selection in Sonar and whole-list audiences in Pings", async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.goto("/auth/sign-in");
+  await startDemoFromEntry(page);
+  await page.getByRole("tab", { name: "Profile", exact: true }).click();
+  await page.getByRole("button", { name: "Open Sonar", exact: true }).click();
+  const sonar = page.getByRole("dialog", { name: "Share location with", exact: true });
+  const button = (name: string) => sonar.getByRole("button", { name, exact: true });
+  await button("Private Lists").click();
+  await button("Manage Private Lists").click();
+  await button("Create List").click();
+  await sonar.getByRole("textbox", { name: "List name", exact: true }).fill("Trail Crew");
+  await button("Create").click();
+  await button("Manage Trail Crew").click();
+  await button("Add Jordan Ellis").click();
+  await expect(button("Remove Jordan Ellis")).toBeVisible();
+  await button("Back to lists").click();
+  await button("Back to people").click();
+  await button("Filter friends in Trail Crew").click();
+  await expect(button("Selected · 0")).toBeVisible();
+  await button("Select all (1)").click();
+  await expect(button("Selected · 1")).toBeVisible();
+  await button("Deselect all here").click();
+  await expect(button("Selected · 0")).toBeVisible();
+  await button("Cancel").click();
+
+  await page.getByRole("button", { name: "Create", exact: true }).click();
+  await page.getByRole("button", { name: "Ping", exact: true }).click();
+  await page.getByRole("button", { name: "Who can respond? · Friends", exact: true }).click();
+  const list = page.getByRole("radio", { name: "Trail Crew · Private List", exact: true });
+  await expect(list).toContainText("Everyone in this private list");
+  await list.click();
+  await expect(page.getByRole("button", { name: "Who can respond? · Trail Crew", exact: true })).toBeVisible();
+});
 
 for (const width of [320, 430]) {
   for (const appearance of ["light", "dark"]) {
@@ -14,8 +50,8 @@ for (const width of [320, 430]) {
         },
         { appearance },
       );
-      await page.goto("/");
-      await page.getByRole("button", { name: /Explore the demo/ }).click();
+      await page.goto("/auth/sign-in");
+      await startDemoFromEntry(page);
       await page.getByRole("tab", { name: "Profile", exact: true }).click();
       await page
         .getByRole("button", { name: "Open Sonar", exact: true })
@@ -51,7 +87,7 @@ for (const width of [320, 430]) {
       expect((await first.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await search.fill(secondLabel.replace("Share location with ", ""));
       await sheet
-        .getByRole("checkbox", { name: secondLabel, exact: true })
+        .getByRole("button", { name: "Select all (1)", exact: true })
         .click();
       await sheet
         .getByRole("button", { name: "Selected · 2", exact: true })

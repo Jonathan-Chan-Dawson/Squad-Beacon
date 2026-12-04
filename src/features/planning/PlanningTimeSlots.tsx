@@ -1,3 +1,4 @@
+import { CreationRowGroup, CreationRowIcon } from "@/src/features/beacons/components/CreationControls";
 import React, { useState } from "react";
 import { Text, View } from "react-native";
 import { ArrowDown, ArrowUp, CalendarClock, Plus, Trash2 } from "lucide-react-native";
@@ -124,22 +125,26 @@ export function PlanningTimeSlots({
     <View style={{ gap: 6 }}>
       <Txt>Proposed times</Txt>
       {slots.length < 2 && <Txt muted>Add at least two times to compare.</Txt>}
-      {slots.map((option) => (
-        <PlanningCreationRow
-          key={option.id}
-          label={planningTimeSummary(
-            option.starts_at,
-            planningTimezone(),
-            now,
-            option.ends_at,
-          )}
-          actionLabel="Edit time"
-          icon={
-            <CalendarClock size={18} color={colors.green} aria-hidden />
-          }
-          onPress={() => open({ original: option.id, slot: option })}
-        />
-      ))}
+      {slots.length ? (
+        <CreationRowGroup>
+        {slots.map((option) => (
+          <PlanningCreationRow
+            key={option.id}
+            label={planningTimeSummary(
+              option.starts_at,
+              planningTimezone(),
+              now,
+              option.ends_at,
+            )}
+            actionLabel="Edit time"
+            icon={
+              <CreationRowIcon icon={CalendarClock} />
+            }
+            onPress={() => open({ original: option.id, slot: option })}
+          />
+        ))}
+        </CreationRowGroup>
+      ) : null}
       {slots.length < 10 && (
         <Button
           compact
@@ -150,6 +155,7 @@ export function PlanningTimeSlots({
         />
       )}
       <CreationPicker
+        centered
         visible={!!editing}
         title={editing?.original ? "Edit time" : "Add a time"}
         onClose={() => open()}

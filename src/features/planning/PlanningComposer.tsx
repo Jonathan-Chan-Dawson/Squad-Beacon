@@ -1,13 +1,15 @@
+import { CreationRowGroup } from "@/src/features/beacons/components/CreationControls";
 import { PlanningKindSelector } from "./PlanningKindSelector";
 import {
   PlanningAudienceField,
+  PlanningCreationOptions,
   PlanningDateField,
 } from "./PlanningCreationFields";
 import { PlanningChoicesEditor } from "./PlanningChoicesEditor";
 import { flexiblePlanningWindow, planningTimezone } from "./creationTiming";
 import { Chip } from "@/src/shared/design-system";
 import { interestTarget } from "./connected";
-import { PlanningDisclosure, PlanningToggle } from "./PlanningControls";
+import { PlanningToggle } from "./PlanningControls";
 import React, { useCallback, useRef, useState } from "react";
 import { Text, View, type TextInput } from "react-native";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
@@ -672,151 +674,153 @@ export function PlanningComposer({ sessionId }: { sessionId: string }) {
               />
             </View>
           )}
-        <PlanningAudienceField
-          value={draft.audience}
-          id={draft.audienceId}
-          fixedLabel={
-            params.returnPlanId
-              ? (planContext?.title ?? "Your Plan")
-              : undefined
-          }
-          onChange={(audience, id) => {
-            if (frozen || busy) return;
-            setError("");
-            change((next) => {
-              next.audience = audience;
-              next.audienceId = id;
-              next.coownerIds = [];
-              if (!next.touched.includes("audience"))
-                next.touched.push("audience");
-            });
-          }}
-        />
-        {kind === "ping" && (
-          <PlanningDateField
-            label="Activity time"
-            value={flexibleTime ? "" : draft.startsAt}
-            seed={draft.startsAt}
-            timezone={timezone}
-            now={now}
-            min={Math.max(now, Date.parse(draft.deadline))}
-            allowFlexible
-            onChange={(value) => {
-              change((next) => {
-                next.flexibleTime = !value;
-                if (value) next.startsAt = value;
-                if (!next.touched.includes("startsAt"))
-                  next.touched.push("startsAt");
-              });
+        <CreationRowGroup>
+          <PlanningAudienceField
+            value={draft.audience}
+            id={draft.audienceId}
+            fixedLabel={
+              params.returnPlanId
+                ? (planContext?.title ?? "Your Plan")
+                : undefined
+            }
+            onChange={(audience, id) => {
+              if (frozen || busy) return;
               setError("");
+              change((next) => {
+                next.audience = audience;
+                next.audienceId = id;
+                next.coownerIds = [];
+                if (!next.touched.includes("audience"))
+                  next.touched.push("audience");
+              });
             }}
           />
-        )}
-        <PlanningDateField
-          label={kind === "draw" ? "Entries close" : "Responses close"}
-          value={draft.deadline}
-          timezone={timezone}
-          now={now}
-          min={now}
-          max={deadlineLimit}
-          onChange={(value) => update("deadline", value)}
-        />
-        {kind === "draw" && (
-          <Txt muted>
-            After entries close, you can draw one eligible choice at random.
-          </Txt>
-        )}
-        <PlanningDisclosure title="More options">
-          <Field
-            label="Description · Optional"
-            value={draft.body}
-            multiline
-            maxLength={500}
-            editable={!frozen && !busy}
-            onChangeText={(value) => update("body", value)}
+          {kind === "ping" && (
+            <PlanningDateField
+              label="Activity time"
+              value={flexibleTime ? "" : draft.startsAt}
+              seed={draft.startsAt}
+              timezone={timezone}
+              now={now}
+              min={Math.max(now, Date.parse(draft.deadline))}
+              allowFlexible
+              onChange={(value) => {
+                change((next) => {
+                  next.flexibleTime = !value;
+                  if (value) next.startsAt = value;
+                  if (!next.touched.includes("startsAt"))
+                    next.touched.push("startsAt");
+                });
+                setError("");
+              }}
+            />
+          )}
+          <PlanningDateField
+            label={kind === "draw" ? "Entries close" : "Responses close"}
+            value={draft.deadline}
+            timezone={timezone}
+            now={now}
+            min={now}
+            max={deadlineLimit}
+            onChange={(value) => update("deadline", value)}
           />
-          {kind === "ping" ? (
-            <>
-              <Chips
-                options={
-                  [
-                    "Fitness",
-                    "Study",
-                    "Gaming",
-                    "Creative",
-                    "Social",
-                    "Other",
-                  ] as const
-                }
-                value={draft.category}
-                onChange={(value) => update("category", value)}
-              />
-              <Field
-                label="Duration · minutes"
-                value={draft.minutes}
-                keyboardType="numeric"
-                editable={!frozen && !busy}
-                onChangeText={(value) => update("minutes", value)}
-              />
-              {frozen || busy ? (
-                draft.place ? <Txt muted>{draft.place}</Txt> : null
-              ) : (
-                <CreationLocationInput
-                  value={draft.place}
-                  selected={!!draft.coordinate}
-                  onChange={(value) => update("place", value)}
-                  onChoose={(place) => change((next) => {
-                    next.place = place.label;
-                    next.coordinate = place.coordinate;
-                    if (!next.touched.includes("place")) next.touched.push("place");
-                  })}
-                  onPickMap={chooseMapLocation}
-                />
-              )}
-            </>
-          ) : (
-            <View style={{ gap: 6 }}>
-              <Txt>Co-organizers · Optional</Txt>
-              {coowners.map((profile) => (
-                <Button
-                  key={profile.id}
-                  compact
-                  secondary={!draft.coownerIds?.includes(profile.id)}
-                  title={`${draft.coownerIds?.includes(profile.id) ? "✓ " : ""}${profile.name}`}
-                  disabled={busy || frozen}
-                  onPress={() =>
-                    update(
-                      "coownerIds",
-                      draft.coownerIds?.includes(profile.id)
-                        ? draft.coownerIds.filter((id) => id !== profile.id)
-                        : [...(draft.coownerIds ?? []), profile.id],
-                    )
+          {kind === "draw" && (
+            <Txt muted>
+              After entries close, you can draw one eligible choice at random.
+            </Txt>
+          )}
+          <PlanningCreationOptions>
+            <Field
+              label="Description · Optional"
+              value={draft.body}
+              multiline
+              maxLength={500}
+              editable={!frozen && !busy}
+              onChangeText={(value) => update("body", value)}
+            />
+            {kind === "ping" ? (
+              <>
+                <Chips
+                  options={
+                    [
+                      "Fitness",
+                      "Study",
+                      "Gaming",
+                      "Creative",
+                      "Social",
+                      "Other",
+                    ] as const
                   }
+                  value={draft.category}
+                  onChange={(value) => update("category", value)}
                 />
-              ))}
-            </View>
-          )}
-          {(data.is_demo === true ||
-            data.capabilities?.connected_planning === true) && (
-            <>
-              {kind === "ping" && (
                 <Field
-                  label="Interest target · Optional"
-                  value={draft.interestTarget ?? ""}
-                  keyboardType="number-pad"
-                  onChangeText={(value) => update("interestTarget", value)}
+                  label="Duration · minutes"
+                  value={draft.minutes}
+                  keyboardType="numeric"
+                  editable={!frozen && !busy}
+                  onChangeText={(value) => update("minutes", value)}
                 />
-              )}
-              <PlanningToggle
-                title="Allow backup hosting"
-                description="Eligible participants may volunteer if you are unavailable."
-                value={draft.allowBackupHosting ?? draft.audience === "squad"}
-                disabled={frozen || busy}
-                onChange={(value) => update("allowBackupHosting", value)}
-              />
-            </>
-          )}
-        </PlanningDisclosure>
+                {frozen || busy ? (
+                  draft.place ? <Txt muted>{draft.place}</Txt> : null
+                ) : (
+                  <CreationLocationInput
+                    value={draft.place}
+                    selected={!!draft.coordinate}
+                    onChange={(value) => update("place", value)}
+                    onChoose={(place) => change((next) => {
+                      next.place = place.label;
+                      next.coordinate = place.coordinate;
+                      if (!next.touched.includes("place")) next.touched.push("place");
+                    })}
+                    onPickMap={chooseMapLocation}
+                  />
+                )}
+              </>
+            ) : (
+              <View style={{ gap: 6 }}>
+                <Txt>Co-organizers · Optional</Txt>
+                {coowners.map((profile) => (
+                  <Button
+                    key={profile.id}
+                    compact
+                    secondary={!draft.coownerIds?.includes(profile.id)}
+                    title={`${draft.coownerIds?.includes(profile.id) ? "✓ " : ""}${profile.name}`}
+                    disabled={busy || frozen}
+                    onPress={() =>
+                      update(
+                        "coownerIds",
+                        draft.coownerIds?.includes(profile.id)
+                          ? draft.coownerIds.filter((id) => id !== profile.id)
+                          : [...(draft.coownerIds ?? []), profile.id],
+                      )
+                    }
+                  />
+                ))}
+              </View>
+            )}
+            {(data.is_demo === true ||
+              data.capabilities?.connected_planning === true) && (
+              <>
+                {kind === "ping" && (
+                  <Field
+                    label="Interest target · Optional"
+                    value={draft.interestTarget ?? ""}
+                    keyboardType="number-pad"
+                    onChangeText={(value) => update("interestTarget", value)}
+                  />
+                )}
+                <PlanningToggle
+                  title="Allow backup hosting"
+                  description="Eligible participants may volunteer if you are unavailable."
+                  value={draft.allowBackupHosting ?? draft.audience === "squad"}
+                  disabled={frozen || busy}
+                  onChange={(value) => update("allowBackupHosting", value)}
+                />
+              </>
+            )}
+          </PlanningCreationOptions>
+        </CreationRowGroup>
       </View>
       {frozen && (
         <Txt muted>

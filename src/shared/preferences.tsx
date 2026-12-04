@@ -20,6 +20,8 @@ import {
 const avatarsKey = "beacon.show-avatars";
 const themeKey = "beacon.theme";
 const appearanceKey = "beacon.appearance";
+const peopleLayoutKey = "beacon.people-layout";
+type PeopleLayout = "carousel" | "list";
 type PreferencesValue = {
   theme: ThemeName;
   setTheme: (value: ThemeName) => void;
@@ -27,6 +29,8 @@ type PreferencesValue = {
   resolvedAppearance: ResolvedAppearance;
   setAppearanceMode: (value: AppearanceMode) => void;
   showAvatars: boolean;
+  peopleLayout: PeopleLayout;
+  setPeopleLayout: (value: PeopleLayout) => void;
   ready: boolean;
   error: string;
   setShowAvatars: (value: boolean) => void;
@@ -38,6 +42,8 @@ const Preferences = createContext<PreferencesValue>({
   resolvedAppearance: "dark",
   setAppearanceMode: () => {},
   showAvatars: true,
+  peopleLayout: "carousel",
+  setPeopleLayout: () => {},
   ready: false,
   error: "",
   setShowAvatars: () => {},
@@ -52,6 +58,7 @@ export function PreferencesProvider({
   const [appearanceMode, setAppearanceModeValue] =
     useState<AppearanceMode>("dark");
   const [showAvatars, setValue] = useState(true);
+  const [peopleLayout, setPeopleLayoutValue] = useState<PeopleLayout>("carousel");
   const [ready, setReady] = useState(false);
   const [error, setError] = useState("");
   const writes = useRef(Promise.resolve());
@@ -63,13 +70,15 @@ export function PreferencesProvider({
           Platform.OS === "web"
             ? Promise.resolve(localStorage.getItem(storageKey))
             : SecureStore.getItemAsync(storageKey);
-        const [saved, savedTheme, savedAppearance] = await Promise.all([
+        const [saved, savedTheme, savedAppearance, savedPeopleLayout] = await Promise.all([
           get(avatarsKey),
           get(themeKey),
           get(appearanceKey),
+          get(peopleLayoutKey),
         ]);
         if (active) {
           setValue(saved !== "false");
+          setPeopleLayoutValue(savedPeopleLayout === "list" ? "list" : "carousel");
           const initial = getInitialThemePreferences(
             savedTheme,
             savedAppearance,
@@ -145,6 +154,11 @@ export function PreferencesProvider({
         resolvedAppearance,
         setAppearanceMode,
         showAvatars,
+        peopleLayout,
+        setPeopleLayout: (value) => {
+          setPeopleLayoutValue(value);
+          persist(peopleLayoutKey, value);
+        },
         ready,
         error,
         setShowAvatars,

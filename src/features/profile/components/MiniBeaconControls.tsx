@@ -1,7 +1,8 @@
+import { miniBeaconBatchTenths, miniBeaconBoostPrices, miniBeaconDailyLimit, miniBeaconDay, miniBeaconGrowthTaps, miniBeaconMaxGrowthTaps, miniBeaconMultipliers, miniBeaconRateUnits } from "@/src/features/beacons/miniBeaconProgress";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { router, useFocusEffect, type Href } from "expo-router";
 import { randomUUID } from "expo-crypto";
-import { RadioTower, Store } from "lucide-react-native";
+import { LockKeyhole, RadioTower, Store } from "lucide-react-native";
 import {
   Animated,
   Easing,
@@ -18,6 +19,7 @@ import {
 import { getRewardLook, priceText } from "@/src/features/beacons/rewardLooks";
 import { Dialog } from "@/src/shared/Dialogs";
 import { useReducedMotion } from "@/src/shared/design-system";
+import { useNow } from "@/src/shared/useNow";
 import { useBeacon } from "@/src/shared/store";
 import { supabase } from "@/src/shared/supabase";
 import { Button, Txt, useTheme } from "@/src/shared/ui";
@@ -27,7 +29,11 @@ type Clicker = {
   stage: number;
   starter_taps?: number;
   remaining: number;
+  reset_at?: string;
+  tap_period?: "day";
   taps_per_coin: number;
+  rate_units?: number;
+  lifetime_taps?: number;
   next_price: number | null;
   next_rate: number | null;
 };
@@ -71,7 +77,7 @@ function OwnerMiniBeacon() {
       }),
       translateY: pulse.interpolate({
         inputRange: [0, 1],
-        outputRange: [0, -8],
+        outputRange: [0, -24],
       }),
     }),
     [pulse],
@@ -84,8 +90,13 @@ function OwnerMiniBeacon() {
   }, [notice]);
   const current = useRef<Wallet | undefined>(undefined);
   const queued = useRef(0);
+  const today = miniBeaconDay(useNow());
+  const demoDay = useRef(data.demo_rewards?.tapDay ?? miniBeaconDay());
+  const demoRemainder = useRef(data.demo_rewards?.tapRemainder ?? 0);
   const demoTapCount = useRef(data.demo_rewards?.taps ?? 0);
-  const demoStarter = useRef(data.demo_rewards?.stage === 0);
+  const demoLifetime = useRef(data.demo_rewards?.lifetimeTaps ?? data.demo_rewards?.taps ?? 0);
+  const demoStage = useRef(data.demo_rewards?.stage ?? 0);
+  const demoStarter = useRef((data.demo_rewards?.stage ?? 0) === 0);
   const pending = useRef<TapBatch | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const pulseTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
@@ -109,6 +120,29 @@ function OwnerMiniBeacon() {
       activeRequest.current?.abort();
     };
   }, [pulse]);
+
+  const showEarnings = useCallback((units: number) => {
+    if (units <= 0) return;
+      if (pulseTimer.current) clearTimeout(pulseTimer.current);
+      setPulseCount(units);
+      if (!reducedMotion && pulseFrame.current === undefined) {
+        pulseFrame.current = requestAnimationFrame(() => {
+          pulseFrame.current = undefined;
+          pulse.stopAnimation();
+          pulse.setValue(0);
+          Animated.timing(pulse, {
+            toValue: 1,
+            duration: 520,
+            easing: Easing.out(Easing.quad),
+            useNativeDriver: Platform.OS !== "web",
+          }).start();
+        });
+      }
+      pulseTimer.current = setTimeout(() => {
+        pulseTimer.current = undefined;
+        setPulseCount(0);
+      }, 520);
+  }, [pulse, reducedMotion]);
 
   const send = useCallback(
     async (
@@ -166,12 +200,11 @@ function OwnerMiniBeacon() {
           const gained =
             next.tap_receipt?.coin_units ??
             Math.max(0, next.balance - previous.balance);
+          showEarnings(gained);
           setNotice(
             unlocked
               ? "Shop unlocked! Use your Coins to customize your experience."
-              : gained > 0
-                ? `+${priceText(gained, next.coin_scale)} Coins`
-                : "",
+              : "",
           );
         } else if (action === "upgrade") setNotice("Mini Beacon upgraded.");
         return "ok";
@@ -188,7 +221,7 @@ function OwnerMiniBeacon() {
           setBusy(false);
       }
     },
-    [demo, getViewerEpoch, userId],
+    [demo, getViewerEpoch, showEarnings, userId],
   );
 
   const flush = useCallback(
@@ -203,20 +236,26 @@ function OwnerMiniBeacon() {
         return;
       const epoch = getViewerEpoch();
       if (demo) {
-        const taps = Math.min(queued.current, 500 - demoTapCount.current);
+        const day = miniBeaconDay();
+        if (demoDay.current !== day) {
+          demoDay.current = day;
+          demoTapCount.current = 0;
+        }
+        const taps = Math.min(queued.current, miniBeaconDailyLimit - demoTapCount.current);
         queued.current = 0;
         if (!taps) return;
         try {
           await act(demoRewardActions.tap, { taps });
           if (!active.current || epoch !== getViewerEpoch()) return;
+          const earnings = miniBeaconBatchTenths(demoLifetime.current, taps, demoStage.current) + demoRemainder.current;
+          showEarnings(Math.floor(earnings / 10));
+          demoRemainder.current = earnings % 10;
+          demoLifetime.current += taps;
           demoTapCount.current += taps;
-          if (demoStarter.current && demoTapCount.current >= 10) {
+          if (demoStarter.current && demoLifetime.current >= 10) {
             demoStarter.current = false;
             setNotice("Shop unlocked!");
-          } else {
-            setNotice(
-              `+${priceText(taps * (demoCoinScale / 10), demoCoinScale)} Coins`,
-            );
+            demoStage.current = 1;
           }
         } catch {
           if (active.current && epoch === getViewerEpoch())
@@ -274,7 +313,7 @@ function OwnerMiniBeacon() {
       if (active.current && queued.current && !timer.current)
         timer.current = setTimeout(() => void sendBatch(), batchDelay);
     },
-    [act, demo, getViewerEpoch, send],
+    [act, demo, getViewerEpoch, send, showEarnings],
   );
 
   const sync = useCallback(async () => {
@@ -295,13 +334,32 @@ function OwnerMiniBeacon() {
       ? data.demo_rewards
       : undefined;
   const clicker = wallet?.clicker;
+  const demoTapsToday = !demoWallet?.tapDay || demoWallet.tapDay === today ? demoWallet?.taps ?? 0 : 0;
   const remaining = demo
-    ? Math.max(0, 500 - (demoWallet?.taps ?? 0))
+    ? Math.max(0, miniBeaconDailyLimit - demoTapsToday)
     : (clicker?.remaining ?? 0);
-  const stage = demo ? (demoWallet?.stage ?? 1) : clicker?.stage;
+  const stage = demo ? (demoWallet?.stage ?? 0) : clicker?.stage;
   const shopUnlocked = demo
     ? stage !== 0
     : (wallet?.shop_unlocked ?? (stage != null && stage >= 1));
+  const coinScale = wallet?.coin_scale ?? demoCoinScale;
+  const lifetimeTaps = demo
+    ? demoWallet?.lifetimeTaps ?? demoWallet?.taps ?? 0
+    : clicker?.tap_period === "day" ? clicker.lifetime_taps : undefined;
+  const growthMax = lifetimeTaps != null && lifetimeTaps >= miniBeaconMaxGrowthTaps;
+  const growthProgress = growthMax ? miniBeaconGrowthTaps : (lifetimeTaps ?? 0) % miniBeaconGrowthTaps;
+  const ringProgress = lifetimeTaps == null
+    ? remaining / miniBeaconDailyLimit
+    : growthProgress / miniBeaconGrowthTaps;
+  const nextGrowthRate = miniBeaconRateUnits((lifetimeTaps ?? 0) + miniBeaconGrowthTaps - growthProgress, stage);
+  const rate = demo
+    ? miniBeaconRateUnits(demoWallet?.lifetimeTaps ?? demoWallet?.taps ?? 0, stage)
+    : clicker?.rate_units ?? (clicker ? coinScale / clicker.taps_per_coin : 126);
+  const nextPrice = demo
+    ? miniBeaconBoostPrices[(stage ?? 0) - 1] * coinScale
+    : clicker?.next_price;
+  const balance = demo ? demoWallet?.balance ?? 0 : wallet?.balance ?? 0;
+  const nextMultiplier = miniBeaconMultipliers[stage ?? 0];
   const look = userId
     ? getRewardLook(data.equipped_looks?.[userId]?.ring)
     : undefined;
@@ -322,32 +380,19 @@ function OwnerMiniBeacon() {
     backgroundColor: colors.surfaceRaised,
   } as const;
   const tap = () => {
+    const allowanceReset = !demo && clicker?.reset_at && Date.parse(clicker.reset_at) <= Date.now();
+    if (allowanceReset && !flight.current && !pending.current) {
+      queued.current = Math.min(maxBatch, queued.current + 1);
+      void sync();
+      return;
+    }
     if ((demo || wallet) && !remaining) {
       setInfo(true);
       return;
     }
     if (queued.current < maxBatch) {
       queued.current += 1;
-      const wasVisible = !!pulseTimer.current;
-      if (pulseTimer.current) clearTimeout(pulseTimer.current);
-      setPulseCount((count) => (wasVisible ? count + 1 : 1));
-      if (!reducedMotion && pulseFrame.current === undefined) {
-        pulseFrame.current = requestAnimationFrame(() => {
-          pulseFrame.current = undefined;
-          pulse.stopAnimation();
-          pulse.setValue(0);
-          Animated.timing(pulse, {
-            toValue: 1,
-            duration: 520,
-            easing: Easing.out(Easing.quad),
-            useNativeDriver: Platform.OS !== "web",
-          }).start();
-        });
-      }
-      pulseTimer.current = setTimeout(() => {
-        pulseTimer.current = undefined;
-        setPulseCount(0);
-      }, 520);
+
     }
     if (!demo && !current.current && !flight.current) {
       void sync();
@@ -393,7 +438,11 @@ function OwnerMiniBeacon() {
           </View>
         </Pressable>
       ) : (
-        <View style={targetStyle} />
+        <View accessible accessibilityLabel="Shop locked until 10 rewarded taps" style={targetStyle}>
+          <View testID="profile-shop-locked" style={circleStyle}>
+            <LockKeyhole color={colors.textSecondary} size={14} />
+          </View>
+        </View>
       )}
       <Pressable
         accessibilityRole="button"
@@ -442,7 +491,7 @@ function OwnerMiniBeacon() {
               strokeWidth={1.5}
               fill="none"
             />
-            {remaining > 0 && (
+            {ringProgress > 0 && (
               <Circle
                 cx={14}
                 cy={14}
@@ -450,7 +499,7 @@ function OwnerMiniBeacon() {
                 stroke={look?.color ?? colors.accent}
                 strokeWidth={1.5}
                 fill="none"
-                strokeDasharray={[(82 * remaining) / 500, 82]}
+                strokeDasharray={[82 * ringProgress, 82]}
                 transform="rotate(-90 14 14)"
               />
             )}
@@ -480,7 +529,7 @@ function OwnerMiniBeacon() {
           }}
         >
           <Text style={[styles.label, { color: colors.accent }]}>
-            +{pulseCount}
+            +{priceText(pulseCount, coinScale)}
           </Text>
         </Animated.View>
       )}
@@ -506,20 +555,36 @@ function OwnerMiniBeacon() {
       )}
       <Dialog title="Mini Beacon" visible={info} onClose={close}>
         <View style={{ gap: tokens.space.sm }}>
-          <Txt>Tap to earn Coins for customization.</Txt>
-          {stage != null && <Txt>Stage {stage}</Txt>}
+          <Txt>Tap to earn Coins. Your rate grows automatically.</Txt>
           {stage === 0 && (
             <Txt muted>
-              {demo ? (demoWallet?.taps ?? 0) : (clicker?.starter_taps ?? 0)} /
+              {demo ? (lifetimeTaps ?? 0) : (clicker?.starter_taps ?? 0)} /
               10 rewarded taps to open Shop
             </Txt>
           )}
           {(clicker || demo) && (
             <>
               <Txt muted>
-                {clicker?.taps_per_coin ?? 10} taps per Coin · {remaining}{" "}
-                rewarded taps left this week
+                {priceText(rate, coinScale)} Coins per tap · {remaining}{" "}
+                rewarded taps left {demo || clicker?.tap_period === "day" ? "today" : "this week"}
               </Txt>
+              {lifetimeTaps != null && (
+                <View style={{ gap: tokens.space.xs }}>
+                  <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: tokens.space.xs }}>
+                    <Text style={styles.label}>{growthMax ? "Base rate maxed" : "Next earnings increase"}</Text>
+                    {!growthMax && <Text style={styles.muted}>{growthProgress} / {miniBeaconGrowthTaps} taps</Text>}
+                  </View>
+                  <View
+                    accessibilityRole="progressbar"
+                    accessibilityLabel="Tap earnings progress"
+                    accessibilityValue={{ min: 0, max: miniBeaconGrowthTaps, now: growthProgress, text: growthMax ? "Base rate maxed" : undefined }}
+                    style={{ height: 4, borderRadius: 2, backgroundColor: colors.border, overflow: "hidden" }}
+                  >
+                    <View style={{ width: `${(growthProgress / miniBeaconGrowthTaps) * 100}%`, height: "100%", backgroundColor: colors.accent }} />
+                  </View>
+                  {!growthMax && <Text style={styles.muted}>{priceText(nextGrowthRate, coinScale)} Coins per tap at the next milestone</Text>}
+                </View>
+              )}
               <Txt muted>
                 {priceText(
                   demo ? (demoWallet?.balance ?? 0) : (wallet?.balance ?? 0),
@@ -553,19 +618,25 @@ function OwnerMiniBeacon() {
               }}
             />
           )}
-          {clicker?.next_price != null && wallet?.purchases_enabled && (
+          {nextPrice != null && Number.isFinite(nextPrice) && (demo || wallet?.purchases_enabled) && (
             <Button
               compact
               secondary
-              title={`${confirmUpgrade ? "Confirm upgrade" : "Upgrade"} · ${priceText(clicker.next_price, wallet.coin_scale)} Coins`}
-              disabled={busy || wallet.balance < clicker.next_price}
+              title={`${confirmUpgrade ? "Confirm boost" : nextMultiplier ? `${nextMultiplier}× tap boost` : "Upgrade"} · ${priceText(nextPrice, coinScale)} Coins`}
+              disabled={busy || balance < nextPrice}
               onPress={() => {
                 if (!confirmUpgrade) return setConfirmUpgrade(true);
                 setConfirmUpgrade(false);
-                void send("upgrade", {
-                  stage: clicker.stage + 1,
-                  expected_price: clicker.next_price!,
-                }).then(() => flush());
+                const args = { stage: (stage ?? 0) + 1, expected_price: nextPrice };
+                if (demo) {
+                  setBusy(true);
+                  void act(demoRewardActions.upgrade, args).then(() => {
+                    demoStage.current = args.stage;
+                    setNotice("Tap boost equipped.");
+                  }).catch(() => setNotice("Couldn’t apply the tap boost.")).finally(() => setBusy(false));
+                } else {
+                  void send("upgrade", args).then(() => flush());
+                }
               }}
             />
           )}

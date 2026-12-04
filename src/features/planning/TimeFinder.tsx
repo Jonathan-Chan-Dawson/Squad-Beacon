@@ -1,5 +1,6 @@
+import { CreationRowGroup } from "@/src/features/beacons/components/CreationControls";
 import { PlanningKindSelector } from "./PlanningKindSelector";
-import { PlanningAudienceField, PlanningDateField } from "./PlanningCreationFields";
+import { PlanningAudienceField, PlanningCreationOptions, PlanningDateField } from "./PlanningCreationFields";
 import { PlanningTimeSlots } from "./PlanningTimeSlots";
 import { planningTimezone } from "./creationTiming";
 import {
@@ -495,43 +496,45 @@ export function TimeFinderComposer({ sessionId }: { sessionId: string }) {
           }}
         />
         {!!slotsError && <Text accessibilityRole="alert" style={styles.error}>{slotsError}</Text>}
-        <PlanningAudienceField
-          value={draft.audience}
-          id={draft.audienceId}
-          fixedLabel={params.returnPlanId ? plan?.title ?? "Your Plan" : undefined}
-          locked={!!source}
-          onChange={(audience, audienceId) => {
-            if (!source) update({ audience, audienceId });
-          }}
-        />
-        <PlanningDateField
-          label="Responses close"
-          value={draft.deadline}
-          timezone={timezone}
-          now={now}
-          min={now}
-          max={earliestTime}
-          onChange={(deadline) => {
-            setSlotsError("");
-            update({ deadline });
-          }}
-        />
-        <PlanningDisclosure title="More options">
-          <Field label="Description · Optional" value={draft.body} maxLength={2000} onChangeText={(body) => update({ body })} />
-          <Chips
-            options={["Fitness", "Study", "Gaming", "Creative", "Social", "Other"] as const}
-            value={draft.category}
-            onChange={(category) => update({ category })}
+        <CreationRowGroup>
+          <PlanningAudienceField
+            value={draft.audience}
+            id={draft.audienceId}
+            fixedLabel={params.returnPlanId ? plan?.title ?? "Your Plan" : undefined}
+            locked={!!source}
+            onChange={(audience, audienceId) => {
+              if (!source) update({ audience, audienceId });
+            }}
           />
-          <Field label="Place · Optional" value={draft.place} maxLength={160} onChangeText={(place) => update({ place, coordinate: undefined })} />
-          <PlanningToggle
-            title="Allow backup hosting"
-            description="Eligible participants may volunteer if the organizer is unavailable."
-            value={draft.allowBackupHosting ?? draft.audience === "squad"}
-            disabled={locked}
-            onChange={(allowBackupHosting) => update({ allowBackupHosting })}
+          <PlanningDateField
+            label="Responses close"
+            value={draft.deadline}
+            timezone={timezone}
+            now={now}
+            min={now}
+            max={earliestTime}
+            onChange={(deadline) => {
+              setSlotsError("");
+              update({ deadline });
+            }}
           />
-        </PlanningDisclosure>
+          <PlanningCreationOptions>
+            <Field label="Description · Optional" value={draft.body} maxLength={2000} onChangeText={(body) => update({ body })} />
+            <Chips
+              options={["Fitness", "Study", "Gaming", "Creative", "Social", "Other"] as const}
+              value={draft.category}
+              onChange={(category) => update({ category })}
+            />
+            <Field label="Place · Optional" value={draft.place} maxLength={160} onChangeText={(place) => update({ place, coordinate: undefined })} />
+            <PlanningToggle
+              title="Allow backup hosting"
+              description="Eligible participants may volunteer if the organizer is unavailable."
+              value={draft.allowBackupHosting ?? draft.audience === "squad"}
+              disabled={locked}
+              onChange={(allowBackupHosting) => update({ allowBackupHosting })}
+            />
+          </PlanningCreationOptions>
+        </CreationRowGroup>
       </View>
       {frozen && <Txt muted>Verification will retry with your original submitted values.</Txt>}
     </Screen>

@@ -2,6 +2,7 @@ import test from "node:test";
 import { resolveBeaconIcon } from "../src/features/beacons/beaconIcon";
 import assert from "node:assert/strict";
 import { makeDemo, DEMO_ID } from "../src/shared/demo";
+import type { PlanningThread, PlanningThreadKind } from "../src/shared/types";
 import {
   socialFriends,
   filterSocialFriends,
@@ -58,6 +59,68 @@ function fixture() {
   ];
   return data;
 }
+
+function peopleThread(kind: PlanningThreadKind, deadline = now + 60000): PlanningThread {
+  return {
+    id: kind, kind, deadline_at: new Date(deadline).toISOString(), owner_id: "jordan",
+    title: "Weekend meetup", body: "", coowner_ids: [], audience: "friends", audience_id: null,
+    status: "open", payload: null, winner_proposal_id: null, replaced_from_proposal_id: null,
+    materialized_activity_id: null, created_at: new Date(now).toISOString(), resolved_at: null,
+  };
+}
+
+test("Your People keeps the shared live Beacon ahead of planning, separate from status and availability", () => {
+  const data = fixture();
+  data.presence = [{
+    owner_id: "jordan", availability: "busy", availability_mode: "indefinite", availability_until: null, sharing: true,
+    show_current_beacon: true, current_beacon_id: "beacon", current_activity: null,
+    current_audience: "friends", current_audience_id: null,
+  }];
+  data.planning_threads = [peopleThread("time")];
+  const jordan = () => socialFriends(data, DEMO_ID, now, true).find((friend) => friend.id === "jordan");
+  assert.equal(jordan()?.activityPreview?.id, "beacon");
+  assert.equal(jordan()?.statusText, "Finishing my book");
+  assert.equal(jordan()?.availability, "unavailable");
+  data.presence[0].sharing = false;
+  assert.equal(jordan()?.activityPreview, undefined);
+  data.blocks.push({ blocker_id: DEMO_ID, blocked_id: "jordan" });
+  assert.equal(jordan(), undefined);
+});
+
+test("Your People suppresses unapproved and revoked upcoming attendance", () => {
+  const data = fixture();
+  data.presence = [];
+  data.planning_threads = [peopleThread("vote")];
+  const [note, source] = data.activities;
+  data.activities = [note, {
+    ...source, id: "future", owner_id: DEMO_ID, approval_required: true,
+    starts_at: new Date(now + 1800000).toISOString(),
+  }];
+  data.rsvps = [{ activity_id: "future", user_id: "jordan", status: "going", approved: false }];
+  const activity = () => socialFriends(data, DEMO_ID, now, true).find((friend) => friend.id === "jordan")?.activityPreview;
+  assert.equal(activity()?.kind, "vote");
+  data.rsvps[0].approved = true;
+  const confirmed = activity();
+  assert.equal(confirmed?.id, "future");
+  assert.equal(confirmed?.kind === "beacon" && confirmed.role, "going");
+  data.rsvps[0].status = "declined";
+  assert.equal(activity()?.kind, "vote");
+});
+
+test("Your People selects all four planning types and respects closure and audience", () => {
+  const data = fixture();
+  data.presence = [];
+  data.activities = data.activities.slice(0, 1);
+  const activity = () => socialFriends(data, DEMO_ID, now, true).find((friend) => friend.id === "jordan")?.activityPreview;
+  for (const kind of ["ping", "time", "vote", "draw"] as const) {
+    data.planning_threads = [peopleThread(kind)];
+    assert.equal(activity()?.kind, kind);
+    data.planning_threads[0].deadline_at = new Date(now - 1).toISOString();
+    assert.equal(activity()?.kind, kind === "draw" ? "draw" : undefined);
+    data.planning_threads[0].audience = "private";
+    assert.equal(activity(), undefined);
+  }
+});
 test("Beacon decoration uses an existing custom icon, then category, then a safe default", () => {
   assert.deepEqual(resolveBeaconIcon("☕", "Study"), {
     kind: "emoji",
@@ -388,10 +451,11 @@ test("genuine notes stay independent of shared current Beacon and availability",
     0,
   );
   data.presence[0].availability_until = null;
+  data.presence[0].availability_mode = "indefinite";
   const unlimited = socialFriends(data, DEMO_ID, now).find(
     (row) => row.id === "jordan",
   )!;
-  assert.equal(availabilityLabel(unlimited, now), "Available now");
+  assert.equal(availabilityLabel(unlimited, now), "Free");
   data.presence[0].availability = null;
   const unknown = socialFriends(data, DEMO_ID, now).find(
     (row) => row.id === "jordan",

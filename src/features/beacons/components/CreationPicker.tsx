@@ -10,6 +10,7 @@ export function CreationPicker({
   header,
   footer,
   initialFocusLabel,
+  centered = false,
   children,
 }: {
   title: string;
@@ -18,9 +19,10 @@ export function CreationPicker({
   header?: React.ReactNode;
   footer?: React.ReactNode;
   initialFocusLabel?: string;
+  centered?: boolean;
   children: React.ReactNode;
 }) {
-  return Platform.OS === "web" ? (
+  return centered || Platform.OS === "web" ? (
     <Dialog
       title={title}
       visible={visible}

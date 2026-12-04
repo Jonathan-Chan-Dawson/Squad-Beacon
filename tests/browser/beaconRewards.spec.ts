@@ -96,16 +96,16 @@ for (const appearance of ["light", "dark"] as const) {
       const shop = page.getByRole("button", { name: "Open Shop", exact: true });
       await expect(tap).not.toHaveAttribute("aria-busy", "true");
       await expect(shop).toHaveCount(0);
+      await expect(page.getByTestId("profile-shop-locked")).toBeVisible();
       const initialTapBox = await tap.boundingBox();
       await tap.evaluate((button) => {
         for (let press = 0; press < 10; press++) button.click();
       });
-      await expect(page.getByTestId("mini-beacon-tap-feedback")).toHaveText(
-        "+10",
-      );
+      await expect(page.getByTestId("mini-beacon-tap-feedback")).toHaveCount(0);
       await expect(shop).toHaveCount(0);
       tapResponse.resolve();
       await expect(shop).toBeVisible();
+      await expect(page.getByTestId("mini-beacon-tap-feedback")).toHaveText("+0.01");
       await expect(page.getByText(/Shop unlocked!/)).toBeVisible();
       expect(tapRequests).toHaveLength(appearance === "light" ? 2 : 1);
       expect(new Set(tapRequests).size).toBe(1);
@@ -120,7 +120,7 @@ for (const appearance of ["light", "dark"] as const) {
       await expect(
         page.getByText("4 / 4 complete · 1,200 XP and 120 base Coins"),
       ).toBeVisible();
-      await expect(page.getByText("121 Coins", { exact: true })).toBeVisible();
+      await expect(page.getByText("120.01 Coins", { exact: true })).toBeVisible();
       await expect(
         page.getByRole("button", { name: "Add demo Coins" }),
       ).toHaveCount(0);
@@ -142,7 +142,7 @@ for (const appearance of ["light", "dark"] as const) {
       ).toBeVisible();
       await page.getByRole("button", { name: "Buy", exact: true }).click();
       await page.getByRole("button", { name: "Confirm", exact: true }).click();
-      await expect(page.getByText("46 Coins", { exact: true })).toBeVisible();
+      await expect(page.getByText("45.01 Coins", { exact: true })).toBeVisible();
       await page.getByRole("button", { name: "Equip · Avatar ring" }).click();
       await expect(
         page.getByRole("button", { name: "Equipped · Avatar ring" }),
@@ -167,7 +167,7 @@ for (const appearance of ["light", "dark"] as const) {
       await expect(
         page.getByRole("button", { name: "Equipped · Avatar ring" }),
       ).toBeVisible();
-      await expect(page.getByText("46 Coins", { exact: true })).toBeVisible();
+      await expect(page.getByText("45.01 Coins", { exact: true })).toBeVisible();
       await page.goto("/profile");
       await expect(
         page.getByTestId("equipped-avatar-ring").first(),

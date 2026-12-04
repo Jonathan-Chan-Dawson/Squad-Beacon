@@ -1,5 +1,5 @@
 import { selectBeaconAttention } from "@/src/features/people/attention";
-import { PremiumHeaderButton } from "@/src/features/profile/components/PremiumEntry";
+import { HubHeader } from "@/src/shared/HubHeader";
 import { UpNextCard, LivingActivitySection } from "../components/feed/LivingActivitySection";
 import { homePresentation } from "@/src/features/onboarding/presentation";
 import { useOnboarding } from "@/src/features/onboarding/runtime";
@@ -62,11 +62,10 @@ import {
 } from "@/src/features/beacons/components/BeaconFeedCard";
 import { SocialFriendsSection } from "@/src/features/beacons/components/feed/SocialFriendsSection";
 import { HomeAction } from "@/src/features/beacons/components/HomeAction";
-import { GlassBar, Skeleton, useDesignTheme } from "@/src/shared/design-system";
+import { Skeleton, useDesignTheme } from "@/src/shared/design-system";
 import {
   Button,
   Field,
-  InboxButton,
   Sheet,
   Txt,
   uiHaptics,
@@ -487,59 +486,7 @@ export default function ActivitiesScreen() {
       <View
         style={{ paddingTop: insets.top, backgroundColor: designColors.bg }}
       >
-        <GlassBar
-          style={{
-            borderRadius: 0,
-            borderWidth: 0,
-            borderBottomWidth: 1,
-            borderBottomColor: designColors.border,
-          }}
-        >
-          <View
-            testID="beacons-header-column"
-            style={{
-              width: "100%",
-              maxWidth: tokens.layout.contentMaxWidth,
-              alignSelf: "center",
-              minHeight: 56,
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: tokens.space.sm,
-              paddingHorizontal: tokens.layout.screenGutter,
-            }}
-          >
-            <Text
-              accessibilityRole="header"
-              style={{
-                flex: 1,
-                color: designColors.textPrimary,
-                ...tokens.type.title,
-              }}
-            >
-              Beacons
-            </Text>
-            {userId ? (
-              <>
-                <PremiumHeaderButton />
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Open calendar"
-                  onPress={() => router.push("/calendar" as Href)}
-                  style={{
-                    width: tokens.layout.minTapTarget,
-                    height: tokens.layout.minTapTarget,
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
-                  <CalendarDays size={22} color={designColors.textSecondary} />
-                </Pressable>
-                <InboxButton />
-              </>
-            ) : null}
-          </View>
-        </GlassBar>
+        <HubHeader title="Beacons" showActions={!!userId} testID="beacons-header-column" />
       </View>
       <ScrollView
         testID="beacons-home-scroll"

@@ -27,6 +27,7 @@ test("Create explains each planning mode and opens its editor directly", async (
   await page.getByRole("button", { name: "Ping", exact: true }).click();
   const audience = page.getByRole("button", { name: "Who can respond? · Friends", exact: true });
   await audience.click();
+  await expect(page.getByRole("radio", { name: "Friends · Accepted friends", exact: true })).toContainText("All accepted friends");
   await page.getByRole("radio", { name: "Only me · Private to you", exact: true }).click();
   await expect(page.getByRole("button", { name: "Who can respond? · Only me", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Send Ping", exact: true })).toBeInViewport();

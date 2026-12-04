@@ -1,7 +1,9 @@
 import React, { useState } from "react";
-import { Pressable, Text, View } from "react-native";
-import { CalendarClock, ChevronRight, Users } from "lucide-react-native";
+import { Text, View } from "react-native";
+import { CalendarClock, SlidersHorizontal, Users } from "lucide-react-native";
 import DateField from "@/components/DateField";
+import { CreationRow, CreationRowIcon } from "@/src/features/beacons/components/CreationControls";
+import { CreationDisclosure } from "@/src/features/beacons/components/CreationDisclosure";
 import { CreationPicker } from "@/src/features/beacons/components/CreationPicker";
 import { eligibleDefaultTargets } from "@/src/features/profile/settings/beaconDefaults";
 import { Chip } from "@/src/shared/design-system";
@@ -29,42 +31,39 @@ export function PlanningCreationRow({
   icon: React.ReactNode;
   onPress?: () => void;
 }) {
-  const { colors, styles } = useTheme();
-  const content = (
-    <>
-      {icon}
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text style={summary ? styles.label : styles.body}>{label}</Text>
-        {!!summary && <Text style={styles.body}>{summary}</Text>}
-      </View>
-      {!!actionLabel && <Text style={styles.muted}>{actionLabel}</Text>}
-      {!!onPress && (
-        <ChevronRight size={17} color={colors.muted} aria-hidden />
-      )}
-    </>
-  );
-  const style = {
-    minHeight: 46,
-    flexDirection: "row" as const,
-    alignItems: "center" as const,
-    gap: 8,
-    paddingVertical: 5,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.line,
-  };
-  return onPress ? (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={[label, summary, actionLabel]
-        .filter(Boolean)
-        .join(" · ")}
+  const { styles } = useTheme();
+  if (onPress) return (
+    <CreationRow
+      title={label}
+      detail={summary}
+      actionLabel={actionLabel}
+      icon={icon}
+      accessibilityLabel={[label, summary, actionLabel].filter(Boolean).join(" · ")}
       onPress={onPress}
-      style={style}
+    />
+  );
+  return (
+    <View style={{ minHeight: 58, paddingVertical: 10, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 10 }}>
+      {icon}
+      <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+        <Text style={[styles.body, { fontWeight: "600", fontSize: 14 }]}>{label}</Text>
+        {summary ? <Text style={[styles.muted, { fontSize: 12 }]}>{summary}</Text> : null}
+      </View>
+    </View>
+  );
+}
+
+export function PlanningCreationOptions({ children }: { children: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <CreationDisclosure
+      title="More options"
+      icon={<CreationRowIcon icon={SlidersHorizontal} />}
+      open={open}
+      onToggle={() => setOpen(!open)}
     >
-      {content}
-    </Pressable>
-  ) : (
-    <View style={style}>{content}</View>
+      {children}
+    </CreationDisclosure>
   );
 }
 
@@ -82,7 +81,6 @@ export function PlanningAudienceField({
   onChange: (value: Audience, id: string | null) => void;
 }) {
   const { data, userId } = useBeacon();
-  const { colors } = useTheme();
   const [open, setOpen] = useState(false);
   const selected =
     value === "friends"
@@ -97,10 +95,11 @@ export function PlanningAudienceField({
       <PlanningCreationRow
         label="Who can respond?"
         summary={fixedLabel ? `${selected ?? "Plan audience"} · ${fixedLabel}` : selected ?? "Choose an audience"}
-        icon={<Users size={19} color={colors.green} aria-hidden />}
+        icon={<CreationRowIcon icon={Users} />}
         onPress={fixedLabel || locked ? undefined : () => setOpen(true)}
       />
       <CreationPicker
+        centered
         visible={open}
         title="Who can respond?"
         onClose={() => setOpen(false)}
@@ -148,7 +147,7 @@ export function PlanningDateField({
   allowFlexible?: boolean;
   onChange: (value: string) => void;
 }) {
-  const { colors, styles } = useTheme();
+  const { styles } = useTheme();
   const [open, setOpen] = useState(false);
   const [custom, setCustom] = useState(false);
   const [pending, setPending] = useState("");
@@ -195,7 +194,7 @@ export function PlanningDateField({
             : "Flexible"
         }
         icon={
-          <CalendarClock size={19} color={colors.green} aria-hidden />
+          <CreationRowIcon icon={CalendarClock} />
         }
         onPress={() => {
           setPending(
@@ -207,6 +206,7 @@ export function PlanningDateField({
         }}
       />
       <CreationPicker
+        centered
         visible={open}
         title={label}
         onClose={() => setOpen(false)}

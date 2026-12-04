@@ -4,11 +4,12 @@ import Svg, { Path } from "react-native-svg";
 import { useTheme } from "@/src/shared/ui";
 import { mapIdentityColors, planningMarkerArtwork, tintMapColor } from "../markerIdentity";
 
-export function PlanningPinFace({ kind, size, selected = false, deadlineSoon = false }: {
+export function PlanningPinFace({ kind, size, selected = false, deadlineSoon = false, frame }: {
   kind: keyof typeof planningMarkerArtwork;
   size: number;
   selected?: boolean;
   deadlineSoon?: boolean;
+  frame?: string;
 }) {
   const { colors } = useTheme();
   const art = planningMarkerArtwork[kind];
@@ -17,8 +18,9 @@ export function PlanningPinFace({ kind, size, selected = false, deadlineSoon = f
   return <View testID="map-planning-face" style={{
     width: size, height: size, borderRadius: size / 2, borderWidth: 1.5, borderColor: art.color,
     backgroundColor: tintMapColor(colors.surface, art.color), alignItems: "center", justifyContent: "center",
-    shadowColor: art.color, shadowOpacity: 0.28, shadowRadius: 4, elevation: 3,
+    shadowColor: frame ?? art.color, shadowOpacity: 0.28, shadowRadius: 4, elevation: 3,
   }}>
+    {frame && <View pointerEvents="none" style={{ position: "absolute", inset: 2, borderRadius: size / 2, borderWidth: 1, borderColor: frame + "80" }} />}
     {selected && <View pointerEvents="none" style={{ position: "absolute", inset: -4, borderRadius: size / 2 + 4, borderWidth: 1.5, borderColor: mapIdentityColors.selection }} />}
     <Svg width={glyph} height={glyph} viewBox="0 0 24 24" accessible={false}>
       <Path d={art.path} stroke={glyphColor} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill="none" />

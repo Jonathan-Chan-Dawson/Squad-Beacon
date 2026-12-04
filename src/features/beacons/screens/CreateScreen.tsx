@@ -29,6 +29,8 @@ import { BeaconIdentity } from "../components/BeaconIdentity";
 import { validateActivity } from "@/src/shared/domain";
 import {
   CreationRow,
+  CreationRowGroup,
+  CreationRowIcon,
   CreationSwitch,
   CreationModuleControls,
 } from "../components/CreationControls";
@@ -38,7 +40,7 @@ import { runFrozenPublication, type FrozenPublication } from "../draftSnapshot";
 import { activityNoteSeed } from "../livingActivity";
 import { CreationLocationInput } from "../components/CreationLocationInput";
 import { ChatKeyboardFrame } from "@/src/features/messages/ChatKeyboard";
-import { Ellipsis } from "lucide-react-native";
+import { Ellipsis, Globe2, ListPlus, Sparkles, Target, Vote } from "lucide-react-native";
 import { randomUUID } from "expo-crypto";
 import { usesSharedStatusEditor } from "../statusRouteSeed";
 import { LegacyStatusScreen } from "./LegacyStatusScreen";
@@ -2269,8 +2271,8 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
           capacityRef={capacityInput}
           listing={(publicEligible || publicListing.enabled) && (
             <CreationDisclosure
-              compact
               title="Public listing"
+              icon={<CreationRowIcon icon={Globe2} />}
               summary={publicListing.enabled ? "On · Public preview" : "Off"}
               open={peoplePanel === "listing"}
               onToggle={() => setPeoplePanel(peoplePanel === "listing" ? "none" : "listing")}
@@ -2307,14 +2309,22 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
           }
         />
       </View>
-      <View style={{ gap: 6 }}>
+      <View style={{ gap: 8 }}>
         <Text accessibilityRole="header" style={styles.h2}>Make it yours</Text>
-        <CreationRow title="Beacon tools" detail={moduleNames.join(" · ") || "No tools enabled"} onPress={() => setToolsOpen(true)} />
-        <CreationRow
-          title="Connect an aspiration"
-          detail={aspirationIds.length ? aspirationIds.length + " selected" : "Optional"}
-          onPress={() => { setAspirationQuery(""); setAllAspirations(true); }}
-        />
+        <CreationRowGroup>
+          <CreationRow
+            title="Beacon tools"
+            icon={<CreationRowIcon icon={Sparkles} />}
+            detail={moduleNames.join(" · ") || "No tools enabled"}
+            onPress={() => setToolsOpen(true)}
+          />
+          <CreationRow
+            title="Connect an aspiration"
+            icon={<CreationRowIcon icon={Target} />}
+            detail={aspirationIds.length ? aspirationIds.length + " selected" : "Optional"}
+            onPress={() => { setAspirationQuery(""); setAllAspirations(true); }}
+          />
+        </CreationRowGroup>
         {!!aspirationIds.length && (
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
             {aspirations.filter((row) => aspirationIds.includes(row.id)).map((row) => (
@@ -2342,26 +2352,29 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
         />
       </CreationPicker>
       {!templateEditor && kind !== "Status" && (
-        <View style={{ gap: 6 }}>
-          <Text style={styles.label}>Connect to planning</Text>
-          {addTo === "Plan" && !params.planDraftKey && (
-            <CreationRow
-              title={routeDestination ? "Plan" : "Change Plan"}
-              detail={(ownPlans.find((item) => item.id === selectedPlanId)?.title ?? "Choose a Plan") + " · " + (planPosition === "End" ? "At end" : "Before stop " + planPosition)}
-              onPress={openPlan}
-            />
-          )}
-          {addTo === "Vote / Draw" && !routeDestination && (
-            <CreationRow title="Vote or Draw proposal" detail={decision?.title || decisionTitle || ("New " + decisionKind)} onPress={openDecision} />
-          )}
-          {(params.threadId || params.planningOptionId) && <Txt muted>Council option{decision?.title ? " · " + decision.title : ""}</Txt>}
-          {params.planDraftKey && <Txt muted>Adding to the current Plan draft</Txt>}
-          {!routeDestination && addTo === "Standalone" && (
-            <>
-              <CreationRow title="Add to a Plan" onPress={openPlan} />
-              <CreationRow title="Suggest for a Vote or Draw" onPress={openDecision} />
-            </>
-          )}
+        <View style={{ gap: 8 }}>
+          <Text accessibilityRole="header" style={styles.h2}>Connect to planning</Text>
+          <CreationRowGroup>
+            {addTo === "Plan" && !params.planDraftKey && (
+              <CreationRow
+                title={routeDestination ? "Plan" : "Change Plan"}
+                icon={<CreationRowIcon icon={ListPlus} />}
+                detail={(ownPlans.find((item) => item.id === selectedPlanId)?.title ?? "Choose a Plan") + " · " + (planPosition === "End" ? "At end" : "Before stop " + planPosition)}
+                onPress={openPlan}
+              />
+            )}
+            {addTo === "Vote / Draw" && !routeDestination && (
+              <CreationRow title="Vote or Draw proposal" icon={<CreationRowIcon icon={Vote} />} detail={decision?.title || decisionTitle || ("New " + decisionKind)} onPress={openDecision} />
+            )}
+            {(params.threadId || params.planningOptionId) && <Txt muted>Council option{decision?.title ? " · " + decision.title : ""}</Txt>}
+            {params.planDraftKey && <Txt muted>Adding to the current Plan draft</Txt>}
+            {!routeDestination && addTo === "Standalone" && (
+              <>
+                <CreationRow title="Add to a Plan" icon={<CreationRowIcon icon={ListPlus} />} onPress={openPlan} />
+                <CreationRow title="Suggest for a Vote or Draw" icon={<CreationRowIcon icon={Vote} />} onPress={openDecision} />
+              </>
+            )}
+          </CreationRowGroup>
           {!routeDestination && addTo !== "Standalone" && (
             <Button compact secondary title="Remove planning connection" onPress={removeDestination} />
           )}
@@ -2396,6 +2409,7 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
           {!appearanceAllowed&&<Txt muted>Your saved advanced style is preserved. This publication will use the standard appearance.</Txt>}
       </CreationPicker>
       <CreationPicker
+        centered
         title="Choose aspirations"
         visible={allAspirations}
         onClose={() => setAllAspirations(false)}
@@ -2449,6 +2463,7 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
         <PremiumPreview kind="Beacon" onOpen={async () => { await checkpoint(); router.push("/settings/premium" as Href); }} />
       </CreationPicker>
       <CreationPicker
+        centered
         title={destination?.kind === "Plan" ? "Add to a Plan" : "Suggest for a Vote or Draw"}
         visible={!!destination}
         onClose={closeDestination}

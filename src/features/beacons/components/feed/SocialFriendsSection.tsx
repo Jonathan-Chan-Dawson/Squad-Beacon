@@ -21,8 +21,12 @@ import {
   Star,
   CircleHelp,
   Radio,
+  Check,
   ChevronRight,
-  Clock3,
+  ChevronDown,
+  ChevronUp,
+  LayoutList,
+  Columns2,
 } from "lucide-react-native";
 import { HomeAction } from "../HomeAction";
 import { useDesignTheme } from "@/src/shared/design-system";
@@ -36,10 +40,12 @@ import { useAvailabilityNow } from "../../availabilityClock";
 import { ProfileAvatar } from "@/src/features/profile/ProfileAvatar";
 import { StatusViewer } from "./StatusViewer";
 import { SharedStatusControl } from "./SharedStatusControl";
+import { PeopleActivityLine } from "./PeopleActivityLine";
+import { beaconMarkerColor, beaconMarkerState, personMarkerBadges, prepareMapIdentity } from "@/src/features/maps/markerIdentity";
+import { planningDestination } from "@/src/features/planning/inbox";
 import {
   availabilityLabel,
   homeFriendAvailability,
-  isFreeWithoutEnd,
   prioritizeFreeFriends,
   filterSocialFriends,
   socialFriends,
@@ -59,14 +65,14 @@ import {
   startPlanningDraft,
 } from "../../socialPlanningSession";
 
-export function useSocialFriendsController() {
+export function useSocialFriendsController(includeActivityPreview = false) {
   const { colors, tokens } = useDesignTheme();
   const { data, userId, loading, getCurrentData } = useBeacon();
   const homeNow = useNow();
   const now = Math.max(homeNow, useAvailabilityNow(nextAvailabilityExpiry(data.viewer_id === userId ? data.presence : undefined, homeNow)));
   const friends = useMemo(
-    () => socialFriends(data, userId, now),
-    [data, userId, now],
+    () => socialFriends(data, userId, now, includeActivityPreview),
+    [data, userId, now, includeActivityPreview],
   );
   const [selectedIds, setSelectedIds] = usePlanningSelection(userId);
   const [browse] = useFriendsBrowseState(userId);
@@ -150,6 +156,11 @@ export function useSocialFriendsController() {
       );
     }
   };
+  const clearPlanning = () => {
+    setSelectedIds([]);
+    setError("");
+  };
+  const ping = () => router.push({ pathname: "/planning/create", params: { kind: "ping" } });
   const eligible = new Set(eligibleCreationInvitees(data, userId));
   const action = selectedIds.length ? (
     <View testID="social-plan-action" style={{ gap: 8, paddingVertical: 6 }}>
@@ -174,10 +185,7 @@ export function useSocialFriendsController() {
           title="Clear"
           label="Clear selection"
           plain
-          onPress={() => {
-            setSelectedIds([]);
-            setError("");
-          }}
+          onPress={clearPlanning}
         />
       </View>
       <ScrollView
@@ -238,12 +246,7 @@ export function useSocialFriendsController() {
             icon={<CircleHelp size={18} color={colors.textSecondary} />}
             stretch
             outlined
-            onPress={() =>
-              router.push({
-                pathname: "/planning/create",
-                params: { kind: "ping" },
-              })
-            }
+            onPress={ping}
           />
         </View>
         <View style={{ flex: 1 }}>
@@ -326,6 +329,10 @@ export function useSocialFriendsController() {
     error,
     userId,
     selectedIds,
+    eligible,
+    clearPlanning,
+    plan,
+    ping,
     toggle,
     openDetail: setDetailId,
   };
@@ -506,153 +513,127 @@ export function SocialFriendRow({
   );
 }
 
-function FriendCard({
-  friend,
-  now,
-  width,
-  onPress,
-  onOpenBeacon,
-}: {
+function FriendCard({ friend, now, width, list, color, selection, onPress, onOpenActivity }: {
   friend: SocialFriend;
   now: number;
-  width: number;
+  width?: number;
+  list: boolean;
+  color?: string;
+  selection?: { checked: boolean; disabled: boolean; toggle: () => void };
   onPress: () => void;
-  onOpenBeacon: (id: string) => void;
+  onOpenActivity: () => void;
 }) {
   const { colors, tokens } = useDesignTheme();
   const { data } = useBeacon();
+  const { showAvatars } = usePreferences();
   const looks = data.equipped_looks?.[friend.id];
-  const status =
-    tokens.availability[
-      friend.availability === "ending-soon" ? "endingSoon" : friend.availability
-    ];
   const label = homeFriendAvailability(friend, now);
-  const priority = isFreeWithoutEnd(friend);
-  const timedFree = !!friend.until && Date.parse(friend.until) > now &&
-    (friend.availability === "available" || friend.availability === "ending-soon");
-  const beacon = friend.currentBeacon?.activity ?? friend.beacon;
-  const title = beacon?.title ?? friend.attachment?.title ?? friend.currentActivityTitle;
-  const distinctTitle = title?.trim().toLocaleLowerCase() !==
-    friend.statusText?.trim().toLocaleLowerCase();
-  const context = beacon
-    ? distinctTitle && title ? `In a Beacon · ${title}` : "In a Beacon"
-    : title ? (distinctTitle ? title : "Current activity") : null;
-  const contextText = context ? (
-    <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
-      <Text numberOfLines={1} style={{ color: colors.accent, ...tokens.type.caption }}>
-        {beacon ? "In a Beacon" : context}
-      </Text>
-      {beacon && distinctTitle && title ? (
-        <Text numberOfLines={1} style={{ color: colors.textPrimary, ...tokens.type.caption }}>
-          {title}
-        </Text>
-      ) : null}
-    </View>
+  const tone = tokens.availability[friend.availability === "ending-soon" ? "endingSoon" : friend.availability];
+  const availability = label ? (
+    <Text testID={"availability-badge-" + friend.id} numberOfLines={1}
+      style={{ ...tokens.type.caption, color: tone.color, flexShrink: 1 }}>
+      {label}
+    </Text>
   ) : null;
-  return (
-    <View testID="your-people-card" style={{
-      width,
-      minHeight: 168,
-      flexGrow: 1,
-      borderRadius: 12,
-      borderWidth: 1,
-      borderColor: colors.border,
-      backgroundColor: rewardTint(looks?.profile_card) ?? colors.surfaceRaised,
-    }}>
-      <Pressable
-        testID={"social-friend-" + friend.id}
-        accessibilityRole="button"
-        accessibilityLabel={"Open " + friend.name + "'s shared status"}
-        accessibilityHint={[label, friend.statusText].filter(Boolean).join(". ") || undefined}
-        onPress={onPress}
-        style={({ pressed }) => ({
-          flexGrow: 1,
-          padding: 10,
-          gap: 5,
-          borderRadius: 12,
-          opacity: pressed ? 0.7 : 1,
-        })}
-      >
-        <View style={{ alignSelf: "flex-start" }}>
-          <ProfileAvatar profile={friend.profile} size={48} />
-
-        </View>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-        <Text
-          numberOfLines={1}
-          style={{
-            flex: 1,
-            color: colors.textPrimary,
-            ...tokens.type.secondary,
-            fontWeight: "600",
-          }}
-        >
+  const avatar = showAvatars ? (
+    <ProfileAvatar profile={friend.profile} size={list ? 38 : 44}
+      status={friend.availability === "unknown" ? undefined : friend.availability} />
+  ) : null;
+  const avatarStyle = { minWidth: 44, minHeight: 44, alignSelf: "center", justifyContent: "center", marginRight: 6 } as const;
+  const infoStyle = { flex: 1, minHeight: 44, justifyContent: list ? "center" : "flex-start", gap: 2 } as const;
+  const summary = (
+    <>
+      {!list && avatar}
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+        <Text numberOfLines={1} style={{ flexShrink: 1, ...tokens.type.secondary, color: colors.textPrimary, fontWeight: "700" }}>
           {friend.name}
         </Text>
-        {friend.starred && <Star size={13} color={colors.accent} fill={colors.accent} accessibilityLabel="Favorite" />}
-        </View>
-        {label ? (
-          <View style={{
-            flexDirection: "row",
-            alignItems: "center",
-            gap: 5,
-            ...(priority || timedFree ? {
-              alignSelf: "flex-start",
-              maxWidth: "100%",
-              backgroundColor: priority ? status.tint : colors.surface,
-              paddingHorizontal: 6,
-              paddingVertical: 3,
-              borderRadius: 6,
-            } : {}),
-          }}>
-            {timedFree
-              ? <Clock3 size={12} color={friend.availability === "ending-soon" ? status.color : colors.textSecondary} />
-              : <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: status.color }} />}
-            <Text testID={"availability-badge-" + friend.id} style={{
-              flexShrink: 1, color: priority ? status.color : colors.textPrimary,
-              ...tokens.type.caption,
-              ...(priority ? { fontWeight: "600" } : {}),
-            }}>
-              {label}
-            </Text>
+        {friend.starred && <Star size={11} color={personMarkerBadges.favorite.color} fill={personMarkerBadges.favorite.color} accessible={false} />}
+        {list && <View style={{ flex: 1, minWidth: 4 }} />}
+        {list && availability}
+        {list && !selection && <ChevronRight size={13} color={colors.textSecondary} accessible={false} />}
+      </View>
+      {!list && availability}
+      <Text numberOfLines={list ? 1 : 2} style={{
+        ...tokens.type.caption, color: colors.textSecondary,
+        backgroundColor: rewardTint(looks?.status), borderRadius: 4,
+      }}>
+        {friend.statusText || " "}
+      </Text>
+    </>
+  );
+  const hint = [label, friend.statusText, friend.starred ? "Favorite" : null,
+    selection ? friend.activityPreview?.title : null].filter(Boolean).join(". ") || undefined;
+  const cardContent = (
+    <>
+      {list && avatar && (selection ? (
+        <View style={avatarStyle}>{avatar}</View>
+      ) : (
+        <Pressable accessibilityRole="button" accessibilityLabel={"View " + friend.name}
+          onPress={onPress} style={avatarStyle}>{avatar}</Pressable>
+      ))}
+      <View style={{ flex: 1, minWidth: 0 }}>
+        {selection ? (
+          <View style={infoStyle}>{summary}</View>
+        ) : (
+          <Pressable testID={"social-friend-" + friend.id} accessibilityRole="button"
+            accessibilityLabel={"Open " + friend.name + "'s shared status"} accessibilityHint={hint}
+            onPress={onPress} style={({ pressed }) => [infoStyle, pressed && { opacity: 0.65 }]}>
+            {summary}
+          </Pressable>
+        )}
+        {friend.activityPreview ? (
+          <View style={{ borderTopWidth: 1, borderTopColor: colors.border, flexDirection: "row" }}>
+            <PeopleActivityLine activity={friend.activityPreview} now={now} color={color}
+              list={list} onPress={selection ? undefined : onOpenActivity} />
           </View>
-        ) : null}
-        {friend.statusText ? (
-          <Text numberOfLines={2} style={{ color: colors.textSecondary, ...tokens.type.secondary,
-            backgroundColor: rewardTint(looks?.status), borderRadius: 6 }}>
-            {friend.statusText}
-          </Text>
-        ) : null}
-      </Pressable>
-      {contextText ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={beacon ? `Open Beacon: ${beacon.title}` : `Open ${friend.name}'s current activity`}
-          onPress={() => beacon ? onOpenBeacon(beacon.id) : onPress()}
-          style={({ pressed }) => ({
-            minHeight: 44, flexDirection: "row", alignItems: "center", paddingVertical: 6,
-            paddingHorizontal: 8, marginHorizontal: 7, marginBottom: 7,
-            borderRadius: 8, backgroundColor: beacon ? colors.surface : undefined,
-            gap: 5, opacity: pressed ? 0.65 : 1,
-          })}
-        >
-          <Radio size={13} color={colors.accent} />
-          {contextText}
-          <ChevronRight size={13} color={colors.textSecondary} />
-        </Pressable>
-      ) : null}
-    </View>
+        ) : <View style={{ minHeight: 44 }} />}
+      </View>
+      {selection && (
+        <View testID="people-selection-indicator" pointerEvents="none" style={{
+          width: 19, height: 19, borderRadius: 10, borderWidth: 1.5,
+          alignItems: "center", justifyContent: "center",
+          borderColor: selection.checked ? colors.accent : colors.textSecondary,
+          backgroundColor: selection.checked ? colors.accent : undefined,
+          opacity: selection.disabled ? 0.4 : 1,
+          ...(list ? { alignSelf: "center", marginLeft: 7 } : { position: "absolute", top: 9, right: 9 }),
+        }}>
+          {selection.checked && <Check size={13} color={colors.onAccent} strokeWidth={2.5} accessible={false} />}
+        </View>
+      )}
+    </>
+  );
+  const cardStyle = {
+    width, minHeight: list ? 88 : 184, flexGrow: 1, borderRadius: 14,
+    borderWidth: 1, borderColor: selection?.checked ? colors.accent : colors.border,
+    backgroundColor: selection?.checked ? colors.surfaceSelected : rewardTint(looks?.profile_card) ?? colors.surfaceRaised,
+    flexDirection: list ? "row" : "column", paddingHorizontal: 9,
+    paddingTop: list ? 0 : selection && !showAvatars ? 30 : 8,
+  } as const;
+  return selection ? (
+    <Pressable testID="your-people-card" accessibilityRole="checkbox" accessibilityLabel={friend.name}
+      accessibilityHint={hint} accessibilityState={{ checked: selection.checked, disabled: selection.disabled }}
+      aria-checked={selection.checked}
+      disabled={selection.disabled} onPress={selection.toggle}
+      style={({ pressed }) => [cardStyle, pressed && { opacity: 0.76 }]}>
+      {cardContent}
+    </Pressable>
+  ) : (
+    <View testID="your-people-card" style={cardStyle}>{cardContent}</View>
   );
 }
 
 export function SocialFriendsSection() {
-  const { colors } = useDesignTheme();
+  const { colors, tokens } = useDesignTheme();
   const { data, getCurrentData } = useBeacon();
+  const { peopleLayout, setPeopleLayout, ready: preferencesReady } = usePreferences();
+  const list = peopleLayout === "list";
   const now = useNow();
   const { width } = useWindowDimensions();
   const cardWidth = width <= 360 ? 136 : 152;
-  const controller = useSocialFriendsController();
+  const controller = useSocialFriendsController(true);
   const { friends, scoped, loading, userId } = controller;
+  const markerIdentity = useMemo(() => prepareMapIdentity(data, userId), [data, userId]);
   const [browse, updateBrowse] = useFriendsBrowseState(userId);
   const free = friends.filter((friend) => ["available", "ending-soon"].includes(friend.availability)).length;
   const favorites = friends.filter((friend) => friend.starred).length;
@@ -664,6 +645,9 @@ export function SocialFriendsSection() {
     { label: "In Beacons", count: inBeacons, scope: "friends", filter: "In a Beacon" },
   ] as const;
   const [visit, setVisit] = useState(0);
+  const [listExpanded, setListExpanded] = useState(false);
+  const [planning, setPlanning] = useState(false);
+  const selected = new Set(controller.selectedIds.filter((id) => controller.eligible.has(id)));
   useFocusEffect(
     useCallback(() => {
       setVisit((value) => value + 1);
@@ -694,6 +678,66 @@ export function SocialFriendsSection() {
   }
   const allowed = new Set(filterSocialFriends(friends, data, userId, { ...browse, query: "" }).map((friend) => friend.id));
   const ordered = prioritizeFreeFriends(orderedIds.filter((id) => allowed.has(id)).map((id) => current.get(id)!));
+  const selfCard = userId && data.viewer_id === userId ? (
+    <View testID="your-people-self" style={{
+      width: list ? undefined : cardWidth, minHeight: list ? 88 : 184,
+      flexGrow: 1, borderRadius: 14, borderWidth: 1, borderColor: colors.border,
+      backgroundColor: colors.surfaceSelected,
+    }}>
+      <SharedStatusControl card={list ? "list" : "carousel"} />
+    </View>
+  ) : null;
+  const renderFriend = (item: SocialFriend) => (
+    <FriendCard
+      key={item.id}
+      friend={item}
+      now={now}
+      width={list ? undefined : cardWidth}
+      list={list}
+      selection={planning ? {
+        checked: selected.has(item.id),
+        disabled: !controller.eligible.has(item.id),
+        toggle: () => controller.toggle(item.id),
+      } : undefined}
+      color={item.activityPreview?.kind === "beacon"
+        ? beaconMarkerColor(beaconMarkerState(data, item.activityPreview.beacon, markerIdentity, now)) : undefined}
+      onOpenActivity={() => {
+        const snapshot = getCurrentData();
+        const displayed = item.activityPreview;
+        if (!snapshot || !userId || !displayed) return;
+        const fresh = socialFriends(snapshot, userId, Date.now(), true, item.id)[0]?.activityPreview;
+        if (!fresh || fresh.kind !== displayed.kind || fresh.id !== displayed.id) return;
+        if (fresh.kind === "beacon") router.push({ pathname: "/activity/[id]", params: { id: fresh.id } });
+        else if (fresh.kind === "personal") controller.openDetail(item.id);
+        else router.push(planningDestination(fresh.id));
+      }}
+      onPress={() => controller.openDetail(item.id)}
+    />
+  );
+  const emptyFriends = (
+    <View style={{ gap: 4 }}>
+      <Txt muted>
+        {loading
+          ? "Loading your people…"
+          : !friends.length
+            ? "Good plans start with your people."
+            : browse.scope === "favorites"
+              ? "No favorites yet."
+              : "No friends match this filter."}
+      </Txt>
+      {!loading && (
+        <HomeAction
+          title={friends.length ? "View All Friends" : "Find Friends"}
+          plain
+          onPress={() =>
+            friends.length
+              ? updateBrowse({ scope: "friends", filter: "All" })
+              : router.push("/find-friends")
+          }
+        />
+      )}
+    </View>
+  );
   return (
     <View testID="friends-right-now" style={{ gap: 4, paddingVertical: 6 }}>
       <View
@@ -716,81 +760,117 @@ export function SocialFriendsSection() {
         >
           Your People
         </Text>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 5, marginLeft: "auto" }}>
         <HomeAction
-          title="See All →"
+          title="See all →"
           label={userId ? "See all " + friends.length + " friends" : "See all friends"}
           plain
           onPress={() => router.push("/friends")}
         />
+        {userId && (
+          <HomeAction title={planning ? "Cancel" : "Plan"}
+            label={planning ? "Cancel planning" : "Plan with friends"}
+            plain={planning} outlined={!planning} selected={planning}
+            onPress={() => setPlanning((active) => !active)} />
+        )}
+        {userId && (
+          <View style={{ flexDirection: "row", borderRadius: 10, backgroundColor: colors.surfaceRaised }}>
+            {([
+              { value: "carousel", label: "Horizontal cards", Icon: Columns2 },
+              { value: "list", label: "Vertical list", Icon: LayoutList },
+            ] as const).map(({ value, label, Icon }) => (
+              <Pressable
+                key={value}
+                accessibilityRole="button"
+                accessibilityLabel={label}
+                accessibilityState={{ selected: peopleLayout === value }}
+                aria-pressed={peopleLayout === value}
+                disabled={!preferencesReady}
+                onPress={() => {
+                  setListExpanded(false);
+                  setPeopleLayout(value);
+                }}
+                style={({ pressed }) => ({
+                  width: 44, height: 44, borderRadius: 10, alignItems: "center", justifyContent: "center",
+                  backgroundColor: peopleLayout === value ? colors.surfaceSelected : undefined,
+                  opacity: pressed ? 0.65 : 1,
+                })}
+              >
+                <Icon size={17} color={peopleLayout === value ? colors.accent : colors.textSecondary} accessible={false} />
+              </Pressable>
+            ))}
+          </View>
+        )}
+        </View>
       </View>
       {!userId ? (
         <LoginToUse destination="/activities" preview="friends" detail="Log in to see friends and make plans together." resumeCurrentPage />
       ) : <>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+      {planning && (
+        <View testID="people-planning-actions" style={{
+          flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 6,
+          paddingHorizontal: 9, borderRadius: 12, backgroundColor: colors.surfaceRaised,
+        }}>
+          <Text accessibilityLiveRegion="polite" style={{ ...tokens.type.caption, color: colors.textPrimary, fontWeight: "700", flexGrow: 1 }}>
+            {selected.size} selected
+          </Text>
+          <HomeAction title="Clear" label="Clear selection" plain disabled={!controller.selectedIds.length}
+            onPress={controller.clearPlanning} />
+          <HomeAction title="Ping" outlined disabled={!selected.size} onPress={controller.ping} />
+          <HomeAction title="Beacon" primary disabled={!selected.size} onPress={() => controller.plan([...selected])} />
+        </View>
+      )}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false}
+        contentContainerStyle={{ gap: 6, alignItems: "center", paddingVertical: 2 }}>
         {filters.map(({ label, count, scope, filter }) => {
           const selected = browse.scope === scope && browse.filter === filter;
           return (
-            <NavigationFilterChip key={label} label={`${label} · ${count}`} selected={selected}
-              onPress={() => updateBrowse({ scope, filter })} />
+            <NavigationFilterChip key={label} label={label === "All" ? label : `${label} · ${count}`} selected={selected}
+              onPress={() => {
+                setListExpanded(false);
+                updateBrowse({ scope, filter });
+              }} />
           );
         })}
-      </View>
-      <FlatList
+      </ScrollView>
+      {list ? (
+        <View testID="your-people-list" style={{ gap: 7, paddingVertical: 5 }}>
+          {selfCard}
+          {ordered.length ? ordered.slice(0, listExpanded ? 6 : 3).map(renderFriend) : emptyFriends}
+          {ordered.length > 3 && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ expanded: listExpanded }}
+              onPress={() => setListExpanded((expanded) => !expanded)}
+              style={({ pressed }) => ({
+                minHeight: 44, paddingHorizontal: 9, gap: 6, flexDirection: "row", alignItems: "center",
+                alignSelf: "flex-start", opacity: pressed ? 0.65 : 1,
+              })}
+            >
+              <Text style={{ ...tokens.type.secondary, color: colors.accent, fontWeight: "600" }}>
+                {listExpanded ? "Show fewer" : "Show more"}
+              </Text>
+              {listExpanded
+                ? <ChevronUp size={15} color={colors.accent} accessible={false} />
+                : <ChevronDown size={15} color={colors.accent} accessible={false} />}
+            </Pressable>
+          )}
+        </View>
+      ) : <FlatList
         key={userId + ":" + browse.scope + ":" + browse.filter}
         testID="your-people-carousel"
         horizontal
         data={ordered}
-        ListHeaderComponent={userId && data.viewer_id === userId ? (
-          <View testID="your-people-self" style={{ width: cardWidth, minHeight: 168, flex: 1, borderRadius: 12, backgroundColor: colors.surfaceSelected }}>
-            <SharedStatusControl card />
-          </View>
-        ) : null}
+        ListHeaderComponent={selfCard}
         keyExtractor={(friend) => friend.id}
         showsHorizontalScrollIndicator={false}
         initialNumToRender={6}
         maxToRenderPerBatch={6}
         windowSize={3}
         contentContainerStyle={{ alignItems: "stretch", gap: 8, paddingVertical: 4 }}
-        renderItem={({ item }) => (
-          <FriendCard
-            friend={item}
-            now={now}
-            width={cardWidth}
-            onOpenBeacon={(id) => {
-              const snapshot = getCurrentData();
-              if (!snapshot || !userId) return;
-              const fresh = socialFriends(snapshot, userId, Date.now()).find((friend) => friend.id === item.id);
-              if ((fresh?.currentBeacon?.activity.id ?? fresh?.beacon?.id) !== id) return;
-              router.push({ pathname: "/activity/[id]", params: { id } });
-            }}
-            onPress={() => controller.openDetail(item.id)}
-          />
-        )}
-        ListEmptyComponent={
-          <View style={{ gap: 4 }}>
-            <Txt muted>
-              {loading
-                ? "Loading your people…"
-                : !friends.length
-                  ? "Good plans start with your people."
-                  : browse.scope === "favorites"
-                    ? "No favorites yet."
-                    : "No friends match this filter."}
-            </Txt>
-            {!loading && (
-              <HomeAction
-                title={friends.length ? "View All Friends" : "Find Friends"}
-                plain
-                onPress={() =>
-                  friends.length
-                    ? updateBrowse({ scope: "friends", filter: "All" })
-                    : router.push("/find-friends")
-                }
-              />
-            )}
-          </View>
-        }
-      />
+        renderItem={({ item }) => renderFriend(item)}
+        ListEmptyComponent={emptyFriends}
+      />}
       {!!controller.error && (
         <Text accessibilityRole="alert" style={{ color: colors.danger }}>
           {controller.error}

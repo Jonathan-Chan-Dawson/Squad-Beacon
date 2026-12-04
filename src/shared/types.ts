@@ -537,7 +537,7 @@ export interface Data {
   premium?: import("./entitlements").EntitlementSnapshot;
   demo_session_id?: string;
   demo_premium_tier?: import("./entitlements").PremiumTier;
-  demo_rewards?: { balance: number; owned: string[]; stage?: number; taps?: number };
+  demo_rewards?: { balance: number; owned: string[]; stage?: number; taps?: number; lifetimeTaps?: number; tapDay?: string; tapRemainder?: number };
   is_demo?: boolean;
   viewer_id?: ID | null;
   location_recipients?: string[];

@@ -164,7 +164,7 @@ export function SharedStatusControl({
   livingLayout = false,
   identityOnly = false,
   renderIdentity,
-  card = false,
+  card,
   noteAccessory,
 }: {
   compact?: boolean;
@@ -173,7 +173,7 @@ export function SharedStatusControl({
   livingLayout?: boolean;
   identityOnly?: boolean;
   renderIdentity?: (availability: React.ReactNode) => React.ReactNode;
-  card?: boolean;
+  card?: "carousel" | "list";
   noteAccessory?: React.ReactNode;
 }) {
   const { userId, data } = useBeacon();
@@ -211,7 +211,7 @@ function SharedStatusContent({
   livingLayout: boolean;
   identityOnly: boolean;
   renderIdentity?: (availability: React.ReactNode) => React.ReactNode;
-  card: boolean;
+  card?: "carousel" | "list";
   noteAccessory?: React.ReactNode;
 }) {
   const control = useOwnStatusControl();
@@ -373,7 +373,7 @@ function SharedStatusContent({
         headerOverride={
           card ? (
             <View ref={availabilityAnchor} collapsable={false}>
-              <LivingStatusHeader variant="card" onEditStatus={control.openCurrent} onLegacyAvailability={data.is_demo || data.capabilities?.living_activity ? undefined : () => setAvailabilityOpen(true)} />
+              <LivingStatusHeader variant="card" cardList={card === "list"} onEditStatus={control.openCurrent} onLegacyAvailability={data.is_demo || data.capabilities?.living_activity ? undefined : () => setAvailabilityOpen(true)} />
             </View>
           ) : livingLayout ? (
             <View

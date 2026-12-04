@@ -24,7 +24,7 @@ type Category =
   | "Organizations"
   | "Networks"
   | "Selected";
-/** Groups and lists are browsing filters. Only explicit person taps change recipients. */
+/** Browsing a list or group leaves recipients unchanged until a selection action. */
 export function FriendFilterSelector({
   selected,
   onChange,
@@ -93,6 +93,7 @@ export function FriendFilterSelector({
   ].includes(category);
   const categories: Category[] = [
     "Friends",
+    "Private Lists",
     ...(["Squads", "Organizations", "Networks"] as const).filter((value) =>
       groups.some((row) => recipientCategory[row.kind] === value),
     ),
@@ -153,12 +154,69 @@ export function FriendFilterSelector({
       row.name.toLocaleLowerCase().includes(search) ||
       eligiblePeople(row.members).length > 0,
   );
-  const bulkPeople = directoryMode
-    ? directory.filter((row) => row.key === groupKey).flatMap((row) => eligiblePeople(row.members, !row.name.toLocaleLowerCase().includes(search)))
-    : people;
+  const expandedGroup = directoryMode
+    ? directory.find((row) => row.key === groupKey)
+    : undefined;
+  const bulkPeople = expandedGroup
+    ? eligiblePeople(
+        expandedGroup.members,
+        !expandedGroup.name.toLocaleLowerCase().includes(search),
+      )
+    : directoryMode
+      ? []
+      : people;
   const filteredIds = new Set(bulkPeople.map((person) => person.id));
-  const bulkSelection = filteredFriendSelection(selectedIds, [...filteredIds], maxSelected);
+  const bulkSelection = filteredFriendSelection(
+    selectedIds,
+    [...filteredIds],
+    maxSelected,
+  );
   const bulkOverLimit = !bulkSelection.allowed;
+  const selectedInFilter = selectedIds.filter((id) =>
+    filteredIds.has(id),
+  ).length;
+  const filterLabel =
+    category === "Friends"
+      ? effectiveList === "favorites"
+        ? "Favorites"
+        : (lists.find((row) => `custom:${row.id}` === effectiveList)?.name ??
+          "All Friends")
+      : category;
+  const bulkControls =
+    bulk && category !== "Selected" && filteredIds.size > 0 ? (
+      <View style={{ gap: 4 }}>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+          <Button
+            compact
+            secondary
+            title={`Select all (${filteredIds.size})`}
+            disabled={
+              disabled || bulkOverLimit || selectedInFilter === filteredIds.size
+            }
+            onPress={() =>
+              onChange(bulkSelection.ids.map((id) => ({ kind: "friend", id })))
+            }
+          />
+          {selectedInFilter > 0 && (
+            <Button
+              compact
+              secondary
+              title="Deselect all here"
+              disabled={disabled}
+              onPress={() =>
+                onChange(selected.filter((row) => !filteredIds.has(row.id)))
+              }
+            />
+          )}
+        </View>
+        {bulkOverLimit && (
+          <Text style={styles.muted}>
+            Choose up to {maxSelected} friends. Narrow this filter or select
+            people individually.
+          </Text>
+        )}
+      </View>
+    ) : null;
   const renderPerson = (
     person: (typeof data.profiles)[number],
     compact = false,
@@ -216,7 +274,36 @@ export function FriendFilterSelector({
         editable={!disabled}
         placeholder={directoryMode ? "Search groups" : "Search friends"}
       />
-      {compactFilters && <View style={{ flexDirection: "row", gap: 8 }}><Button compact secondary title={filtersOpen ? "Hide filters" : "Filter"} onPress={() => setFiltersOpen(!filtersOpen)} /><Button compact secondary title={`Selected · ${selectedIds.length}`} onPress={() => changeCategory("Selected")} /></View>}
+      {compactFilters && (
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+          <Button
+            compact
+            secondary
+            title={filtersOpen ? "Hide filters" : "Filter"}
+            disabled={disabled}
+            onPress={() => setFiltersOpen(!filtersOpen)}
+          />
+          {!filtersOpen && (
+            <Button
+              compact
+              secondary
+              title="Private Lists"
+              disabled={disabled}
+              onPress={() => {
+                changeCategory("Private Lists");
+                setFiltersOpen(true);
+              }}
+            />
+          )}
+          <Button
+            compact
+            secondary
+            title={`Selected · ${selectedIds.length}`}
+            disabled={disabled}
+            onPress={() => changeCategory("Selected")}
+          />
+        </View>
+      )}
       {(!compactFilters || filtersOpen) && <>
       <ScrollView
         horizontal
@@ -272,9 +359,6 @@ export function FriendFilterSelector({
                 changeCategory("Friends");
               },
             )}
-            {tab("Private Lists", category === "Private Lists", () =>
-              changeCategory("Private Lists"),
-            )}
             {lists.map((row) =>
               tab(
                 row.name,
@@ -289,34 +373,40 @@ export function FriendFilterSelector({
         </View>
       )}
       </>}
-      <Text style={styles.muted}>
-        {selectedIds.length} selected ·{" "}
-        {directoryMode
-          ? "Browse a group, then choose people individually."
-          : `${people.length} eligible friends`}
-      </Text>
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: 8,
+        }}
+      >
+        <Text accessibilityLiveRegion="polite" style={styles.muted}>
+          {selectedIds.length} selected ·{" "}
+          {directoryMode
+            ? `Open a ${category === "Private Lists" ? "list" : "group"} to choose friends.`
+            : `${filterLabel} · ${people.length} eligible friends`}
+        </Text>
+        {bulk && selectedIds.length > 0 && (
+          <Button
+            compact
+            secondary
+            title="Clear selection"
+            disabled={disabled}
+            onPress={() => onChange([])}
+          />
+        )}
+      </View>
       {maxSelected != null && selectedIds.length >= maxSelected && (
         <Text style={styles.muted}>
           Choose up to {maxSelected} friends. Remove someone to add another.
         </Text>
       )}
-      {bulk && (bulkPeople.length > 0 || selectedIds.length > 0) && <View style={{ gap: 4 }}>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-          <Button compact secondary title={`Select all filtered (${filteredIds.size})`} disabled={disabled || bulkOverLimit} onPress={() => { if (bulkSelection.allowed) onChange(bulkSelection.ids.map((id) => ({ kind: "friend", id }))); }} />
-          <Button compact secondary title="Deselect filtered" disabled={disabled} onPress={() => onChange(selected.filter((row) => !filteredIds.has(row.id)))} />
-          {!!selectedIds.length && <Button compact secondary title="Clear selection" disabled={disabled} onPress={() => onChange([])} />}
-        </View>
-        {bulkOverLimit && <Text style={styles.muted}>Choose up to {maxSelected} friends. Narrow this filter or select people individually.</Text>}
-      </View>}
+      {!directoryMode && bulkControls}
       {directoryMode
         ? directory.slice(0, shown).map((row) => {
-            const expanded = groupKey === row.key;
-            const members = expanded
-              ? eligiblePeople(
-                  row.members,
-                  !row.name.toLocaleLowerCase().includes(search),
-                )
-              : [];
+            const expanded = expandedGroup?.key === row.key;
+            const members = expanded ? bulkPeople : [];
             return (
               <View
                 key={row.key}
@@ -339,7 +429,9 @@ export function FriendFilterSelector({
                   browse
                   expanded={expanded}
                   disabled={disabled}
-                  detail="Choose friends"
+                  detail={
+                    bulk ? "Choose friends or select all" : "Choose friends"
+                  }
                   onPress={() => {
                     setGroupKey(expanded ? null : row.key);
                     setGroupShown(8);
@@ -347,6 +439,7 @@ export function FriendFilterSelector({
                 />
                 {expanded && (
                   <View style={{ paddingLeft: 16, paddingBottom: 8 }}>
+                    {bulkControls}
                     {members
                       .slice(0, groupShown)
                       .map((person) => renderPerson(person, true))}

@@ -1279,22 +1279,23 @@ export default function BeaconMap(props: MapProps) {
         if (!renderedSingletonIds.has(point.id)) continue;
         const contextKey = `context:${point.id}`;
         const art = planningMarkerArtwork[point.planningKind ?? "ping"];
+        const cosmetic = beaconMapLook(point.threadId ? identityData.equipped_looks?.[point.threadId] : undefined);
         const planningSelected = selectedPlanningPointId === point.id;
         const deadlineSoon = planningDeadlineSoon(point.planningDeadline, now);
         const faceSize = planningFaceSize(presentationMode.current === "stack", planningSelected);
         markerCache.use(
           contextKey,
-          JSON.stringify([point, colors.surface, deadlineSoon, !!onPick, planningSelected, faceSize]),
+          JSON.stringify([point, colors.surface, deadlineSoon, !!onPick, planningSelected, faceSize, cosmetic]),
           () => {
             const node = document.createElement("button");
             node.type = "button";
             node.setAttribute("aria-label", `${art.label}: ${point.title}${deadlineSoon ? ", decision deadline soon" : ""}`);
             node.style.cssText = `position:relative;width:44px;height:48px;padding:0;border:0;background:transparent;color:${tintMapColor(colors.ink, art.color, 0.48)};cursor:pointer;`;
             const projection = planningProjectionDimensions(faceSize);
-            appendMapProjector(node, art.color, 16 + faceSize / 2 - 4, projection.height, projection.width, projection.opacity, "planning");
+            appendMapProjector(node, cosmetic.beam ?? art.color, 16 + faceSize / 2 - 4, projection.height, projection.width, projection.opacity, "planning");
             const lens = document.createElement("span");
             lens.dataset.testid = "map-planning-face";
-            lens.style.cssText = `box-sizing:border-box;position:absolute;display:grid;place-items:center;left:50%;top:16px;transform:translate(-50%,-50%);width:${faceSize}px;height:${faceSize}px;border:1.5px solid ${art.color};border-radius:50%;background:${tintMapColor(colors.surface, art.color)};box-shadow:0 0 7px ${art.color}38;`;
+            lens.style.cssText = `box-sizing:border-box;position:absolute;display:grid;place-items:center;left:50%;top:16px;transform:translate(-50%,-50%);width:${faceSize}px;height:${faceSize}px;border:1.5px solid ${art.color};border-radius:50%;background:${tintMapColor(colors.surface, art.color)};box-shadow:0 0 7px ${cosmetic.frame ?? art.color}55${cosmetic.frame ? `,inset 0 0 0 1px ${cosmetic.frame}80` : ""};`;
             appendMapGlyph(lens, art.path, Math.round(faceSize * 0.59), 2);
             if (planningSelected) {
               node.setAttribute("aria-current", "true");

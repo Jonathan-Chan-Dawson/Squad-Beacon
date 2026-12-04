@@ -1542,7 +1542,9 @@ export function AudiencePicker({
             key={String(g.audience) + ":" + String(g.id)}
             label={g.name}
             accessibilityLabel={g.name + " \u00b7 " + g.kind}
-            detail={g.kind}
+            detail={g.audience === "friends"
+              ? "All accepted friends"
+              : g.audience === "list" ? "Everyone in this private list" : g.kind}
             multiple={false}
             selected={chosen}
             icon={

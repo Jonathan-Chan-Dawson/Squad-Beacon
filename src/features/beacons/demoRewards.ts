@@ -1,3 +1,4 @@
+import { miniBeaconBatchTenths, miniBeaconBoostPrices, miniBeaconDailyLimit, miniBeaconDay } from "./miniBeaconProgress";
 import type { Data, Payload } from "@/src/shared/types";
 import { canManageOrganization } from "@/src/features/organizations/domain";
 import { canManageSpace } from "@/src/features/spaces/domain";
@@ -10,6 +11,7 @@ export const demoRewardActions = {
   unlock: "demo_rewards_unlock",
   equip: "demo_rewards_equip",
   tap: "demo_rewards_tap",
+  upgrade: "demo_rewards_upgrade",
 } as const;
 
 export function applyDemoRewards(
@@ -22,8 +24,17 @@ export function applyDemoRewards(
   if (!data.is_demo || data.viewer_id !== viewer)
     throw new Error("Open the demo to use demo Coins.");
   const wallet = data.demo_rewards ?? { balance: 0, owned: [] };
+  const stage = wallet.stage ?? 0;
+  if (action === demoRewardActions.upgrade) {
+    const price = miniBeaconBoostPrices[stage - 1] * demoCoinScale;
+    if (!Number.isFinite(price) || payload.stage !== stage + 1 ||
+        payload.expected_price !== price || wallet.balance < price)
+      throw new Error("Refresh Mini Beacon to review the next boost.");
+    return { ...data, demo_rewards: { ...wallet, balance: wallet.balance - price, stage: stage + 1 } };
+  }
   if (action === demoRewardActions.tap) {
-    const taps = wallet.taps ?? 0;
+    const day = miniBeaconDay();
+    const taps = !wallet.tapDay || wallet.tapDay === day ? wallet.taps ?? 0 : 0;
     const requested = payload.taps ?? 1;
     if (
       typeof requested !== "number" ||
@@ -32,15 +43,20 @@ export function applyDemoRewards(
       requested > 12
     )
       throw new Error("Choose between 1 and 12 taps.");
-    const accepted = Math.min(requested, 500 - taps);
+    const accepted = Math.min(requested, miniBeaconDailyLimit - taps);
     if (!accepted) return data;
+    const lifetimeTaps = wallet.lifetimeTaps ?? wallet.taps ?? 0;
+    const earnings = miniBeaconBatchTenths(lifetimeTaps, accepted, stage) + (wallet.tapRemainder ?? 0);
     return {
       ...data,
       demo_rewards: {
         ...wallet,
-        balance: wallet.balance + accepted * (demoCoinScale / 10),
-        stage: wallet.stage === 0 && taps + accepted < 10 ? 0 : 1,
+        balance: wallet.balance + Math.floor(earnings / 10),
+        stage: stage === 0 && lifetimeTaps + accepted >= 10 ? 1 : stage,
         taps: taps + accepted,
+        tapDay: day,
+        tapRemainder: earnings % 10,
+        lifetimeTaps: lifetimeTaps + accepted,
       },
     };
   }
@@ -53,6 +69,7 @@ export function applyDemoRewards(
   const look = getRewardLook(item);
   const owned = !!item && (item === "classic" || wallet.owned.includes(item));
   if (action === demoRewardActions.unlock) {
+    if (stage === 0) throw new Error("Tap Mini Beacon 10 times to open the Shop.");
     if (!item || !look || item.startsWith("level-")) {
       throw new Error("This look is unavailable.");
     }

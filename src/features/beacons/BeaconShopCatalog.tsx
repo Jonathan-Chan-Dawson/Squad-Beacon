@@ -274,6 +274,14 @@ function ShopArtworkView({
               },
             ]}
           >
+            {mapLook.frame ? (
+              <Svg width={projectorSize} height={projectorSize} style={StyleSheet.absoluteFill} pointerEvents="none">
+                <Circle cx={projectorSize / 2} cy={projectorSize / 2} r={projectorSize / 2 - 5}
+                  fill={beam} fillOpacity={0.09} stroke={beam} strokeOpacity={0.65}
+                  strokeDasharray={product.id === "celestial" ? "2 4" : undefined}
+                />
+              </Svg>
+            ) : null}
             <Coffee
               color={sampleCategoryColor}
               size={large ? 35 : 24}

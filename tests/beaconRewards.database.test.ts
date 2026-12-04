@@ -23,6 +23,7 @@ type Wallet = {
     starter_taps: number;
     remaining: number;
     charge: number;
+    rate_units?: number;
   };
   catalog: { id: string; price: number; owned: boolean }[];
 };
@@ -37,7 +38,10 @@ test("a demo tap batch advances the starter stage and stays within the local all
   assert.deepEqual(first.demo_rewards, {
     ...demo.demo_rewards,
     taps: 9,
-    balance: (9 * demoCoinScale) / 10,
+    lifetimeTaps: 9,
+    balance: Math.floor(9 * demoCoinScale / 1000),
+    tapDay: new Date().toISOString().slice(0, 10),
+    tapRemainder: 4,
   });
   const late = {
     ...first,
@@ -45,7 +49,7 @@ test("a demo tap batch advances the starter stage and stays within the local all
   };
   const capped = demoAction(late, demoRewardActions.tap, { taps: 12 });
   assert.equal(capped.demo_rewards?.taps, 500);
-  assert.equal(capped.demo_rewards?.balance, demoCoinScale);
+  assert.equal(capped.demo_rewards?.balance, demoCoinScale / 100);
   assert.equal(capped.demo_rewards?.stage, 1);
   assert.throws(
     () =>
@@ -73,7 +77,7 @@ test("Rewards levels use the same progression at each milestone", () => {
 });
 
 test("a fresh viewer can earn 120 Coins, unlock and equip a starter ring once", async () => {
-  const { db, role } = await guestDatabase();
+  const { db, role } = await guestDatabase("20261125045731_mini_beacon_fast_response.sql");
   const { host, member } = guestIds;
   try {
     const query = async (action = "view", args = {}, viewer = host) =>
@@ -295,6 +299,48 @@ test("wallet unit migration preserves money and older ownership, and uses histor
       rows[0].wallet.catalog.find((item) => item.id === "ember-beam")?.owned,
       true,
     );
+  } finally {
+    await db.close();
+  }
+});
+
+
+test("Mini Beacon grows automatically, opens Shop after ten taps, and caps boosted earnings at 0.1 Coins", async () => {
+  const { db, role } = await guestDatabase();
+  const viewer = guestIds.host;
+  const call = async (operation: string, args: Record<string, unknown> = {}) =>
+    (await db.query<{ wallet: Wallet }>("select public.beacon_rewards($1,$2,$3) wallet",
+      [viewer, operation, JSON.stringify({ ...args, format: "mini" })])).rows[0].wallet;
+  try {
+    await role("root", viewer);
+    await db.exec("update private.beacon_coin_policy set purchases_enabled=true");
+    await role("authenticated", viewer);
+    const initial = await call("view");
+    assert.equal(initial.clicker.rate_units, 12.6);
+    await assert.rejects(call("unlock", { item: "starter-ring", expected_price: 75 * scale }), /10 times/);
+    const args = { week: initial.clicker.week, taps: 11, request_id: crypto.randomUUID() };
+    const unlocked = await call("tap", args);
+    assert.equal(unlocked.shop_unlocked, true);
+    assert.equal(unlocked.clicker.rate_units, 25.2);
+    assert.equal(unlocked.balance, 151);
+    assert.equal((await call("tap", args)).balance, unlocked.balance);
+    await role("root", viewer);
+    await db.query("update private.beacon_reward_clicker set lifetime_taps=90 where owner_id=$1", [viewer]);
+    await db.query("insert into private.beacon_coin_ledger(owner_id,kind,source,amount) values ($1,'tap','fixture',$2)", [viewer, 4000 * scale]);
+    await role("authenticated", viewer);
+    await role("root", viewer);
+    await db.query("update private.beacon_reward_clicker set week_start=week_start-1,taps=500 where owner_id=$1", [viewer]);
+    await role("authenticated", viewer);
+    const reset = await call("view");
+    assert.equal(reset.clicker.remaining, 500);
+    assert.equal(reset.clicker.rate_units, 126);
+    for (const [index, price] of [100, 300, 850, 2200].entries()) {
+      const boost = { stage: index + 2, expected_price: price * scale };
+      const result = await call("upgrade", boost);
+      assert.equal(result.clicker.rate_units, [252, 504, 1008, 1260][index]);
+      assert.equal((await call("upgrade", boost)).balance, result.balance);
+    }
+    await assert.rejects(call("upgrade", { stage: 6, expected_price: 0 }), /unavailable/);
   } finally {
     await db.close();
   }

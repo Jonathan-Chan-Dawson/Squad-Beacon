@@ -313,7 +313,7 @@ function Rewards({
           balance: demoWallet?.balance ?? 0,
           coin_scale: demoCoinScale,
           purchases_enabled: true,
-          shop_unlocked: demoWallet?.stage !== 0,
+          shop_unlocked: (demoWallet?.stage ?? 0) >= 1,
           catalog: previewCatalog.map((item) => ({
             ...item,
             owned: item.owned || !!demoWallet?.owned.includes(item.id),

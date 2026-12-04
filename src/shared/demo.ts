@@ -735,6 +735,16 @@ export function makeDemo(): Data {
   });
   addDemoMapFixtures(data, DEMO_ID, now);
   addDemoPlanningMapFixtures(data, DEMO_ID, now);
+  data.demo_rewards = { balance: 0, owned: [], stage: 0, taps: 0 };
+  data.equipped_looks = {
+    ...data.equipped_looks,
+    "neighborhood-0": { skin: "aurora" },
+    "neighborhood-6": { skin: "celestial" },
+    "neighborhood-8": { skin: "legendary" },
+    "map-planning-chicago-ping": { skin: "aurora" },
+    "map-planning-auburn-ping": { skin: "celestial" },
+    "demo-squad-ping-boxing": { skin: "legendary" },
+  };
   addDemoProfileFixtures(data, DEMO_ID, now);
   addDemoSocialActivityFixtures(data, DEMO_ID, now);
   addDemoCommunityFixtures(data, DEMO_ID, now);
