@@ -49,13 +49,13 @@ test("real canonical database: verified outsider, approval, returning access and
     await page.getByLabel("Email",{exact:true}).fill("outsider@example.com");
     await page.getByRole("button",{name:"Email a verification code"}).click();
     await page.getByLabel("Verification code").fill("123456");
-    await page.getByLabel("Your name").fill("Outside Reader");
+    await page.getByLabel("Name the organizer will see").fill("River");
     await page.getByLabel("Date of birth").fill("1990-01-01");
     await page.getByRole("button",{name:"Verify and continue"}).click();
     await page.getByRole("button",{name:"Going",exact:true}).click();
     await expect(page.getByText("Your response: Pending organizer approval")).toBeVisible();
     const pending=await fixture.rpc("guest_attendance",[ids.host,target,null,"read"]);
-    expect(pending.guests).toEqual([expect.objectContaining({ id:ids.guest,name:"Outside Reader",response:"requested" })]);
+    expect(pending.guests).toEqual([expect.objectContaining({ id:ids.guest,name:"River",response:"requested" })]);
     await fixture.rpc("guest_attendance",[ids.host,target,ids.guest,"approve"]);
     await page.reload();
     await expect(page.getByText("Your response: Going")).toBeVisible();

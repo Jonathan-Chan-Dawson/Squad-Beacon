@@ -1,12 +1,12 @@
-import React, { useLayoutEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ActivityIndicator, Linking, Platform, Pressable, Share, Text, TextInput, View } from "react-native";
 import * as Clipboard from "expo-clipboard";
 import Svg, { Path, Rect } from "react-native-svg";
 import QRCode from "qrcode";
-import { CalendarClock, ChevronRight, Copy, Dices, Link2, QrCode, Radio, RadioTower, Route, Settings2, Share2, StickyNote, Users, Vote } from "lucide-react-native";
+import { CalendarClock, ChevronRight, Copy, Dices, Eye, Link2, QrCode, Radio, RadioTower, Route, Settings2, Share2, StickyNote, Users, Vote } from "lucide-react-native";
 import { planningKindLabels } from "@/src/features/planning/planningLabels";
 import { useBeacon } from "@/src/shared/store";
-import { ActionRow } from "@/src/shared/ContextMenu";
+import { ActionRow, MenuGroup } from "@/src/shared/ContextMenu";
 import { Action, Button, Chips, Field, Sheet, Txt, useTheme } from "@/src/shared/ui";
 import { useNow } from "@/src/shared/useNow";
 import { guestSharingOrigin, manageGuestAccess } from "./guestTransport";
@@ -68,7 +68,7 @@ function GuestShareSession({ visible, onClose, target, title, kind = "beacon", s
   const [description, setDescription] = useState("");
   const [area, setArea] = useState("");
   const [guests, setGuests] = useState<Guest[]>([]);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(true);
   const [message, setMessage] = useState("");
   const lock = useRef(false);
   const current = useRef({ userId, viewerEpoch, target, visible });
@@ -77,7 +77,7 @@ function GuestShareSession({ visible, onClose, target, title, kind = "beacon", s
     return () => { current.current.visible = false; };
   }, [userId, viewerEpoch, target, visible]);
 
-  const request = async <T,>(body: Record<string, unknown>): Promise<T> => {
+  const request = useCallback(async <T,>(body: Record<string, unknown>): Promise<T> => {
     const actor = userId, epoch = getViewerEpoch(), requestedTarget = target;
     if (!actor) throw new Error("Sign in to manage sharing.");
     const assertCurrent = () => {
@@ -85,8 +85,8 @@ function GuestShareSession({ visible, onClose, target, title, kind = "beacon", s
         throw new Error("Your account or invitation changed. Reopen sharing.");
     };
     return manageGuestAccess<T>(actor, body, assertCurrent);
-  };
-  const run = async (work: () => Promise<void>) => {
+  }, [userId, getViewerEpoch, target]);
+  const run = useCallback(async (work: () => Promise<void>) => {
     if (lock.current) return;
     const snapshot = current.current;
     lock.current = true; setBusy(true); setMessage("");
@@ -95,9 +95,10 @@ function GuestShareSession({ visible, onClose, target, title, kind = "beacon", s
       if (current.current.userId === snapshot.userId && current.current.viewerEpoch === snapshot.viewerEpoch && current.current.target === snapshot.target && current.current.visible)
         setMessage((error as Error).message);
     } finally { lock.current = false; setBusy(false); }
-  };
-  const readSettings = async () => {
+  }, []);
+  const readSettings = useCallback(async () => {
     const result = await request<Settings>({ action: "share", command: "read", kind, target });
+    if (result.url && !result.url.startsWith(`${guestSharingOrigin()}/g/`)) throw new Error("The invitation address is unavailable.");
     setLink(result.url ?? "");
     setSettings(result); setAccess(result.access ?? "preview");
     setPreviewTitle(result.preview_title ?? title); setDescription(result.preview_description ?? ""); setArea(result.area_label ?? "");
@@ -105,7 +106,25 @@ function GuestShareSession({ visible, onClose, target, title, kind = "beacon", s
     setExpiry(result.enabled && !result.expires_at && kind !== "status" ? "No expiry" : kind === "status" ? "1 hour" : "7 days");
     setExpiryChanged(false);
     return result;
-  };
+  }, [kind, request, target, title]);
+  useEffect(() => {
+    void run(async () => { await readSettings(); });
+  }, [readSettings, run]);
+
+  const expired = !!settings?.expires_at && Date.parse(settings.expires_at) <= now;
+  const readyToShare = settings?.enabled && !!link && !expired;
+  const hasGuestResponses = !!settings && (kind === "beacon" || kind === "decision");
+  const accessSummary = settings?.access === "participate" ? "Verified guests can respond" : "View only";
+  const expirySummary = settings?.expires_at ? `Expires ${new Date(settings.expires_at).toLocaleDateString()}` : "No expiry";
+  const linkSummary = !settings ? (busy ? "Checking guest access…" : "Guest access status unavailable")
+    : expired ? "Link expired"
+    : settings.needs_replacement ? "Link needs replacing"
+    : settings.enabled ? `${accessSummary} · ${expirySummary}` : "Guest access is off";
+  const primaryLabel = readyToShare ? "Share link"
+    : !settings ? (busy ? "Checking guest access…" : "Retry")
+    : expired ? "Renew guest link"
+    : settings.enabled ? "Review guest link" : "Set up guest link";
+
   const loadSettings = () => run(async () => {
     await readSettings();
     setPanel("settings");
@@ -124,7 +143,7 @@ function GuestShareSession({ visible, onClose, target, title, kind = "beacon", s
   });
   const needLink = (work: (url: string) => Promise<void>) => run(async () => {
     const result = await readSettings();
-    if (!result.url) { setPanel("settings"); return; }
+    if (!result.url || (result.expires_at && Date.parse(result.expires_at) <= Date.now())) { setPanel("settings"); return; }
     await work(result.url);
   });
   const copy = async (url: string) => {
@@ -172,15 +191,25 @@ function GuestShareSession({ visible, onClose, target, title, kind = "beacon", s
             <Text style={[styles.h2, { color: heroInk }]}>{title}</Text>
           </View>
         </View>
-        <Button title="Share link" icon={busy ? <ActivityIndicator size="small" color={colors.onPrimary} /> : <Share2 size={18} color={colors.onPrimary} />} disabled={busy} onPress={() => void shareLink()} />
-        <View style={{ backgroundColor: colors.surfaceRaised, borderRadius: 16, padding: 4 }}>
-          <ActionRow label="Copy link" icon={<Copy size={18} color={colors.primary} />} disabled={busy} onPress={() => void needLink(copy)} />
-          <ActionRow label="QR code" icon={<QrCode size={18} color={colors.primary} />} disabled={busy} onPress={() => void needLink(async () => setPanel("qr"))} />
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 4 }}>
+          <Link2 size={16} color={colors.muted} aria-hidden />
+          <Text accessibilityLiveRegion="polite" style={[styles.muted, { flex: 1 }]}>{linkSummary}</Text>
         </View>
-        <View>
-          <ActionRow label="Guest access settings" icon={<Settings2 size={18} color={colors.muted} />} trailing={<ChevronRight size={15} color={colors.muted} />} disabled={busy} onPress={() => void loadSettings()} />
-          {kind === "beacon" || kind === "decision" ? <ActionRow label="Guest responses" icon={<Users size={18} color={colors.muted} />} trailing={<ChevronRight size={15} color={colors.muted} />} disabled={busy} onPress={() => void loadGuests()} /> : null}
-        </View>
+        <Button title={primaryLabel} icon={busy ? <ActivityIndicator size="small" color={colors.onPrimary} /> : <Share2 size={18} color={colors.onPrimary} />} disabled={busy} onPress={readyToShare ? () => void shareLink() : settings ? () => setPanel("settings") : () => void run(async () => { await readSettings(); })} />
+        {readyToShare && (
+          <MenuGroup title="Link options">
+            <ActionRow label="Copy link" icon={<Copy size={18} color={colors.textSecondary} />} disabled={busy} onPress={() => void needLink(copy)} />
+            <ActionRow label="QR code" icon={<QrCode size={18} color={colors.textSecondary} />} disabled={busy} onPress={() => void needLink(async () => setPanel("qr"))} />
+            <ActionRow label="Preview as guest" icon={<Eye size={18} color={colors.textSecondary} />} disabled={busy}
+              onPress={() => void run(() => Linking.openURL(link))} />
+          </MenuGroup>
+        )}
+        {(readyToShare || hasGuestResponses) && (
+          <MenuGroup title="Manage invitation">
+            {readyToShare && <ActionRow label="Guest access settings" icon={<Settings2 size={18} color={colors.textSecondary} />} trailing={<ChevronRight size={15} color={colors.muted} />} disabled={busy} onPress={() => void loadSettings()} />}
+            {hasGuestResponses && <ActionRow label="Guest responses" icon={<Users size={18} color={colors.textSecondary} />} trailing={<ChevronRight size={15} color={colors.muted} />} disabled={busy} onPress={() => void loadGuests()} />}
+          </MenuGroup>
+        )}
         {link && message.startsWith("Select and copy") ? <TextInput value={link} readOnly selectTextOnFocus accessibilityLabel="Invitation link to copy" style={styles.input} /> : null}
       </> : null}
       {panel === "settings" ? <>

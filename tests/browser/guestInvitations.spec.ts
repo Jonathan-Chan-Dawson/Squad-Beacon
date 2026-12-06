@@ -16,7 +16,7 @@ async function fixture(page: Page, options: Partial<State> = {}) {
       return {};
     },
     auth: async (path: string, _body: any, bearer: string) => {
-      if (path === "verify") return { access_token:"verified-session", refresh_token:"verified-refresh", user:{ id:guest,email_confirmed_at:"2026-10-28" } };
+      if (path === "verify" && _body.token === "123456") return { access_token:"verified-session", refresh_token:"verified-refresh", user:{ id:guest,email_confirmed_at:"2026-10-28" } };
       if (path === "user" && bearer === "verified-session") return { id:guest,email_confirmed_at:"2026-10-28" };
       if (path === "otp") return {};
       throw new Error("Invalid fixture session");
@@ -41,8 +41,18 @@ test("new guest verifies, requests approval, returns and changes response", asyn
   await page.getByRole("button",{ name:"Email a verification code" }).click();
   await expect(page.getByLabel("Verification code")).toBeFocused();
   await page.getByLabel("Verification code").fill("123456");
-  await page.getByLabel("Your name").fill("Book Guest");
-  await page.getByLabel("Date of birth").fill("1990-01-01");
+  const name = page.getByLabel("Name the organizer will see");
+  const birth = page.getByLabel("Date of birth");
+  await expect(name).toHaveAttribute("autocomplete", "name");
+  await expect(name).toHaveAccessibleDescription("Use the name you go by.");
+  await name.fill("River");
+  await birth.fill("1990-01-01");
+  await page.getByLabel("Verification code").fill("000000");
+  await page.getByRole("button", { name: "Verify and continue" }).click();
+  await expect(page.locator("#feedback")).toHaveAttribute("data-error", "true");
+  await expect(name).toHaveValue("River");
+  await expect(birth).toHaveValue("1990-01-01");
+  await page.getByLabel("Verification code").fill("123456");
   await page.getByRole("button",{ name:"Verify and continue" }).click();
   await expect(page.getByRole("button",{ name:"Going",exact:true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Keep responses when you join" })).toHaveCount(0);
@@ -54,8 +64,11 @@ test("new guest verifies, requests approval, returns and changes response", asyn
   expect(state.response).toBe("requested");
   await page.reload();
   await expect(page.getByText("Your response: Pending organizer approval")).toBeVisible();
+  await expect(name).toHaveCount(0);
   await page.getByRole("button",{ name:"Interested",exact:true }).click();
   await expect(page.getByText("Your response: Interested")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Interested", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Going", exact: true })).toHaveAttribute("aria-pressed", "false");
   expect(state.writes).toBe(2);
   await page.screenshot({ path:"test-results/guest-invitation-phone.png",fullPage:true });
   await page.getByRole("button",{ name:"Sign out of guest access" }).click();
@@ -90,10 +103,26 @@ test("cancelled invitation and reduced-motion mobile layout stay accessible", as
   await page.emulateMedia({ reducedMotion:"reduce" });
   await page.setViewportSize({ width:320,height:740 });
   await page.goto(`${origin}/g/${token}`);
+  await page.locator("html").evaluate((element) => { element.style.fontSize = "125%"; });
   await expect(page.getByText("This Beacon was cancelled")).toBeVisible();
   await expect(page.getByRole("button")).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await page.getByRole("link",{ name:"Add to calendar" }).focus();
-  await expect(page.getByRole("link",{ name:"Add to calendar" })).toBeFocused();
+  await expect(page.getByRole("link", { name: /calendar|QR invitation/i })).toHaveCount(0);
+  await page.getByRole("link", { name: "Open in Squad Beacon" }).focus();
+  await expect(page.getByRole("link", { name: "Open in Squad Beacon" })).toBeFocused();
   await page.screenshot({ path:"test-results/guest-cancelled-reduced-motion.png",fullPage:true });
+});
+
+test("invitation colors follow the device theme on a narrow screen", async ({ page }, testInfo) => {
+  await fixture(page);
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+  await page.goto(`${origin}/g/${token}`);
+  const action = page.getByRole("button", { name: "Email a verification code" });
+  await expect(action).toHaveCSS("background-color", "rgb(79, 82, 166)");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(action).toHaveCSS("background-color", "rgb(189, 196, 255)");
+  await expect(action).toHaveCSS("color", "rgb(27, 36, 67)");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await page.screenshot({ path: testInfo.outputPath("guest-invitation-dark.png"), fullPage: true });
 });

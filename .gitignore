@@ -13,6 +13,7 @@ web-build/
 coverage/
 expo-env.d.ts
 /.tmp-status-*
+/.tmp-*.log
 
 # Native
 .kotlin/
