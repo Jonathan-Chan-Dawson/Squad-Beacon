@@ -92,6 +92,17 @@ export const beaconBadgeArtwork = {
 
 export const MAP_BADGE_INK = "#242032";
 
+// Center asymmetric glyph artwork inside the badge without moving its circle.
+export function beaconBadgeViewBox(kind: keyof typeof beaconBadgeArtwork) {
+  switch (kind) {
+    case "ownership": return "0 -0.4 24 24";
+    case "joined": return "0.5 0 24 24";
+    case "squad": return "0.5 0 24 24";
+    case "saved": return "0 0.5 24 24";
+    default: return "0 0 24 24";
+  }
+}
+
 export function beaconGlyphSize(faceSize: number) {
   return Math.min(30, Math.round(faceSize * 0.53));
 }

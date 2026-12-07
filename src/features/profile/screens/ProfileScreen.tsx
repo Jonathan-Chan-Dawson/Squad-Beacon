@@ -4,8 +4,8 @@ import {
   PersonalMembershipSummary,
 } from "../components/PremiumEntry";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Modal, Pressable, Share, Text, View } from "react-native";
-import { router, useLocalSearchParams } from "expo-router";
+import { Animated, Modal, Pressable, Share, Text, View } from "react-native";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Pencil, Settings, Sparkles, UserRoundPlus, X } from "lucide-react-native";
 import { useBeacon } from "@/src/shared/store";
@@ -19,12 +19,13 @@ import {
   useTheme,
 } from "@/src/shared/ui";
 import { Skeleton, useReducedMotion } from "@/src/shared/design-system";
-import type { BeaconTemplate } from "@/src/shared/templates";
 import { useSpontaneityEntry } from "@/src/features/beacons/spontaneity/SpontaneityEntry";
+import { setCreationDraftField, startCreationDraft } from "@/src/features/beacons/socialPlanningSession";
 import { ChatKeyboardFrame } from "@/src/features/messages/ChatKeyboard";
 import { ProfileSurveyContent } from "../ProfileSurvey";
 import { InviteQR } from "@/src/features/people/InviteQR";
 import { MiniBeaconControls } from "../components/MiniBeaconControls";
+import type { MiniBeaconNote } from "../miniBeaconNotes";
 import { beaconScoreTier } from "../beaconScore";
 import { useBeaconScore } from "../useBeaconScore";
 import {
@@ -51,14 +52,24 @@ function ProfileScreenBody() {
   const [shareOpen, setShareOpen] = useState(false);
   const score = useBeaconScore(userId, demo);
   const { index: stageIndex } = beaconScoreTier(score.points);
-  const [dotToast, setDotToast] = useState<{ message: string; recipe?: BeaconTemplate } | null>(null);
+  const [dotToast, setDotToast] = useState<{ message: string; egg?: MiniBeaconNote } | null>(null);
+  const [toastOpacity] = useState(() => new Animated.Value(1));
   const dismissDotToast = useCallback(() => setDotToast(null), []);
   const openSpontaneity = useSpontaneityEntry();
+  useFocusEffect(useCallback(() => dismissDotToast, [dismissDotToast]));
   useEffect(() => {
     if (!dotToast) return;
-    const timeout = setTimeout(dismissDotToast, dotToast.recipe ? 4500 : 2800);
-    return () => clearTimeout(timeout);
-  }, [dotToast, dismissDotToast]);
+    toastOpacity.setValue(1);
+    const fade = Animated.timing(toastOpacity, { toValue: 0, duration: 260, useNativeDriver: true });
+    const timeout = setTimeout(() => {
+      if (reducedMotion) dismissDotToast();
+      else fade.start(({ finished }) => { if (finished) dismissDotToast(); });
+    }, dotToast.egg?.idea ? 8000 : dotToast.egg ? 5500 : 2800);
+    return () => {
+      clearTimeout(timeout);
+      fade.stop();
+    };
+  }, [dotToast, dismissDotToast, reducedMotion, toastOpacity]);
   const announcedStage = useRef<number | null>(null);
   useEffect(() => {
     if (!score.synced) return;
@@ -71,7 +82,15 @@ function ProfileScreenBody() {
     return () => cancelAnimationFrame(frame);
   }, [score.synced, stageIndex]);
   function openToastQuest() {
+    const idea = dotToast?.egg?.idea;
     dismissDotToast();
+    if (idea && userId) {
+      const token = startCreationDraft(userId);
+      setCreationDraftField(userId, token, "title", idea.title);
+      setCreationDraftField(userId, token, "description", idea.description);
+      router.push({ pathname: "/create", params: { editor: "yes", planSession: token } });
+      return;
+    }
     openSpontaneity();
   }
   const params = useLocalSearchParams<{ section?: string }>();
@@ -151,7 +170,7 @@ function ProfileScreenBody() {
           tab={displayedTab}
           onTabChange={setTab}
           onAspirationPosition={focusAspirations}
-          progression={profile && <MiniBeaconControls />}
+          progression={profile && <MiniBeaconControls onEasterEgg={(egg) => setDotToast({ message: egg.message, egg })} />}
           overviewAccessory={profile ? <View testID="profile-membership-section"><PersonalMembershipSummary /></View> : undefined}
           actions={profile ? (
             <>
@@ -279,26 +298,28 @@ function ProfileScreenBody() {
     </Screen>
       {dotToast ? (
         <View pointerEvents="box-none" style={{ position: "absolute", bottom: insets.bottom + tokens.layout.tabBarHeight + 16, left: 16, right: 16, alignItems: "center", zIndex: 10 }}>
-          <Pressable
-            accessibilityLiveRegion="polite"
-            accessibilityRole="button"
-            accessibilityLabel={`${dotToast.message}. Open Spontaneity Machine`}
-            onPress={openToastQuest}
-            style={({ pressed }) => ({
-              maxWidth: 360, minHeight: 44, justifyContent: "center", paddingHorizontal: 14,
-              paddingVertical: 8, borderRadius: 18, backgroundColor: colors.surfaceRaised,
-              borderColor: colors.border, borderWidth: 1, opacity: pressed ? 0.75 : 1,
-            })}
-          >
-            <Text numberOfLines={dotToast.recipe ? 1 : 2} style={{ color: colors.textSecondary, fontSize: 13, textAlign: "center" }}>
-              {dotToast.message}
-            </Text>
-            {dotToast.recipe && (
-              <Text style={{ color: colors.accent, fontSize: 13, textAlign: "center", paddingVertical: 8 }}>
-                Open Spontaneity Machine
+          <Animated.View testID="profile-dot-toast" style={{
+            width: "100%", maxWidth: 360, flexDirection: "row", alignItems: "flex-start",
+            paddingLeft: 14, paddingRight: 4, paddingVertical: 4, borderRadius: 16,
+            backgroundColor: colors.surfaceRaised, borderColor: colors.border, borderWidth: 1, opacity: toastOpacity,
+          }}>
+            <View style={{ flex: 1, minWidth: 0, paddingVertical: 8 }}>
+              <Text accessibilityLiveRegion="polite" style={{ color: colors.textPrimary, fontSize: 13 }}>
+                {dotToast.message}
               </Text>
-            )}
-          </Pressable>
+              {(!dotToast.egg || dotToast.egg.idea) && (
+                <Pressable accessibilityRole="button" onPress={openToastQuest}
+                  style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}>
+                  <Text style={{ color: colors.accent, fontSize: 13, fontWeight: "600" }}>
+                    {dotToast.egg ? "Try this Beacon idea →" : "Open Spontaneity Machine"}
+                  </Text>
+                </Pressable>
+              )}
+            </View>
+            <IconButton label="Dismiss Mini Beacon note" onPress={dismissDotToast}>
+              <X size={16} color={colors.textSecondary} />
+            </IconButton>
+          </Animated.View>
         </View>
       ) : null}
     </View>

@@ -23,6 +23,7 @@ import { useNow } from "@/src/shared/useNow";
 import { useBeacon } from "@/src/shared/store";
 import { supabase } from "@/src/shared/supabase";
 import { Button, Txt, useTheme } from "@/src/shared/ui";
+import { miniBeaconNoteForTap, type MiniBeaconNote } from "../miniBeaconNotes";
 
 type Clicker = {
   week: string;
@@ -50,12 +51,12 @@ type TapBatch = { request_id: string; week: string; taps: number };
 const batchDelay = 150;
 const maxBatch = 12;
 
-export function MiniBeaconControls() {
+export function MiniBeaconControls({ onEasterEgg }: { onEasterEgg?: (note: MiniBeaconNote) => void }) {
   const { userId, viewerEpoch, demo } = useBeacon();
-  return <OwnerMiniBeacon key={`${userId}:${viewerEpoch}:${demo}`} />;
+  return <OwnerMiniBeacon key={`${userId}:${viewerEpoch}:${demo}`} onEasterEgg={onEasterEgg} />;
 }
 
-function OwnerMiniBeacon() {
+function OwnerMiniBeacon({ onEasterEgg }: { onEasterEgg?: (note: MiniBeaconNote) => void }) {
   const { userId, demo, data, act, getViewerEpoch } = useBeacon();
   const { semanticColors: colors, styles, tokens } = useTheme();
   const [wallet, setWallet] = useState<Wallet>();
@@ -66,6 +67,7 @@ function OwnerMiniBeacon() {
   const [needsRetry, setNeedsRetry] = useState(false);
   const [earnings, setEarnings] = useState<{ id: number; units: number; delay: number }[]>([]);
   const earningId = useRef(0);
+  const noteTaps = useRef(0);
   useEffect(() => {
     if (!notice) return;
     const hide = setTimeout(() => setNotice(""), 3600);
@@ -351,6 +353,8 @@ function OwnerMiniBeacon() {
       setInfo(true);
       return;
     }
+    const note = miniBeaconNoteForTap(++noteTaps.current);
+    if (note) onEasterEgg?.(note);
     if (queued.current < maxBatch) {
       queued.current += 1;
 

@@ -19,6 +19,7 @@ import {
   quietBeacon,
   mapPersonOpacity,
   beaconBadgeArtwork,
+  beaconBadgeViewBox,
   MAP_BADGE_INK,
   beaconGlyphSize,
   PUBLIC_BEACON_FACE_SIZE,
@@ -1044,7 +1045,7 @@ export default function BeaconMap(props: MapProps) {
               item.dataset.testid = testId;
               item.dataset.badgeSlot = slot;
               item.style.cssText = `position:absolute;left:${left}px;top:${top}px;box-sizing:border-box;width:${diameter}px;height:${diameter}px;border-radius:50%;border:1px solid ${colors.surface};background:${color};color:${MAP_BADGE_INK};display:grid;place-items:center;`;
-              item.innerHTML = `<svg width="${glyphSize}" height="${glyphSize}" viewBox="0 0 24 24" fill="${filled ? "currentColor" : "none"}" stroke="${filled ? "none" : "currentColor"}" stroke-width="2.5" stroke-linecap="round"><path d="${path}"/></svg>`;
+              item.innerHTML = `<svg width="${glyphSize}" height="${glyphSize}" viewBox="${beaconBadgeViewBox(kind)}" fill="${filled ? "currentColor" : "none"}" stroke="${filled ? "none" : "currentColor"}" stroke-width="2.5" stroke-linecap="round"><path d="${path}"/></svg>`;
               row.append(item);
             }
             face.append(row);

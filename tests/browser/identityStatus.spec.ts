@@ -2,6 +2,31 @@ import { expect, test } from "@playwright/test";
 import { mockOnboardingAccount } from "./onboardingAccount";
 import { startDemoFromEntry } from "./demoEntry";
 
+test("Mini Beacon Easter eggs expire, dismiss, and seed an editable Beacon", async ({ page }) => {
+  test.setTimeout(120_000);
+  await mockOnboardingAccount(page, { signedOut: true });
+  await page.goto("/auth/sign-in");
+  await startDemoFromEntry(page);
+  await page.getByRole("tab", { name: "Profile", exact: true }).click();
+  const tap = page.getByRole("button", { name: "Tap Mini Beacon", exact: true });
+  const toast = page.getByTestId("profile-dot-toast");
+  for (let count = 1; count <= 75; count++) {
+    await tap.click();
+    if (count === 14) await expect(toast).toHaveCount(0);
+    if (count === 15) {
+      await expect(toast).toContainText("formal request for snacks");
+      await expect(toast).toHaveCount(0, { timeout: 9000 });
+    }
+    if (count === 30) {
+      await expect(toast.getByRole("button", { name: /Try this Beacon idea/ })).toBeVisible();
+      await toast.getByRole("button", { name: "Dismiss Mini Beacon note" }).click();
+      await expect(toast).toHaveCount(0);
+    }
+  }
+  await toast.getByRole("button", { name: /Try this Beacon idea/ }).click();
+  await expect(page.getByLabel("Activity title", { exact: true })).toHaveValue("The Petty Olympics");
+});
+
 test("Profile keeps the Mini Beacon interaction beside Shop and Score lives in Rewards", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 900 });
   await page.emulateMedia({ reducedMotion: "reduce" });

@@ -11,6 +11,7 @@ import {
   quietBeacon,
   mapPersonOpacity,
   beaconBadgeArtwork,
+  beaconBadgeViewBox,
   beaconMarkerColor,
   tintMapColor,
   MAP_BADGE_INK,
@@ -1030,7 +1031,7 @@ export function BeaconMarkerBadgeRow({ state, ...options }: { state: BeaconMarke
         const ink = MAP_BADGE_INK;
         return (
           <View key={slot} testID={testId} style={{ position: "absolute", left, top, width: diameter, height: diameter, borderRadius: diameter / 2, borderWidth: 1, borderColor: colors.surface, backgroundColor: color, alignItems: "center", justifyContent: "center" }}>
-            <Svg width={glyphSize} height={glyphSize} viewBox="0 0 24 24">
+            <Svg width={glyphSize} height={glyphSize} viewBox={beaconBadgeViewBox(kind)}>
               <Path d={path} fill={filled ? ink : "none"} stroke={filled ? "none" : ink} strokeWidth={2.5} strokeLinecap="round" />
             </Svg>
           </View>
