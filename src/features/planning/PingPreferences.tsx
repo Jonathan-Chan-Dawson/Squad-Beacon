@@ -9,9 +9,11 @@ import { PingAvailabilityEditor } from "./PingAvailabilityEditor";
 export function PingPreferences({
   threadId,
   onBeforeRespond,
+  onDirtyChange,
 }: {
   threadId: string;
   onBeforeRespond?: () => void;
+  onDirtyChange?: (dirty: boolean) => void;
 }) {
   const { data, userId, act, getViewerEpoch } = useBeacon();
   const [editing, setEditing] = useState(false);
@@ -21,6 +23,11 @@ export function PingPreferences({
     (row) => row.thread_id === threadId && row.user_id === userId,
   );
   const auto = choice ?? !!response?.auto_rsvp;
+  const dirty = editing || (choice !== null && choice !== !!response?.auto_rsvp);
+  React.useEffect(() => {
+    onDirtyChange?.(dirty);
+    return () => onDirtyChange?.(false);
+  }, [dirty, onDirtyChange]);
   if (!thread?.payload) return null;
   async function save(available_after: string | null) {
     onBeforeRespond?.();

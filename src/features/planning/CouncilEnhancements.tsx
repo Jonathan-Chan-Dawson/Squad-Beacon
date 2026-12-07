@@ -123,7 +123,7 @@ export function CouncilEnhancements({ threadId }: { threadId: string }) {
     </View>
   );
 }
-export function CouncilResponseExtra({ threadId }: { threadId: string }) {
+export function CouncilResponseExtra({ threadId, readOnly = false }: { threadId: string; readOnly?: boolean }) {
   const { data, userId, act } = useBeacon();
   const now = useNow();
   const [open, setOpen] = useState(false),
@@ -147,7 +147,7 @@ export function CouncilResponseExtra({ threadId }: { threadId: string }) {
   return (
     <View style={{ gap: 8 }}>
       {existing && <Txt muted>{existing.body}</Txt>}
-      {canRespondToPlanningThread(data, thread, userId, now) && (
+      {!readOnly && canRespondToPlanningThread(data, thread, userId, now) && (
         <Button
           compact
           secondary
@@ -158,7 +158,7 @@ export function CouncilResponseExtra({ threadId }: { threadId: string }) {
           }}
         />
       )}
-      {open && (
+      {open && !readOnly && (
         <>
           <Txt muted>Visible to you and the decision organizers.</Txt>
           <Field

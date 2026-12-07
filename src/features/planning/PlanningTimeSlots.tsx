@@ -5,14 +5,11 @@ import { ArrowDown, ArrowUp, CalendarClock, Plus, Trash2 } from "lucide-react-na
 import { randomUUID } from "expo-crypto";
 import DateField from "@/components/DateField";
 import { CreationPicker } from "@/src/features/beacons/components/CreationPicker";
-import { localDateTimeField } from "@/src/shared/dateTime";
 import { Button, Txt, useTheme } from "@/src/shared/ui";
 import { ActionRow } from "@/src/shared/ContextMenu";
-import { suggestedSlots } from "./connected";
+import { nextHourlyPlanningSlot } from "./connected";
 import {
-  planningTimeOnDay,
   planningTimeSummary,
-  planningTimezone,
   planningZoneLabel,
 } from "./creationTiming";
 import { PlanningCreationRow } from "./PlanningCreationFields";
@@ -37,48 +34,19 @@ export function PlanningTimeSlots({
   const [editing, setEditing] = useState<{
     original?: string;
     slot: PlanningSlot;
+    adjusted?: boolean;
   }>();
   const [valid, setValid] = useState({ start: true, end: true });
   const slot = editing?.slot;
   const editingIndex = slots.findIndex((option) => option.id === editing?.original);
   const zoneLabel = slot && planningZoneLabel(slot.timezone, now);
-  function open(next?: { original?: string; slot: PlanningSlot }) {
+  function open(next?: NonNullable<typeof editing>) {
     setValid({ start: true, end: true });
     setEditing(next);
   }
   function add() {
-    const last = slots.reduce<PlanningSlot | undefined>(
-      (latest, option) => !latest || Date.parse(option.starts_at) > Date.parse(latest.starts_at) ? option : latest,
-      undefined,
-    );
-    const basis = Math.max(now, Date.parse(deadline));
-    if (last) {
-      try {
-        const localTime = localDateTimeField(last.starts_at, last.timezone).slice(11);
-        const starts_at = planningTimeOnDay(Date.parse(last.starts_at), 1, localTime, last.timezone);
-        const length = Date.parse(last.ends_at) - Date.parse(last.starts_at);
-        const ends_at = new Date(Date.parse(starts_at) + length).toISOString();
-        if (Date.parse(starts_at) > basis && !slots.some((row) => row.starts_at === starts_at && row.ends_at === ends_at)) {
-          open({ slot: { ...last, id: randomUUID(), starts_at, ends_at } });
-          return;
-        }
-      } catch {
-        // The copied wall time can fall in a daylight saving gap.
-      }
-    }
-    const suggestions = suggestedSlots(basis, randomUUID, {
-      ...(last ?? duration),
-      timezone,
-    });
-    const choice = suggestions.find(
-      (option) =>
-        !slots.some(
-          (row) =>
-            row.starts_at === option.starts_at &&
-            row.ends_at === option.ends_at,
-        ),
-    );
-    open({ slot: choice ?? suggestions[0] });
+    const basis = Math.max(now, Date.parse(deadline) || now);
+    open(nextHourlyPlanningSlot(slots, basis, randomUUID, timezone, duration));
   }
   function move(offset: number) {
     const next = [...slots];
@@ -99,7 +67,7 @@ export function PlanningTimeSlots({
             Date.parse(value) + previousDuration,
           ).toISOString();
       }
-      return { ...current, slot: next };
+      return { ...current, slot: next, adjusted: field === "starts_at" ? false : current.adjusted };
     });
     if (field === "starts_at")
       setValid((current) => ({ ...current, end: true }));
@@ -127,22 +95,18 @@ export function PlanningTimeSlots({
       {slots.length < 2 && <Txt muted>Add at least two times to compare.</Txt>}
       {slots.length ? (
         <CreationRowGroup>
-        {slots.map((option) => (
-          <PlanningCreationRow
+        {slots.map((option) => {
+          const [date, ...times] = planningTimeSummary(option.starts_at, option.timezone, now, option.ends_at).split(" · ");
+          const zone = planningZoneLabel(option.timezone, Date.parse(option.starts_at));
+          return <PlanningCreationRow
             key={option.id}
-            label={planningTimeSummary(
-              option.starts_at,
-              planningTimezone(),
-              now,
-              option.ends_at,
-            )}
+            label={times.join(" · ") || date}
+            summary={times.length ? [date, zone].filter(Boolean).join(" · ") : undefined}
             actionLabel="Edit time"
-            icon={
-              <CreationRowIcon icon={CalendarClock} />
-            }
+            icon={<CreationRowIcon icon={CalendarClock} />}
             onPress={() => open({ original: option.id, slot: option })}
-          />
-        ))}
+          />;
+        })}
         </CreationRowGroup>
       ) : null}
       {slots.length < 10 && (
@@ -164,6 +128,8 @@ export function PlanningTimeSlots({
         {!!slot && (
           <View style={{ gap: 10 }}>
             {!!zoneLabel && <Txt muted>{zoneLabel}</Txt>}
+            {Number.isFinite(end - start) && <Txt muted>{Math.round((end - start) / 60000)} min</Txt>}
+            {editing?.adjusted && <Txt muted>Suggested one hour after the response deadline or current time, whichever is later.</Txt>}
             <DateField
               label="Starts"
               timezone={slot.timezone}

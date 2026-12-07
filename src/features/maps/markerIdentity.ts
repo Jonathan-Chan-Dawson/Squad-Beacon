@@ -8,7 +8,7 @@ import { communityTypeLabel } from "@/src/features/social/communityPresentation"
 import type { MapContextPoint } from "./contextFilters";
 import { mapPointOffset } from "./mapPointOffset";
 import { matchesSearch } from "@/src/shared/search";
-import { planningKindLabels } from "@/src/features/planning/planningLabels";
+import { planningKindColors, planningKindLabels } from "@/src/features/planning/planningLabels";
 
 export type BeaconMarkerState = {
   owned: boolean;
@@ -158,10 +158,10 @@ export function quietBeacon(state: BeaconMarkerState | null | undefined) {
 }
 
 export const planningMarkerArtwork = {
-  ping: { color: "#F39BB8", path: "M12 12h.01M9 9a4.24 4.24 0 0 0 0 6m6-6a4.24 4.24 0 0 1 0 6M6 6a8.49 8.49 0 0 0 0 12m12-12a8.49 8.49 0 0 1 0 12", label: planningKindLabels.ping },
-  time: { color: "#ECA9D1", path: "M7 3v4m10-4v4M4 10h16M10 20H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4m2 6a5 5 0 1 1-10 0 5 5 0 0 1 10 0Zm-5-2v2l1 1", label: planningKindLabels.time },
-  vote: { color: "#DE94D8", path: "M4 13h16l2 3v5H2v-5l2-3Zm4 0 3-10 8 3-2 7m-7-5 2 2 4-3M8 17h8", label: planningKindLabels.vote },
-  draw: { color: "#D28DC5", path: "M3 5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v4m-6 6H5a2 2 0 0 1-2-2V5m3 1h.01M9 9h.01m3 3h8a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2Zm1 3h.01m6 4h.01", label: planningKindLabels.draw },
+  ping: { color: planningKindColors.ping, path: "M12 12h.01M9 9a4.24 4.24 0 0 0 0 6m6-6a4.24 4.24 0 0 1 0 6M6 6a8.49 8.49 0 0 0 0 12m12-12a8.49 8.49 0 0 1 0 12", label: planningKindLabels.ping },
+  time: { color: planningKindColors.time, path: "M7 3v4m10-4v4M4 10h16M10 20H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4m2 6a5 5 0 1 1-10 0 5 5 0 0 1 10 0Zm-5-2v2l1 1", label: planningKindLabels.time },
+  vote: { color: planningKindColors.vote, path: "M4 13h16l2 3v5H2v-5l2-3Zm4 0 3-10 8 3-2 7m-7-5 2 2 4-3M8 17h8", label: planningKindLabels.vote },
+  draw: { color: planningKindColors.draw, path: "M3 5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v4m-6 6H5a2 2 0 0 1-2-2V5m3 1h.01M9 9h.01m3 3h8a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2Zm1 3h.01m6 4h.01", label: planningKindLabels.draw },
 } as const;
 
 export function planningFaceSize(street: boolean, selected: boolean) {

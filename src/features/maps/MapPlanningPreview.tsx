@@ -1,126 +1,375 @@
-import React, { useState } from "react";
-import { ScrollView, Text, View } from "react-native";
-import { CouncilChoices } from "@/src/features/planning/CouncilChoices";
-import { activeSlots } from "@/src/features/planning/connected";
-import { canReadPlanningThread, visiblePlanningProposals } from "@/src/features/planning/domain";
-import { planningCreationModes } from "@/src/features/planning/PlanningKindSelector";
-import { planningInteraction } from "@/src/features/planning/planningInteraction";
+import React, { useContext } from "react";
+import { ScrollView, Text, View, useWindowDimensions } from "react-native";
+import { router } from "expo-router";
+import { CheckCircle2, Clock3, ListChecks, MapPin, Users } from "lucide-react-native";
+import { BeaconIcon } from "@/src/features/beacons/components/BeaconIcon";
+import { cardSocialPreview } from "@/src/features/beacons/cardSocialPreview";
+import { PlanningOptionIcon } from "@/src/features/planning/PlanningControls";
+import { canReadBeaconActivity } from "@/src/features/beacons/beaconModules";
+import { ProfileAvatar } from "@/src/features/profile/ProfileAvatar";
+import { PlanningTypeIcon, planningCreationModes } from "@/src/features/planning/PlanningKindSelector";
+import {
+  planningInterestedProfiles,
+  planningPresentation,
+  planningStatusText,
+} from "@/src/features/planning/planningPresentation";
 import { PlanningResponseControls } from "@/src/features/planning/PlanningResponseControls";
-import { AvailabilityControls } from "@/src/features/planning/TimeFinder";
+import {
+  planningSlotDateLabel,
+  planningSlotDayKey,
+  planningTimeSummary,
+} from "@/src/features/planning/creationTiming";
 import { useBeacon } from "@/src/shared/store";
 import { Button, Txt, useTheme } from "@/src/shared/ui";
 import { useNow } from "@/src/shared/useNow";
 import type { MapContextPoint } from "./contextFilters";
-import { MapCallout } from "./MapCallout";
+import { MapCallout, MapCalloutNaturalHeight } from "./MapCallout";
 import { MapTooltipClose } from "./MapTooltipShell";
 
-export function MapPlanningPreview({ point, anchor, bounds, onClose, onOpen }: {
+type Props = {
   point: MapContextPoint;
   anchor: React.ComponentProps<typeof MapCallout>["anchor"];
   bounds: React.ComponentProps<typeof MapCallout>["bounds"];
   onClose: () => void;
   onOpen: (id: string) => void;
-}) {
-  const { data, userId } = useBeacon();
-  const { colors, styles } = useTheme();
-  const now = useNow();
-  const [expanded, setExpanded] = useState(false);
-  const [dirty, setDirty] = useState(false);
-  const [pending, setPending] = useState<"close" | "open" | null>(null);
-  const state = planningInteraction(data, userId, point.threadId ?? "", now);
-  if (!state) return null;
-  const { thread, eligible } = state;
-  const mode = planningCreationModes.find(({ kind }) => kind === thread.kind)!;
-  const Icon = mode.Icon;
-  const closed = thread.status !== "open" || Date.parse(thread.deadline_at) <= now || !!thread.finalized_at;
-  const slots = thread.kind === "time" ? activeSlots(data, thread.id) : [];
-  const drawEntries = thread.kind === "draw" && userId
-    ? visiblePlanningProposals(data, data.planning_proposals, thread.id, userId).filter(
-        (entry) => entry.approved && !entry.disqualified_at && canReadPlanningThread(data, thread, entry.author_id),
-      )
-    : [];
-  const winner = thread.status === "resolved"
-    ? drawEntries.find(({ id }) => id === thread.winner_proposal_id)
-    : undefined;
-  const leave = (action: "close" | "open") => {
-    if (dirty) setPending(action);
-    else if (action === "open") onOpen(thread.id);
-    else onClose();
-  };
-  const deadline = new Date(thread.deadline_at);
-  const close = () => pending ? setPending(null) : leave("close");
+};
 
+export function MapPlanningPreview(props: Props) {
+  const { data, userId } = useBeacon();
+  const now = useNow();
+  const result =
+    userId &&
+    planningPresentation(data, userId, props.point.threadId ?? "", now);
+  if (!result) return null;
+  const available =
+    props.bounds.height - props.bounds.top - props.bounds.bottom;
   return (
     <MapCallout
-      anchor={anchor}
-      bounds={bounds}
+      anchor={props.anchor}
+      bounds={props.bounds}
       compact
       pointWhenClamped
-      maxWidth={368}
-      maxContentHeight={Math.min(435, Math.max(180, bounds.height - bounds.top - bounds.bottom))}
-      onDismiss={close}
+      maxWidth={360}
+      maxContentHeight={Math.max(0, Math.min(360, available))}
+      onDismiss={props.onClose}
       testID="map-planning-callout"
     >
-      <View testID="map-planning-preview" style={{ flexShrink: 1, borderWidth: 1, borderColor: colors.line, borderRadius: 16, backgroundColor: colors.white, overflow: "hidden" }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingLeft: 12, paddingRight: 4, paddingVertical: 4 }}>
-          <Icon size={17} color={colors.primary} />
-          <Text style={[styles.label, { flex: 1 }]}>{mode.label}</Text>
-          <MapTooltipClose label={`Close ${mode.label} preview`} onClose={close} />
-        </View>
-        <ScrollView keyboardShouldPersistTaps="handled" style={{ flexShrink: 1 }}
-          contentContainerStyle={{ gap: 8, paddingHorizontal: 12, paddingBottom: 10 }}>
-        <Text accessibilityRole="header" style={styles.h2}>{thread.title}</Text>
-        {!!point.planningPlace && <Txt muted>{point.planningPlace}</Txt>}
-        {point.title !== thread.title && point.title !== point.planningPlace && thread.kind !== "ping" && thread.kind !== "time" &&
-          <Txt muted>Suggested option · {point.title}</Txt>}
-        <Txt muted>{closed ? (thread.status === "resolved" ? "Decided" : "Responses closed")
-          : !eligible && thread.kind !== "draw" ? "You can view this item"
-          : Number.isFinite(deadline.getTime()) ? `Closes ${deadline.toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}` : "Open"}</Txt>
-        {thread.kind === "ping" && <PlanningResponseControls threadId={thread.id} expanded={false} compactPing showDeadline={false} />}
-        {thread.kind === "time" && (
-          <>
-            {!expanded && slots.length > 2 &&
-              <Button compact secondary title={`See all ${slots.length} times`} onPress={() => setExpanded(true)} />}
-            <AvailabilityControls
-              key={`${thread.slots_revision}:${data.planning_availability?.find((row) => row.thread_id === thread.id && row.user_id === userId)?.updated_at ?? ""}`}
-              thread={thread}
-              compact
-              expanded
-              onExpand={() => setExpanded(true)}
-              previewLimit={expanded ? Infinity : 2}
-              readOnly={!eligible}
-              onDirtyChange={setDirty}
-            />
-          </>
-        )}
-        {thread.kind === "vote" &&
-          <CouncilChoices threadId={thread.id} compact expanded={expanded} onExpand={() => setExpanded(true)} onDirtyChange={setDirty} mapPreview />}
-        {thread.kind === "draw" && (
-          <>
-            {winner && <Text style={styles.label}>Selected · {winner.payload.title}</Text>}
-            {(expanded ? drawEntries : drawEntries.slice(0, 3)).map((option) => (
-              <View key={option.id} style={{ minHeight: 44, justifyContent: "center", borderBottomWidth: 1, borderColor: colors.line }}>
-                <Txt>{option.payload.title}</Txt>
-              </View>
-            ))}
-            {!expanded && drawEntries.length > 3 &&
-              <Button compact secondary title={`See all ${drawEntries.length} entries`} onPress={() => setExpanded(true)} />}
-            {!closed && <Txt muted>No response needed. The organizer runs the draw.</Txt>}
-          </>
-        )}
-        </ScrollView>
-        <View style={{ borderTopWidth: 1, borderTopColor: colors.line, padding: 8, gap: 6 }}>
-          {pending ? (
-            <View accessibilityLiveRegion="polite" style={{ gap: 6 }}>
-              <Txt>Leave without saving your responses?</Txt>
-              <Button compact secondary title="Keep editing" onPress={() => setPending(null)} />
-              <Button compact title="Discard and leave" onPress={() => pending === "open" ? onOpen(thread.id) : onClose()} />
-            </View>
-          ) : (
-            <Button compact secondary title={`Open ${mode.label}`} onPress={() => leave("open")} />
-          )}
-        </View>
-      </View>
+      <PlanningPreviewContent
+        {...props}
+        available={available}
+        result={result}
+        now={now}
+      />
     </MapCallout>
+  );
+}
+
+function PlanningPreviewContent({
+  point,
+  bounds,
+  available,
+  result,
+  now,
+  onClose,
+  onOpen,
+}: Props & {
+  available: number;
+  result: NonNullable<ReturnType<typeof planningPresentation>>;
+  now: number;
+}) {
+  const { data, userId } = useBeacon();
+  const { colors, styles, semanticColors: ink } = useTheme();
+  const { fontScale } = useWindowDimensions();
+  const measure = useContext(MapCalloutNaturalHeight);
+  const [headerHeight, setHeaderHeight] = React.useState(110);
+  const [bodyHeight, setBodyHeight] = React.useState(0);
+  const [footerHeight, setFooterHeight] = React.useState(60);
+  React.useEffect(() => {
+    measure?.(headerHeight + bodyHeight + footerHeight + 2);
+  }, [measure, headerHeight, bodyHeight, footerHeight]);
+  const {
+    thread,
+    phase,
+    isCollecting,
+    support,
+    selectedTime,
+    selectedOption,
+    eligibleResults,
+    pingTotals,
+  } = result;
+  const mode = planningCreationModes.find(({ kind }) => kind === thread.kind)!;
+  const titleStartsWithKind = thread.title.toLocaleLowerCase().startsWith(`${mode.label.toLocaleLowerCase()} `) ||
+    thread.title.toLocaleLowerCase() === mode.label.toLocaleLowerCase();
+  const ping = thread.kind === "ping";
+  const tight = available < 290 || fontScale > 1.2;
+  const quickPing =
+    ping &&
+    isCollecting &&
+    result.eligible &&
+    thread.owner_id !== userId &&
+    bounds.width >= 320 &&
+    available >= 320 &&
+    fontScale <= 1.15;
+  const linked =
+    phase === "materialized"
+      ? data.activities.find(
+          (activity) =>
+            activity.id === thread.materialized_activity_id &&
+            !!userId &&
+            canReadBeaconActivity(data, activity, userId),
+        )
+      : undefined;
+  const social = linked && userId && !tight ? cardSocialPreview(data, userId, linked.id) : null;
+  const avatars = social
+    ? (social.rosterAllowed ? social.attendeeAvatars : social.friendAvatars)
+    : ping && !tight && !linked
+      ? planningInterestedProfiles(data, userId, result.responses)
+      : [];
+  const socialLabel = linked
+    ? social?.rosterAllowed && social.capacity.count > 0 ? `${social.capacity.count} going` : undefined
+    : result.responseCount
+      ? ping
+        ? [
+            pingTotals.interested > 0 && `${pingTotals.interested} interested`,
+            pingTotals.maybe > 0 && `${pingTotals.maybe} maybe`,
+          ].filter(Boolean).join(" · ") || undefined
+        : `${result.responseCount} ${thread.kind === "vote" ? "voted" : "responded"}`
+      : undefined;
+  const timeSlots = support?.slots ?? [];
+  const visibleTimes = timeSlots.slice(0, tight ? 1 : 2);
+  const visibleChoices = eligibleResults.slice(
+    0,
+    tight ? 0 : thread.kind === "vote" ? 3 : 2,
+  );
+  const additional = support
+    ? timeSlots.length - visibleTimes.length
+    : eligibleResults.length - visibleChoices.length;
+  const actionTitle = linked
+    ? "View Beacon"
+    : ping
+      ? "View Ping"
+      : thread.kind === "time"
+        ? isCollecting && result.eligible
+          ? "Choose your times"
+          : "View Find a Time"
+        : thread.kind === "vote"
+          ? isCollecting && result.eligible
+            ? "Open vote"
+            : "View Vote"
+          : "View draw";
+  const open = () =>
+    linked
+      ? router.push({ pathname: "/activity/[id]", params: { id: linked.id } })
+      : onOpen(thread.id);
+  return (
+    <View
+      testID="map-planning-preview"
+      style={{
+        flexShrink: 1,
+        borderWidth: 1,
+        borderColor: colors.line,
+        borderRadius: 16,
+        backgroundColor: colors.white,
+        overflow: "hidden",
+      }}
+    >
+      <View
+        onLayout={(event) => setHeaderHeight(event.nativeEvent.layout.height)}
+        style={{ paddingLeft: 14, paddingRight: 6, paddingTop: 8, paddingBottom: 9, flexShrink: 0 }}
+      >
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "flex-start",
+            gap: 9,
+          }}
+        >
+          <View style={{ marginTop: 5 }}><PlanningTypeIcon kind={thread.kind} size={33} /></View>
+          <View style={{ flex: 1, minWidth: 0, gap: 2, paddingTop: 3 }}>
+            {!titleStartsWithKind && (
+              <Text style={[styles.label, { color: ink.textSecondary }]}>{mode.label}</Text>
+            )}
+            <Text accessibilityRole="header" numberOfLines={2}
+              style={[styles.h2, { fontSize: 19, lineHeight: 24, color: ink.textPrimary }]}>
+              {thread.title}
+            </Text>
+          </View>
+          <MapTooltipClose
+            label={`Close ${mode.label} preview`}
+            onClose={onClose}
+          />
+        </View>
+        {!!point.planningPlace && !tight && (
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 6,
+              marginTop: 6,
+            }}
+          >
+            <MapPin size={13} color={colors.muted} />
+            <Text numberOfLines={1} style={[styles.muted, { flex: 1 }]}>
+              {point.planningPlace}
+            </Text>
+          </View>
+        )}
+      </View>
+      <ScrollView
+        style={{ flexShrink: 1 }}
+        onContentSizeChange={(_, height) => setBodyHeight(height)}
+        contentContainerStyle={{
+          gap: 7,
+          paddingHorizontal: 14,
+          paddingBottom: 5,
+        }}
+      >
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+          {linked ? <CheckCircle2 size={15} color={ink.success} aria-hidden /> : <Clock3 size={15} color={ink.textSecondary} aria-hidden />}
+          <Text style={[styles.muted, { flex: 1, color: linked ? ink.success : ink.textSecondary }]}>
+            {planningStatusText(thread, phase)}
+          </Text>
+        </View>
+        {linked ? (
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <BeaconIcon category={linked.category} size={28} />
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.body, { fontWeight: "700" }]}>{linked.title}</Text>
+            </View>
+          </View>
+        ) : selectedTime ? (
+          <Txt>
+            {planningTimeSummary(
+              selectedTime.starts_at,
+              selectedTime.timezone,
+              now,
+              selectedTime.ends_at,
+            )}
+          </Txt>
+        ) : selectedOption ? (
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <PlanningOptionIcon
+              category={selectedOption.payload.category}
+              size={26}
+            />
+            <View style={{ flex: 1 }}>
+              <Txt>{selectedOption.payload.title}</Txt>
+            </View>
+          </View>
+        ) : (
+          <>
+            {thread.kind === "draw" && (
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                <ListChecks size={15} color={ink.textSecondary} aria-hidden />
+                <Txt muted>{eligibleResults.length} eligible {eligibleResults.length === 1 ? "choice" : "choices"}</Txt>
+              </View>
+            )}
+            {isCollecting &&
+              visibleTimes.map((slot, index) => {
+                const previous = visibleTimes[index - 1];
+                const sameDay =
+                  previous &&
+                  planningSlotDayKey(previous) === planningSlotDayKey(slot);
+                return (
+                  <View
+                    key={slot.id}
+                    style={{
+                      flexDirection: "row",
+                      alignItems: "flex-start",
+                      gap: 7,
+                    }}
+                  >
+                    <View style={{ width: 15, paddingTop: 3 }}>
+                      {!sameDay && <Clock3 size={14} color={colors.muted} />}
+                    </View>
+                    <View
+                      style={{
+                        flex: 1,
+                        minWidth: 0,
+                        flexDirection: "row",
+                        flexWrap: "wrap",
+                        gap: 5,
+                        alignItems: "baseline",
+                      }}
+                    >
+                      {!sameDay && (
+                        <Text style={styles.muted}>
+                          {planningSlotDateLabel(slot)}
+                        </Text>
+                      )}
+                      <Text style={[styles.body, { fontWeight: "600" }]}>
+                        {planningTimeSummary(
+                          slot.starts_at,
+                          slot.timezone,
+                          now,
+                          slot.ends_at,
+                          false,
+                        )}
+                      </Text>
+                    </View>
+                  </View>
+                );
+              })}
+            {isCollecting &&
+              visibleChoices.map((option) => (
+                <View
+                  key={option.id}
+                  style={{ flexDirection: "row", alignItems: "center", gap: 7 }}
+                >
+                  <PlanningOptionIcon category={option.payload.category} size={22} />
+                  <Text numberOfLines={1} style={[styles.body, { flex: 1 }]}>
+                    {option.payload.title}
+                  </Text>
+                </View>
+              ))}
+            {isCollecting && additional > 0 && thread.kind !== "draw" && (
+              <Txt muted>
+                +{additional} more{" "}
+                {support
+                  ? additional === 1
+                    ? "time"
+                    : "times"
+                  : additional === 1
+                    ? "choice"
+                    : "choices"}
+              </Txt>
+            )}
+          </>
+        )}
+        {(!!avatars?.length || !!socialLabel) && (
+          <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 7 }}>
+            {!!avatars?.length ? avatars.map((profile) => (
+              <ProfileAvatar key={profile.id} profile={profile} size={22} />
+            )) : <Users size={15} color={ink.textSecondary} aria-hidden />}
+            {socialLabel && <Text style={[styles.muted, { color: ink.textSecondary }]}>{socialLabel}</Text>}
+          </View>
+        )}
+      </ScrollView>
+      <View
+        onLayout={(event) => setFooterHeight(event.nativeEvent.layout.height)}
+        style={{
+          paddingHorizontal: 12,
+          paddingTop: 4,
+          paddingBottom: 8,
+          gap: 5,
+          flexShrink: 0,
+        }}
+      >
+        {quickPing && (
+          <PlanningResponseControls
+            threadId={thread.id}
+            expanded={false}
+            compactPing
+            showResults={false}
+          />
+        )}
+        <Button
+          compact
+          title={actionTitle}
+          secondary={quickPing}
+          onPress={open}
+        />
+      </View>
+    </View>
   );
 }

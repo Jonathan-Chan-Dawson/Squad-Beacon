@@ -7,7 +7,7 @@ import { useBeacon } from "@/src/shared/store";
 import { useTheme } from "@/src/shared/ui";
 import { switchComposerKind } from "./composerSession";
 import { connectedPlanningEnabled } from "./connected";
-import { planningKindLabels } from "./planningLabels";
+import { planningKindColors, planningKindLabels } from "./planningLabels";
 
 export const planningCreationModes = [
   {
@@ -40,9 +40,22 @@ export const planningCreationModes = [
   },
 ] as const;
 
+export function PlanningTypeIcon({ kind, size = 34 }: { kind: (typeof planningCreationModes)[number]["kind"]; size?: number }) {
+  const { semanticColors: colors, resolvedAppearance } = useTheme();
+  const tone = planningKindColors[kind];
+  const dark = resolvedAppearance === "dark";
+  const Icon = planningCreationModes.find((mode) => mode.kind === kind)!.Icon;
+  return (
+    <View aria-hidden style={{ width: size, height: size, borderRadius: size / 3,
+      flexShrink: 0, alignItems: "center", justifyContent: "center", backgroundColor: `${tone}${dark ? "2B" : "45"}` }}>
+      <Icon size={Math.round(size * 0.57)} color={dark ? tone : colors.textPrimary} strokeWidth={1.8} />
+    </View>
+  );
+}
+
 export function PlanningModeMenu({
   onSelect,
-  layout = "grid",
+  layout = "list",
 }: {
   onSelect: (kind: (typeof planningCreationModes)[number]["kind"]) => void;
   layout?: "grid" | "list";
@@ -70,7 +83,7 @@ export function PlanningModeMenu({
               pressed && { opacity: 0.7 },
             ]}
           >
-            <View style={list ? { width: 32, height: 32, borderRadius: 9, backgroundColor: colors.primaryContainer, alignItems: "center", justifyContent: "center" } : undefined}>
+            <View style={list ? { width: 27, alignItems: "center", justifyContent: "center" } : undefined}>
               <Icon size={list ? 17 : 19} color={colors.primary} aria-hidden />
             </View>
             <View style={list ? { flex: 1, minWidth: 0 } : { gap: 3 }}>

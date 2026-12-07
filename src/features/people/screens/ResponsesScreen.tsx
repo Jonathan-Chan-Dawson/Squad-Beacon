@@ -1,4 +1,3 @@
-import { NotificationMenu } from "@/src/features/messages/NotificationMenu";
 import { planningIsMuted } from "@/src/features/messages/notificationPreferences";
 import { PlanningModeMenu } from "@/src/features/planning/PlanningKindSelector";
 import { SemanticEmpty } from "@/src/features/onboarding/OnboardingUI";
@@ -519,7 +518,6 @@ function ResponsesContent() {
                             );
                           }}
                         />
-                        {expandedId === item.thread.id ? <NotificationMenu scope="planning" target={item.thread.id} /> : null}
                       </View>
                     ))}
                   </View>
@@ -535,7 +533,6 @@ function ResponsesContent() {
                       onBeforeRespond={freezePlacement}
                       onExpand={() => setExpandedId((current) => current === item.thread.id ? null : item.thread.id)}
                     />
-                    {expandedId === item.thread.id ? <NotificationMenu scope="planning" target={item.thread.id} /> : null}
                     </View>
                   ))}
                 </View>

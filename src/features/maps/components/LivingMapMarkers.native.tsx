@@ -52,6 +52,7 @@ import {
 } from "../nativeMapPresentation";
 import {
   BeaconMarkerArtwork,
+  UpcomingBeaconRing,
   BeaconPinLight,
   BeaconMarkerBadgeRow,
   FriendMapAvatar,
@@ -69,6 +70,7 @@ const MemberArtwork = React.memo(function MemberArtwork({
   compact = false,
   showIdentity = true,
   showSaved = true,
+  renderedSize = 32,
   categoryColors,
   availabilityColors,
   onImageLoad,
@@ -77,6 +79,7 @@ const MemberArtwork = React.memo(function MemberArtwork({
   compact?: boolean;
   showIdentity?: boolean;
   showSaved?: boolean;
+  renderedSize?: number;
   onImageLoad?: () => void;
 }) {
   const { colors } = useTheme();
@@ -97,6 +100,7 @@ const MemberArtwork = React.memo(function MemberArtwork({
         lightEnabled={false}
         showProjection={false}
         markerState={model.markerState}
+        upcomingRing={model.upcomingRing}
         showSaved={showSaved}
         id={model.id.slice(7)}
         category={model.category}
@@ -106,6 +110,7 @@ const MemberArtwork = React.memo(function MemberArtwork({
       />
     );
   const size = compact ? 32 : 36;
+  const upcomingRing = model.kind === "beacon" && model.upcomingRing;
   const color =
     model.kind === "beacon"
       ? beaconMarkerColor(model.markerState)
@@ -124,12 +129,13 @@ const MemberArtwork = React.memo(function MemberArtwork({
           height: size,
           borderRadius: model.publicMarker ? 8 : size / 2,
           borderWidth: 2,
-          borderColor: color,
+          borderColor: upcomingRing ? "transparent" : color,
           backgroundColor: tintMapColor(colors.surface, color),
           alignItems: "center",
           justifyContent: "center",
         }}
       >
+        {upcomingRing && <UpcomingBeaconRing size={size} radius={model.publicMarker ? 8 : size / 2} renderedSize={renderedSize} color={color} />}
         {model.kind === "beacon" ? (
           <BeaconPinGlyph category={model.category} icon={model.mapIcon} size={beaconGlyphSize(32)} color={colors.ink} />
         ) : model.profile ? (
@@ -420,6 +426,7 @@ function LivingMapPinComponent({
                   <MemberArtwork
                     model={model}
                     compact
+                    renderedSize={faceSize}
                     showIdentity={faceSize >= 24}
                     showSaved={!explorer || petalBookmarkVisible(geometry, index)}
                     categoryColors={categoryColors}

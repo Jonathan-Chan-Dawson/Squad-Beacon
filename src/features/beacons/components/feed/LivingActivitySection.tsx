@@ -35,7 +35,7 @@ import {
   ChevronDown,
   ChevronRight,
   EyeOff,
-  ListChecks,
+  CalendarRange,
   MoreHorizontal,
   Minus,
   Pencil,
@@ -1248,14 +1248,16 @@ export function LivingActivitySection({
         </View>
       )}
       {own && sonar && <ProfileSonarCard compact row />}
-      {showLower && <UpNextCard personId={personId} />}
+      {showLower && <UpNextCard personId={personId} divider={dashboard} />}
       {dashboard && suggestIdeas && own && (
-        <PersonalActivityLink
-          title="Plans"
-          detail="Collect ideas and plan what’s next"
-          Icon={ListChecks}
-          onPress={() => router.push("/plans")}
-        />
+        <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 6 }}>
+          <PersonalActivityLink
+            title="Plans"
+            detail="Collect ideas and plan what’s next"
+            Icon={CalendarRange}
+            onPress={() => router.push("/plans")}
+          />
+        </View>
       )}
       {!!error && !manage && (
         <Text accessibilityRole="alert" style={styles.error}>
@@ -1418,15 +1420,15 @@ function PersonalActivityLink({ title, detail, Icon, accessibilityLabel, onPress
   );
 }
 
-export function UpNextCard({ personId }: { personId: string }) {
+export function UpNextCard({ personId, divider = false }: { personId: string; divider?: boolean }) {
   const { data, userId } = useBeacon();
-  const { styles } = useTheme();
+  const { styles, colors } = useTheme();
   const now = useNow();
   if (personId !== userId || data.viewer_id !== userId) return null;
   const next = upNext(data, userId, now);
 
   return (
-    <View testID="up-next" style={{ gap: 6 }}>
+    <View testID="up-next" style={{ gap: 6, borderTopWidth: divider ? 1 : 0, borderTopColor: colors.border, paddingTop: divider ? 8 : 0 }}>
       <Text style={styles.label}>Up Next</Text>
       {next ? (
         <DiscoveryBeaconCard

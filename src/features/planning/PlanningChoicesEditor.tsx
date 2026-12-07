@@ -1,7 +1,7 @@
 import React, { useRef, useState } from "react";
 import { TextInput, View } from "react-native";
-import { ArrowDown, ArrowUp, ChevronRight, MapPin, Plus, Trash2 } from "lucide-react-native";
-import { ActionRow, ContextMenu } from "@/src/shared/ContextMenu";
+import { ArrowDown, ArrowUp, ChevronRight, MapPin, MoreHorizontal, Plus, Trash2 } from "lucide-react-native";
+import { ActionRow, ContextMenu, MenuGroup } from "@/src/shared/ContextMenu";
 import { Button, IconButton, Txt, useTheme } from "@/src/shared/ui";
 import type { ComposerOption } from "./composerSession";
 
@@ -106,7 +106,7 @@ function ChoiceRow({
           disabled={disabled}
           onPress={() => setOpen(true)}
         >
-          <ChevronRight size={19} color={colors.muted} aria-hidden />
+          <MoreHorizontal size={19} color={colors.muted} aria-hidden />
         </IconButton>
       </View>
       {open && (
@@ -116,19 +116,21 @@ function ChoiceRow({
           anchorRef={anchor}
           onClose={() => setOpen(false)}
         >
-          <ActionRow label="Edit details or location" icon={<MapPin size={17} color={colors.primary} />} onPress={() => select(onDetails)} />
+          <ActionRow label="Edit details or location" detail={option.payload.label || option.payload.category}
+            icon={<MapPin size={17} color={colors.primary} />} trailing={<ChevronRight size={15} color={colors.muted} />}
+            onPress={() => select(onDetails)} />
           {onMoveUp && (
             <ActionRow label="Move up" icon={<ArrowUp size={17} color={colors.muted} />} onPress={() => select(onMoveUp)} />
           )}
           {onMoveDown && (
             <ActionRow label="Move down" icon={<ArrowDown size={17} color={colors.muted} />} onPress={() => select(onMoveDown)} />
           )}
-          <ActionRow
+          <MenuGroup><ActionRow
             label="Remove choice"
             icon={<Trash2 size={17} color={colors.danger} />}
             danger
             onPress={() => select(onRemove)}
-          />
+          /></MenuGroup>
         </ContextMenu>
       )}
     </View>

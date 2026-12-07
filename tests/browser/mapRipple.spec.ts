@@ -1,11 +1,12 @@
 import { getDesignColorTheme } from "../../src/theme/data";
 import { themeNames } from "../../src/theme/palettes";
-import { BEACON_NAME_MAX_WIDTH, EMPTY_MARKER_STATE, mapPersonOpacity } from "../../src/features/maps/markerIdentity";
+import { BEACON_NAME_MAX_WIDTH, EMPTY_MARKER_STATE, beaconMarkerColor, mapPersonOpacity } from "../../src/features/maps/markerIdentity";
 import { beaconPinSymbols } from "../../src/features/maps/beaconPinArtwork";
 import { appendBeaconUpperBeam, appendMapGlyph, appendMapProjector, appendStarGradient, beaconProjectionDimensions, clusterPrism } from "../../src/features/maps/projector";
 import { miniAvatarSvg } from "../../src/features/profile/avatarArt";
 import { miniStarStops, STELLAR_OPACITY, STELLAR_OUTLINE } from "../../src/features/maps/clusterBloom";
-import { planningKindLabels } from "../../src/features/planning/planningLabels";
+import { planningKindColors, planningKindLabels } from "../../src/features/planning/planningLabels";
+import { appendUpcomingBeaconRing, upcomingBeaconRing } from "../../src/features/maps/beaconRingArtwork";
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import ts from "typescript";
@@ -47,6 +48,7 @@ const script = ts.transpileModule(
   const STELLAR_OPACITY = ${STELLAR_OPACITY};
   const STELLAR_OUTLINE = ${JSON.stringify(STELLAR_OUTLINE)};
   const planningKindLabels = ${JSON.stringify(planningKindLabels)};
+  const planningKindColors = ${JSON.stringify(planningKindColors)};
   let colors = { green: "#218466", ink: "#182c30", white: "#fff", success: "#176B4A", outline: "#718078", surface: "#fff", textPrimary: "#182c30" };
   const reducedMotion = false, group = {}, coordinates = [];
   const onPick = undefined, identityViewer = "viewer";
@@ -55,6 +57,8 @@ const script = ts.transpileModule(
   const clusterPrism = ${JSON.stringify(clusterPrism)};
   const appendMapProjector = ${appendMapProjector.toString()};
   const appendMapGlyph = ${appendMapGlyph.toString()};
+  const upcomingBeaconRing = ${upcomingBeaconRing.toString()};
+  const appendUpcomingBeaconRing = ${appendUpcomingBeaconRing.toString()};
   let nextStarGradientId = 0;
   const appendStarGradient = ${appendStarGradient.toString()};
   const miniStarStops = ${miniStarStops.toString()};
@@ -82,7 +86,7 @@ const script = ts.transpileModule(
     document.querySelectorAll(".beacon-marker").forEach(node => node.remove());
     zoom = input.zoom;
     if (input.colors) colors = input.colors;
-    const result = marker(41.88, -87.64, "?", "Test Beacon", () => clicks++, false, 0, "#218466", input.selected, false, "", "unknown", input.live ?? true, input.chip, input.identity, !!input.identity?.owned, !!input.compact, false, undefined, undefined, undefined, input.name, undefined, undefined, undefined, !!input.publicMarker);
+    const result = marker(41.88, -87.64, "?", "Test Beacon", () => clicks++, false, 0, "#218466", input.selected, false, "", "unknown", input.live ?? true, input.chip, input.identity, !!input.identity?.owned, !!input.compact, false, undefined, undefined, undefined, input.name, undefined, undefined, undefined, !!input.publicMarker, false, undefined, input.petalRing);
     if (input.compact) {
       result.classList.add("beacon-marker");
       document.body.append(result);
@@ -120,6 +124,76 @@ const script = ts.transpileModule(
   },
 ).outputText;
 const css = readFileSync("components/leaflet.web.css", "utf8");
+
+test("upcoming Beacon rings have even rounded segments at actual face sizes", async ({ page }, info) => {
+  await page.setViewportSize({ width: 820, height: 425 });
+  await page.setContent('<body style="margin:16px;background:#141922;color:#fff;font:12px system-ui"><div id="comparison" style="display:grid;grid-template-columns:repeat(6, max-content);gap:8px"></div></body>');
+  await page.addStyleTag({ content: css });
+  await page.addScriptTag({ content: script });
+  const semantic = getDesignColorTheme(themeNames[0], "dark").colors;
+  const colors = { ...semantic, white: semantic.surface, ink: semantic.textPrimary };
+  const fixtures = [
+    { label: "Street", count: 6, zoom: 16, identity: { lifecycle: "upcoming", owned: true } },
+    { label: "Public", count: 6, zoom: 16, identity: { lifecycle: "upcoming" }, publicMarker: true },
+    { label: "Mid zoom", count: 4, zoom: 13, identity: { lifecycle: "upcoming", friendHosted: true } },
+    { label: "Cluster petal", count: 4, zoom: 13, identity: { lifecycle: "upcoming", squadHosted: true }, compact: true, petalRing: { faceSize: 24, upcoming: true } },
+    { label: "Public petal", count: 3, zoom: 10, identity: {}, publicMarker: true, compact: true, petalRing: { faceSize: 22, upcoming: true } },
+    { label: "Starting soon", count: 0, zoom: 16, identity: { lifecycle: "soon", owned: true } },
+    { label: "Live", count: 0, zoom: 16, identity: { lifecycle: "live", owned: true, live: true }, live: true },
+  ];
+  for (const fixture of fixtures) {
+    await page.evaluate(input => (window as any).renderMarker({ live: false, ...input }), { ...fixture, colors });
+    const face = page.getByRole("button", { name: "Test Beacon", exact: true }).locator("[data-cluster-face] > span:not(.map-now-halo)").first();
+    const ring = face.getByTestId("map-upcoming-beacon-ring");
+    await expect(ring).toHaveCount(Number(fixture.count > 0));
+    if (fixture.count) {
+      const path = ring.locator("path");
+      await expect(path).toHaveAttribute("stroke-linecap", "round");
+      await expect(path).toHaveAttribute("stroke", beaconMarkerColor({ ...EMPTY_MARKER_STATE, ...fixture.identity, lifecycle: "upcoming" }));
+      const metrics = await path.evaluate((el: SVGPathElement) => {
+        const [dash, gap] = el.getAttribute("stroke-dasharray")!.split(" ").map(Number);
+        const stroke = Number(el.getAttribute("stroke-width"));
+        const svg = el.ownerSVGElement!;
+        const face = svg.parentElement!.getBoundingClientRect();
+        const ring = svg.getBoundingClientRect();
+        return { count: el.getTotalLength() / (dash + gap), dash, gap, stroke,
+          x: ring.x - face.x, y: ring.y - face.y, width: ring.width - face.width, height: ring.height - face.height };
+      });
+      expect(metrics.count).toBeCloseTo(fixture.count, 1);
+      expect(metrics.dash).toBeGreaterThan(metrics.gap);
+      expect(metrics.gap - metrics.stroke).toBeGreaterThan(2);
+      for (const edge of [metrics.x, metrics.y, metrics.width, metrics.height]) expect(edge).toBeCloseTo(0, 1);
+    } else {
+      await expect(face).toHaveCSS("border-top-style", "solid");
+      await expect(page.getByTestId(fixture.live ? "beacon-live-badge" : "beacon-starting-badge")).toHaveCount(1);
+    }
+    await face.evaluate((face, input) => {
+      const grid = document.querySelector("#comparison")!;
+      for (const variant of input.count ? ["Before", "After"] : ["Solid"]) {
+        const cell = document.createElement("div");
+        cell.style.cssText = "display:grid;grid-template-rows:48px auto;justify-items:center;align-items:center;min-width:68px;padding:8px;border-radius:8px;background:#242936;";
+        const sample = face.cloneNode(true) as HTMLElement;
+        const stroke = sample.querySelector('[data-testid="map-upcoming-beacon-ring"] path');
+        if (variant === "Before" && stroke) {
+          sample.style.borderColor = stroke.getAttribute("stroke")!;
+          if (!input.compact) sample.style.borderStyle = "dashed";
+          else if (!input.publicMarker) sample.style.borderStyle = "dashed";
+          stroke.ownerSVGElement?.remove();
+        }
+        const stage = document.createElement("div");
+        stage.style.position = "relative";
+        stage.style.color = getComputedStyle(face).color;
+        if (input.petalRing) stage.style.transform = `scale(${input.petalRing.faceSize / 32})`;
+        stage.append(sample);
+        const badges = face.parentElement?.querySelector('[data-testid="beacon-marker-badges"]');
+        if (badges) stage.append(badges.cloneNode(true));
+        cell.append(stage, `${input.label} · ${variant}`);
+        grid.append(cell);
+      }
+    }, fixture);
+  }
+  await page.locator("#comparison").screenshot({ path: info.outputPath("upcoming-beacon-rings.png"), animations: "disabled" });
+});
 
 test("Interests and Free focus can be enabled together and cleared from the Map", async ({ page }) => {
   await page.goto("/auth/sign-in");

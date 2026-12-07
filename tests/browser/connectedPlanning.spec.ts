@@ -1,16 +1,19 @@
 import { test, expect } from "@playwright/test";
 import { startDemoFromEntry } from "./demoEntry";
 
+test.describe.configure({ timeout: 180_000 });
+
 test.beforeEach(async ({ page }) => {
   await page.goto("/auth/sign-in");
   await startDemoFromEntry(page);
 });
 
-for (const width of [320, 390, 1100]) {
+for (const width of [320, 390, 430, 1100]) {
 test(`Find a Time saves independent answers and finalizes without publishing at ${width}px`, async ({
   page,
 }) => {
   await page.setViewportSize({ width, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.getByRole("tab", { name: "Beacons", exact: true }).click();
   await page
     .getByRole("button", { name: /Responses & Invitations, \d+ pending/ })
@@ -26,11 +29,14 @@ test(`Find a Time saves independent answers and finalizes without publishing at 
   const addTime = page.getByRole("button", { name: "Add a time", exact: true });
   await addTime.click();
   const timePicker = page.getByRole("dialog", { name: "Add a time", exact: true });
+  await expect(timePicker.getByRole("button", { name: "Add this time", exact: true })).toBeInViewport();
+  await page.screenshot({ path: `.expo/ask-group-time-editor-${width}.png`, animations: "disabled" });
   await timePicker.getByRole("button", { name: "Close", exact: true }).click();
   await expect(page.getByRole("button", { name: /· Edit time$/ })).toHaveCount(0);
   for (let i = 0; i < 2; i++) {
     await addTime.click();
     await timePicker.getByRole("button", { name: "Add this time", exact: true }).click();
+    await expect(timePicker).toBeHidden();
   }
   await expect(page.getByRole("button", { name: /· Edit time$/ })).toHaveCount(2);
   await send.click();
@@ -39,8 +45,8 @@ test(`Find a Time saves independent answers and finalizes without publishing at 
     page.getByRole("button", { name: "Decisions", exact: true }),
   ).toBeVisible();
   const row = page
-    .getByRole("button", { name: "Open Find a court time", exact: true })
-    .locator("..");
+    .getByTestId(/^decision-row-/)
+    .filter({ has: page.getByRole("button", { name: "Open Find a court time", exact: true }) });
   await expect(row).toBeVisible();
   if (
     await row.getByRole("button", { name: "Choose Times", exact: true }).count()
@@ -50,17 +56,25 @@ test(`Find a Time saves independent answers and finalizes without publishing at 
       .click();
   const option = row.getByTestId(/^time-option-/).first();
   const group = option.getByRole("radiogroup");
-  const optionBox = await option.boundingBox();
-  const groupBox = await group.boundingBox();
-  expect(Math.abs(groupBox!.x + groupBox!.width / 2 - optionBox!.x - optionBox!.width / 2)).toBeLessThan(2);
-  expect(groupBox!.width).toBeLessThanOrEqual(360);
-  expect(optionBox!.height).toBeLessThan(160);
+  await option.scrollIntoViewIfNeeded();
+  const layout = await option.evaluate((node) => {
+    const bounds = (element: Element) => {
+      const { x, y, width, height } = element.getBoundingClientRect();
+      return { x, y, width, height };
+    };
+    const group = node.querySelector('[role="radiogroup"]')!;
+    return { option: bounds(node), group: bounds(group), choices: Array.from(group.querySelectorAll('[role="radio"]'), bounds) };
+  });
+  expect(Math.abs(layout.group.x + layout.group.width / 2 - layout.option.x - layout.option.width / 2)).toBeLessThan(2);
+  expect(layout.group.width).toBeLessThanOrEqual(360);
+  expect(layout.option.height).toBeLessThan(160);
+  for (const box of layout.choices) {
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(Math.abs(box.y - layout.group.y)).toBeLessThan(3);
+  }
   for (const name of ["Yes", "Maybe", "No"]) {
-    const box = await group.getByRole("radio", { name, exact: true }).boundingBox();
     await expect(group.getByRole("radio", { name, exact: true }).getByText(name, { exact: true })).toBeVisible();
-    expect(box!.height).toBeGreaterThanOrEqual(44);
-    expect(box!.width).toBeGreaterThanOrEqual(44);
-    expect(Math.abs(box!.y - groupBox!.y)).toBeLessThan(3);
   }
   await row.screenshot({ path: `.expo/time-responses-${width}.png`, animations: "disabled" });
   await row.getByRole("radio", { name: "Yes", exact: true }).first().click();
@@ -73,10 +87,12 @@ test(`Find a Time saves independent answers and finalizes without publishing at 
   await row
     .getByRole("button", { name: "Save Availability", exact: true })
     .click();
-  await expect(row.getByText(/1 Yes · 0 Maybe · 0 No/).first()).toBeVisible();
-  await row
-    .getByRole("button", { name: "Select final time", exact: true })
-    .click();
+  await expect(row.getByText("Availability saved", { exact: true })).toBeVisible();
+  await expect(row.getByTestId(/^time-option-/)).toHaveCount(0);
+  await row.getByRole("button", { name: "Manage", exact: true }).click();
+  await page.screenshot({ path: `.expo/ask-group-time-manage-${width}.png` });
+  await row.getByRole("button", { name: "Compare & select a time", exact: true }).click();
+  await expect(row.getByText("1 Yes", { exact: true }).first()).toBeVisible();
   await row
     .getByRole("radiogroup", { name: "Final time", exact: true })
     .getByRole("radio")
@@ -92,14 +108,14 @@ test(`Find a Time saves independent answers and finalizes without publishing at 
     .getByRole("button", { name: "Use this time", exact: true })
     .click();
   await expect(
-    row.getByRole("button", { name: "Review Beacon", exact: true }),
+    row.getByRole("button", { name: "Review & Create Beacon", exact: true }),
   ).toBeVisible();
   await expect(
     row.getByRole("button", { name: "View Beacon", exact: true }),
   ).toHaveCount(0);
   await page.screenshot({ path: ".expo/connected-time-selected.png" });
   await row
-    .getByRole("button", { name: "Review Beacon", exact: true })
+    .getByRole("button", { name: "Review & Create Beacon", exact: true })
     .click();
   await expect(page).toHaveURL(/create/);
   await expect(page.getByRole("textbox").first()).toHaveValue(
@@ -132,6 +148,7 @@ test("approval choices require Save and retain multiple saved choices", async ({
     .click();
   await expect(page).toHaveURL(/activity-created/);
   await page.getByRole("button", { name: "Not Now", exact: true }).click();
+  await page.getByRole("button", { name: "Manage", exact: true }).click();
   await page
     .getByRole("button", { name: "Approve Bowling", exact: true })
     .click();

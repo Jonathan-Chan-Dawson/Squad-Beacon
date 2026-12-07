@@ -1,4 +1,5 @@
 import { MapProjector } from "./MapProjector";
+import { upcomingBeaconRing } from "../beaconRingArtwork";
 import type { beaconMapLook } from "@/src/features/beacons/rewardLooks";
 import { beaconProjectionDimensions } from "../projector";
 import {
@@ -357,6 +358,23 @@ export function BeaconPinLight({
   );
 }
 
+export function UpcomingBeaconRing({ size, radius, color, renderedSize = size }: {
+  size: number;
+  radius: number;
+  color: string;
+  renderedSize?: number;
+}) {
+  const { path, strokeWidth, dash, gap, offset } = upcomingBeaconRing(size, radius, renderedSize);
+  return (
+    <Svg testID="map-upcoming-beacon-ring" accessible={false} pointerEvents="none"
+      width={size} height={size} viewBox={`0 0 ${size} ${size}`}
+      style={{ position: "absolute", top: -2, left: -2 }}>
+      <Path d={path} fill="none" stroke={color} strokeWidth={strokeWidth}
+        strokeDasharray={[dash, gap]} strokeDashoffset={offset} strokeLinecap="round" />
+    </Svg>
+  );
+}
+
 /** Original Beacon artwork shared by singleton pins and native constellation stacks. */
 export function BeaconMarkerArtwork({
   category,
@@ -378,6 +396,7 @@ export function BeaconMarkerArtwork({
   decisionKind,
   publicMarker = false,
   badgeCrowded = false,
+  upcomingRing = markerState.lifecycle === "upcoming",
 }: {
   id: string;
   lightEnabled?: boolean;
@@ -389,6 +408,7 @@ export function BeaconMarkerArtwork({
   decisionKind?: "vote" | "draw";
   publicMarker?: boolean;
   badgeCrowded?: boolean;
+  upcomingRing?: boolean;
   cosmetic?: ReturnType<typeof beaconMapLook>;
   category: Category;
   categoryColor: string;
@@ -446,8 +466,7 @@ export function BeaconMarkerArtwork({
             height: visualSize,
             borderRadius: publicMarker ? 11 : visualSize / 2,
             borderWidth: 2,
-            borderColor: markerState.lifecycle === "cancelled" ? "#D4969D" : markerColor,
-            borderStyle: markerState.lifecycle === "upcoming" ? "dashed" : "solid",
+            borderColor: upcomingRing ? "transparent" : markerState.lifecycle === "cancelled" ? "#D4969D" : markerColor,
             backgroundColor: tintMapColor(colors.surface, markerColor),
             alignItems: "center",
             justifyContent: "center",
@@ -458,6 +477,7 @@ export function BeaconMarkerArtwork({
             shadowOffset: { width: 0, height: 3 },
           }}
         >
+          {upcomingRing && <UpcomingBeaconRing size={visualSize} radius={publicMarker ? 11 : visualSize / 2} color={markerColor} />}
           {cosmetic?.frame && !dimmed && !quiet && <View pointerEvents="none" style={{ position: "absolute", top: 2, bottom: 2, left: 2, right: 2, borderWidth: 1, borderRadius: publicMarker ? 8 : visualSize / 2, borderColor: cosmetic.frame + "99" }} />}
           <BeaconPinGlyph category={category} icon={icon} size={beaconGlyphSize(visualSize)} color={colors.ink} />
           {stopNumber || decision ? (

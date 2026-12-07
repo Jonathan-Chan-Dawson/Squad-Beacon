@@ -2,10 +2,9 @@ import { PlanningEditor } from "./PlanningEditor";
 import React, { useMemo, useState } from "react";
 import { Text, View } from "react-native";
 import DateField from "@/components/DateField";
-import { Action, Button, Chips, Field, Txt, useTheme } from "@/src/shared/ui";
+import { Action, Chips, Field, Txt, useTheme } from "@/src/shared/ui";
 import { useNow } from "@/src/shared/useNow";
 import {
-  beaconTemplateCatalog,
   searchBeaconTemplates,
   templates,
   type BeaconTemplate,
@@ -13,6 +12,9 @@ import {
 import type { Category } from "@/src/shared/types";
 import { makeCouncilProposalDraft, validateCouncilProposal } from "./domain";
 import type { BeaconDraft, PlanningThread } from "./types";
+import { ArrowLeft, ChevronRight, Pencil } from "lucide-react-native";
+import { ActionRow, MenuGroup } from "@/src/shared/ContextMenu";
+import { BeaconIcon } from "@/src/features/beacons/components/BeaconIcon";
 
 const categories: Category[] = [
   "Fitness",
@@ -45,7 +47,7 @@ export function ProposalEditor({
   onClose: () => void;
   onSave: (draft: BeaconDraft) => Promise<unknown>;
 }) {
-  const { styles } = useTheme();
+  const { styles, colors } = useTheme();
   const now = useNow();
   const [query, setQuery] = useState("");
   const [draft, setDraft] = useState<BeaconDraft | null>(null);
@@ -57,12 +59,14 @@ export function ProposalEditor({
     [query],
   );
 
-  function close() {
+  function close(clear = false) {
     setAdvancedVisible(false);
-    setDraft(null);
-    setQuery("");
-    setLatitude("");
-    setLongitude("");
+    if (clear) {
+      setDraft(null);
+      setQuery("");
+      setLatitude("");
+      setLongitude("");
+    }
     onClose();
   }
 
@@ -88,7 +92,7 @@ export function ProposalEditor({
     const payload = editedDraft();
     validateCouncilProposal(thread, payload, now);
     await onSave(payload);
-    close();
+    close(true);
   }
 
   return (
@@ -97,17 +101,13 @@ export function ProposalEditor({
         inline={inline}
         title="Add a beacon option"
         visible={visible && !advancedVisible}
-        onClose={close}
+        onClose={() => close()}
       >
-        <Txt muted>
-          Quick-add a starter or search the full recipe catalog. Every option
-          stays within this decision&apos;s audience.
-        </Txt>
         {onOpenBeaconEditor ? (
-          <Button
-            compact
-            secondary
-            title="Use Beacon editor"
+          <ActionRow
+            label="Use Beacon editor"
+            icon={<Pencil size={17} color={colors.muted} />}
+            trailing={<ChevronRight size={15} color={colors.muted} />}
             onPress={() => {
               close();
               onOpenBeaconEditor();
@@ -124,7 +124,7 @@ export function ProposalEditor({
               run={() =>
                 onSave(makeCouncilProposalDraft(thread, recipe, now)).then(
                   () => {
-                    close();
+                    close(true);
                   },
                 )
               }
@@ -137,29 +137,25 @@ export function ProposalEditor({
           onChangeText={setQuery}
           placeholder="Try birdwatching, dinner, or study"
         />
-        <Text style={styles.muted}>
-          {query.trim()
-            ? `${results.length} matching ideas shown`
-            : `${beaconTemplateCatalog.length} searchable ideas`}
-        </Text>
-        <View style={{ gap: 7 }}>
+        {query.trim() && <MenuGroup>
           {results.map((recipe) => (
-            <Button
+            <ActionRow
               key={recipe.id}
-              secondary={!draft || draft.title !== recipe.title}
-              title={`Select ${recipe.title}, ${recipe.minutes} minutes, ${recipe.category}`}
+              selected={draft?.title === recipe.title}
+              label={recipe.title}
+              accessibilityLabel={`Select ${recipe.title}, ${recipe.minutes} minutes, ${recipe.category}`}
+              detail={`${recipe.category} · ${recipe.minutes} min`}
+              icon={<BeaconIcon category={recipe.category} size={22} />}
+              trailing={<ChevronRight size={15} color={colors.muted} />}
               onPress={() => selectRecipe(recipe)}
             />
           ))}
-          {query.trim() && results.length === 0 ? (
+          {results.length === 0 && (
             <Txt muted>No matching ideas. Try a shorter search.</Txt>
-          ) : !query.trim() ? (
-            <Txt muted>Type a few words to browse activity ideas.</Txt>
-          ) : null}
-        </View>
+          )}
+        </MenuGroup>}
         {draft ? (
-          <View style={[styles.card, { gap: 10 }]}>
-            <Text style={styles.label}>SELECTED OPTION</Text>
+          <View style={{ gap: 8 }}>
             <Field
               label="Option title"
               value={draft.title}
@@ -174,9 +170,10 @@ export function ProposalEditor({
               )}{" "}
               min
             </Text>
-            <Button
-              title="Advanced details"
-              secondary
+            <ActionRow
+              label="Advanced details"
+              icon={<Pencil size={17} color={colors.muted} />}
+              trailing={<ChevronRight size={15} color={colors.muted} />}
               onPress={() => setAdvancedVisible(true)}
             />
             <Action title="Add selected option" run={saveSelected} />
@@ -246,9 +243,9 @@ export function ProposalEditor({
               keyboardType="numbers-and-punctuation"
               placeholder="-87.63"
             />
-            <Button
-              title="Back to idea"
-              secondary
+            <ActionRow
+              label="Back to idea"
+              icon={<ArrowLeft size={17} color={colors.muted} />}
               onPress={() => setAdvancedVisible(false)}
             />
           </>

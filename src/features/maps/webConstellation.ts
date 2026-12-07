@@ -29,7 +29,7 @@ import {
 } from "./nativeMapPresentation";
 
 type Options = {
-  member: (point: ClusterPoint) => HTMLButtonElement;
+  member: (point: ClusterPoint, faceSize: number) => HTMLButtonElement;
   open: (section?: "Beacons" | "Friends") => void;
   ink: string;
   friendColor?: (point: ClusterPoint) => string;
@@ -147,7 +147,7 @@ export function webConstellation(
         : null;
     if (accent?.beamHeight)
       appendBeaconUpperBeam(node, accent, center - markerSize / 2, center);
-    const artwork = options.member(point);
+    const artwork = options.member(point, markerSize);
     let item: HTMLElement = artwork;
     if (explorer) {
       item = document.createElement("span");

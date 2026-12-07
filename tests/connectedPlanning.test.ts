@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import {
   availabilitySummary,
   interestTarget,
-  suggestedSlots,
+  nextHourlyPlanningSlot,
   backupAvailableAt,
   validateSlots,
   wallTimeToInstant,
@@ -44,6 +44,32 @@ const slots: PlanningSlot[] = ["a", "b", "c"].map((id, i) => ({
   timezone: "America/Chicago",
   retired_at: null,
 }));
+
+test("new proposed times follow the latest valid start by an elapsed hour", () => {
+  const overnight = {
+    ...slots[0],
+    starts_at: "2030-03-10T07:30:00Z",
+    ends_at: "2030-03-10T08:15:00Z",
+    position: 1,
+  };
+  const proposed = [overnight, slots[1], { ...slots[2], starts_at: "invalid" }];
+  const next = nextHourlyPlanningSlot(proposed, base, () => "new", "UTC");
+  assert.equal(next.adjusted, false);
+  assert.deepEqual(next.slot, {
+    id: "new", thread_id: "t", starts_at: "2030-03-10T08:30:00.000Z",
+    ends_at: "2030-03-10T09:15:00.000Z", timezone: "America/Chicago", retired_at: null,
+  });
+  assert.deepEqual(proposed.map(slot => slot.id), ["a", "b", "c"]);
+  const afterDeadline = nextHourlyPlanningSlot(proposed, Date.parse(next.slot.starts_at), () => "later", "UTC");
+  assert.equal(afterDeadline.adjusted, true);
+  assert.equal(afterDeadline.slot.starts_at, "2030-03-10T09:30:00.000Z");
+  assert.equal(afterDeadline.slot.ends_at, "2030-03-10T10:15:00.000Z");
+  assert.equal(afterDeadline.slot.timezone, overnight.timezone);
+  const opening = nextHourlyPlanningSlot([], Date.parse("2030-01-01T23:30:00Z"), () => "first", "UTC");
+  assert.equal(opening.slot.starts_at, "2030-01-02T00:30:00.000Z");
+  assert.equal(opening.slot.ends_at, "2030-01-02T01:30:00.000Z");
+  assert.equal(opening.adjusted, false);
+});
 test("scheduling validates slots and rejects equivalent instants and invalid deadlines", () => {
   validateSlots(slots, thread.deadline_at, base);
   assert.throws(
@@ -128,19 +154,14 @@ test("interest targets stay optional and require bounded whole people", () => {
     assert.throws(() => interestTarget(invalid), /2 to 100/);
 });
 
-test("suggested times use practical evenings in the intended zone and retain a valid duration", () => {
-  let id = 0;
-  const suggestions = suggestedSlots(base, () => `s${id++}`, {
-    timezone: "America/Chicago",
+test("the first suggested slot uses the configured timezone and duration", () => {
+  const { slot } = nextHourlyPlanningSlot([], base, () => "first", "America/Chicago", {
     starts_at: "2030-01-01T10:00:00Z",
     ends_at: "2030-01-01T11:30:00Z",
   });
-  assert.equal(suggestions.length, 3);
-  assert.equal(suggestions[0].starts_at, "2030-01-04T00:00:00.000Z");
-  assert.equal(
-    Date.parse(suggestions[0].ends_at) - Date.parse(suggestions[0].starts_at),
-    90 * 60000,
-  );
+  assert.equal(slot.timezone, "America/Chicago");
+  assert.equal(Date.parse(slot.starts_at) - base, 3600000);
+  assert.equal(Date.parse(slot.ends_at) - Date.parse(slot.starts_at), 90 * 60000);
 });
 
 test("server participant access fills hidden relationship rows without granting viewer access", () => {

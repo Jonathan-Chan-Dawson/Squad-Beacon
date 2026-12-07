@@ -1,8 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
+import { startDemoFromEntry } from "./demoEntry";
+
+test.describe.configure({ timeout: 90_000 });
 
 async function chats(page: Page) {
-  await page.goto("/");
-  await page.getByRole("button", { name: /Explore the demo/ }).click();
+  await page.goto("/auth/sign-in");
+  await startDemoFromEntry(page);
   await page.getByRole("tab", { name: "Squads", exact: true }).click();
   await expect(
     page.getByRole("button", { name: /Responses & Invitations, \d+ pending/ }),
@@ -59,11 +62,14 @@ test("Interested After saves availability independently and allows removal", asy
     .getByRole("button", { name: /Responses & Invitations, \d+ pending/ })
     .click();
   await page.getByRole("button", { name: "Pings", exact: true }).click();
-  await page
-    .getByRole("button", { name: /^Open / })
-    .first()
-    .click();
-  await page.getByRole("button", { name: "Interested", exact: true }).first().click();
+  const id = await page.getByTestId(/^decision-row-/).first().getAttribute("data-testid");
+  expect(id).toBeTruthy();
+  const row = page.getByTestId(id!);
+  await row.getByRole("button", { name: /^Open / }).click();
+  await row.getByRole("button", { name: "Interested", exact: true }).click();
+  await expect(row.getByText("Interested · Response saved", { exact: true })).toBeVisible();
+  await row.getByRole("button", { name: "Edit response", exact: true }).click();
+  await row.getByRole("button", { name: "Availability preferences", exact: true }).click();
   await page
     .getByRole("button", { name: "Available after…", exact: true })
     .click();
@@ -71,9 +77,9 @@ test("Interested After saves availability independently and allows removal", asy
   await page
     .getByRole("button", { name: "Save Interested", exact: true })
     .click();
-  await expect(page.getByText(/^Available after /)).toBeVisible();
+  await expect(row.getByText(/^Available after /)).toBeVisible();
   await expect(
-    page.getByRole("checkbox", { name: /Auto-RSVP/ }),
+    row.getByRole("checkbox", { name: /Auto-RSVP/ }),
   ).toHaveAttribute("aria-checked", "false");
   await page
     .getByRole("button", { name: "Available after…", exact: true })
@@ -85,7 +91,7 @@ test("Interested After saves availability independently and allows removal", asy
     .getByRole("button", { name: "Save Interested", exact: true })
     .click();
   await expect(
-    page.getByRole("button", { name: "Interested", exact: true }).first(),
+    row.getByRole("button", { name: "Interested", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
 });
 

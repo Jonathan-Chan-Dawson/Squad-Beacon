@@ -1131,6 +1131,7 @@ function PlanTimeline({ planId }: { planId: string }) {
                 )}
                 {thread && (
                   <PlanningResponseControls
+                    withResolutionActions
                     threadId={thread.id}
                     onOpen={() =>
                       router.push({

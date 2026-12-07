@@ -1,3 +1,4 @@
+import { miniBeaconGrowth, miniBeaconMilestones, miniBeaconRateUnits } from "../src/features/beacons/miniBeaconProgress";
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
@@ -16,7 +17,7 @@ type Wallet = {
   welcome: string[];
   equipped: Record<string, string>;
   shop_unlocked: boolean;
-  tap_receipt?: { coin_units: number };
+  tap_receipt?: { coin_units: number; tap_units?: number[] };
   clicker: {
     week: string;
     stage: number;
@@ -50,7 +51,7 @@ test("a demo tap batch advances the starter stage and stays within the local all
   const capped = demoAction(late, demoRewardActions.tap, { taps: 12 });
   assert.equal(capped.demo_rewards?.taps, 500);
   assert.equal(capped.demo_rewards?.balance, demoCoinScale / 100);
-  assert.equal(capped.demo_rewards?.stage, 1);
+  assert.equal(capped.demo_rewards?.stage, 0);
   assert.throws(
     () =>
       demoAction({ ...demo, is_demo: false }, demoRewardActions.tap, {
@@ -305,7 +306,7 @@ test("wallet unit migration preserves money and older ownership, and uses histor
 });
 
 
-test("Mini Beacon grows automatically, opens Shop after ten taps, and caps boosted earnings at 0.1 Coins", async () => {
+test("Mini Beacon grows automatically, opens Shop after twenty taps, and caps boosted earnings at 0.1 Coins", async () => {
   const { db, role } = await guestDatabase();
   const viewer = guestIds.host;
   const call = async (operation: string, args: Record<string, unknown> = {}) =>
@@ -317,18 +318,22 @@ test("Mini Beacon grows automatically, opens Shop after ten taps, and caps boost
     await role("authenticated", viewer);
     const initial = await call("view");
     assert.equal(initial.clicker.rate_units, 12.6);
-    await assert.rejects(call("unlock", { item: "starter-ring", expected_price: 75 * scale }), /10 times/);
+    await assert.rejects(call("unlock", { item: "starter-ring", expected_price: 75 * scale }), /20 times/);
     const args = { week: initial.clicker.week, taps: 11, request_id: crypto.randomUUID() };
-    const unlocked = await call("tap", args);
-    assert.equal(unlocked.shop_unlocked, true);
-    assert.equal(unlocked.clicker.rate_units, 25.2);
-    assert.equal(unlocked.balance, 151);
-    assert.equal((await call("tap", args)).balance, unlocked.balance);
+    const first = await call("tap", args);
+    assert.equal(first.shop_unlocked, false);
+    assert.equal(first.tap_receipt?.tap_units?.length, 11);
+    assert.equal(first.tap_receipt?.tap_units?.reduce((sum, units) => sum + units, 0), first.balance);
+    assert.deepEqual((await call("tap", args)).tap_receipt, first.tap_receipt);
     await role("root", viewer);
-    await db.query("update private.beacon_reward_clicker set lifetime_taps=90 where owner_id=$1", [viewer]);
-    await db.query("insert into private.beacon_coin_ledger(owner_id,kind,source,amount) values ($1,'tap','fixture',$2)", [viewer, 4000 * scale]);
+    await db.query("update private.beacon_reward_clicker set tokens=12 where owner_id=$1", [viewer]);
     await role("authenticated", viewer);
+    const unlocked = await call("tap", { ...args, taps: 9, request_id: crypto.randomUUID() });
+    assert.equal(unlocked.shop_unlocked, true);
+    assert.equal(unlocked.clicker.rate_units, 126);
+    assert.equal(unlocked.balance, 252);
     await role("root", viewer);
+    await db.query("insert into private.beacon_coin_ledger(owner_id,kind,source,amount) values ($1,'tap','fixture',$2)", [viewer, 4000 * scale]);
     await db.query("update private.beacon_reward_clicker set week_start=week_start-1,taps=500 where owner_id=$1", [viewer]);
     await role("authenticated", viewer);
     const reset = await call("view");
@@ -344,4 +349,17 @@ test("Mini Beacon grows automatically, opens Shop after ten taps, and caps boost
   } finally {
     await db.close();
   }
+});
+
+
+test("each growth milestone starts a longer fresh tap count and raises the base rate", () => {
+  let lifetime = 0;
+  for (const [index, taps] of miniBeaconMilestones.entries()) {
+    assert.equal(miniBeaconGrowth(lifetime).target, taps);
+    lifetime += taps;
+    assert.equal(miniBeaconGrowth(lifetime).progress, index === 9 ? 1 : 0);
+    assert.equal(miniBeaconRateUnits(lifetime), 126 * (index + 1));
+  }
+  assert.equal(lifetime, 51870);
+  assert.equal(miniBeaconRateUnits(lifetime, 5), 1260);
 });

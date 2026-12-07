@@ -1,6 +1,8 @@
 import React from "react";
-import { View } from "react-native";
-import { Button, Sheet, Txt, useTheme } from "@/src/shared/ui";
+import { Text, View } from "react-native";
+import { ArrowLeft } from "lucide-react-native";
+import { ActionRow } from "@/src/shared/ContextMenu";
+import { Sheet, useTheme } from "@/src/shared/ui";
 export function PlanningEditor({
   inline,
   title,
@@ -8,7 +10,7 @@ export function PlanningEditor({
   onClose,
   children,
 }: React.ComponentProps<typeof Sheet> & { inline: boolean }) {
-  const { styles } = useTheme();
+  const { styles, colors } = useTheme();
   if (!inline)
     return (
       <Sheet title={title} visible={visible} onClose={onClose}>
@@ -17,9 +19,9 @@ export function PlanningEditor({
     );
   if (!visible) return null;
   return (
-    <View style={[styles.card, { gap: 12 }]}>
-      <Button title="Back to decision" compact secondary onPress={onClose} />
-      <Txt>{title}</Txt>
+    <View style={{ gap: 12 }}>
+      <ActionRow label="Back to decision" icon={<ArrowLeft size={17} color={colors.muted} />} onPress={onClose} />
+      <Text accessibilityRole="header" style={styles.h2}>{title}</Text>
       {children}
     </View>
   );

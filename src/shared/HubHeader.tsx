@@ -1,4 +1,4 @@
-import { Text, View } from "react-native";
+import { Text, View, useWindowDimensions } from "react-native";
 import { router } from "expo-router";
 import { CalendarDays } from "lucide-react-native";
 import { PremiumHeaderButton } from "@/src/features/profile/components/PremiumEntry";
@@ -11,6 +11,7 @@ export function HubHeader({ title, showActions, testID }: {
   testID: string;
 }) {
   const { colors, tokens } = useDesignTheme();
+  const { width, fontScale } = useWindowDimensions();
   return (
     <GlassBar style={{ borderRadius: 0, borderWidth: 0, borderBottomWidth: 1, borderBottomColor: colors.border }}>
       <View
@@ -35,7 +36,7 @@ export function HubHeader({ title, showActions, testID }: {
             <IconButton label="Open calendar" onPress={() => router.push("/calendar")}>
               <CalendarDays size={tokens.iconSize.md} color={colors.textPrimary} />
             </IconButton>
-            <InboxButton />
+            <InboxButton showLabel={width >= 410 * fontScale} />
           </View>
         ) : null}
       </View>

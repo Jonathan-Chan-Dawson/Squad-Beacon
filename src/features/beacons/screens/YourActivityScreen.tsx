@@ -1,6 +1,5 @@
 import { ActivityActionBar } from "@/src/features/activity/ActivityActionBar";
 import { ActivityEmbedded } from "@/src/features/activity/ActivityFrame";
-import { SemanticEmpty } from "@/src/features/onboarding/OnboardingUI";
 import React, {
   useCallback,
   useContext,
@@ -722,55 +721,33 @@ export default function YourActivityScreen() {
             </Pressable>
           ) : null}
         </View>
-        {allEmpty ? (
-          <View testID="your-activity-empty">
-            <SemanticEmpty
-              name="empty.upcoming"
-              illustration="emptyUpcoming"
-              density="hero"
-              action={{ label: "Explore Beacons", onPress: exploreBeacons }}
-              secondaryActions={[
-                { label: "Create Beacon", onPress: createBeacon },
-              ]}
-            />
-          </View>
-        ) : null}
-        {!allEmpty && searchedPeriods.active.length ? (
-          <View
-            style={{ gap: tokens.space.sm }}
-            testID="your-activity-now-section"
-          >
-            <Text
-              accessibilityRole="header"
-              style={{ color: colors.textPrimary, ...tokens.type.titleSmall }}
-            >
-              Happening Now
+        <View
+          style={{ gap: tokens.space.sm, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: tokens.space.sm }}
+          testID="your-activity-now-section"
+        >
+          <Text accessibilityRole="header" style={{ color: colors.textPrimary, ...tokens.type.titleSmall }}>
+            Current Activity
+          </Text>
+          {searchedPeriods.active.map(activity => renderPersonalCard(activity.id))}
+        </View>
+        <View
+          style={{ gap: tokens.space.sm, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: tokens.space.sm }}
+          testID="your-activity-upcoming-section"
+        >
+          <Text accessibilityRole="header" style={{ color: colors.textPrimary, ...tokens.type.titleSmall }}>
+            Up Next
+          </Text>
+          {searchedPeriods.upcoming.map(activity => renderPersonalCard(activity.id))}
+          {!searchedPeriods.active.length && !searchedPeriods.upcoming.length && !loading && (
+            <Text testID={allEmpty ? "your-activity-empty" : undefined}
+              style={{ color: colors.textSecondary, ...tokens.type.secondary }}>
+              {isSearching ? "No current or upcoming activities match this search." : "Nothing scheduled right now."}
             </Text>
-            {searchedPeriods.active.map((activity) =>
-              renderPersonalCard(activity.id),
-            )}
-          </View>
-        ) : null}
-        {!allEmpty && searchedPeriods.upcoming.length ? (
-          <View
-            style={{ gap: tokens.space.sm }}
-            testID="your-activity-upcoming-section"
-          >
-            <Text
-              accessibilityRole="header"
-              style={{ color: colors.textPrimary, ...tokens.type.titleSmall }}
-            >
-              Coming Up
-            </Text>
-            {searchedPeriods.upcoming.map((activity) =>
-              renderPersonalCard(activity.id),
-            )}
-          </View>
-        ) : null}
+          )}
+        </View>
 
-        {!allEmpty ? (
           <View
-            style={{ gap: tokens.space.sm }}
+            style={{ gap: tokens.space.sm, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: tokens.space.sm }}
             testID="your-activity-history-section"
           >
             {showHistoryRows ? (
@@ -1031,7 +1008,6 @@ export default function YourActivityScreen() {
               </>
             ) : null}
           </View>
-        ) : null}
       </ScrollView>
     </View>
   );

@@ -1,6 +1,17 @@
 import { planLocalDateTimeToISO } from "@/src/features/plans/domain";
 import { addLocalDays } from "@/src/features/plans/routines";
 import { localDate } from "@/src/shared/domain";
+import type { PlanningSlot } from "./types";
+
+export function planningSlotDayKey(slot: PlanningSlot) {
+  return `${slot.timezone}:${localDate(new Date(slot.starts_at), slot.timezone)}`;
+}
+
+export function planningSlotDateLabel(slot: PlanningSlot) {
+  return new Date(slot.starts_at).toLocaleDateString([], {
+    weekday: "short", month: "short", day: "numeric", timeZone: slot.timezone,
+  });
+}
 
 export function planningTimezone(timezone?: string) {
   if (timezone) {
@@ -61,6 +72,7 @@ export function planningTimeSummary(
   timezone: string,
   now = Date.now(),
   end?: string,
+  showDate = true,
 ) {
   const start = new Date(value);
   if (!Number.isFinite(+start)) return "Choose a time";
@@ -84,7 +96,8 @@ export function planningTimeSummary(
         ? "Tomorrow"
         : date.format(start);
   const finish = end && new Date(end);
+  const prefix = showDate ? `${label} · ` : "";
   return finish && Number.isFinite(+finish)
-    ? `${label} · ${time.format(start)}–${localDate(finish, timezone) === day ? "" : date.format(finish) + " · "}${time.format(finish)}`
-    : `${label} · ${time.format(start)}`;
+    ? `${prefix}${time.format(start)}–${localDate(finish, timezone) === day ? "" : date.format(finish) + " · "}${time.format(finish)}`
+    : `${prefix}${time.format(start)}`;
 }

@@ -27,6 +27,7 @@ import {
   ChevronUp,
   LayoutList,
   Columns2,
+  CalendarPlus,
 } from "lucide-react-native";
 import { HomeAction } from "../HomeAction";
 import { useDesignTheme } from "@/src/shared/design-system";
@@ -294,7 +295,7 @@ export function useSocialFriendsController(includeActivityPreview = false) {
         action?.();
       }}
       primaryAction={detail && eligible.has(detail.id) ? (
-        <Button title="Plan Together" onPress={() => {
+        <Button title="Plan Together" icon={<CalendarPlus size={17} color={colors.onAccent} />} onPress={() => {
           afterDetail.current = () => plan([detail.id]);
           setDetailId(null);
         }} />
@@ -495,6 +496,7 @@ export function SocialFriendRow({
       </Pressable>
       <HomeAction
         title={selected ? "✓ Added" : "Plan"}
+        icon={selected ? undefined : <CalendarPlus size={15} color={colors.textSecondary} />}
         outlined
         label={
           (selected ? "Deselect " : "Select ") + friend.name + " for planning"
@@ -770,6 +772,7 @@ export function SocialFriendsSection() {
         {userId && (
           <HomeAction title={planning ? "Cancel" : "Plan"}
             label={planning ? "Cancel planning" : "Plan with friends"}
+            icon={planning ? undefined : <CalendarPlus size={15} color={colors.textSecondary} />}
             plain={planning} outlined={!planning} selected={planning}
             onPress={() => setPlanning((active) => !active)} />
         )}

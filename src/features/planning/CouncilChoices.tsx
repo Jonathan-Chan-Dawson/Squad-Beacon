@@ -7,14 +7,14 @@ import { planningInteraction } from "./planningInteraction";
 import { useNow } from "@/src/shared/useNow";
 import { submitPlanning } from "./submission";
 import { ProposalEditor } from "./ProposalEditor";
-import { PlanningActionRow, PlanningLink } from "./PlanningControls";
+import { PlanningActionRow, PlanningLink, PlanningOptionIcon, PlanningResultPanel } from "./PlanningControls";
 import {
   canReadPlanningThread,
   validateCouncilProposal,
   canManagePlanningThread,
   visiblePlanningProposals,
 } from "./domain";
-import { Check } from "lucide-react-native";
+import { Check, Vote } from "lucide-react-native";
 import type { PlanningThread } from "./types";
 
 export function CouncilProposalReview({
@@ -130,10 +130,8 @@ export function CouncilChoices({
   onBeforeRespond,
   onOpenBeaconEditor,
   onDirtyChange,
-  mapPreview = false,
 }: {
   onDirtyChange?: (dirty: boolean) => void;
-  mapPreview?: boolean;
   threadId: string;
   compact?: boolean;
   expanded: boolean;
@@ -159,41 +157,11 @@ export function CouncilChoices({
     choices.some((choice) => !ballot?.proposal_ids.includes(choice));
   React.useEffect(() => {
     onDirtyChange?.(!!state?.eligible && hasEdits);
+    return () => onDirtyChange?.(false);
   }, [state?.eligible, hasEdits, onDirtyChange]);
   if (!state) return null;
-  const { thread, eligible, options, votes } = state;
+  const { thread, eligible, options } = state;
   const approval = thread.vote_method === "approval";
-  const answered = approval ? !!ballot : !!vote;
-  const manages =
-    thread.owner_id === userId || thread.coowner_ids.includes(userId ?? "");
-  const showCounts = answered || manages || thread.status !== "open";
-  const ballots = (data.planning_approval_ballots ?? []).filter(
-    (b) =>
-      b.thread_id === threadId &&
-      canReadPlanningThread(data, thread, b.user_id),
-  );
-  const counts = (id: string) =>
-    data.planning_option_counts?.find(
-      (c) => c.thread_id === threadId && c.proposal_id === id,
-    )?.total ??
-    (approval
-      ? ballots.filter(
-          (b) =>
-            b.proposal_ids.includes(id) &&
-            !data.blocks.some((x) => {
-              const author = options.find((p) => p.id === id)?.author_id;
-              return (
-                (x.blocker_id === b.user_id && x.blocked_id === author) ||
-                (x.blocked_id === b.user_id && x.blocker_id === author)
-              );
-            }) &&
-            !data.blocks.some(
-              (x) =>
-                (x.blocker_id === userId && x.blocked_id === b.user_id) ||
-                (x.blocked_id === userId && x.blocker_id === b.user_id),
-            ),
-        ).length
-      : votes.filter((v) => v.proposal_id === id).length);
   async function save(ids: string[], explicitNone: boolean) {
     ids = ids.filter((id) => options.some((option) => option.id === id));
     if (approval && !explicitNone && !ids.length) {
@@ -228,8 +196,9 @@ export function CouncilChoices({
   }
   const visible = expanded ? options : options.slice(0, 3);
   const updated = ballot?.updated_at ?? vote?.updated_at ?? vote?.created_at;
-  return (
+  const contents = (
     <View style={{ gap: compact ? 0 : 8 }}>
+      {expanded && eligible && <Txt muted>{approval ? "Choose all that work" : "Choose one option"}</Txt>}
       {visible.map((option) => {
         const selected = approval
           ? choices.includes(option.id)
@@ -273,7 +242,7 @@ export function CouncilChoices({
               backgroundColor: compact ? selected ? colors.lime : "transparent" : colors.bg,
             }}
           >
-            <BeaconIcon category={option.payload.category} size={32} />
+            <PlanningOptionIcon category={option.payload.category} size={30} />
             <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
               <Text numberOfLines={compact ? 2 : undefined} style={styles.body}>{option.payload.title}</Text>
               {(!option.payload.flexible_time || !!option.payload.label) && (
@@ -284,18 +253,13 @@ export function CouncilChoices({
                 </Text>
               )}
               {isNew && <Txt muted>New since your vote</Txt>}
-              {showCounts && (
-                <Txt muted>
-                  {counts(option.id)} {approval ? "approvals" : "votes"}
-                </Txt>
-              )}
             </View>
             <Txt>{selected ? "✓" : approval ? "□" : "○"}</Txt>
           </Pressable>
         );
       })}
       {!expanded && options.length > 3 && (
-        <Button compact secondary title={mapPreview ? `See all ${options.length} options` : "Show All Options"} onPress={onExpand} />
+        <Button compact secondary title="Show all options" onPress={onExpand} />
       )}
       {approval && eligible && (
         <>
@@ -324,31 +288,24 @@ export function CouncilChoices({
             !p.approved &&
             !p.disqualified_at,
         ) && <Txt muted>Your suggestion is awaiting organizer approval.</Txt>}
-      {answered && (
-        <Txt muted>
-          {approval && ballot?.none_work
-            ? "Your response: None work for me"
-            : "Your choices are saved. You can change them until the deadline."}
-        </Txt>
-      )}
       {error && (
         <Text accessibilityRole="alert" style={styles.error}>
           {error}
         </Text>
       )}
       {!eligible && <Txt muted>Responses are closed.</Txt>}
-      {expanded && eligible && !mapPreview && (
+      {expanded && eligible && (
         <PlanningLink
           title="Suggest an option"
           onPress={() => setAdding(!adding)}
         />
       )}
-      {adding && eligible && (
+      {eligible && (
         <ProposalEditor
           inline
           onOpenBeaconEditor={onOpenBeaconEditor}
           thread={thread}
-          visible
+          visible={adding}
           onClose={() => setAdding(false)}
           onSave={async (payload) => {
             validateCouncilProposal(thread, payload);
@@ -363,4 +320,9 @@ export function CouncilChoices({
       )}
     </View>
   );
+  return expanded ? (
+    <PlanningResultPanel title="Your vote" icon={<Vote size={17} color={colors.primary} />}>
+      {contents}
+    </PlanningResultPanel>
+  ) : contents;
 }

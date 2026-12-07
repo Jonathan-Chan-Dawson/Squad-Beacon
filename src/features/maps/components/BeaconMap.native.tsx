@@ -750,6 +750,7 @@ export default function BeaconMap({
         now,
         identityLookup,
         availabilityNow,
+        markerStates,
       ),
     [
       artworkCache,
@@ -762,6 +763,7 @@ export default function BeaconMap({
       identityViewer,
       identityLookup,
       availabilityNow,
+      markerStates,
       now,
     ],
   );

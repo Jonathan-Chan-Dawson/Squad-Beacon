@@ -2,8 +2,6 @@ import type { Data } from "@/src/shared/types";
 import type { PlanningThread, PlanningSlot, AvailabilityChoice } from "./types";
 import { canReadPlanningThread } from "./domain";
 import { planLocalDateTimeToISO } from "@/src/features/plans/domain";
-import { localDate } from "@/src/shared/domain";
-import { addLocalDays } from "@/src/features/plans/routines";
 
 export const connectedPlanningEnabled = (data: Data) =>
   data.is_demo === true || data.capabilities?.connected_planning === true;
@@ -18,37 +16,45 @@ export function interestTarget(value: string | undefined): number | null {
   return count;
 }
 
-export function suggestedSlots(
-  now: number,
-  newId: () => string,
-  context?: Partial<import("./types").BeaconDraft>,
-): PlanningSlot[] {
-  const timezone =
-    context?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const duration =
-    context?.starts_at && context.ends_at
-      ? Date.parse(context.ends_at) - Date.parse(context.starts_at)
-      : 3600000;
-  const minutes =
-    duration >= 300000 && duration <= 86400000 ? duration : 3600000;
-  return Array.from({ length: 3 }, (_, i) => {
-    const day = addLocalDays(localDate(new Date(now), timezone), i + 2);
-    const start = planLocalDateTimeToISO(day, "18:00", timezone);
-    return {
-      id: newId(),
-      thread_id: "",
-      starts_at: start,
-      ends_at: new Date(Date.parse(start) + minutes).toISOString(),
-      timezone,
-      retired_at: null,
-    };
-  });
-}
 export function activeSlots(data: Data, id: string) {
   return (data.planning_slots ?? []).filter(
     (s) => s.thread_id === id && !s.retired_at,
   ).sort((a, b) => (a.position ?? Infinity) - (b.position ?? Infinity) ||
     Date.parse(a.starts_at) - Date.parse(b.starts_at) || a.id.localeCompare(b.id));
+}
+
+export function nextHourlyPlanningSlot(
+  slots: PlanningSlot[],
+  basis: number,
+  newId: () => string,
+  timezone: string,
+  duration?: Partial<Pick<PlanningSlot, "starts_at" | "ends_at">>,
+): { slot: PlanningSlot; adjusted: boolean } {
+  const latest = slots.reduce<PlanningSlot | undefined>((previous, slot) => {
+    const start = Date.parse(slot.starts_at);
+    const duration = Date.parse(slot.ends_at) - start;
+    if (slot.retired_at || !Number.isFinite(start) || !Number.isFinite(duration) ||
+      duration < 300000 || duration > 86400000) return previous;
+    return !previous || start > Date.parse(previous.starts_at) ? slot : previous;
+  }, undefined);
+  const hour = 3600000;
+  const previousStart = Date.parse(latest?.starts_at ?? "");
+  const requestedDuration = Date.parse(duration?.ends_at ?? "") - Date.parse(duration?.starts_at ?? "");
+  const length = latest ? Date.parse(latest.ends_at) - previousStart
+    : requestedDuration >= 300000 && requestedDuration <= 86400000 ? requestedDuration : hour;
+  const adjusted = !!latest && previousStart + hour <= basis;
+  const starts = !latest || adjusted ? basis + hour : previousStart + hour;
+  return {
+    adjusted,
+    slot: {
+      id: newId(),
+      thread_id: latest?.thread_id ?? "",
+      starts_at: new Date(starts).toISOString(),
+      ends_at: new Date(starts + length).toISOString(),
+      timezone: latest?.timezone ?? timezone,
+      retired_at: null,
+    },
+  };
 }
 export function availabilitySummary(
   data: Data,

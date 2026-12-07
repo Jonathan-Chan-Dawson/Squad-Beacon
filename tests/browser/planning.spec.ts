@@ -107,14 +107,15 @@ test("Vote controls submit in place and a resolved Draw shows only its canonical
   const vote = page.getByTestId("decision-row-demo-vote-weekend");
   const options = vote.getByRole("radio");
   await options.first().click();
+  await expect(vote.getByText("Vote saved", { exact: true })).toBeVisible();
+  await vote.getByRole("button", { name: "Edit response", exact: true }).click();
   await expect(options.first()).toHaveAttribute("aria-checked", "true");
-  await expect(vote.getByText(/Your vote saved/)).toBeVisible();
   await page.getByRole("button", { name: "Decisions", exact: true }).click();
   await page.getByRole("button", { name: "History", exact: true }).click();
   await expect(
     page
       .getByTestId("decision-row-demo-draw-result")
-      .getByText("This became a Beacon", { exact: true }),
+      .getByText("Beacon created", { exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "View Beacon", exact: true }),
@@ -140,9 +141,10 @@ test("Ping creation uses the focused composer and preserves conversion managemen
   await page.getByRole("button", { name: "Send Ping", exact: true }).click();
   await expect(page).toHaveURL(/activity-created/);
   await page.getByRole("button", { name: "Not Now", exact: true }).click();
+  await page.getByRole("button", { name: "Manage", exact: true }).click();
   await page
     .getByRole("button", {
-      name: "Review Beacon",
+      name: "Review & Create Beacon",
       exact: true,
     })
     .click();

@@ -32,7 +32,7 @@ import { shareBeaconInvitation } from "@/src/features/sharing/shareBeacon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   Bookmark,
-  CalendarDays,
+  CalendarRange,
   ChevronRight,
   ClipboardList,
   FolderOpen,
@@ -43,6 +43,8 @@ import { useBeacon } from "@/src/shared/store";
 import { useNow } from "@/src/shared/useNow";
 import { usePreferences } from "@/src/shared/preferences";
 import { useExploration } from "@/src/shared/exploration";
+import { resetDiscoveryFilters } from "@/src/shared/explorationFilters";
+import { explorationFilterCount } from "@/src/features/maps/filtering";
 import { activityWhen, friendIds } from "@/src/shared/domain";
 import { crew } from "@/src/shared/browsing";
 import {
@@ -88,6 +90,7 @@ export default function ActivitiesScreen() {
     switchDemoScenario,
   } = useBeacon();
   const exploration = useExploration();
+  const hasFilters = !!(exploration.query.trim() || exploration.area || explorationFilterCount(exploration.filters));
   const insets = useSafeAreaInsets();
   const now = useNow();
   const responseCount = selectBeaconAttention(data, userId, now);
@@ -583,7 +586,6 @@ export default function ActivitiesScreen() {
         {home.kind === "loading" ? (
           <Skeleton height={160} borderRadius={12} />
         ) : null}
-        {!userId || nowPreview.length || upcomingPreview.length ? (
           <View
             testID="home-explore-beacons"
             style={{
@@ -638,7 +640,16 @@ export default function ActivitiesScreen() {
             ) : (!userId && !publicBeacons.ready) || (loading && !data.activities.length) ? (
               <Skeleton height={110} borderRadius={12} />
             ) : !(userId ? nowPreview.length || upcomingPreview.length : publicNow.length || publicUpcoming.length) ? (
-              <Txt muted>No Beacons to explore right now.</Txt>
+              userId && hasFilters ? (
+                <SemanticEmpty name="empty.filtered" density="inline" action={{
+                  label: "Clear filters",
+                  onPress: () => {
+                    exploration.setQuery("");
+                    exploration.setArea(null);
+                    exploration.setFilters(resetDiscoveryFilters());
+                  },
+                }} />
+              ) : <Txt muted>No Beacons to explore right now.</Txt>
             ) : null}
             {(userId ? nowPreview.length : publicNow.length) ? (
               <Text
@@ -683,34 +694,6 @@ export default function ActivitiesScreen() {
               />
             )) : publicUpcoming.map(renderPublicBeacon)}
           </View>
-        ) : null}
-        {userId && home.kind === "compact" &&
-        !nowPreview.length &&
-        !upcomingPreview.length &&
-        (exploration.query.trim() ||
-          exploration.area ||
-          exploration.filters.audience !== "Everyone" ||
-          exploration.filters.category !== "All categories" ||
-          exploration.filters.time !== "All" ||
-          exploration.filters.planId) ? (
-          <SemanticEmpty
-            name="empty.filtered"
-            density="inline"
-            action={{
-              label: "Clear filters",
-              onPress: () => {
-                exploration.setQuery("");
-                exploration.setArea(null);
-                exploration.setFilters({
-                  audience: "Everyone",
-                  category: "All categories",
-                  time: "All",
-                  planId: null,
-                });
-              },
-            }}
-          />
-        ) : null}
           <View
             collapsable={false}
             style={{
@@ -741,7 +724,7 @@ export default function ActivitiesScreen() {
             >
               {(
                 [
-                  { title: "Plans", path: "/plans", icon: CalendarDays },
+                  { title: "Plans", path: "/plans", icon: CalendarRange },
                   {
                     title: "Saved",
                     path: "/my-collection?section=saved",

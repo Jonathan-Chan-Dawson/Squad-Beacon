@@ -2,7 +2,8 @@ import { router, useFocusEffect, type Href } from "expo-router";
 import { ChevronRight, Dices } from "lucide-react-native";
 import { useCallback, useRef } from "react";
 import { Pressable, Text, View } from "react-native";
-import { Button, useTheme } from "@/src/shared/ui";
+import { useTheme } from "@/src/shared/ui";
+import { HomeAction } from "../components/HomeAction";
 
 const spontaneityLabel = "I'm Bored, open Spontaneity Machine";
 
@@ -23,7 +24,7 @@ export function SpontaneityEntry({ compact = false }: { compact?: boolean }) {
   const { semanticColors: colors, styles, tokens } = useTheme();
   if (compact) {
     return (
-      <Button title="I’m bored" accessibilityLabel={spontaneityLabel} compact secondary onPress={open}
+      <HomeAction title="I’m bored" label={spontaneityLabel} outlined onPress={open}
         icon={<Dices size={15} color={colors.accent} />} />
     );
   }

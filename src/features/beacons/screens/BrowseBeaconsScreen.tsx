@@ -3,6 +3,7 @@ import { DiscoveryContextNote } from "@/src/features/discovery/DiscoveryContextN
 import { matchesSearch } from "@/src/shared/search";
 import {
   wantsHappeningNow,
+  resetDiscoveryFilters,
   selectedBeaconCategories,
 } from "@/src/shared/explorationFilters";
 import { BeaconCollections } from "../components/BeaconCollections";
@@ -20,6 +21,7 @@ import {
   Pressable,
   RefreshControl,
   SectionList,
+  ScrollView,
   Text,
   TextInput,
   View,
@@ -890,33 +892,10 @@ export default function BrowseBeaconsScreen() {
                   >
                     <Bookmark size={18} color={colors.textSecondary} />
                   </Pressable>
-                  <Pressable
-                    testID="browse-beacons-filter-button"
-                    accessibilityRole="button"
-                    accessibilityLabel={`Filters${filterCount ? `, ${filterCount} active` : ""}`}
-                    accessibilityState={{ selected: filterCount > 0 }}
-                    onPress={() => setFiltersOpen(true)}
-                    style={{
-                      minWidth: 44,
-                      minHeight: 44,
-                      alignItems: "center",
-                      justifyContent: "center",
-                    }}
-                  >
-                    <SlidersHorizontal
-                      size={19}
-                      color={filterCount ? colors.accent : colors.textSecondary}
-                    />
-                  </Pressable>
                 </View>
-                {exploration.area || filterCount > 0 ? (
-                  <View
-                    style={{
-                      flexDirection: "row",
-                      flexWrap: "wrap",
-                      gap: tokens.space.xs,
-                    }}
-                  >
+                <View style={{ flexDirection: "row", alignItems: "center", gap: tokens.space.xs }}>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false}
+                    style={{ flex: 1 }} contentContainerStyle={{ gap: tokens.space.xs, alignItems: "center" }}>
                     {exploration.area ? (
                       <Pressable
                         accessibilityRole="button"
@@ -930,7 +909,7 @@ export default function BrowseBeaconsScreen() {
                           gap: 5,
                           paddingHorizontal: tokens.space.sm,
                           borderRadius: tokens.radius.pill,
-                          backgroundColor: colors.surfaceRaised,
+                          backgroundColor: colors.surfaceSelected,
                         }}
                       >
                         <Compass size={14} color={colors.accent} />
@@ -962,9 +941,11 @@ export default function BrowseBeaconsScreen() {
                           maxWidth: "100%",
                           justifyContent: "center",
                           paddingHorizontal: 8,
+                          borderRadius: tokens.radius.pill,
+                          backgroundColor: colors.surfaceSelected,
                         }}
                       >
-                        <Text style={{ color: colors.textSecondary }}>
+                        <Text style={{ color: colors.textPrimary }}>
                           {discoveryFriendScopeLabel(
                             data,
                             userId,
@@ -992,27 +973,42 @@ export default function BrowseBeaconsScreen() {
                           minHeight: 44,
                           justifyContent: "center",
                           paddingHorizontal: 8,
+                          borderRadius: tokens.radius.pill,
+                          backgroundColor: colors.surfaceSelected,
                         }}
                       >
-                        <Text style={{ color: colors.textSecondary }}>
+                        <Text style={{ color: colors.textPrimary }}>
                           Happening now ×
                         </Text>
                       </Pressable>
                     )}
-                    {filterCount > 0 ? (
-                      <Text
-                        style={{
-                          alignSelf: "center",
-                          color: colors.textSecondary,
-                          ...tokens.type.caption,
-                        }}
-                      >
-                        {filterCount} filter{filterCount === 1 ? "" : "s"}{" "}
-                        active
-                      </Text>
-                    ) : null}
-                  </View>
-                ) : null}
+                    {selectedBeaconCategories(exploration.filters).map(category => (
+                      <Pressable key={category} accessibilityRole="button" accessibilityLabel={`Remove ${category} filter`}
+                        onPress={() => exploration.setFilters({ ...exploration.filters, categories: selectedBeaconCategories(exploration.filters).filter(value => value !== category) })}
+                        style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 10, borderRadius: tokens.radius.pill, backgroundColor: colors.surfaceSelected }}>
+                        <Text style={{ color: colors.textPrimary, ...tokens.type.caption }}>{category} ×</Text>
+                      </Pressable>
+                    ))}
+                    {!filterCount && !exploration.area && (
+                      <Text style={{ color: colors.textSecondary, ...tokens.type.caption }}>All Beacons</Text>
+                    )}
+                  </ScrollView>
+                  <Pressable
+                    testID="browse-beacons-filter-button" accessibilityRole="button"
+                    accessibilityLabel={`Filters${filterCount ? `, ${filterCount} active` : ""}`}
+                    accessibilityState={{ selected: filterCount > 0 }}
+                    onPress={() => setFiltersOpen(true)}
+                    style={{
+                      minHeight: 44, flexDirection: "row", alignItems: "center", gap: 6,
+                      paddingHorizontal: 10, borderWidth: 1, borderRadius: tokens.radius.button,
+                      borderColor: filterCount ? colors.accent : colors.border,
+                      backgroundColor: filterCount ? colors.surfaceSelected : colors.surface,
+                    }}
+                  >
+                    <SlidersHorizontal size={16} color={filterCount ? colors.accent : colors.textSecondary} />
+                    <Text style={{ color: colors.textPrimary, ...tokens.type.caption }}>Filters{filterCount ? ` · ${filterCount}` : ""}</Text>
+                  </Pressable>
+                </View>
               </View>
 
               {requestError ||
@@ -1079,7 +1075,7 @@ export default function BrowseBeaconsScreen() {
                           : "empty.discovery"
                     }
                     illustration="discovery"
-                    density="section"
+                    density="inline"
                     action={
                       exploration.query.trim() ||
                       filterCount ||
@@ -1089,12 +1085,7 @@ export default function BrowseBeaconsScreen() {
                             onPress: () => {
                               exploration.setQuery("");
                               exploration.setArea(null);
-                              exploration.setFilters({
-                                audience: "Everyone",
-                                category: "All categories",
-                                time: "All",
-                                planId: null,
-                              });
+                              exploration.setFilters(resetDiscoveryFilters());
                             },
                           }
                         : { label: "Explore on Map", onPress: () => openMap() }

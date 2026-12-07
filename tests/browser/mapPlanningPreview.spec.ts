@@ -8,6 +8,10 @@ for (const [kind, label] of [
 ] as const) {
   test(`${label} Map pin previews and opens the full item`, async ({ page }, info) => {
     const title = `${label} at the lakefront`;
+    await page.addInitScript(
+      (appearance) => localStorage.setItem("beacon.appearance", appearance),
+      kind === "time" || kind === "draw" ? "light" : "dark",
+    );
     await mockOnboardingAccount(page, {
       configureSnapshot(data, viewer) {
         const starts = new Date(Date.now() + 48 * 3600000);
@@ -29,6 +33,16 @@ for (const [kind, label] of [
           winner_proposal_id: null, replaced_from_proposal_id: null, materialized_activity_id: null,
           created_at: new Date().toISOString(), resolved_at: null,
         });
+        if (kind === "ping") {
+          const participant = "95555555-5555-4555-8555-555555555555";
+          const stamp = new Date().toISOString();
+          data.profiles.push({ ...data.profiles[0], id: participant, name: "Riley Park", viewer_can_view_full_profile: true });
+          data.friendships.push({ id: "ping-participant", sender_id: host, recipient_id: participant, status: "accepted" });
+          data.planning_ping_responses.push({
+            thread_id: "map-planning", user_id: participant, response: "interested",
+            auto_rsvp: false, created_at: stamp, updated_at: stamp,
+          });
+        }
         if (kind === "time") data.planning_slots = [0, 1, 2].map((offset) => ({
           id: `slot-${offset}`, thread_id: "map-planning",
           starts_at: new Date(starts.getTime() + offset * 86400000).toISOString(),
@@ -44,13 +58,16 @@ for (const [kind, label] of [
       },
     });
     await page.goto("/council/map-planning");
+    await page.getByRole("button", { name: "Decision actions", exact: true }).click();
+    await page.screenshot({ path: info.outputPath(`${kind}-decision-menu.png`) });
     if (kind === "vote" || kind === "draw") {
       await page.getByRole("button", { name: "Choices", exact: true }).click();
       const choices = page.getByRole("dialog", { name: kind === "vote" ? "Vote choices" : "Draw choices" });
+      await choices.getByText("Option 4", { exact: true }).scrollIntoViewIfNeeded();
       await expect(choices.getByText("Option 4", { exact: true })).toBeInViewport();
       await page.screenshot({ path: info.outputPath(`${kind}-choices.png`) });
       await choices.getByRole("button", { name: "Show on Map", exact: true }).click();
-      await expect(page.getByRole("button", { name: "Choices", exact: true })).toBeVisible();
+      await expect(page.getByTestId("map-decision-focus")).toBeVisible();
     } else {
       await page.getByRole("button", { name: "Show on Map", exact: true }).click();
     }
@@ -60,26 +77,25 @@ for (const [kind, label] of [
     await expect(page.getByTestId("map-planning-callout")).toBeVisible();
     await expect(page.getByRole("dialog", { name: label, exact: true })).toHaveCount(0);
     await expect(preview).toContainText("Lakefront Park");
+    if (kind === "ping") await expect(preview.getByText("1 interested", { exact: true })).toBeVisible();
     await expect(page.getByTestId("map-planning-projector")).toBeVisible();
     await page.screenshot({ path: info.outputPath(`${kind}-map.png`) });
     if (kind === "time") {
-      await expect(preview.getByTestId(/^time-option-/)).toHaveCount(2);
-      const first = preview.getByTestId("time-option-slot-0").getByRole("radio", { name: "Yes", exact: true });
-      await first.click();
-      await preview.getByRole("button", { name: "See all 3 times", exact: true }).click();
-      await expect(preview.getByTestId(/^time-option-/)).toHaveCount(3);
-      await expect(first).toHaveAttribute("aria-checked", "true");
+      await expect(preview.getByTestId(/^time-option-/)).toHaveCount(0);
+      await expect(preview.getByText("+1 more time", { exact: true })).toBeVisible();
     }
     if (kind === "vote" || kind === "draw") {
       await expect(preview.getByText("Option 4", { exact: true })).toHaveCount(0);
-      await preview.getByRole("button", { name: `See all 4 ${kind === "vote" ? "options" : "entries"}`, exact: true }).click();
-      await expect(preview.getByText("Option 4", { exact: true })).toBeVisible();
+      await expect(preview.getByRole("radio")).toHaveCount(0);
     }
-    await page.getByRole("button", { name: `Open ${label}`, exact: true }).click();
-    if (kind === "time")
-      await page.getByRole("button", { name: "Discard and leave", exact: true }).click();
+    const action = { ping: "View Ping", time: "Choose your times", vote: "Open vote", draw: "View draw" }[kind];
+    await expect(preview.getByRole("button", { name: action, exact: true })).toBeInViewport({ ratio: 1 });
+    await preview.getByRole("button", { name: action, exact: true }).click();
     await expect(page).toHaveURL(/\/council\/map-planning/);
-    await expect(page.getByRole("button", { name: "Show on Map", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Decision actions", exact: true })).toBeVisible();
+    if (kind === "time") {
+      await expect(page.getByTestId(/^time-option-/).filter({ visible: true })).toHaveCount(3);
+    }
     await page.screenshot({ path: info.outputPath(`${kind}-detail.png`) });
     await page.goBack();
     if (kind === "vote" || kind === "draw") {
@@ -125,6 +141,9 @@ test("a linked Beacon card can focus its Random Draw", async ({ page }, info) =>
     },
   });
   await page.goto("/council/demo-draw-result");
+  await expect(page.getByRole("button", { name: "View Beacon" })).toBeVisible();
+  await page.screenshot({ path: info.outputPath("draw-completed.png") });
+  await page.getByRole("button", { name: "Decision actions", exact: true }).click();
   await page.getByRole("button", { name: "Show on Map", exact: true }).click();
   const filter = page.getByRole("button", { name: "Exit Random Draw Focus", exact: true });
   await expect(filter).toBeVisible();

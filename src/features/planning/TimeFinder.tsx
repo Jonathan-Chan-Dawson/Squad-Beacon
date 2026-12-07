@@ -2,20 +2,20 @@ import { CreationRowGroup } from "@/src/features/beacons/components/CreationCont
 import { PlanningKindSelector } from "./PlanningKindSelector";
 import { PlanningAudienceField, PlanningCreationOptions, PlanningDateField } from "./PlanningCreationFields";
 import { PlanningTimeSlots } from "./PlanningTimeSlots";
-import { planningTimezone } from "./creationTiming";
+import { planningSlotDateLabel, planningSlotDayKey, planningTimeSummary, planningTimezone } from "./creationTiming";
 import {
   PlanningActionRow,
   PlanningChoiceRow,
+  PlanningResultPanel,
   PlanningDisclosure,
   PlanningLink,
   PlanningToggle,
 } from "./PlanningControls";
 import React, { useRef, useState } from "react";
 import {
-  CalendarClock,
+  CalendarClock, CalendarCheck, CalendarDays, Check, Clock3, Minus, X,
   ThumbsUp,
   CircleHelp,
-  Sparkles,
   ThumbsDown,
 } from "lucide-react-native";
 import { TimeSlotHeading } from "./PingPresentation";
@@ -547,13 +547,9 @@ export function AvailabilityControls({
   expanded,
   onExpand,
   onBeforeRespond,
-  previewLimit,
   onDirtyChange,
-  readOnly = false,
 }: {
-  previewLimit?: number;
   onDirtyChange?: (dirty: boolean) => void;
-  readOnly?: boolean;
   onBeforeRespond?: () => void;
   thread: PlanningThread;
   compact?: boolean;
@@ -567,7 +563,6 @@ export function AvailabilityControls({
     (a) => a.thread_id === thread.id && a.user_id === userId,
   );
   const slots = activeSlots(data, thread.id);
-  const summary = availabilitySummary(data, thread, userId ?? "", now);
   const [answers, setAnswers] = useState<Record<string, AvailabilityChoice>>(
     () =>
       Object.fromEntries(
@@ -579,7 +574,7 @@ export function AvailabilityControls({
   const [none, setNone] = useState(saved?.none_work ?? false);
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
-  const closed = readOnly ||
+  const closed =
     thread.status !== "open" ||
     Date.parse(thread.deadline_at) <= now ||
     !!thread.finalized_at;
@@ -587,6 +582,7 @@ export function AvailabilityControls({
     none !== (saved?.none_work ?? false);
   React.useEffect(() => {
     onDirtyChange?.(!closed && hasEdits);
+    return () => onDirtyChange?.(false);
   }, [closed, hasEdits, onDirtyChange]);
   if (!expanded)
     return (
@@ -622,29 +618,14 @@ export function AvailabilityControls({
     );
   const dirty =
     !saved ||
+    saved.slots_revision !== (thread.slots_revision ?? 1) ||
     slots.some((s) => answers[s.id] !== saved.answers[s.id]) ||
     none !== saved.none_work;
   return (
-    <View style={{ gap: compact ? 4 : 14 }}>
-      <View style={{ gap: 4 }}>
-        {previewLimit === undefined && (
-          <>
-            <Text style={styles.h2}>What works for you?</Text>
-            <Text style={styles.muted}>
-              Answer each time, then save your availability.
-            </Text>
-          </>
-        )}
-        {!!slots[0] && (
-          <Text style={styles.label}>
-            Times shown in{" "}
-            {[...new Set(slots.map((slot) => slot.timezone))].join(" · ")}
-          </Text>
-        )}
-      </View>
-      {(previewLimit === undefined ? summary.slots : [...summary.slots].sort(
-        (a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at),
-      ).slice(0, previewLimit)).map((s, index) => (
+    <PlanningResultPanel title="What works for you?" icon={<CalendarClock size={17} color={semanticColors.accent} />}>
+      {slots.length > 0 && slots.every((slot) => slot.timezone === slots[0].timezone) &&
+        <Txt muted>{slots[0].timezone.replaceAll("_", " ")}</Txt>}
+      {slots.map((s, index) => (
         <View
           key={s.id}
           testID={`time-option-${s.id}`}
@@ -662,23 +643,7 @@ export function AvailabilityControls({
           }}
         >
           <View style={{ minWidth: 0, gap: compact ? 3 : 8 }}>
-          <TimeSlotHeading slot={s} index={index} compact={compact} />
-          {summary.recommended.includes(s.id) && (
-            <View style={styles.row}>
-              <Sparkles size={13} color={colors.green} />
-              <Text style={[styles.label, { color: colors.green }]}>
-                {compact ? "Best so far" : "Best availability so far"}
-              </Text>
-            </View>
-          )}
-          {(!compact || closed || s.yes + s.maybe + s.no > 0) && <Text style={compact ? styles.label : styles.muted}>
-            {s.yes} Yes · {s.maybe} Maybe · {s.no} No
-          </Text>}
-          {closed && (
-            <Text style={styles.muted}>
-              Your answer: {saved?.answers[s.id] ?? "Unanswered"}
-            </Text>
-          )}
+          <TimeSlotHeading slot={s} now={now} showDate={index === 0 || planningSlotDayKey(slots[index - 1]) !== planningSlotDayKey(s)} showZone={slots.some((slot) => slot.timezone !== slots[0].timezone)} />
           </View>
           {!closed && (
             <View
@@ -701,6 +666,7 @@ export function AvailabilityControls({
                 const ChoiceIcon =
                   v === "yes" ? ThumbsUp : v === "maybe" ? CircleHelp : ThumbsDown;
                 const selected = answers[s.id] === v;
+                const tone = v === "yes" ? semanticColors.success : v === "maybe" ? semanticColors.warning : semanticColors.danger;
                 return (
                   <Pressable
                     key={v}
@@ -725,21 +691,21 @@ export function AvailabilityControls({
                       paddingHorizontal: 4,
                       borderRadius: 10,
                       borderWidth: 1,
-                      borderColor: selected ? semanticColors.accent : semanticColors.border,
+                      borderColor: selected ? tone : semanticColors.border,
                       flexDirection: "row",
                       flexWrap: "wrap",
                       gap: 4,
                       alignItems: "center",
                       justifyContent: "center",
                       backgroundColor: selected
-                        ? semanticColors.accent
+                        ? `${tone}26`
                         : semanticColors.surfaceRaised,
                       opacity: busy ? 0.65 : 1,
                     }}
                   >
                     <ChoiceIcon
                       size={16}
-                      color={selected ? semanticColors.onAccent : semanticColors.textSecondary}
+                      color={selected ? tone : semanticColors.textSecondary}
                       accessible={false}
                     />
                     <Text
@@ -753,7 +719,7 @@ export function AvailabilityControls({
                           textAlign: "center",
                           paddingVertical: 0,
                           fontWeight: answers[s.id] === v ? "700" : "400",
-                          color: selected ? semanticColors.onAccent : semanticColors.textSecondary,
+                          color: selected ? semanticColors.textPrimary : semanticColors.textSecondary,
                         },
                       ]}
                     >
@@ -840,12 +806,10 @@ export function AvailabilityControls({
         </>
       )}
       <Text accessibilityLiveRegion="polite" style={styles.muted}>
-        {busy ? "Saving availability…" : dirty && (Object.keys(answers).length > 0 || none) && !closed ? "Unsaved changes · Unanswered is not No." : status ||
-          (saved ? "Saved · " : "") +
-            `${summary.respondents} people answered. Unanswered is not No.`}
+        {busy ? "Saving availability…" : dirty && (Object.keys(answers).length > 0 || none) && !closed ? "Unsaved changes · Unanswered is not No." : status}
       </Text>
 
-    </View>
+    </PlanningResultPanel>
   );
 }
 
@@ -858,14 +822,15 @@ export function TimeFinalization({
 }) {
   const { data, userId, act } = useBeacon();
   const now = useNow();
-  const { colors } = useTheme();
+  const { colors, styles, semanticColors: c } = useTheme();
   const { requestConfirmation, confirmationDialog } = useConfirmation();
   const [selected, setSelected] = useState("");
   const summary = availabilitySummary(data, thread, userId ?? "", now);
   if (
     !userId ||
     !canManagePlanningThread(thread, userId) ||
-    thread.status !== "open"
+    thread.status !== "open" ||
+    !!thread.selected_slot_id
   )
     return null;
   const choice = summary.slots.find(
@@ -873,31 +838,62 @@ export function TimeFinalization({
   );
   const allowed =
     Date.parse(thread.deadline_at) <= now || summary.respondents > 0;
-  return (
-    <PlanningDisclosure
-      title="Select final time"
-      icon={<CalendarClock size={18} color={colors.green} />}
-      summary={
-        summary.respondents
-          ? `${summary.respondents} answered · Organizer decision`
-          : "Collect responses, or choose after the deadline"
-      }
-    >
+  const due = Date.parse(thread.deadline_at) <= now;
+  const content = (
+    <PlanningResultPanel title="Choose a time" icon={<CalendarClock size={17} color={c.accent} />}
+      summary={summary.recommended.length > 1 ? `${summary.recommended.length} tied` : undefined}>
       <View accessibilityRole="radiogroup" accessibilityLabel="Final time">
-        {summary.slots
-          .filter((s) => Date.parse(s.starts_at) > now)
-          .map((s) => (
-            <PlanningChoiceRow
-              key={s.id}
-              title={slotLabel(s)}
-              description={`${selected === s.id ? "Selected time · " : summary.recommended.includes(s.id) ? "Best availability so far · " : ""}${s.yes} Yes · ${s.maybe} Maybe · ${s.no} No`}
-              selected={selected === s.id}
-              onSelect={() => setSelected(s.id)}
-            />
-          ))}
+        <View style={{ gap: 8 }}>
+        {summary.slots.map((slot, index) => {
+          const previous = summary.slots[index - 1];
+          const newDay = !previous || planningSlotDayKey(slot) !== planningSlotDayKey(previous);
+          const future = Date.parse(slot.starts_at) > now;
+          const recommended = summary.recommended.includes(slot.id);
+          const totals = slot.yes + slot.maybe + slot.no;
+          const parts = [
+            { label: "Yes", total: slot.yes, color: c.success, Icon: Check },
+            { label: "Maybe", total: slot.maybe, color: c.warning, Icon: Minus },
+            { label: "No", total: slot.no, color: c.danger, Icon: X },
+          ];
+          return (
+            <View key={slot.id} style={{ gap: 8 }}>
+              {newDay && <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
+                <CalendarDays size={15} color={c.textSecondary} />
+                <Text style={[styles.muted, { flexGrow: 1 }]}>{planningSlotDateLabel(slot)}</Text>
+                <Txt muted>{slot.timezone.replaceAll("_", " ")}</Txt>
+              </View>}
+              <PlanningChoiceRow
+                title={planningTimeSummary(slot.starts_at, slot.timezone, now, slot.ends_at, false)}
+                accessibilityLabel={`${slotLabel(slot)}. ${slot.yes} Yes, ${slot.maybe} Maybe, ${slot.no} No`}
+                description={!future ? "Already started" : undefined}
+                selected={selected === slot.id}
+                onSelect={future ? () => setSelected(slot.id) : undefined}
+                result
+                recommended={recommended}
+                icon={<Clock3 size={17} color={recommended ? c.success : c.textSecondary} />}
+              >
+                <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+                  {parts.map(({ label, total, color, Icon }) => (
+                    <View key={label} style={{ flexDirection: "row", alignItems: "center", gap: 3 }}>
+                      <Icon size={13} color={color} aria-hidden />
+                      <Text style={[styles.label, { color: total > 0 ? color : c.textSecondary, fontVariant: ["tabular-nums"] }]}>{total} {label}</Text>
+                    </View>
+                  ))}
+                </View>
+                {!!totals && <View aria-hidden style={{ height: 4, borderRadius: 3, overflow: "hidden", flexDirection: "row", backgroundColor: c.border }}>
+                  {parts.filter(({ total }) => total > 0).map(({ label, total, color }) => (
+                    <View key={label} style={{ flex: total, backgroundColor: color }} />
+                  ))}
+                </View>}
+              </PlanningChoiceRow>
+            </View>
+          );
+        })}
+        </View>
       </View>
       <Button
         title="Confirm time"
+        icon={<CalendarCheck size={17} color={allowed && choice ? c.onAccent : c.textSecondary} />}
         disabled={!allowed || !choice}
         onPress={() => {
           if (!choice) return;
@@ -919,6 +915,11 @@ export function TimeFinalization({
         }}
       />
       {confirmationDialog}
+    </PlanningResultPanel>
+  );
+  return due ? content : (
+    <PlanningDisclosure title="Compare & select a time" keepMounted icon={<CalendarClock size={17} color={colors.green} />}>
+      {content}
     </PlanningDisclosure>
   );
 }

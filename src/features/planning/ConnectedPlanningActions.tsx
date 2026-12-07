@@ -1,14 +1,20 @@
 import {
-  ChevronRight,
+  CalendarCheck, CalendarDays, CheckCircle2, ChevronRight, ListChecks, MapPin, Radio, Sparkles,
   SlidersHorizontal,
-  Clock3,
-  MessageSquare,
-  CheckCircle2,
+  MessageSquare, Users,
 } from "lucide-react-native";
+import { cardSocialPreview } from "@/src/features/beacons/cardSocialPreview";
+import { eligibleStatusAttachments } from "@/src/features/beacons/statusAttachments";
+import { canViewBeaconMeetingDetails } from "@/src/features/people/previews/personPreview";
+import { ProfileAvatar } from "@/src/features/profile/ProfileAvatar";
 import { BeaconIcon } from "@/src/features/beacons/components/BeaconIcon";
+import { MapProjector } from "@/src/features/maps/components/MapProjector";
 import {
   PlanningChoiceRow,
   PlanningDisclosure,
+  PlanningResultBar,
+  PlanningResultPanel,
+  PlanningOptionIcon,
   PlanningLink,
   PlanningToggle,
 } from "./PlanningControls";
@@ -36,108 +42,95 @@ import {
   TimeFinalization,
 } from "./TimeFinder";
 import { planningInteraction } from "./planningInteraction";
+import { planningPhase } from "./planningPresentation";
+import { CouncilProposalReview } from "./CouncilChoices";
 
 export function LinkedPlanningBeacon({
   thread,
   reviewConflict = false,
+  compact = false,
+  showFeature = false,
 }: {
   thread: PlanningThread;
   reviewConflict?: boolean;
+  compact?: boolean;
+  showFeature?: boolean;
 }) {
   const { data, userId } = useBeacon();
   const now = useNow();
-  const { styles, colors } = useTheme();
+  const { styles, tokens, semanticColors: c, resolvedAppearance } = useTheme();
   if (!thread.materialized_activity_id) return null;
-  const activity = data.activities.find(
-    (a) => a.id === thread.materialized_activity_id,
-  );
+  const activity = data.activities.find((row) => row.id === thread.materialized_activity_id);
   if (!activity || !userId || !canReadBeaconActivity(data, activity, userId))
-    return (
-      <Txt muted>
-        {reviewConflict
-          ? "This plan already became a Beacon while you were reviewing. Its details are not shared with you."
-          : "This plan became a Beacon. Its details are not shared with you."}
-      </Txt>
-    );
+    return <Txt muted>{reviewConflict
+      ? "This plan became a Beacon while you were reviewing. Its details are private."
+      : "Beacon created · Details are private"}</Txt>;
   const state = beaconParticipation(data, userId, activity.id, now);
-  const role = data.beacon_roles.find(
-    (r) => r.activity_id === activity.id && r.user_id === userId,
+  const tone = tokens.categories[activity.category] ?? tokens.categories.Other;
+  const role = activity.status === "cancelled" ? "Cancelled" : state?.ended ? "Ended" :
+    state?.hosting ? "Hosting" : state?.going ? "Joined" : state?.pending ? "Requested" :
+    state?.invited || state?.response === "invited" ? "Invited" : undefined;
+  const when = new Date(activity.starts_at).toLocaleString(undefined, {
+    weekday: compact ? "short" : "long", month: "short", day: "numeric", hour: "numeric", minute: "2-digit",
+  });
+  const place = canViewBeaconMeetingDetails(data, activity.id, userId) &&
+    data.places.find((row) => row.activity_id === activity.id)?.label;
+  const people = !compact ? cardSocialPreview(data, userId, activity.id) : null;
+  const avatars = people?.rosterAllowed ? people.attendeeAvatars : people?.friendAvatars;
+  const canFeature = showFeature && eligibleStatusAttachments(data, userId, now)
+    .some((candidate) => candidate.type === "beacon" && candidate.id === activity.id);
+  const open = () => router.push({ pathname: "/activity/[id]", params: { id: activity.id } });
+  if (compact) return (
+    <Pressable accessibilityRole="button" accessibilityLabel="View Beacon" accessibilityHint={activity.title}
+      onPress={open} style={{ flexDirection: "row", alignItems: "center", gap: 10, padding: 10, minHeight: 58,
+        borderRadius: 12, backgroundColor: c.surfaceRaised, borderWidth: 1, borderColor: c.border }}>
+      <BeaconIcon category={activity.category} emoji={activity.decoration_emoji} size={33} />
+      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+        <Text style={[styles.label, { color: c.success }]}>Beacon created</Text>
+        <Text style={[styles.body, { fontWeight: "700" }]}>{activity.title}</Text>
+        <Txt muted>{role ? `${role} · ${when}` : when}</Txt>
+      </View>
+      <ChevronRight size={16} color={c.accent} />
+    </Pressable>
   );
-  const label =
-    activity.status === "cancelled"
-      ? "Beacon cancelled"
-      : state?.ended
-        ? "Beacon ended"
-        : state?.hosting
-          ? "Host"
-          : state?.going
-            ? role
-              ? "Organizer · Going"
-              : "Going ✓"
-            : state?.pending
-              ? "Request Pending"
-              : state?.response === "invited" || state?.invited
-                ? "Invited"
-                : state?.allowed.includes("join")
-                  ? "Eligible to Join"
-                  : "View activity";
   return (
-    <View style={{ gap: 4 }}>
-      <Text style={styles.muted}>
-        {reviewConflict
-          ? "This plan already became a Beacon while you were reviewing."
-          : "This became a Beacon"}
-      </Text>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="View Beacon"
-        accessibilityHint={`${activity.title}. ${label}. Opens the full Beacon.`}
-        onPress={() =>
-          router.push({
-            pathname: "/activity/[id]",
-            params: { id: activity.id },
-          })
-        }
-        style={{
-          minHeight: 64,
-          backgroundColor: colors.lime,
-          borderRadius: 14,
-          paddingHorizontal: 12,
-          flexDirection: "row",
-          alignItems: "center",
-          gap: 10,
-          paddingVertical: 8,
-        }}
-      >
-        <BeaconIcon category={activity.category} size={36} />
-        <View style={{ flex: 1, gap: 3 }}>
-          <Text style={[styles.body, { fontWeight: "700" }]}>
-            {activity.title}
-          </Text>
-          {thread.kind === "vote" && thread.result_summary && (
-            <Text style={styles.muted}>
-              {thread.result_summary.support}{" "}
-              {thread.vote_method === "approval" ? "approvals" : "votes"}
-              {thread.result_summary.tie_count > 1
-                ? " · Selected from a tie"
-                : ""}
-            </Text>
-          )}
-          <Text style={styles.muted}>
-            {new Date(activity.starts_at).toLocaleString([], {
-              month: "short",
-              day: "numeric",
-              hour: "numeric",
-              minute: "2-digit",
-            })}{" "}
-            · {label}
-          </Text>
+    <View style={{ gap: 12 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
+        <CheckCircle2 size={18} color={c.success} />
+        <Text style={[styles.body, { fontWeight: "700", color: c.success }]}>
+          {reviewConflict ? "Beacon created while you were reviewing" : "Beacon created"}
+        </Text>
+      </View>
+      <View style={{ backgroundColor: c.surfaceRaised, borderColor: c.border, borderWidth: 1, borderRadius: 18, padding: 16, gap: 15 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
+          <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 160, minWidth: 0, gap: 5 }}>
+            <Text style={[styles.label, { color: c.textSecondary }]}>{[activity.category, role].filter(Boolean).join(" · ")}</Text>
+            <Text accessibilityRole="header" style={[styles.h2, { color: c.textPrimary, fontSize: 25, lineHeight: 30 }]}>{activity.title}</Text>
+          </View>
+          <View pointerEvents="none" aria-hidden importantForAccessibility="no-hide-descendants"
+            style={{ width: 66, height: 75, alignItems: "center", paddingTop: 2 }}>
+            <MapProjector color={tone.color} top={46} height={22} width={66} center={33}
+              opacity={resolvedAppearance === "dark" ? 0.58 : 0.38} kind="beacon" />
+            <BeaconIcon category={activity.category} emoji={activity.decoration_emoji} size={54} />
+          </View>
         </View>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 3 }}>
-          <Text style={{ fontSize: 13, color: colors.green }}>View Beacon</Text>
-          <ChevronRight size={16} color={colors.green} />
+        <View style={{ gap: 7 }}>
+          <View style={styles.row}><CalendarDays size={16} color={c.textSecondary} /><View style={{ flex: 1 }}><Txt muted>{when}</Txt></View></View>
+          {!!place && <View style={styles.row}><MapPin size={16} color={c.textSecondary} /><View style={{ flex: 1 }}><Txt muted>{place}</Txt></View></View>}
+          {(!!avatars?.length || (people?.rosterAllowed && people.capacity.count > 0)) && <View style={[styles.row, { flexWrap: "wrap" }]}>
+            {!!avatars?.length ? avatars.map((profile) => <ProfileAvatar key={profile.id} profile={profile} size={22} />)
+              : <Users size={16} color={c.textSecondary} />}
+            {people?.rosterAllowed && !!people.capacity.count && <Txt muted>{people.capacity.count} going</Txt>}
+          </View>}
         </View>
-      </Pressable>
+        <Button title="View Beacon" icon={<Radio size={17} color={c.onAccent} />} onPress={open} />
+      </View>
+      {canFeature && <Pressable
+        accessibilityRole="button" accessibilityLabel="Feature on my status"
+        onPress={() => router.push({ pathname: "/activity-created", params: { id: activity.id, type: "beacon", intent: "feature" } })}
+        style={{ minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 }}>
+        <Sparkles size={16} color={c.accent} /><Text style={[styles.label, { color: c.accent }]}>Feature on my status</Text>
+      </Pressable>}
     </View>
   );
 }
@@ -181,8 +174,14 @@ export function ConnectedPlanningActions({
   returnPlanId,
   thread,
   onBeforeAction,
+  showSecondary = true,
+  compactBeacon = false,
+  organizerTools,
 }: {
   returnPlanId?: string;
+  showSecondary?: boolean;
+  compactBeacon?: boolean;
+  organizerTools?: React.ReactNode;
   thread: PlanningThread;
   onBeforeAction?: () => void;
 }) {
@@ -193,25 +192,37 @@ export function ConnectedPlanningActions({
   const [claimToken, setClaimToken] = useState("");
   const [backupBusy, setBackupBusy] = useState(false);
   const [backupError, setBackupError] = useState("");
-  const { styles, colors } = useTheme();
+  const { styles, tokens, semanticColors: c } = useTheme();
   if (!userId) return null;
   if (thread.materialized_activity_id)
     return (
       <View style={{ gap: 8 }}>
-        <OriginPlanningLink thread={thread} />
-        <LinkedPlanningBeacon thread={thread} />
-        {connectedPlanningEnabled(data) && (
-          <PlanningReplacement thread={thread} />
+        <LinkedPlanningBeacon thread={thread} compact={compactBeacon} showFeature={showSecondary} />
+        {showSecondary && <OriginPlanningLink thread={thread} />}
+        {showSecondary && connectedPlanningEnabled(data) && <PlanningReplacement thread={thread} />}
+        {showSecondary && thread.kind === "time" && <EarlierTimeSlots thread={thread} />}
+        {showSecondary && connectedPlanningEnabled(data) && canManagePlanningThread(thread, userId) &&
+          data.planning_organizer_messages?.some((message) => message.thread_id === thread.id) && (
+          <PlanningDisclosure title="Manage" keepMounted icon={<SlidersHorizontal size={17} color={c.textSecondary} />}>
+            <OrganizerMessageEditor thread={thread} hideEmpty />
+          </PlanningDisclosure>
         )}
       </View>
     );
   if (!connectedPlanningEnabled(data)) return null;
-  if (thread.continuation_closed_at || thread.not_organized_at)
-    return (
-      <Txt muted>
-        {thread.not_organized_at ? "Not Organized" : "Closed without a Beacon"}
-      </Txt>
-    );
+  const phase = planningPhase(thread, now);
+  if (phase === "closed" || phase === "cancelled" || phase === "expired" || phase === "no_options")
+    return showSecondary ? (
+      <View style={{ gap: 8 }}>
+        <OriginPlanningLink thread={thread} />
+        {canManagePlanningThread(thread, userId) && (
+          <PlanningDisclosure title="Manage" keepMounted icon={<SlidersHorizontal size={17} color={c.textSecondary} />}>
+            <OrganizerMessageEditor thread={thread} />
+            {organizerTools}
+          </PlanningDisclosure>
+        )}
+      </View>
+    ) : null;
   const manages = canManagePlanningThread(thread, userId);
   const owner = thread.owner_id === userId;
   const state = planningInteraction(data, userId, thread.id, now);
@@ -290,87 +301,49 @@ export function ConnectedPlanningActions({
       expected_actor_id: userId,
     });
   }
-  const chooseCouncil = due && (manages || !!token) && thread.kind === "vote";
+  const chooseCouncil = due && thread.status === "open" && (manages || !!token) && thread.kind === "vote";
+  const totalSupport = chooseCouncil ? options.reduce((sum, option) => sum + count(option.id), 0) : 0;
   const selectedLeader =
     leaders.find((p) => p.id === selected) ??
     (leaders.length === 1 && maximum > 0 ? leaders[0] : undefined);
   return (
     <View style={{ gap: 8 }}>
-      <OriginPlanningLink thread={thread} />
-      {thread.kind === "time" && (
-        <>
-      {manages && (
-        <PlanningDisclosure title="Compare times" summary={`${summary.respondents} people answered · Unanswered is not No`}>
-          {summary.slots.map((slot) => (
-            <View key={slot.id} style={{ gap: 3, paddingVertical: 8, borderTopWidth: 1, borderTopColor: colors.line }}>
-              <Text style={styles.body}>{slotLabel(slot)}</Text>
-              <Text style={styles.label}>{slot.yes} Yes · {slot.maybe} Maybe · {slot.no} No{summary.recommended.includes(slot.id) ? " · Best availability so far" : ""}</Text>
-            </View>
-          ))}
-        </PlanningDisclosure>
+      {showSecondary && <OriginPlanningLink thread={thread} />}
+      {thread.kind === "time" && phase !== "collecting" && !token && (
+        <TimeFinalization thread={thread} onBeforeAction={onBeforeAction} />
       )}
-
-          {!token && (
-            <TimeFinalization thread={thread} onBeforeAction={onBeforeAction} />
-          )}
-
-          <EarlierTimeSlots thread={thread} />
-          {thread.selected_slot_id && (
-            <View
-              style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}
-            >
-              <CheckCircle2 size={18} color={colors.green} />
-              <View style={{ flex: 1, gap: 3 }}>
-                <Text
-                  style={[styles.body, { fontWeight: "600", fontSize: 14 }]}
-                >
-                  {summary.slots.find((s) => s.id === thread.selected_slot_id)
-                    ? slotLabel(
-                        summary.slots.find(
-                          (s) => s.id === thread.selected_slot_id,
-                        )!,
-                      )
-                    : "Time selected"}
-                </Text>
-                <Text style={styles.muted}>
-                  Selected time · Beacon not published yet
-                </Text>
-              </View>
-            </View>
-          )}
-        </>
-      )}
+      {showSecondary && thread.kind === "time" && <EarlierTimeSlots thread={thread} />}
       {chooseCouncil && (
-        <>
-          <Txt>
-            {maximum
-              ? "Choose the winning activity"
-              : thread.vote_method === "approval"
-                ? "No options received approval."
-                : "No options received votes."}
-          </Txt>
-          <View
-            accessibilityRole="radiogroup"
-            accessibilityLabel="Winning activity"
-          >
-            {leaders.map((p) => (
-              <PlanningChoiceRow
-                key={p.id}
-                title={p.payload.title}
-                description={
-                  maximum
-                    ? `${count(p.id)} ${thread.vote_method === "approval" ? "approvals" : "votes"}`
-                    : "Zero support"
-                }
-                selected={selected === p.id}
-                onSelect={() => setSelected(p.id)}
-                icon={<BeaconIcon category={p.payload.category} size={30} />}
-              />
-            ))}
+        <PlanningResultPanel title="Results" icon={<ListChecks size={17} color={c.accent} />}
+          summary={maximum > 0 && leaders.length > 1 ? `${leaders.length}-way tie` : undefined}>
+          {leaders.length > 1 && <Txt muted>Choose the winning activity.</Txt>}
+          {thread.vote_method === "approval" && totalSupport > 0 && <Txt muted>Share of counted approvals</Txt>}
+          <View accessibilityRole="radiogroup" accessibilityLabel="Winning activity" style={{ gap: 8 }}>
+            {options.map((option) => {
+              const total = count(option.id);
+              const selectable = total === maximum && (leaders.length !== 1 || maximum === 0 || !!token);
+              const tone = tokens.categories[option.payload.category]?.color ?? c.accent;
+              const unit = thread.vote_method === "approval" ? "approval" : "vote";
+              return (
+                <PlanningChoiceRow
+                  key={option.id}
+                  title={option.payload.title}
+                  description={`${total} ${unit}${total === 1 ? "" : "s"}`}
+                  selected={selectedLeader?.id === option.id}
+                  onSelect={selectable ? () => setSelected(option.id) : undefined}
+                  result
+                  value={totalSupport > 0 ? `${Math.round(total / totalSupport * 100)}%` : undefined}
+                  icon={<PlanningOptionIcon category={option.payload.category} size={30} />}
+                >
+                  {totalSupport > 0 && <PlanningResultBar total={total} maximum={totalSupport} tone={tone} />}
+                </PlanningChoiceRow>
+              );
+            })}
           </View>
           {manages && !token && (
             <Button
               title="Confirm & Create Beacon"
+              icon={<CalendarCheck size={17} color={selectedLeader ? c.onAccent : c.textSecondary} />}
               disabled={!selectedLeader}
               onPress={() => {
                 const id = selectedLeader?.id;
@@ -386,15 +359,16 @@ export function ConnectedPlanningActions({
               }}
             />
           )}
-        </>
+        </PlanningResultPanel>
       )}
       {manages &&
         !token &&
         due &&
+        thread.status === "open" &&
         thread.kind === "draw" &&
         options.length > 0 && (
           <Button
-            title="Draw an activity"
+            title="Run Draw"
             onPress={() =>
               requestConfirmation({
                 title: "Run Draw & Create Beacon?",
@@ -405,23 +379,13 @@ export function ConnectedPlanningActions({
             }
           />
         )}
-      {owner && thread.kind === "ping" && thread.status === "open" && (
-        <Button
-          title="Review Beacon"
-          onPress={() => openPlanningReview(data, userId, thread, {returnPlanId})}
-        />
+      {owner && ((thread.kind === "ping" && thread.status === "open" && phase !== "collecting") ||
+        (thread.kind === "time" && thread.selected_slot_id)) && (
+        <Button title="Review & Create Beacon"
+          onPress={() => openPlanningReview(data, userId, thread, {returnPlanId})} />
       )}
-      {owner && thread.kind === "time" && thread.selected_slot_id && (
-        <Button
-          title="Review Beacon"
-          onPress={() => openPlanningReview(data, userId, thread, {returnPlanId})}
-        />
-      )}
-      {owner && thread.kind === "ping" && !child && (
-        <PlanningLink
-          title="Find a Time"
-          onPress={() => router.push(findTimeRoute(thread.id))}
-        />
+      {owner && thread.kind === "ping" && !child && phase !== "collecting" && (
+        <PlanningLink title="Find a Time" onPress={() => router.push(findTimeRoute(thread.id))} />
       )}
       {child && (
         <PlanningLink
@@ -433,12 +397,6 @@ export function ConnectedPlanningActions({
             })
           }
         />
-      )}
-      {due && !manages && !token && !canBackup && (
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
-          <Clock3 size={16} color={colors.muted} />
-          <Text style={styles.muted}>Waiting for Organizer</Text>
-        </View>
       )}
       {canBackup && !token && (
         <Button
@@ -529,17 +487,23 @@ export function ConnectedPlanningActions({
           />
         </>
       )}
-      {manages && (
+      {showSecondary && manages && (
         <PlanningDisclosure
-          title="Organizer options"
-          icon={<SlidersHorizontal size={18} color={colors.green} />}
-          summary={
-            owner
-              ? `Backup hosting ${thread.allow_backup_hosting ? "on" : "off"}`
-              : undefined
-          }
+          title="Manage"
+          keepMounted
+          icon={<SlidersHorizontal size={17} color={c.textSecondary} />}
+          summary={owner && thread.allow_backup_hosting ? "Backup hosting enabled" : undefined}
         >
-          {thread.kind === "time" && <AmendTimeSlots thread={thread} />}
+          <CouncilProposalReview thread={thread} onBeforeAction={onBeforeAction} />
+          {thread.kind === "time" && <>
+            {phase === "collecting" && <TimeFinalization thread={thread} onBeforeAction={onBeforeAction} />}
+            <AmendTimeSlots thread={thread} />
+          </>}
+          {owner && thread.kind === "ping" && phase === "collecting" && <>
+            <Button title="Review & Create Beacon"
+              onPress={() => openPlanningReview(data, userId, thread, {returnPlanId})} />
+            {!child && <PlanningLink title="Find a Time" onPress={() => router.push(findTimeRoute(thread.id))} />}
+          </>}
           {owner && (
             <PlanningToggle
               title="Allow Backup Hosting"
@@ -588,6 +552,8 @@ export function ConnectedPlanningActions({
               }
             />
           )}
+          <OrganizerMessageEditor thread={thread} />
+          {organizerTools}
         </PlanningDisclosure>
       )}
       {backupError && (
@@ -637,8 +603,11 @@ function PlanningReplacement({ thread }: { thread: PlanningThread }) {
         ).length);
   const maximum = Math.max(0, ...options.map((p) => counts(p.id)));
   const leaders = options.filter((p) => counts(p.id) === maximum);
+  const canReplace = manages && current?.status === "scheduled" &&
+    Date.parse(current.starts_at) > now && options.length > 0;
+  if (!previous?.activity_id && !canReplace) return null;
   return (
-    <View style={{ gap: 6 }}>
+    <PlanningDisclosure title="Beacon history & replacement">
       {previous?.activity_id && (
         <>
           <Txt muted>Previous Beacon · Cancelled</Txt>
@@ -650,10 +619,7 @@ function PlanningReplacement({ thread }: { thread: PlanningThread }) {
           />
         </>
       )}
-      {manages &&
-        current?.status === "scheduled" &&
-        Date.parse(current.starts_at) > now &&
-        options.length > 0 && (
+      {canReplace && (
           <PlanningLink
             title="Replace with next option"
             onPress={() => setEditing(!editing)}
@@ -696,11 +662,11 @@ function PlanningReplacement({ thread }: { thread: PlanningThread }) {
         </>
       )}
       {confirmationDialog}
-    </View>
+    </PlanningDisclosure>
   );
 }
 
-export function OrganizerMessageEditor({ thread }: { thread: PlanningThread }) {
+export function OrganizerMessageEditor({ thread, hideEmpty = false }: { thread: PlanningThread; hideEmpty?: boolean }) {
   const { data, userId, act } = useBeacon();
   const { styles, colors } = useTheme();
   const saved = data.planning_organizer_messages?.find(
@@ -718,8 +684,11 @@ export function OrganizerMessageEditor({ thread }: { thread: PlanningThread }) {
   const replies = (data.planning_organizer_messages ?? []).filter(
     (m) => m.thread_id === thread.id && m.user_id !== userId,
   );
+  if (hideEmpty && !replies.length && !saved) return null;
   return (
     <PlanningDisclosure
+      icon={<MessageSquare size={17} color={colors.muted} />}
+      keepMounted
       title={
         thread.owner_id === userId
           ? "Private replies"

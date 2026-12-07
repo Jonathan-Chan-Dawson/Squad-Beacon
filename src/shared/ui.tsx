@@ -1005,6 +1005,7 @@ export function Screen({
   scroll = true,
   compactHeader = false,
   compactTitleStart = false,
+  expandedTitleLines = 2,
   iconOnlyBack = false,
   scrollRequest,
   scrollPositionRef,
@@ -1022,6 +1023,7 @@ export function Screen({
   /** Use a compact single-row back/title/action header on focused screens. */
   compactHeader?: boolean;
   compactTitleStart?: boolean;
+  expandedTitleLines?: number;
   iconOnlyBack?: boolean;
   scrollRequest?: { y: number; sequence: number };
   scrollPositionRef?: React.MutableRefObject<number>;
@@ -1402,7 +1404,7 @@ export function Screen({
                         lineHeight: titleLineHeight,
                       },
                     ]}
-                    numberOfLines={2}
+                    numberOfLines={expandedTitleLines}
                   >
                     {title}
                   </Animated.Text>
@@ -1533,7 +1535,7 @@ export function AudiencePicker({
           setQuery(text);
           setLimit(8);
         }}
-        placeholder="Friends, private lists, Squads, Networks…"
+        placeholder="Friends, lists, or groups"
       />
       {choices.slice(0, inline ? limit : choices.length).map((g) => {
         const chosen = value === g.audience && (g.id === null || id === g.id);
@@ -1655,7 +1657,7 @@ export function BackButton({ iconOnly = false }: { iconOnly?: boolean }) {
   );
 }
 
-export function InboxButton() {
+export function InboxButton({ showLabel = false }: { showLabel?: boolean } = {}) {
   const { semanticColors: colors, tokens } = useTheme();
   const { data, userId } = useBeacon();
   const params = useLocalSearchParams<{ inbox?: string }>();
@@ -1667,12 +1669,16 @@ export function InboxButton() {
   }, [params.inbox]));
   const count = informationalNotices(data, userId).filter((notice) => !notice.read_at).length;
   const label = count ? `Notifications, ${count} unread updates` : "Notifications";
-  return <IconButton label={label} onPress={() => router.push({ pathname: "/responses", params: { section: "updates" } })}>
+  const open = () => router.push({ pathname: "/responses", params: { section: "updates" } });
+  const bell = (
     <View style={{ alignItems: "center", justifyContent: "center" }}>
       <Bell size={tokens.iconSize.md} color={colors.textPrimary} />
       {count > 0 && <View testID="notifications-badge" accessible={false} style={{ position: "absolute", top: -4, right: -7, borderRadius: tokens.radius.circle, backgroundColor: colors.accent, minWidth: 16, height: 16, alignItems: "center", justifyContent: "center", paddingHorizontal: 3 }}>
         <Text maxFontSizeMultiplier={tokens.type.denseMaxMultiplier} style={{ fontSize: 10, lineHeight: 12, color: colors.onAccent, fontWeight: tokens.type.weight.bold }}>{count > 99 ? "99+" : count}</Text>
       </View>}
     </View>
-  </IconButton>;
+  );
+  return showLabel
+    ? <Button compact secondary title="Notifications" accessibilityLabel={label} icon={bell} onPress={open} />
+    : <IconButton label={label} onPress={open}>{bell}</IconButton>;
 }

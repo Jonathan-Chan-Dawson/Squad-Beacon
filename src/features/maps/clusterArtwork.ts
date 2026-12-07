@@ -34,6 +34,7 @@ export type ClusterMemberArtwork = {
   label: string;
   owned: boolean;
   markerState: BeaconMarkerState;
+  upcomingRing: boolean;
   profile?: Profile;
   availability: FriendAvailabilityState;
   availabilityDetail?: ReturnType<typeof activeAvailability>;
@@ -58,6 +59,7 @@ export class ClusterArtworkCache {
     now: number,
     lookup = prepareMapIdentity(data, viewer),
     availabilityNow = now,
+    publicStates?: ReadonlyMap<string, BeaconMarkerState>,
   ) {
     const activitiesById = new Map(activities.map((row) => [row.id, row]));
     const profilesById = new Map(profiles.map((row) => [row.id, row]));
@@ -82,6 +84,7 @@ export class ClusterArtworkCache {
         ? beaconMarkerState(data, activity, lookup, now)
         : EMPTY_MARKER_STATE;
       const owned = markerState.owned;
+      const upcomingRing = (publicMarker ? publicStates?.get(id) : markerState)?.lifecycle === "upcoming";
       const presence = profile ? presenceById.get(id) : undefined;
       const availabilityDetail = activeAvailability(presence, availabilityNow);
       const availability = profile ? presence || data.capabilities?.timed_availability ? availabilityDetail?.status === "busy" ? "unavailable" : availabilityDetail ? "available" : "unknown" : (states.get(id) ?? "unknown") : "unknown";
@@ -111,6 +114,7 @@ export class ClusterArtworkCache {
         publicMarker,
         owned,
         markerState,
+        upcomingRing,
         availability,
         relationshipColor,
         personBadges,
@@ -138,6 +142,7 @@ export class ClusterArtworkCache {
               label,
               owned,
               markerState,
+              upcomingRing,
               profile,
               availability,
               relationshipColor,

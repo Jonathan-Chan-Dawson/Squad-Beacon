@@ -1,4 +1,4 @@
-import { miniBeaconBatchTenths, miniBeaconBoostPrices, miniBeaconDailyLimit, miniBeaconDay } from "./miniBeaconProgress";
+import { miniBeaconBatchTenths, miniBeaconBoostPrices, miniBeaconDailyLimit, miniBeaconDay, miniBeaconRateUnits, miniBeaconShopTaps } from "./miniBeaconProgress";
 import type { Data, Payload } from "@/src/shared/types";
 import { canManageOrganization } from "@/src/features/organizations/domain";
 import { canManageSpace } from "@/src/features/spaces/domain";
@@ -27,7 +27,7 @@ export function applyDemoRewards(
   const stage = wallet.stage ?? 0;
   if (action === demoRewardActions.upgrade) {
     const price = miniBeaconBoostPrices[stage - 1] * demoCoinScale;
-    if (!Number.isFinite(price) || payload.stage !== stage + 1 ||
+    if (miniBeaconRateUnits(wallet.lifetimeTaps ?? wallet.taps ?? 0, stage) >= demoCoinScale / 10 || !Number.isFinite(price) || payload.stage !== stage + 1 ||
         payload.expected_price !== price || wallet.balance < price)
       throw new Error("Refresh Mini Beacon to review the next boost.");
     return { ...data, demo_rewards: { ...wallet, balance: wallet.balance - price, stage: stage + 1 } };
@@ -52,7 +52,7 @@ export function applyDemoRewards(
       demo_rewards: {
         ...wallet,
         balance: wallet.balance + Math.floor(earnings / 10),
-        stage: stage === 0 && lifetimeTaps + accepted >= 10 ? 1 : stage,
+        stage: stage === 0 && lifetimeTaps + accepted >= miniBeaconShopTaps ? 1 : stage,
         taps: taps + accepted,
         tapDay: day,
         tapRemainder: earnings % 10,
@@ -69,7 +69,7 @@ export function applyDemoRewards(
   const look = getRewardLook(item);
   const owned = !!item && (item === "classic" || wallet.owned.includes(item));
   if (action === demoRewardActions.unlock) {
-    if (stage === 0) throw new Error("Tap Mini Beacon 10 times to open the Shop.");
+    if (stage === 0) throw new Error("Tap Mini Beacon 20 times to open the Shop.");
     if (!item || !look || item.startsWith("level-")) {
       throw new Error("This look is unavailable.");
     }

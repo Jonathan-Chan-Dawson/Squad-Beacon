@@ -6,6 +6,7 @@ import { isBeaconLive } from "@/src/features/beacons/beaconLive";
 import { bloomGeometry, miniStarStops, STELLAR_OPACITY, STELLAR_OUTLINE } from "../clusterBloom";
 import { KeyedMapLayers } from "../keyedMapLayers";
 import { ClusterArtworkCache, type ClusterMemberArtwork } from "../clusterArtwork";
+import { appendUpcomingBeaconRing } from "../beaconRingArtwork";
 import { availabilityColors, nextAvailabilityExpiry } from "@/src/features/beacons/availability";
 import { useAvailabilityNow } from "@/src/features/beacons/availabilityClock";
 import {
@@ -785,6 +786,7 @@ export default function BeaconMap(props: MapProps) {
       publicMarker = false,
       badgeCrowded = false,
       decisionKind?: "vote" | "draw",
+      petalRing?: { faceSize: number; upcoming: boolean },
     ): HTMLButtonElement | Leaflet.Marker => {
       if (!friend) tone = beaconMarkerColor(identity);
       if (cacheKey && !detached) {
@@ -993,7 +995,11 @@ export default function BeaconMap(props: MapProps) {
           const svg = badge.querySelector("svg")!;
           svg.querySelector("path")!.setAttribute("fill", appendStarGradient(svg, miniStarStops(tone)));
         }
-        if (!dot && identity?.lifecycle === "upcoming") badge.style.borderStyle = "dashed";
+        if (!dot && (petalRing?.upcoming ?? identity?.lifecycle === "upcoming")) {
+          badge.style.borderColor = "transparent";
+          appendUpcomingBeaconRing(badge, visualSize, publicMarker ? (compact ? 8 : 11) : visualSize / 2,
+            petalRing?.faceSize ?? visualSize, compact ? 2 : 3, tone);
+        }
         if (upperLight) {
           const { level, color, glowOpacity } = upperLight;
           const inner = Math.round(glowOpacity * (street && !compact ? 255 : 120)).toString(16).padStart(2, "0");
@@ -1338,13 +1344,14 @@ export default function BeaconMap(props: MapProps) {
       now,
       identityLookup,
       availabilityNow,
+      markerStates,
     );
     const contextsById = new Map(
       contextPoints
         .filter((point) => point.publicBeaconId)
         .map((point) => [point.publicBeaconId, point]),
     );
-    const memberArtwork = (member: ClusterPoint) => {
+    const memberArtwork = (member: ClusterPoint, faceSize: number) => {
       if (member.kind === "planning") {
         const art = planningMarkerArtwork[member.planningKind ?? "ping"];
         const node = document.createElement("button");
@@ -1409,6 +1416,9 @@ export default function BeaconMap(props: MapProps) {
         model.availabilityDetail,
         model.personBadges,
         !!context && !activity,
+        false,
+        undefined,
+        { faceSize, upcoming: model.upcomingRing },
       ) as HTMLButtonElement;
     };
     for (const presentation of presentations.filter(

@@ -1,7 +1,11 @@
 import { NotificationMenu } from "@/src/features/messages/NotificationMenu";
 import { useChatNotificationFocus } from "@/src/features/messages/useChatNotificationFocus";
 import { PlanChatPreview } from "@/src/features/plans/PlanChatPreview";
-import {LinkedPlanningBeacon} from "@/src/features/planning/ConnectedPlanningActions";
+import { LinkedPlanningBeacon } from "@/src/features/planning/ConnectedPlanningActions";
+import { PlanningTypeIcon } from "@/src/features/planning/PlanningKindSelector";
+import { PlanningResults } from "@/src/features/planning/PlanningResults";
+import { planningPhase } from "@/src/features/planning/planningPresentation";
+import { planningKindLabels } from "@/src/features/planning/planningLabels";
 import React, { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { useRouter } from "expo-router";
@@ -105,10 +109,7 @@ export function GroupChatThread({
             canReadPlanningThread(data, thread, userId),
         )
       : [];
-  const activeItems = planning.filter(
-    (thread) =>
-      thread.status === "open" && Date.parse(thread.deadline_at) > now,
-  );
+  const activeItems = planning.filter(thread => planningPhase(thread, now) === "collecting");
   const reply = canonical.find((row) => row.id === replyId);
   const replyingEnabled = canWrite && !!(data.is_demo || data.capabilities?.smart_notifications);
   useChatNotificationFocus(scope === "squad" ? "squad_chat" : "organization_chat", scopeId, canWrite);
@@ -140,39 +141,35 @@ export function GroupChatThread({
   for (const thread of planning) {
     const canReply =
       !!userId &&
+      thread.kind !== "draw" &&
       thread.owner_id !== userId &&
-      canRespondToPlanningThread(data, thread, userId);
-    const status =
-      thread.status === "open" && Date.parse(thread.deadline_at) <= now
-        ? "expired"
-        : thread.status;
+      canRespondToPlanningThread(data, thread, userId, now);
+    const phase = planningPhase(thread, now);
     events.push({
       kind: "card",
       id: thread.id,
       createdAt: thread.created_at,
       content: (
-        <View><Pressable
+        <View style={{ borderWidth: 1, borderColor: colors.border, borderRadius: 12, paddingHorizontal: 12, paddingBottom: 8, backgroundColor: colors.surface }}>
+        <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Open ${thread.kind} ${thread.title}`}
           onPress={() => openItem(thread.id)}
           style={{
             minHeight: 64,
-            padding: 12,
-            borderRadius: 12,
-            backgroundColor: colors.surface,
-            borderWidth: 1,
-            borderColor: colors.border,
+            paddingVertical: 8,
             flexDirection: "row",
             alignItems: "center",
             gap: 10,
           }}
         >
+          <PlanningTypeIcon kind={thread.kind} size={30} />
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={{ color: colors.accent, fontSize: 11 }}>
-              {thread.kind.toUpperCase()} · {status}
+            <Text style={{ color: colors.textSecondary, fontSize: 12 }}>
+              {planningKindLabels[thread.kind]}
             </Text>
             <Text
-              numberOfLines={1}
+              numberOfLines={2}
               style={{
                 color: colors.textPrimary,
                 fontWeight: "600",
@@ -185,7 +182,11 @@ export function GroupChatThread({
           <Text style={{ color: colors.accent, fontSize: 12 }}>
             {canReply ? "Respond" : "Open"} ›
           </Text>
-        </Pressable>{thread.materialized_activity_id && <LinkedPlanningBeacon thread={thread}/>}</View>
+        </Pressable>
+        {phase === "materialized" && <LinkedPlanningBeacon thread={thread} compact />}
+        <PlanningResults threadId={thread.id} compact={phase === "collecting"}
+          onEdit={canReply ? () => openItem(thread.id) : undefined} />
+        </View>
       ),
     });
   }
@@ -233,7 +234,7 @@ export function GroupChatThread({
             style={{ flex: 1, color: colors.textSecondary, fontSize: 12 }}
           >
             {activeItems.length === 1
-              ? `${activeItems[0].kind.toUpperCase()} · ${activeItems[0].title}`
+              ? `${planningKindLabels[activeItems[0].kind]} · ${activeItems[0].title}`
               : `${activeItems.length} active Pings, Votes & Draws`}
           </Text>
           <Text style={{ color: colors.accent }}>View ›</Text>

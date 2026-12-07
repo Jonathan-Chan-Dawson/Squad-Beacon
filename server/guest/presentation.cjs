@@ -36,6 +36,7 @@ function invitationIcon(name) {
 function renderPage(data, { origin, token, nonce, target = null }) {
   const available = data.state && data.state !== 'unavailable';
   const title = available ? data.title : 'Invitation unavailable';
+  const planningKind = available ? ({ping:'Interest Ping',time:'Find a Time',vote:'Vote',draw:'Random Draw'})[data.kind] : null;
   const base = `${origin}/g/${token}`;
   const query = target ? `?target=${encodeURIComponent(target)}` : '';
   const resource = name => `${base}/${name}${query}`;
@@ -46,7 +47,7 @@ function renderPage(data, { origin, token, nonce, target = null }) {
   const capacity = data.capacity_limit != null && available ? `<p class="muted">${escape(data.seat_count)} / ${escape(data.capacity_limit)} confirmed places</p>` : '';
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><title>${escape(title)} · Squad Beacon</title>
 <meta name="description" content="${escape(desc)}"><meta property="og:type" content="website"><meta property="og:site_name" content="Squad Beacon"><meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(desc)}">${available ? `<meta property="og:image" content="${escape(resource('card.png'))}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">` : ''}<meta name="twitter:card" content="summary_large_image">
-<style nonce="${nonce}">${styles}${planningStyles}${invitationStyles}</style></head><body><main><header><span class="mark" aria-hidden="true">◉</span><span>Squad Beacon</span></header><article aria-labelledby="title"><p class="eyebrow">${escape(labels[data.state] || 'You’re invited')}</p><h1 id="title">${escape(title)}</h1>${when || (available && data.area_label) ? `<div class="invitation-meta">${when ? `<p class="time icon-row">${invitationIcon('calendar')}<span>${escape(when)}</span></p>` : ''}${data.area_label ? `<p class="muted icon-row">${invitationIcon('location')}<span>${escape(data.area_label)}</span></p>` : ''}</div>` : ''}<p class="description">${escape(desc)}</p>${capacity}
+<style nonce="${nonce}">${styles}${planningStyles}${invitationStyles}</style></head><body><main><header><span class="mark" aria-hidden="true">◉</span><span>Squad Beacon</span></header><article aria-labelledby="title"${planningKind ? ' class="planning-invitation"' : ''}><p class="eyebrow">${escape(planningKind || labels[data.state] || 'You’re invited')}</p><h1 id="title">${escape(title)}</h1>${when || (available && data.area_label) ? `<div class="invitation-meta">${when ? `<p class="time icon-row">${invitationIcon('calendar')}<span>${escape(when)}</span></p>` : ''}${data.area_label ? `<p class="muted icon-row">${invitationIcon('location')}<span>${escape(data.area_label)}</span></p>` : ''}</div>` : ''}<p class="description">${escape(desc)}</p>${capacity}
 ${data.response ? `<p class="confirmation" role="status">Your response: ${escape(responseLabel(data.response))}</p>` : ''}
 ${available ? planningReadOnly(data,base) : ''}
 ${canRespond ? `<section aria-label="Your response">${data.verified ? (data.kind === 'beacon' ? responseForm(data) : planningForm(data)) : verificationForm()}<p id="feedback" role="status" aria-live="polite"></p></section>` : ''}
@@ -70,7 +71,8 @@ function invitationLinks(data, { resource, appPath, origin, token, target }) {
 
 function planningReadOnly(data,base) {
   const when = value => { try { return new Date(value).toLocaleString('en-US',{dateStyle:'medium',timeStyle:'short',timeZone:data.timezone || 'UTC'}); } catch { return ''; } };
-  let html = data.deadline_at ? `<p class="muted">Respond by ${escape(when(data.deadline_at))} (${escape(data.timezone || 'UTC')})</p>` : '';
+  let html = data.deadline_at && data.state === 'open' ? `<p class="muted">Respond by ${escape(when(data.deadline_at))} (${escape(data.timezone || 'UTC')})</p>` : '';
+  if (['ping','vote','time','draw'].includes(data.kind) && data.state !== 'open') html += `<p class="muted">${escape(labels[data.state] || 'Responses closed')}</p>`;
   if(data.note) html += `<blockquote class="confirmation">${escape(data.note)}</blockquote><p class="muted">This selected text snapshot expires ${escape(when(data.expires_at))}.</p>`;
   if(data.kind === 'plan') html += `<ol class="stops">${(data.stops || []).map(stop=>`<li><h2>${escape(stop.title)}</h2>${stop.starts_at ? `<p>${escape(when(stop.starts_at))}</p>` : ''}${stop.target ? `<a class="secondary" href="${escape(`${base}?target=${stop.target}`)}">View shared stop</a>` : ''}</li>`).join('')}</ol>`;
   if(data.kind === 'draw') html += `<h2>Approved options</h2><ul>${(data.options || []).map(option=>`<li>${escape(option.title)}${option.id === data.winner_proposal_id ? ' · Selected by the organizer’s Draw' : ''}</li>`).join('')}</ul><p class="muted">Only the organizer can run or finalize this Draw.</p>`;
@@ -85,7 +87,7 @@ function planningForm(data) {
   let fields = '';
   if(data.kind === 'ping') fields = `<label for="ping-response">Your response</label><select id="ping-response" name="response">${['interested','maybe','pass'].map(value=>`<option value="${value}" ${saved.response === value ? 'selected' : ''}>${value[0].toUpperCase()+value.slice(1)}</option>`).join('')}</select><label for="available-after">Available after (optional, your local time)</label><input id="available-after" name="available_after" type="datetime-local" data-saved="${escape(saved.available_after || '')}"><p class="muted">Availability preferences apply only to Interested. This does not automatically RSVP to a Beacon.</p>`;
   if(data.kind === 'vote') fields = `<fieldset><legend>${data.vote_method === 'approval' ? 'Choose all options that work' : 'Choose one approved option'}</legend>${(data.options || []).map(option=>`<label class="choice"><input type="${data.vote_method === 'approval' ? 'checkbox' : 'radio'}" name="${data.vote_method === 'approval' ? 'proposal_ids' : 'proposal_id'}" value="${escape(option.id)}" ${(saved.proposal_ids || [saved.proposal_id]).includes(option.id) ? 'checked' : ''}>${escape(option.title)}<span class="muted">${escape(dateRange(option))}</span></label>`).join('')}${data.vote_method === 'approval' ? `<label class="choice"><input type="checkbox" name="none_work" ${saved.none_work ? 'checked' : ''}>None work</label>` : ''}</fieldset>`;
-  if(data.kind === 'time') fields = `${saved.slots_revision && saved.slots_revision !== data.slots_revision ? '<p class="confirmation">Proposed times changed. Review the current slots before saving.</p>' : ''}${(data.slots || []).map(slot=>`<fieldset><legend>${escape(dateRange(slot))}</legend>${['yes','maybe','no'].map(answer=>`<label class="choice"><input type="radio" name="slot:${escape(slot.id)}" value="${answer}" ${saved.slots_revision === data.slots_revision && saved.answers?.[slot.id] === answer ? 'checked' : ''}>${answer[0].toUpperCase()+answer.slice(1)}</label>`).join('')}</fieldset>`).join('')}<label class="choice"><input type="checkbox" name="none_work" ${saved.none_work && saved.slots_revision === data.slots_revision ? 'checked' : ''}>None of these times work</label><p class="muted">Unanswered slots remain unanswered.</p>`;
+  if(data.kind === 'time') fields = `${saved.slots_revision && saved.slots_revision !== data.slots_revision ? '<p class="confirmation">Proposed times changed. Review the current slots before saving.</p>' : ''}${(data.slots || []).map(slot=>`<fieldset class="time-choices"><legend>${escape(dateRange(slot))}</legend>${['yes','maybe','no'].map(answer=>`<label class="choice"><input type="radio" name="slot:${escape(slot.id)}" value="${answer}" ${saved.slots_revision === data.slots_revision && saved.answers?.[slot.id] === answer ? 'checked' : ''}>${answer[0].toUpperCase()+answer.slice(1)}</label>`).join('')}</fieldset>`).join('')}<label class="choice"><input type="checkbox" name="none_work" ${saved.none_work && saved.slots_revision === data.slots_revision ? 'checked' : ''}>None of these times work</label><p class="muted">Unanswered slots remain unanswered.</p>`;
   return `<form id="planning-form" data-kind="${escape(data.kind)}" data-method="${escape(data.vote_method)}" data-revision="${escape(data.slots_revision)}">${fields}<button type="submit">Save ${data.kind === 'vote' ? 'vote' : data.kind === 'time' ? 'availability' : 'response'}</button></form>`;
 }
 
@@ -172,6 +174,15 @@ const styles = `
 `;
 
 const planningStyles = `
+  .planning-invitation h1{font-size:clamp(1.5rem,4vw,2rem);line-height:1.18;overflow-wrap:anywhere}
+  .planning-invitation .eyebrow{letter-spacing:.035em;text-transform:none;color:var(--primary)}
+  .planning-invitation fieldset{border:none;border-top:1px solid var(--line);border-radius:0;padding:8px 0 0;margin:14px 0}
+  .planning-invitation legend{padding:0 8px 0 0;overflow-wrap:anywhere;max-width:100%}
+  .planning-invitation .choice{min-width:0;overflow-wrap:anywhere}
+  .planning-invitation .choice input{flex:none}
+  .planning-invitation .time-choices{display:flex;flex-wrap:wrap;gap:6px}
+  .planning-invitation .time-choices .choice{flex:1 1 auto;justify-content:center;padding:4px 7px;border-radius:9px;border:1px solid var(--line);min-height:44px}
+  .planning-invitation .time-choices .choice:has(input:checked){background:var(--raised);border-color:var(--primary)}
   fieldset{min-width:0;border:1px solid var(--line);border-radius:16px;margin:18px 0;padding:14px}
   legend{font-weight:650;padding:0 6px}
   .choice{display:flex;align-items:center;flex-wrap:wrap;gap:10px;min-height:48px;font-weight:500}

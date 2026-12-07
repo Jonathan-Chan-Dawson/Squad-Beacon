@@ -20,15 +20,13 @@ import {
   activeOrganizationRole,
   canReadOrganization,
 } from "@/src/features/organizations/domain";
-import {
-  selectSquadChatPings,
-  visibleSquadPingResponses,
-} from "@/src/features/organizations/squadChat";
+import { selectSquadChatPings } from "@/src/features/organizations/squadChat";
 import { visibleSquadSpace } from "@/src/features/spaces/domain";
 import { canInviteWithPolicy } from "@/src/features/social/domain";
-import { canRespondToPlanningThread } from "@/src/features/planning/domain";
+import { planningPhase } from "@/src/features/planning/planningPresentation";
+import { PlanningLink } from "@/src/features/planning/PlanningControls";
 import type { SocialEntityType } from "@/src/features/social/types";
-import { PlanningResponseCard } from "@/src/features/people/components/PlanningResponseCard";
+import { PlanningResponseControls } from "@/src/features/planning/PlanningResponseControls";
 import {
   CommunityBreadcrumb,
   CompactBeaconCard,
@@ -53,7 +51,7 @@ export function SquadProfilePreview({
   inChat = false,
 }: SquadProfilePreviewProps) {
   const pingSeed = useId();
-  const { data, userId, act } = useBeacon();
+  const { data, userId } = useBeacon();
   const { styles } = useTheme();
   const now = useNow();
   const [selectedCommunity, setSelectedCommunity] = useState<{
@@ -99,15 +97,10 @@ export function SquadProfilePreview({
       ? selectSquadChatPings(data, squadId, userId)
           .filter(
             (thread) =>
-              thread.status === "open" && Date.parse(thread.deadline_at) > now,
+              planningPhase(thread, now) === "collecting",
           )
           .sort((a, b) => a.deadline_at.localeCompare(b.deadline_at))[0]
       : undefined;
-  const responses =
-    ping && userId ? visibleSquadPingResponses(data, ping, userId) : [];
-  const selected = responses.find(
-    (response) => response.user_id === userId,
-  )?.response;
   function openRoute(navigate: () => void) {
     closePreview();
     setTimeout(navigate, 320);
@@ -295,54 +288,11 @@ export function SquadProfilePreview({
             ) : null}
             {ping ? (
               <View style={{ gap: 6 }}>
-                <Text style={styles.label}>Active Ping</Text>
-                <PlanningResponseCard
-                  id={ping.id}
-                  kind="ping"
-                  title={ping.title}
-                  sourceLabel={squad.name}
-                  deadline={ping.deadline_at}
-                  counts={[
-                    {
-                      label: "Interested",
-                      value: responses.filter(
-                        (response) => response.response === "interested",
-                      ).length,
-                    },
-                    {
-                      label: "Maybe",
-                      value: responses.filter(
-                        (response) => response.response === "maybe",
-                      ).length,
-                    },
-                  ]}
-                  selected={selected}
-                  disabled={ping.owner_id === userId}
-                  onOpen={() =>
-                    openRoute(() =>
-                      router.push({
-                        pathname: "/council/[id]",
-                        params: { id: ping.id },
-                      }),
-                    )
-                  }
-                  onRespond={async (response) => {
-                    if (
-                      !userId ||
-                      data.viewer_id !== userId ||
-                      !canOpenSquadProfile(data, squadId, userId) ||
-                      !canRespondToPlanningThread(data, ping, userId) ||
-                      ping.owner_id === userId
-                    )
-                      throw new Error("This Ping is unavailable.");
-                    await act("respond_planning_ping", {
-                      thread_id: ping.id,
-                      response,
-                      auto_rsvp: false,
-                    });
-                    return true;
-                  }}
-                />
+                <Text style={styles.label}>Interest Ping</Text>
+                <PlanningLink title={ping.title} onPress={() => openRoute(() =>
+                  router.push({ pathname: "/council/[id]", params: { id: ping.id } }),
+                )} />
+                <PlanningResponseControls threadId={ping.id} compactPing collapseSaved />
               </View>
             ) : null}
             {!inChat ? (

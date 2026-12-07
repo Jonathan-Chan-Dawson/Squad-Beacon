@@ -1,3 +1,4 @@
+import { planningSlotDateLabel, planningTimeSummary } from "./creationTiming";
 import { CalendarClock, Radio } from "lucide-react-native";
 import { Text, View } from "react-native";
 import { useTheme } from "@/src/shared/ui";
@@ -49,92 +50,22 @@ export function PingIntro({ time = false }: { time?: boolean }) {
 }
 
 /** The date and time use the option's timezone, including daylight saving changes. */
-export function TimeSlotHeading({
-  slot,
-  index,
-  compact = false,
-}: {
+export function TimeSlotHeading({ slot, now, showDate, showZone }: {
   slot: PlanningSlot;
-  index: number;
-  compact?: boolean;
+  now: number;
+  showDate: boolean;
+  showZone: boolean;
 }) {
-  const { styles, colors } = useTheme();
-  const date = new Date(slot.starts_at);
-  const format = (options: Intl.DateTimeFormatOptions) =>
-    date.toLocaleDateString(undefined, { ...options, timeZone: slot.timezone });
-  const time = (value: string) =>
-    new Date(value).toLocaleTimeString(undefined, {
-      hour: "numeric",
-      minute: "2-digit",
-      timeZone: slot.timezone,
-    });
-  if (compact) return (
-    <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", minWidth: 0, gap: 4 }}>
-      <Text style={[styles.label, { fontWeight: "600", fontSize: 14 }]}>{format({ weekday: "short", month: "short", day: "numeric" })}</Text>
-      <Text style={styles.label}>{time(slot.starts_at)} – {time(slot.ends_at)}</Text>
-      {format({ year: "numeric", month: "short", day: "numeric" }) !== new Date(slot.ends_at).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric", timeZone: slot.timezone }) && <Text style={styles.label}>Ends {new Date(slot.ends_at).toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: slot.timezone })}</Text>}
-    </View>
-  );
+  const { styles } = useTheme();
   return (
-    <View
-      style={{
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 11,
-        flex: 1,
-        minWidth: 0,
-      }}
-    >
-      <View
-        style={{
-          width: 48,
-          minHeight: 54,
-          paddingVertical: 6,
-          borderRadius: 12,
-          backgroundColor: colors.lime,
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <Text style={[styles.label, { color: colors.green }]}>
-          {format({ month: "short" })}
-        </Text>
-        <Text style={[styles.h2, { color: colors.green }]}>
-          {format({ day: "numeric" })}
-        </Text>
-      </View>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", minWidth: 0, gap: 4 }}>
-        <Text style={styles.label}>
-          Option {index + 1} · {format({ weekday: "long" })}
-        </Text>
-        <Text style={[styles.body, { fontWeight: "600" }]}>
-          {time(slot.starts_at)} – {time(slot.ends_at)}
-        </Text>
-        <Text style={styles.label}>
-          {Math.round((Date.parse(slot.ends_at) - Date.parse(slot.starts_at)) / 60000)} min
-        </Text>
-        {slot.timezone !== Intl.DateTimeFormat().resolvedOptions().timeZone && (
-          <Text style={styles.label}>
-            Your time: {new Date(slot.starts_at).toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit", timeZoneName: "short" })}
-          </Text>
-        )}
-        {format({ year: "numeric", month: "short", day: "numeric" }) !==
-          new Date(slot.ends_at).toLocaleDateString(undefined, {
-            year: "numeric",
-            month: "short",
-            day: "numeric",
-            timeZone: slot.timezone,
-          }) && (
-          <Text style={styles.label}>
-            Ends{" "}
-            {new Date(slot.ends_at).toLocaleDateString(undefined, {
-              month: "short",
-              day: "numeric",
-              timeZone: slot.timezone,
-            })}
-          </Text>
-        )}
-      </View>
+    <View style={{ gap: 2, minWidth: 0 }}>
+      {showDate && <Text style={styles.muted}>
+        {planningSlotDateLabel(slot)}
+        {showZone ? ` · ${slot.timezone.replaceAll("_", " ")}` : ""}
+      </Text>}
+      <Text style={[styles.body, { fontWeight: "600" }]}>
+        {planningTimeSummary(slot.starts_at, slot.timezone, now, slot.ends_at, false)}
+      </Text>
     </View>
   );
 }

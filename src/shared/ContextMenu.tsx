@@ -24,6 +24,7 @@ import { useOverlayPresence, useTopOverlay } from "./overlays";
 
 export function ActionRow({
   label,
+  accessibilityLabel = label,
   icon,
   onPress,
   disabled = false,
@@ -35,6 +36,7 @@ export function ActionRow({
   testID,
 }: {
   label: string;
+  accessibilityLabel?: string;
   icon?: React.ReactNode;
   onPress: () => void;
   disabled?: boolean;
@@ -50,7 +52,7 @@ export function ActionRow({
     <Pressable
       testID={testID}
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled, selected }}
       disabled={disabled}
       onPress={onPress}

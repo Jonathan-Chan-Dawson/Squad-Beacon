@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { Bell, BellOff } from "lucide-react-native";
+import { Bell, BellOff, Check, Clock3 } from "lucide-react-native";
 import { Button, IconButton, Sheet, Txt, useTheme } from "@/src/shared/ui";
 import { useBeacon } from "@/src/shared/store";
 import { useNow } from "@/src/shared/useNow";
+import { ActionRow, MenuGroup } from "@/src/shared/ContextMenu";
 import {
   isMuted,
   muteHours,
@@ -58,9 +59,24 @@ export function NotificationMenu({ scope, target, compact = false }: {
         <Button compact secondary title="All messages" disabled={busy} onPress={() => void save("all")} />
         <Button compact secondary title="Mentions & replies only" disabled={busy} onPress={() => void save("mentions")} />
       </>}
+      {planning ? (
+        <MenuGroup>
+          {muted && <ActionRow label="Unmute" icon={<Bell size={17} color={colors.primary} />} disabled={busy} onPress={() => void save()} />}
+          {muteHours.map((hours) => (
+            <ActionRow key={hours} label={`Mute for ${hours} ${hours === 1 ? "hour" : "hours"}`}
+              icon={<Clock3 size={17} color={colors.muted} />} disabled={busy} onPress={() => void save("all", hours)} />
+          ))}
+          <ActionRow label="Mute until I unmute" icon={<BellOff size={17} color={colors.muted} />}
+            selected={muted && !!value?.muted_indefinitely}
+            trailing={muted && value?.muted_indefinitely ? <Check size={17} color={colors.primary} aria-hidden /> : undefined}
+            disabled={busy}
+            onPress={() => void save("all", "forever")} />
+        </MenuGroup>
+      ) : <>
       {muted ? <Button compact secondary title="Unmute" disabled={busy} onPress={() => void save()} /> : null}
       {muteHours.map((hours) => <Button key={hours} compact secondary title={`Mute for ${hours} ${hours === 1 ? "hour" : "hours"}`} disabled={busy} onPress={() => void save(undefined, hours)} />)}
       <Button compact secondary title="Mute until I unmute" disabled={busy} onPress={() => void save(undefined, "forever")} />
+      </>}
       {error ? <Txt>{error}</Txt> : null}
     </Sheet>
   </>;
