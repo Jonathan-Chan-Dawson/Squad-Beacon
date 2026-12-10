@@ -548,12 +548,13 @@ test("selection uses total unique members across kinds and zooms", () => {
   }
 });
 
-test("markers can touch before grouping at integer and fractional zooms in every tier", () => {
-  for (const [mode, radius, zooms] of [
-    ["stack", 32, [16, 16.75, 17, 17.95, 19]],
-    ["swarm", 40, [12, 12.75, 14, 15.95]],
-    ["atmosphere", 52, [10, 10.5, 11.95]],
-    ["micro", 26, [3, 5.75, 9.95]],
+test("markers use the wider merge distances at every integer and fractional zoom tier", () => {
+  const radius = 68;
+  for (const [mode, zooms] of [
+    ["stack", [16, 16.75, 17, 17.95, 19]],
+    ["swarm", [12, 12.75, 14, 15.95]],
+    ["atmosphere", [10, 10.5, 11.95]],
+    ["micro", [3, 5.75, 9.95]],
   ] as const) {
     for (const zoom of zooms) {
       const camera = {
@@ -573,8 +574,6 @@ test("markers can touch before grouping at integer and fractional zooms in every
         longitude: (x * 360) / (256 * 2 ** zoom),
         category: "Social",
       });
-      // Their visible faces may touch, but a modest gap between centers no
-      // longer pulls a person into a Beacon's satellite group.
       for (const prominent of [false, true]) {
         const touching = [point("beacon", "a", 0), point("person", "a", 36)];
         const original = structuredClone(touching);
@@ -588,7 +587,7 @@ test("markers can touch before grouping at integer and fractional zooms in every
             150,
             prominent,
           ).length,
-          2,
+          1,
           `${mode}@${zoom} mixed touching`,
         );
         assert.deepEqual(touching, original);
@@ -608,12 +607,21 @@ test("markers can touch before grouping at integer and fractional zooms in every
       }
       assert.equal(
         nativeMapPresentations(
-          [point("beacon", "a", 0), point("beacon", "b", 36)],
+          [point("beacon", "a", 0), point("beacon", "b", 60)],
+          camera,
+          mode,
+        ).length,
+        1,
+        `${mode}@${zoom} Beacon pair`,
+      );
+      assert.equal(
+        nativeMapPresentations(
+          [point("beacon", "a", 0), point("beacon", "b", radius + 5)],
           camera,
           mode,
         ).length,
         2,
-        `${mode}@${zoom} Beacon pair`,
+        `${mode}@${zoom} Beacon pair outside radius`,
       );
       assert.equal(
         nativeMapPresentations(
@@ -637,7 +645,7 @@ test("markers can touch before grouping at integer and fractional zooms in every
         point("beacon", String(i), i * 2),
       );
       if (mode === "micro") {
-        const nearbyStars = Array.from({ length: 6 }, (_, i) => point("beacon", String(i), i * 30));
+        const nearbyStars = Array.from({ length: 6 }, (_, i) => point("beacon", String(i), (i - 2.5) * (radius + 5)));
         assert.equal(nativeMapPresentations(nearbyStars, camera, mode).length, 6);
       }
       const result = nativeMapPresentations(dense, camera, mode);

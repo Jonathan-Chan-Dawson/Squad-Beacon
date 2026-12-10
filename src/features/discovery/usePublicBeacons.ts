@@ -1,11 +1,12 @@
 import { beaconPinImage, beaconPinSymbol } from "@/src/features/maps/beaconPinArtwork";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useFocusEffect } from "expo-router";
 import { useBeacon } from "@/src/shared/store";
 import { supabase } from "@/src/shared/supabase";
 import { demoPublicBeacons, parsePublicBeaconRows } from "./publicDirectory";
 import type { PublicBeaconSummary } from "./types";
 import type { Coordinate } from "@/src/shared/exploration";
+import { findSnapshotRow } from "@/src/shared/snapshotRows";
 
 export function usePublicBeacons(
   query: string,
@@ -51,6 +52,17 @@ export function usePublicBeacons(
     revision,
     publicId,
   ]);
+  const demoResult = useMemo(() => {
+    if (!enabled || !demo || !userId || (__DEV__ && demoScenario === "offline")) return null;
+    const rows = demoPublicBeacons(data, userId, query).map((row) => {
+      const activity = findSnapshotRow(data.activities, "id", row.activity_id);
+      return { ...row, map_icon: activity?.map_icon_public ? activity.map_icon : undefined };
+    });
+    const focused = publicId
+      ? demoPublicBeacons(data, userId, "").find((row) => row.activity_id === publicId) ?? null
+      : null;
+    return { rows, focused, error: undefined, ready: true, refresh };
+  }, [data, demo, demoScenario, enabled, publicId, query, refresh, userId]);
   useEffect(() => {
     if (!enabled || (userId && data.viewer_id !== userId) || demo || !supabase) return;
     let current = true;
@@ -151,21 +163,7 @@ export function usePublicBeacons(
       ready: true,
       refresh: () => switchDemoScenario("disconnected"),
     };
-  if (demo && userId)
-    return {
-      rows: demoPublicBeacons(data, userId, query).map(row => {
-        const activity = data.activities.find(beacon => beacon.id === row.activity_id && beacon.map_icon_public);
-        return { ...row, map_icon: activity?.map_icon };
-      }),
-      focused: publicId
-        ? (demoPublicBeacons(data, userId, "").find(
-            (row) => row.activity_id === publicId,
-          ) ?? null)
-        : null,
-      error: undefined,
-      ready: true,
-      refresh,
-    };
+  if (demoResult) return demoResult;
   return result?.snapshot === data && result.key === key
     ? { ...result, ready: true, refresh }
     : {

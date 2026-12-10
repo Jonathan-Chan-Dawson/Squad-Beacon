@@ -1,6 +1,6 @@
 import { NavigationFilterChip, PrimaryTab } from "@/src/shared/NavigationTabs";
 import { SemanticEmpty } from "@/src/features/onboarding/OnboardingUI";
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Animated,
   FlatList,
@@ -35,7 +35,6 @@ import { setPlanningSelection } from "../socialPlanningSession";
 import {
   friendsScrollOffset,
   rememberFriendsScrollOffset,
-  useFriendsBrowseState,
 } from "../friendsBrowseSession";
 import type { SocialFriend } from "../socialFriends";
 
@@ -44,9 +43,8 @@ export default function FriendsScreen() {
   const { data } = useBeacon();
   const insets = useSafeAreaInsets();
   const controller = useSocialFriendsController();
-  const { friends, filtered, available, loading, userId, selectedIds } =
+  const { friends, filtered, available, loading, userId, selectedIds, browse, updateBrowse } =
     controller;
-  const [browse, updateBrowse] = useFriendsBrowseState(userId);
   const [category, setCategory] = useState<SocialCategory>("All");
   const [groupsOpen, setGroupsOpen] = useState(false);
   const [friendsOpen, setFriendsOpen] = useState(true);
@@ -100,36 +98,40 @@ export default function FriendsScreen() {
   const showFriends = category === "All" || category === "Friends";
   const showGroups =
     category !== "Friends" && (category !== "All" || groupsOpen);
-  const baseFriends = filterSocialFriends(friends, data, userId, {
-    query: "",
-    filter: browse.filter,
-    scope: browse.scope,
-  });
-  const groups = selectableSocialGroups(data, userId)
+  const allowedGroups = useMemo(() => selectableSocialGroups(data, userId)
     .filter(
       (group) =>
         category === "All" || recipientCategory[group.kind] === category,
-    )
-    .map((group) => {
+    ), [category, data, userId]);
+  const query = browse.query.trim();
+  const needsGroupDetails = showGroups || (category === "All" && !!query);
+  const groups = useMemo(() => {
+    if (!needsGroupDetails) return [];
+    const baseFriends = filterSocialFriends(friends, data, userId, {
+      query: "",
+      filter: browse.filter,
+      scope: browse.scope,
+    });
+    const matchingFriends = query ? new Set(baseFriends.filter((friend) =>
+      matchesSearch(
+        query,
+        friend.name,
+        friend.statusText,
+        friend.currentActivityTitle ?? "",
+        friend.currentBeacon?.activity.title ?? friend.beacon?.title ?? "",
+      ),
+    ).map((friend) => friend.id)) : null;
+    return allowedGroups.map((group) => {
       const eligible = filteredFriendIds(data, userId, { group });
-      const members = baseFriends.filter((friend) => eligible.has(friend.id));
-      const nameMatches = matchesSearch(browse.query, group.name);
-      const matching = nameMatches
-        ? members
-        : members.filter((friend) =>
-            matchesSearch(
-              browse.query,
-              friend.name,
-              friend.statusText,
-              friend.currentActivityTitle ?? "",
-              friend.currentBeacon?.activity.title ??
-                friend.beacon?.title ??
-                "",
-            ),
-          );
-      return { ...group, members: matching, nameMatches };
+      const nameMatches = !query || matchesSearch(query, group.name);
+      const members = baseFriends.filter((friend) =>
+        eligible.has(friend.id) && (nameMatches || matchingFriends?.has(friend.id)),
+      );
+      return { ...group, members, nameMatches };
     })
     .filter((group) => group.nameMatches || group.members.length > 0);
+  }, [allowedGroups, browse.filter, browse.scope, data, friends, needsGroupDetails, query, userId]);
+  const groupCount = needsGroupDetails ? groups.length : allowedGroups.length;
   const listName = data.lists.find(
     (item) => item.id === browse.scope.slice(7) && item.owner_id === userId,
   )?.name;
@@ -456,7 +458,7 @@ export default function FriendsScreen() {
               {category === "All" && (
                 <FriendsDisclosure
                   title="Groups"
-                  count={groups.length}
+                  count={groupCount}
                   open={groupsOpen}
                   onPress={() => setGroupsOpen(!groupsOpen)}
                 />

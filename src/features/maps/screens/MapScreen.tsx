@@ -123,7 +123,7 @@ import {
 } from "@/src/shared/exploration";
 import type { ActivityPlace, Category, Profile } from "@/src/shared/types";
 import type { WorldwidePlace } from "@/src/features/maps/placeSearch";
-import { selectFreshVisiblePersonLocation } from "@/src/features/people/previews/personPreview";
+import { canViewBeaconMeetingDetails, selectFreshVisiblePersonLocation } from "@/src/features/people/previews/personPreview";
 import {
   MapExplorationHeader,
   type ActiveMapFilterChip,
@@ -370,8 +370,12 @@ export default function MapScreen() {
   const insets = useSafeAreaInsets();
   const { height, width } = useWindowDimensions();
   const [mapSize, setMapSize] = useState({ width, height });
-  const mapNow = useNow();
-  const now = Math.max(mapNow, useAvailabilityNow(nextAvailabilityExpiry(data.viewer_id === userId ? data.presence : undefined, mapNow)));
+  const mapNow = useNow(30000, mapIsFocused);
+  const availabilityExpiry = useMemo(
+    () => nextAvailabilityExpiry(data.viewer_id === userId ? data.presence : undefined, mapNow),
+    [data.presence, data.viewer_id, mapNow, userId],
+  );
+  const now = Math.max(mapNow, useAvailabilityNow(availabilityExpiry, mapIsFocused));
   const [interestFocusViewer, setInterestFocusViewer] = useState<string | null>(null);
   const [freeFocusViewer, setFreeFocusViewer] = useState<string | null>(null);
   const focusInterests = !!userId && interestFocusViewer === userId;
@@ -949,7 +953,6 @@ export default function MapScreen() {
     );
     const categories = selectedCategories;
     return data.activities
-      .filter((activity) => canReadBeaconActivity(data, activity, userId))
       .filter((activity) => withinMapBeaconWindow(activity, now))
       .filter((activity) => !discoveryIds || discoveryIds.has(activity.id))
       .filter(
@@ -1009,20 +1012,22 @@ export default function MapScreen() {
 
   const safePlaces = useMemo(() => {
     if (!userId) return [];
-    const byId = new Map(data.activities.map((activity) => [activity.id, activity]));
-    return data.places.filter((place) => {
-      const activity = byId.get(place.activity_id);
-      return (
-        !!activity &&
-        canReadBeaconActivity(data, activity, userId) &&
-        canReadBeaconMeetingDetails(data, activity, userId)
-      );
-    });
+    if (data.viewer_id !== userId) return [];
+    return data.places.filter((place) =>
+      canViewBeaconMeetingDetails(data, place.activity_id, userId),
+    );
   }, [data, userId]);
   const physicalPlaceActivityIds = useMemo(
     () => new Set(safePlaces.filter(validPhysicalPlace).map((place) => place.activity_id)),
     [safePlaces],
   );
+  const safePlacesByActivity = useMemo(() => {
+    const places = new Map<string, (typeof safePlaces)[number]>();
+    for (const place of safePlaces) {
+      if (!places.has(place.activity_id)) places.set(place.activity_id, place);
+    }
+    return places;
+  }, [safePlaces]);
 
   const followingIds = useMemo(() => followedBeaconIds(data, userId), [data, userId]);
   const onlyFollowing = !!exploration.filters.onlyFollowing;
@@ -1081,9 +1086,7 @@ export default function MapScreen() {
       bounds: viewport.bounds,
     };
     return activities.filter((activity) => {
-      const place = safePlaces.find(
-        (candidate) => candidate.activity_id === activity.id,
-      );
+      const place = safePlacesByActivity.get(activity.id);
       return (
         place?.online_url != null ||
         matchesExplorationArea(
@@ -1094,7 +1097,7 @@ export default function MapScreen() {
         )
       );
     });
-  }, [activities, safePlaces, viewport]);
+  }, [activities, safePlacesByActivity, viewport]);
 
   const visiblePlans = useMemo(
     () =>
@@ -1287,11 +1290,12 @@ export default function MapScreen() {
       : (exploration.area?.coordinate ?? viewport?.center),
   );
   const [publicSelection, setPublicSelection] = useState<string | null>(null);
-  const beaconCommunities = useBeaconCommunities([
+  const communityActivityIds = useMemo(() => [
     ...activities.map((row) => row.id),
     ...publicDiscovery.rows.map((row) => row.activity_id),
     ...(selected ? [selected] : []),
-  ]);
+  ], [activities, publicDiscovery.rows, selected]);
+  const beaconCommunities = useBeaconCommunities(communityActivityIds);
   const areaLabel = exploration.area?.label ?? null;
   const rankedPublic = useMemo(() => rankPublicBeaconSummaries(
     publicDiscovery.rows, personalizedRanking ? profileInterests : [],

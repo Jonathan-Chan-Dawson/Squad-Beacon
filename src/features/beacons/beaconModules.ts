@@ -1,11 +1,12 @@
 import { canChat } from "@/src/shared/browsing";
 import type { Activity, Data } from "@/src/shared/types";
+import { findSnapshotRow } from "@/src/shared/snapshotRows";
 
 /** A readable activity need not grant access to participant tools. */
 export function canReadActivityPreview(data: Data, activity: Activity, userId: string) {
   if (data.viewer_id != null && data.is_demo !== true) {
     if (data.viewer_id !== userId) return false;
-    const current = data.activities.find(row => row.id === activity.id);
+    const current = findSnapshotRow(data.activities, "id", activity.id);
     return current?.viewer_can_read ?? current?.viewer_can_access === true;
   }
   return canReadBeaconActivity(data, activity, userId);
@@ -35,9 +36,7 @@ export function canReadBeaconActivity(
   if (data.is_demo === true && data.viewer_id !== userId) return false;
   if (data.viewer_id != null && data.is_demo !== true) {
     if (data.viewer_id !== userId) return false;
-    const currentActivity = data.activities.find(
-      (item) => item.id === activity.id,
-    );
+    const currentActivity = findSnapshotRow(data.activities, "id", activity.id);
     return currentActivity?.viewer_can_access === true;
   }
   if (activity.owner_id === userId) return true;

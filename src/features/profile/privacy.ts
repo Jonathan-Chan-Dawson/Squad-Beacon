@@ -1,4 +1,5 @@
 import type { Activity, Data, ID, Profile } from "@/src/shared/types";
+import { findSnapshotRow } from "@/src/shared/snapshotRows";
 import { activeOrganizationRole } from "@/src/features/organizations/domain";
 
 function inOrganization(data: Data, organizationId: ID, userId: ID) {
@@ -174,7 +175,7 @@ export function canViewProfile(
 ): boolean {
   if (!viewerId || data.viewer_id !== viewerId) return false;
   const targetId = typeof target === "string" ? target : target.id;
-  const profile = data.profiles.find((item) => item.id === targetId);
+  const profile = findSnapshotRow(data.profiles, "id", targetId);
   if (!profile) return false;
   if (isBlocked(data, targetId, viewerId)) return false;
 

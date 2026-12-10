@@ -15,7 +15,7 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
-import { router, useFocusEffect } from "expo-router";
+import { router, useFocusEffect, useIsFocused } from "expo-router";
 import {
   X,
   Star,
@@ -69,14 +69,18 @@ import {
 export function useSocialFriendsController(includeActivityPreview = false) {
   const { colors, tokens } = useDesignTheme();
   const { data, userId, loading, getCurrentData } = useBeacon();
-  const homeNow = useNow();
-  const now = Math.max(homeNow, useAvailabilityNow(nextAvailabilityExpiry(data.viewer_id === userId ? data.presence : undefined, homeNow)));
+  const focused = useIsFocused();
+  const homeNow = useNow(30000, focused);
+  const expiry = useMemo(() =>
+    nextAvailabilityExpiry(data.viewer_id === userId ? data.presence : undefined, homeNow),
+  [data.presence, data.viewer_id, homeNow, userId]);
+  const now = Math.max(homeNow, useAvailabilityNow(expiry, focused));
   const friends = useMemo(
     () => socialFriends(data, userId, now, includeActivityPreview),
     [data, userId, now, includeActivityPreview],
   );
   const [selectedIds, setSelectedIds] = usePlanningSelection(userId);
-  const [browse] = useFriendsBrowseState(userId);
+  const [browse, updateBrowse] = useFriendsBrowseState(userId);
   const [session, setSession] = useState({
     viewer: userId,
     detailId: null as string | null,
@@ -107,18 +111,25 @@ export function useSocialFriendsController(includeActivityPreview = false) {
       afterDetail.current = null;
     };
   }, [userId]);
-  const scoped = filterSocialFriends(friends, data, userId, {
+  const scoped = useMemo(() => filterSocialFriends(friends, data, userId, {
     query: "",
     filter: "All",
     scope: browse.scope,
-  });
-  const filtered = filterSocialFriends(friends, data, userId, browse);
-  const available = scoped.filter((friend) =>
-    ["available", "ending-soon"].includes(friend.availability),
-  ).length;
-  const inBeacons = scoped.filter(
-    (friend) => friend.currentBeacon || friend.beacon,
-  ).length;
+  }), [browse.scope, data, friends, userId]);
+  const filtered = useMemo(() => {
+    const matches = filterSocialFriends(friends, data, userId, browse);
+    return browse.scope === "friends" && browse.filter === "All" && !browse.query.trim()
+      ? prioritizeFreeFriends(matches) : matches;
+  }, [browse, data, friends, userId]);
+  const { available, inBeacons } = useMemo(() => {
+    let available = 0;
+    let inBeacons = 0;
+    for (const friend of scoped) {
+      if (friend.availability === "available" || friend.availability === "ending-soon") available += 1;
+      if (friend.currentBeacon || friend.beacon) inBeacons += 1;
+    }
+    return { available, inBeacons };
+  }, [scoped]);
   const detail = friends.find((friend) => friend.id === detailId);
   const toggle = (id: string) => {
     setSelectedIds(
@@ -162,7 +173,8 @@ export function useSocialFriendsController(includeActivityPreview = false) {
     setError("");
   };
   const ping = () => router.push({ pathname: "/planning/create", params: { kind: "ping" } });
-  const eligible = new Set(eligibleCreationInvitees(data, userId));
+  const eligible = useMemo(() => new Set(eligibleCreationInvitees(data, userId)), [data, userId]);
+  const selectedForPlanning = useMemo(() => new Set(selectedIds), [selectedIds]);
   const action = selectedIds.length ? (
     <View testID="social-plan-action" style={{ gap: 8, paddingVertical: 6 }}>
       <View
@@ -277,7 +289,7 @@ export function useSocialFriendsController(includeActivityPreview = false) {
     <SocialFriendRow
       key={friend.id}
       friend={friend}
-      selected={selectedIds.includes(friend.id)}
+      selected={selectedForPlanning.has(friend.id)}
       now={now}
       openProfile={openProfile}
       openDetail={setDetailId}
@@ -319,8 +331,10 @@ export function useSocialFriendsController(includeActivityPreview = false) {
   return {
     friends,
     scoped,
-    filtered: browse.scope === "friends" && browse.filter === "All" && !browse.query.trim()
-      ? prioritizeFreeFriends(filtered) : filtered,
+    filtered,
+    browse,
+    updateBrowse,
+    now,
     available,
     inBeacons,
     loading,
@@ -630,13 +644,11 @@ export function SocialFriendsSection() {
   const { data, getCurrentData } = useBeacon();
   const { peopleLayout, setPeopleLayout, ready: preferencesReady } = usePreferences();
   const list = peopleLayout === "list";
-  const now = useNow();
   const { width } = useWindowDimensions();
   const cardWidth = width <= 360 ? 136 : 152;
   const controller = useSocialFriendsController(true);
-  const { friends, scoped, loading, userId } = controller;
+  const { friends, scoped, loading, userId, browse, updateBrowse, now } = controller;
   const markerIdentity = useMemo(() => prepareMapIdentity(data, userId), [data, userId]);
-  const [browse, updateBrowse] = useFriendsBrowseState(userId);
   const free = friends.filter((friend) => ["available", "ending-soon"].includes(friend.availability)).length;
   const favorites = friends.filter((friend) => friend.starred).length;
   const inBeacons = friends.filter((friend) => friend.currentBeacon || friend.beacon).length;

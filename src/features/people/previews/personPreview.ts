@@ -14,6 +14,7 @@ import {
   locationIsFresh,
 } from "@/src/shared/domain";
 import { isValidCoordinate } from "@/src/shared/exploration";
+import { findSnapshotRow } from "@/src/shared/snapshotRows";
 import type {
   Activity,
   Data,
@@ -47,13 +48,14 @@ export function canViewBeaconMeetingDetails(
   viewerId: ID | null,
 ) {
   if (!viewerId || data.viewer_id !== viewerId) return false;
-  const beacon = data.activities.find((item) => item.id === beaconId);
+  const beacon = findSnapshotRow(data.activities, "id", beaconId);
   if (!beacon || !canReadBeaconActivity(data, beacon, viewerId)) return false;
+  if (!beacon.approval_required && beacon.mode !== "invite") return true;
+  if (beacon.owner_id === viewerId) return true;
   const rsvp = data.rsvps.find(
     (row) => row.activity_id === beacon.id && row.user_id === viewerId,
   );
-  if (!beacon.approval_required && beacon.mode !== "invite") return true;
-  return beacon.owner_id === viewerId || isApprovedGoing(beacon, rsvp);
+  return isApprovedGoing(beacon, rsvp);
 }
 
 /** Fresh location rows are only useful after current profile authorization too. */

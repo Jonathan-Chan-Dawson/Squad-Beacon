@@ -21,15 +21,9 @@ export const NATIVE_STACK_LIMIT = 7;
 export const NATIVE_EXPLORER_THRESHOLD = 6;
 export const NATIVE_DENSITY_MINIMUM = 6;
 const BUFFER = 0.35;
-// Screen-space distances: allow artwork to touch before combining it. Both
-// renderers use this policy; the petal artwork itself is unchanged.
-const GROUP_RADIUS: Record<NativeMapMode, number> = {
-  stack: 32,
-  swarm: 40,
-  atmosphere: 52,
-  micro: 26,
-};
-const MIXED_RADIUS = 32;
+// Shared screen-space distances across every zoom tier.
+const GROUP_RADIUS = 68;
+const MIXED_RADIUS = 46;
 
 /** Only committed camera changes change the tier; retain it inside the buffer. */
 export function nativeMapMode(
@@ -432,7 +426,7 @@ function buildMapPresentations(
       const separated = group.members.every((point, index) =>
         group.members.slice(index + 1).every((other) => {
           const offset = nativePointOffset(point, other, viewport.zoom);
-          return Math.hypot(offset.x, offset.y) >= GROUP_RADIUS.stack;
+          return Math.hypot(offset.x, offset.y) >= GROUP_RADIUS;
         }),
       );
       return separated
@@ -468,7 +462,7 @@ function buildMapPresentations(
     for (const person of eligiblePeople) {
       const p = screen(person);
       let nearest: MapPointGroup | undefined,
-        distance = mode === "micro" ? Math.min(radius, MIXED_RADIUS) : friendsProminent ? MIXED_RADIUS - 4 : MIXED_RADIUS;
+        distance = MIXED_RADIUS - (friendsProminent && mode !== "micro" ? 4 : 0);
       for (let x = -1; x <= 1; x++)
         for (let y = -1; y <= 1; y++)
           for (const anchor of buckets.get(
@@ -515,7 +509,7 @@ function buildMapPresentations(
       );
     return avoidNeighborArtwork(result, viewport, !pressured);
   };
-  let radius = GROUP_RADIUS[mode];
+  let radius = GROUP_RADIUS;
   let result = build(radius);
   if (mode === "atmosphere" && result.reduce((sum, item) => sum + item.featureCost, 0) > budget) {
     pressured = true;

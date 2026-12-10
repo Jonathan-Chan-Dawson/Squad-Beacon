@@ -1,7 +1,9 @@
-import { currentActivity, upNext } from "./livingActivity";
+import { currentActivity, presenceFor, upNext } from "./livingActivity";
 import type { Activity, Category, Data, PlanningThread, PlanningThreadKind } from "@/src/shared/types";
-import { friendIds } from "@/src/shared/domain";
-import { selectPersonPreview } from "@/src/features/people/previews/personPreview";
+import { friendAvailabilityState } from "@/src/shared/domain";
+import { canViewProfile } from "@/src/features/profile/privacy";
+import { findSnapshotRow } from "@/src/shared/snapshotRows";
+import { activeAvailability } from "./availability";
 import { visibleSoloActivity } from "@/src/features/maps/soloActivity";
 import { canReadPlanningThread } from "@/src/features/planning/domain";
 import { canReadActivityPreview, canReadBeaconActivity } from "./beaconModules";
@@ -17,7 +19,7 @@ import {
 
 export type SocialFriend = SafeFriendNowRow & {
   activityPreview?: PeopleActivityPreview;
-  availabilityDetail?: ReturnType<typeof selectPersonPreview>["availabilityDetail"];
+  availabilityDetail?: ReturnType<typeof activeAvailability>;
   currentActivityTitle?: string;
   attachment?: ReturnType<typeof visibleStatusAttachment>;
   currentBeacon?: ReturnType<typeof visibleCurrentBeacon>;
@@ -143,31 +145,55 @@ export function socialFriends(
   onlyFriendId?: string,
 ): SocialFriend[] {
   if (!viewer || data.viewer_id !== viewer) return [];
-  const ids = new Set(friendIds(data, viewer).filter((id) => !onlyFriendId || id === onlyFriendId));
+  const ids = selectListPeople(data, viewer);
+  if (onlyFriendId) {
+    if (!ids.has(onlyFriendId)) return [];
+    ids.clear();
+    ids.add(onlyFriendId);
+  }
+  if (!ids.size) return [];
+  const starred = selectListPeople(data, viewer, "favorites");
+  const living = data.is_demo || data.capabilities?.living_activity;
+  const notes = new Map<string, Activity[]>();
+  const liveLegacy = living ? [] : data.activities.filter((activity) =>
+    activity.mode !== "solo" && activity.status === "scheduled" &&
+    Date.parse(activity.starts_at) <= now && Date.parse(activity.ends_at) > now &&
+    canReadBeaconActivity(data, activity, viewer),
+  );
+  for (const activity of data.activities) {
+    if (activity.mode !== "solo" || activity.solo_purpose === "activity_note" || !ids.has(activity.owner_id)) continue;
+    const owned = notes.get(activity.owner_id);
+    if (owned) owned.push(activity);
+    else notes.set(activity.owner_id, [activity]);
+  }
   const upcoming = includeActivityPreview ? upcomingPeopleBeacons(data, viewer, ids, now) : undefined;
   const planning = new Map<string, PlanningThread>();
-  if (includeActivityPreview) {
-    for (const thread of data.planning_threads) {
-      if (!ids.has(thread.owner_id) || thread.status !== "open" ||
-        (thread.kind !== "draw" && !(Date.parse(thread.deadline_at) > now)) ||
-        !canReadPlanningThread(data, thread, viewer)) continue;
+  const pings = new Map<string, PlanningThread>();
+  for (const thread of data.planning_threads) {
+    if (!ids.has(thread.owner_id) || thread.status !== "open" ||
+      (thread.kind !== "draw" && !(Date.parse(thread.deadline_at) > now)) ||
+      (!includeActivityPreview && thread.kind !== "ping") ||
+      !canReadPlanningThread(data, thread, viewer)) continue;
+    if (thread.kind === "ping" && !pings.has(thread.owner_id)) pings.set(thread.owner_id, thread);
+    if (includeActivityPreview) {
       const previous = planning.get(thread.owner_id);
       if (!previous || thread.deadline_at < previous.deadline_at ||
         (thread.deadline_at === previous.deadline_at && thread.id < previous.id)) planning.set(thread.owner_id, thread);
     }
   }
   return [...ids]
-    .flatMap((id): SocialFriend[] => {
-      const preview = selectPersonPreview(data, id, viewer, now);
-      if (!preview.canMessage) return [];
-      const note = preview.canViewFullProfile
-        ? (visibleSoloActivity(data, id, viewer, now) ??
-          data.activities
+    .map((id): SocialFriend => {
+      const candidate = findSnapshotRow(data.profiles, "id", id);
+      const profile = candidate && canViewProfile(data, candidate, viewer) ? candidate : undefined;
+      const ownedNotes = notes.get(id) ?? [];
+      const activeNote = profile ? visibleSoloActivity(data, id, viewer, now, ownedNotes) : undefined;
+      const presence = presenceFor(data, id);
+      const availabilityDetail = profile ? activeAvailability(presence, now) : undefined;
+      const note = profile
+        ? (activeNote ??
+          ownedNotes
             .filter(
               (item) =>
-                item.owner_id === id &&
-                item.mode === "solo" &&
-                item.solo_purpose !== "activity_note" &&
                 item.status === "scheduled" &&
                 Date.parse(item.starts_at) > now &&
                 Date.parse(item.ends_at) > Date.parse(item.starts_at) &&
@@ -175,13 +201,9 @@ export function socialFriends(
             )
             .sort((a, b) => a.starts_at.localeCompare(b.starts_at))[0])
         : undefined;
-      const legacyActivity = preview.canViewFullProfile
-        ? data.activities.find(
+      const legacyActivity = profile && !living
+        ? liveLegacy.find(
             (item) =>
-              item.mode !== "solo" &&
-              item.status === "scheduled" &&
-              Date.parse(item.starts_at) <= now &&
-              Date.parse(item.ends_at) > now &&
               (item.owner_id === id ||
                 isApprovedGoing(
                   item,
@@ -189,14 +211,14 @@ export function socialFriends(
                     (rsvp) =>
                       rsvp.activity_id === item.id && rsvp.user_id === id,
                   ),
-                )) &&
-              canReadBeaconActivity(data, item, viewer),
+                )),
           )
         : undefined;
-      const sharedCurrent = currentActivity(data, id, viewer, now);
-      const presence = data.presence?.find((row) => row.owner_id === id);
+      const sharedCurrent = !living || data.is_demo || presence?.current_activity
+        ? currentActivity(data, id, viewer, now)
+        : null;
       const activity =
-        data.is_demo || data.capabilities?.living_activity
+        living
           ? sharedCurrent?.type === "beacon"
             ? sharedCurrent.activity
             : undefined
@@ -206,24 +228,15 @@ export function socialFriends(
         data.beacon_attendance.find(
           (item) => item.activity_id === activity.id && item.user_id === id,
         );
-      const ping = preview.canViewFullProfile
-        ? data.planning_threads.find(
-            (thread) =>
-              thread.owner_id === id &&
-              thread.kind === "ping" &&
-              thread.status === "open" &&
-              Date.parse(thread.deadline_at) > now &&
-              canReadPlanningThread(data, thread, viewer),
-          )
-        : undefined;
+      const ping = profile ? pings.get(id) : undefined;
       const attachment = visibleStatusAttachment(data, note, viewer, now);
       const attachedBeacon = includeActivityPreview && attachment?.type === "beacon"
-        ? data.activities.find((item) => item.id === attachment.id) : undefined;
+        ? findSnapshotRow(data.activities, "id", attachment.id) : undefined;
       const attachedThread = includeActivityPreview && attachment && attachment.type !== "beacon"
-        ? data.planning_threads.find((item) => item.id === attachment.id) : undefined;
+        ? findSnapshotRow(data.planning_threads, "id", attachment.id) : undefined;
       const unresolved = planning.get(id);
       const live = sharedCurrent?.type === "beacon" ? sharedCurrent.activity : activity;
-      const activityPreview = includeActivityPreview && preview.canViewFullProfile && presence?.sharing !== false
+      const activityPreview = includeActivityPreview && profile && presence?.sharing !== false
         ? live ? peopleBeacon(live, sharedCurrent?.role ?? (live.owner_id === id ? "hosting" : "going"))
           : attachedBeacon ? peopleBeacon(attachedBeacon)
           : attachedThread ? peoplePlanning(attachedThread, now)
@@ -231,13 +244,14 @@ export function socialFriends(
             ? peoplePersonal(sharedCurrent.activity)
             : upcoming?.get(id) ?? (unresolved ? peoplePlanning(unresolved, now) : undefined)
         : undefined;
-      return [
-        {
+      return {
           id,
-          name: preview.profile?.name ?? "Friend",
-          profile: preview.profile,
-          availability: preview.availability,
-          availabilityDetail: preview.availabilityDetail,
+          name: profile?.name ?? "Friend",
+          profile,
+          availability: !profile ? "unknown" : presence || data.capabilities?.timed_availability
+            ? availabilityDetail?.status === "busy" ? "unavailable" : availabilityDetail ? "available" : "unknown"
+            : friendAvailabilityState(activeNote, now),
+          availabilityDetail,
           statusText: statusNoteText(note),
           currentActivityTitle:
             sharedCurrent?.type === "activity_note"
@@ -251,13 +265,13 @@ export function socialFriends(
                   activity: sharedCurrent.activity,
                   role: sharedCurrent.role ?? "going",
                 }
-              : data.is_demo || data.capabilities?.living_activity
+              : living
                 ? null
                 : visibleCurrentBeacon(data, note, viewer, now),
           until: presence
             ? (presence.availability_until ?? undefined)
             : note?.ends_at,
-          starred: preview.starred,
+          starred: starred.has(id),
           hasFreshSharedLocation: false,
           note,
           ...(activity
@@ -281,8 +295,7 @@ export function socialFriends(
               }
             : {}),
           ...(ping ? { ping: { id: ping.id, title: ping.title } } : {}),
-        },
-      ];
+      };
     })
     .sort((a, b) => {
       const rank = (friend: SocialFriend) =>

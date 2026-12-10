@@ -6,9 +6,10 @@ export function visibleSoloActivity(
   personId: string,
   viewerId: string | null,
   now: number,
+  candidates: readonly Activity[] = data.activities,
 ): Activity | undefined {
-  if (!viewerId || data.viewer_id !== viewerId || viewerId !== personId && data.presence?.some(p=>p.owner_id===personId&&!p.sharing)) return undefined;
-  return data.activities
+  if (!candidates.length || !viewerId || data.viewer_id !== viewerId || viewerId !== personId && data.presence?.some(p=>p.owner_id===personId&&!p.sharing)) return undefined;
+  return candidates
     .filter(
       (activity) =>
         activity.owner_id === personId &&

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useFocusEffect } from "expo-router";
 import { useBeacon } from "@/src/shared/store";
 import { supabase } from "@/src/shared/supabase";
@@ -12,9 +12,12 @@ import {
 export function useBeaconCommunities(activityIds: readonly string[]) {
   const { data, userId, viewerEpoch, getViewerEpoch, demo } = useBeacon();
   const [revision, setRevision] = useState(0);
-  const idsKey = JSON.stringify(
+  const idsKey = useMemo(() => JSON.stringify(
     [...new Set(activityIds)].filter(Boolean).sort(),
-  );
+  ), [activityIds]);
+  const demoRows = useMemo(() => demo && userId && data.viewer_id === userId && idsKey !== "[]"
+    ? demoBeaconCommunities(data, userId, JSON.parse(idsKey))
+    : [], [data, demo, idsKey, userId]);
   const key = JSON.stringify([userId, viewerEpoch, idsKey, revision]);
   const [result, setResult] = useState<{
     key: string;
@@ -68,7 +71,7 @@ export function useBeaconCommunities(activityIds: readonly string[]) {
     return { rows: [], ready: true, refresh };
   if (demo)
     return {
-      rows: demoBeaconCommunities(data, userId, JSON.parse(idsKey)),
+      rows: demoRows,
       ready: true,
       refresh,
     };

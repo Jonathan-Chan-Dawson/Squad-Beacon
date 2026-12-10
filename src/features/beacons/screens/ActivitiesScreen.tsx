@@ -25,6 +25,7 @@ import {
 import {
   router,
   useFocusEffect,
+  useIsFocused,
   useLocalSearchParams,
   type Href,
 } from "expo-router";
@@ -92,8 +93,9 @@ export default function ActivitiesScreen() {
   const exploration = useExploration();
   const hasFilters = !!(exploration.query.trim() || exploration.area || explorationFilterCount(exploration.filters));
   const insets = useSafeAreaInsets();
-  const now = useNow();
-  const responseCount = selectBeaconAttention(data, userId, now);
+  const focused = useIsFocused();
+  const now = useNow(30000, focused);
+  const responseCount = useMemo(() => selectBeaconAttention(data, userId, now), [data, userId, now]);
   const publicBeacons = usePublicBeacons("", null, undefined, !userId);
   const publicNow = publicBeacons.rows.filter((row) =>
     Date.parse(row.starts_at) <= now && Date.parse(row.ends_at) > now).slice(0, 2);
@@ -113,7 +115,7 @@ export default function ActivitiesScreen() {
   );
   const progress = useOnboarding();
   const simulatedError = __DEV__ && demo && demoScenario === "offline";
-  const home = homePresentation(
+  const home = useMemo(() => homePresentation(
     data,
     userId,
     now,
@@ -121,10 +123,12 @@ export default function ActivitiesScreen() {
     progress.status,
     loading,
     storeError || simulatedError,
-  );
-  const hasPersonal =
-    personalHubPreview(confirmedHubActivities(data, userId), now).length > 0 ||
-    !!(userId && currentActivity(data, userId, userId, now));
+  ), [data, userId, now, progress.keys, progress.status, loading, storeError, simulatedError]);
+  const confirmed = useMemo(() => confirmedHubActivities(data, userId), [data, userId]);
+  const hasPersonal = useMemo(() =>
+    personalHubPreview(confirmed, now).length > 0 ||
+    !!(userId && currentActivity(data, userId, userId, now)),
+  [confirmed, data, userId, now]);
   const params = useLocalSearchParams<{
     filter?: string;
     participation?: string;

@@ -6,6 +6,7 @@ import {
   visibleCurrentBeacon,
 } from "./currentStatusBeacon";
 import { isApprovedGoing, beaconRoleFor } from "./permissions";
+import { findSnapshotRow } from "@/src/shared/snapshotRows";
 
 export const isActivityNote = (activity: Activity) =>
   activity.mode === "solo" && activity.solo_purpose === "activity_note";
@@ -26,7 +27,7 @@ export function ownActivityNote(data: Data, owner: string, now: number) {
     )[0];
 }
 export function presenceFor(data: Data, owner: string): Presence | undefined {
-  return data.presence?.find((p) => p.owner_id === owner);
+  return data.presence && findSnapshotRow(data.presence, "owner_id", owner);
 }
 export type CurrentActivity = {
   activity: Activity;
@@ -54,7 +55,7 @@ export function currentActivity(
   if (!data.is_demo && data.capabilities?.living_activity) {
     const projection = presence?.current_activity;
     if (!projection) return null;
-    const activity = data.activities.find((a) => a.id === projection.id);
+    const activity = findSnapshotRow(data.activities, "id", projection.id);
     if (
       !activity ||
       !activeAt(activity, now) ||

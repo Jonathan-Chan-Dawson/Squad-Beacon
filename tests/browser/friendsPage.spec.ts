@@ -1,4 +1,31 @@
 import { expect, test, type Page } from "@playwright/test";
+import { mockOnboardingAccount } from "./onboardingAccount";
+
+test("collapsed Groups counts still include matches by friend name", async ({ page }) => {
+  await mockOnboardingAccount(page, {
+    configureSnapshot(data, viewer) {
+      const friend = "92222222-2222-4222-8222-222222222222";
+      data.profiles.push({ ...data.profiles[0], id: friend, name: "Emery Quinn", viewer_can_view_full_profile: true });
+      data.friendships.push({ id: "emery-friendship", sender_id: viewer, recipient_id: friend, status: "accepted" });
+      for (const [id, name] of [["climbing", "Climbing Crew"], ["coffee", "Coffee Club"]]) {
+        data.squads.push({ id, name, owner_id: viewer, description: "" });
+        data.squad_members.push({ squad_id: id, user_id: viewer, role: "owner" });
+      }
+      data.squad_members.push({ squad_id: "climbing", user_id: friend, role: "member" });
+    },
+  });
+  await page.goto("/friends");
+  const screen = page.getByTestId("friends-screen");
+  const groups = screen.getByRole("button", { name: /^Groups \(/ });
+  await expect(groups).toHaveAccessibleName("Groups (2)");
+  await expect(groups).toHaveAttribute("aria-expanded", "false");
+  await screen.getByLabel("Search people and groups").fill("Emery Quinn");
+  await expect(groups).toHaveAccessibleName("Groups (1)");
+  await groups.click();
+  await expect(screen.getByRole("button", { name: "Filter friends in Coffee Club" })).toHaveCount(0);
+  await screen.getByRole("button", { name: "Filter friends in Climbing Crew" }).click();
+  await expect(screen.getByRole("button", { name: "Select Emery Quinn for planning" })).toHaveCount(2);
+});
 
 async function home(page: Page) {
   await page.goto("/");

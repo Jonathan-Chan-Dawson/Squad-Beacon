@@ -15,6 +15,7 @@ import { canViewBeaconMeetingDetails } from "@/src/features/people/previews/pers
 import { matchesBeaconFilters } from "@/src/features/maps/filtering";
 import { matchesSelectedCategories } from "@/src/features/maps/mapUIselectors";
 import { isHubActivityStarted } from "./hubSelectors";
+import { findSnapshotRow } from "@/src/shared/snapshotRows";
 
 /** Discovery search only receives meeting fields the viewer is allowed to read. */
 export function discoveryActivities(
@@ -32,10 +33,13 @@ export function discoveryActivities(
     (filters.time === "Upcoming" && period === "Active")
   )
     return [];
-  const places = data.places.filter((place) =>
-    canViewBeaconMeetingDetails(data, place.activity_id, userId),
-  );
-  const safeData = { ...data, places };
+  const search = query.trim();
+  const areaUsesPlaces = !!area && area.kind !== "near-me";
+  const safeData = search
+    ? { ...data, places: data.places.filter((place) =>
+        canViewBeaconMeetingDetails(data, place.activity_id, userId),
+      ) }
+    : data;
   const categories = selectedBeaconCategories(filters);
   const friends = prepareDiscoveryFriends(data, userId, filters.friendScope);
   return browseBeacons(
@@ -44,7 +48,7 @@ export function discoveryActivities(
     {
       period,
       sort: "Soonest",
-      query,
+      query: search,
       category: "All categories",
       audience: filters.audience === "Public" ? "public" : filters.audience,
       joined: filters.join === "I'm In",
@@ -67,11 +71,12 @@ export function discoveryActivities(
       matchesBeaconFilters(safeData, activity, userId, filters, now, {
         includeBaseFilters: false,
         friends,
-        query,
+        query: search,
       }),
     )
     .filter((activity) => {
-      const place = places.find((row) => row.activity_id === activity.id);
+      if (!areaUsesPlaces || !canViewBeaconMeetingDetails(data, activity.id, userId)) return true;
+      const place = findSnapshotRow(safeData.places, "activity_id", activity.id);
       const coordinate =
         place?.online_url == null &&
         place?.latitude != null &&

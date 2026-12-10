@@ -144,7 +144,7 @@ export function StatusViewer({
   children?: React.ReactNode;
 }) {
   const { data, userId } = useBeacon();
-  const now = useNow(visible ? 1000 : 30000);
+  const now = useNow(1000, visible);
   const { colors } = useTheme();
   const continuation = useRef<(() => void) | null>(null);
   const [moreOpen, setMoreOpen] = useState(false);

@@ -18,17 +18,16 @@ import type { BeaconToolId } from "./activityToolEntry";
 /** Confirmed means hosting or approved attendance, never a pending request. */
 export function confirmedHubActivities(data: Data, userId: string | null) {
   if (!userId || data.viewer_id !== userId) return [];
+  const responses = new Map<string, Data["rsvps"][number]>();
+  for (const response of data.rsvps)
+    if (response.user_id === userId && !responses.has(response.activity_id))
+      responses.set(response.activity_id, response);
   return data.activities.filter(
     (activity) =>
       activity.mode !== "solo" &&
       canReadBeaconActivity(data, activity, userId) &&
       (activity.owner_id === userId ||
-        isApprovedGoing(
-          activity,
-          data.rsvps.find(
-            (row) => row.activity_id === activity.id && row.user_id === userId,
-          ),
-        )),
+        isApprovedGoing(activity, responses.get(activity.id))),
   );
 }
 
