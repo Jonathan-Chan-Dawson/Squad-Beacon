@@ -438,7 +438,7 @@ function SettingsForm({ profile }: { profile: Profile }) {
         },
         {
           title: "Report history",
-          detail: `${reports.length} returned reports`,
+          detail: `${reports.length} submitted`,
           keywords: "privacy safety",
           icon: FileText,
           onPress: () => open("reports"),
@@ -956,11 +956,10 @@ function SettingsForm({ profile }: { profile: Profile }) {
               </View>
             ))}
             {!reports.length ? (
-              <Txt muted>No reports were returned for this account.</Txt>
+              <Txt muted>You haven’t submitted any reports.</Txt>
             ) : null}
             <Txt muted>
-              This shows only reports returned for you. It does not expose other
-              people’s reports.
+              Reports you’ve submitted appear here.
             </Txt>
           </>
         ) : null}

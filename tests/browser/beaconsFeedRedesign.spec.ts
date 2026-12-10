@@ -1,12 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
+import { startDemoFromEntry } from "./demoEntry";
 
 async function openFeed(page: Page) {
-  await page.goto("/");
-  await page.getByRole("button", { name: /Explore the demo/ }).click();
+  await page.goto("/auth/sign-in");
+  await startDemoFromEntry(page);
   await page.getByRole("tab", { name: "Beacons", exact: true }).click();
 }
 
-test("home links to compact browsing and personal activity while utilities remain reachable", async ({
+test("home links to compact browsing and personal activity while utilities remain reachable", { tag: "@release" }, async ({
   page,
 }) => {
   await openFeed(page);
@@ -49,14 +50,10 @@ test("home links to compact browsing and personal activity while utilities remai
     .getByRole("button", { name: "Back to Beacons", exact: true })
     .click();
   await page
-    .getByRole("button", { name: "My Collection", exact: true })
+    .getByTestId("saved-tools-entry")
+    .getByRole("button", { name: "Templates", exact: true })
     .click();
-  const templates = page.getByRole("button", {
-    name: "My Templates",
-    exact: true,
-  });
-  await expect(templates).toBeVisible();
-  await templates.click();
+  await expect(page.getByRole("heading", { name: "My Templates", exact: true })).toBeVisible();
   await expect(
     page.getByRole("button", { name: "New Template", exact: true }),
   ).toBeVisible();

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { startDemoFromEntry } from "./demoEntry";
 
-test("private lists support bulk selection in Sonar and whole-list audiences in Pings", async ({ page }) => {
+test("private lists support bulk selection in Sonar and whole-list audiences in Pings", { tag: "@release" }, async ({ page }) => {
   test.setTimeout(90_000);
   await page.goto("/auth/sign-in");
   await startDemoFromEntry(page);
@@ -21,8 +21,11 @@ test("private lists support bulk selection in Sonar and whole-list audiences in 
   await button("Back to people").click();
   await button("Filter friends in Trail Crew").click();
   await expect(button("Selected · 0")).toBeVisible();
-  await button("Select all (1)").click();
+  await button("Select all matching (1)").click();
   await expect(button("Selected · 1")).toBeVisible();
+  await button("Undo select all").click();
+  await expect(button("Selected · 0")).toBeVisible();
+  await button("Select all matching (1)").click();
   await button("Deselect all here").click();
   await expect(button("Selected · 0")).toBeVisible();
   await button("Cancel").click();
@@ -64,17 +67,9 @@ for (const width of [320, 430]) {
         name: "Search friends",
         exact: true,
       });
-      const firstLabel = (await sheet
-        .getByRole("checkbox")
-        .nth(0)
-        .getAttribute("aria-label"))!;
-      const secondLabel = (await sheet
-        .getByRole("checkbox")
-        .nth(1)
-        .getAttribute("aria-label"))!;
-      await search.fill(firstLabel.replace("Share location with ", ""));
+      await search.fill("Jordan Ellis");
       const first = sheet.getByRole("checkbox", {
-        name: firstLabel,
+        name: "Share location with Jordan Ellis",
         exact: true,
       });
       await first.focus();
@@ -85,10 +80,13 @@ for (const width of [320, 430]) {
       await page.keyboard.press("Space");
       await expect(first).toBeChecked();
       expect((await first.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-      await search.fill(secondLabel.replace("Share location with ", ""));
+      await search.fill("Casey Nguyen");
       await sheet
-        .getByRole("button", { name: "Select all (1)", exact: true })
+        .getByRole("button", { name: "Select all matching (1)", exact: true })
         .click();
+      await sheet.getByRole("button", { name: "Undo select all", exact: true }).click();
+      await expect(sheet.getByRole("button", { name: "Selected · 1", exact: true })).toBeVisible();
+      await sheet.getByRole("button", { name: "Select all matching (1)", exact: true }).click();
       await sheet
         .getByRole("button", { name: "Selected · 2", exact: true })
         .click();

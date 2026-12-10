@@ -6,7 +6,7 @@ for (const [width, mode] of [
   [390, "dark"],
   [1100, "light"],
 ] as const) {
-  test(`BEACON+ stays visible without crowding Home and Profile ${width} ${mode}`, async ({
+  test(`BEACON+ stays visible without crowding Home and Profile ${width} ${mode}`, { tag: "@release" }, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 });
@@ -15,7 +15,7 @@ for (const [width, mode] of [
       (mode) => localStorage.setItem("beacon.appearance", mode),
       mode,
     );
-    await page.goto("/");
+    await page.goto("/auth/sign-in");
     await startDemoFromEntry(page);
     await page.getByRole("tab", { name: "Beacons", exact: true }).click();
     const premium = page.getByRole("button", {
@@ -56,7 +56,7 @@ for (const [width, mode] of [
     await expect(membership).toContainText("2 of 2");
     await page.goBack();
     await page.getByRole("tab", { name: "Profile", exact: true }).click();
-    await expect(premium).toBeInViewport();
+    await expect(premium).toHaveCount(0);
     await expect(
       page.getByRole("button", { name: "Settings", exact: true }),
     ).toBeInViewport();

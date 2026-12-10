@@ -54,6 +54,7 @@ export function FriendFilterSelector({
   const [manage, setManage] = useState(false);
   const [shown, setShown] = useState(30);
   const [groupShown, setGroupShown] = useState(8);
+  const [bulkAdded, setBulkAdded] = useState<string[]>([]);
   const groups = selectableSocialGroups(data, userId);
   const lists =
     data.viewer_id === userId
@@ -62,6 +63,8 @@ export function FriendFilterSelector({
   const selectedIds = selected
     .filter((row) => row.kind === "friend")
     .map((row) => row.id);
+  const selectedSet = new Set(selectedIds);
+  const eligibleSet = eligibleIds ? new Set(eligibleIds) : null;
   const effectiveList =
     listFilter.startsWith("custom:") &&
     !lists.some((row) => `custom:${row.id}` === listFilter)
@@ -77,7 +80,7 @@ export function FriendFilterSelector({
       .filter(
         (person) =>
           allowed.has(person.id) &&
-          (!eligibleIds || eligibleIds.includes(person.id)) &&
+          (!eligibleSet || eligibleSet.has(person.id)) &&
           (!matchSearch ||
             `${person.name} ${person.username}`
               .toLocaleLowerCase()
@@ -172,6 +175,7 @@ export function FriendFilterSelector({
     maxSelected,
   );
   const bulkOverLimit = !bulkSelection.allowed;
+  const undoIds = new Set(bulkAdded.filter((id) => selectedSet.has(id)));
   const selectedInFilter = selectedIds.filter((id) =>
     filteredIds.has(id),
   ).length;
@@ -189,13 +193,14 @@ export function FriendFilterSelector({
           <Button
             compact
             secondary
-            title={`Select all (${filteredIds.size})`}
+            title={`Select all matching (${filteredIds.size})`}
             disabled={
               disabled || bulkOverLimit || selectedInFilter === filteredIds.size
             }
-            onPress={() =>
-              onChange(bulkSelection.ids.map((id) => ({ kind: "friend", id })))
-            }
+            onPress={() => {
+              setBulkAdded([...filteredIds].filter((id) => !selectedSet.has(id)));
+              onChange(bulkSelection.ids.map((id) => ({ kind: "friend", id })));
+            }}
           />
           {selectedInFilter > 0 && (
             <Button
@@ -203,9 +208,10 @@ export function FriendFilterSelector({
               secondary
               title="Deselect all here"
               disabled={disabled}
-              onPress={() =>
-                onChange(selected.filter((row) => !filteredIds.has(row.id)))
-              }
+              onPress={() => {
+                setBulkAdded((ids) => ids.filter((id) => !filteredIds.has(id)));
+                onChange(selected.filter((row) => !filteredIds.has(row.id)));
+              }}
             />
           )}
         </View>
@@ -221,7 +227,7 @@ export function FriendFilterSelector({
     person: (typeof data.profiles)[number],
     compact = false,
   ) => {
-    const checked = selectedIds.includes(person.id);
+    const checked = selectedSet.has(person.id);
     return (
       <SocialChoiceRow
         key={person.id}
@@ -234,7 +240,8 @@ export function FriendFilterSelector({
           disabled ||
           (!checked && maxSelected != null && selectedIds.length >= maxSelected)
         }
-        onPress={() =>
+        onPress={() => {
+          if (undoIds.has(person.id)) setBulkAdded((ids) => ids.filter((id) => id !== person.id));
           onChange(
             checked
               ? selected.filter(
@@ -244,8 +251,8 @@ export function FriendFilterSelector({
                   ...selected.filter((row) => row.kind === "friend"),
                   { kind: "friend", id: person.id },
                 ],
-          )
-        }
+          );
+        }}
       />
     );
   };
@@ -383,17 +390,34 @@ export function FriendFilterSelector({
       >
         <Text accessibilityLiveRegion="polite" style={styles.muted}>
           {selectedIds.length} selected ·{" "}
-          {directoryMode
+          {expandedGroup
+            ? `${expandedGroup.name} · ${filteredIds.size} matching ${filteredIds.size === 1 ? "friend" : "friends"}`
+            : directoryMode
             ? `Open a ${category === "Private Lists" ? "list" : "group"} to choose friends.`
             : `${filterLabel} · ${people.length} eligible friends`}
         </Text>
+        {bulk && undoIds.size > 0 && (
+          <Button
+            compact
+            secondary
+            title="Undo select all"
+            disabled={disabled}
+            onPress={() => {
+              setBulkAdded([]);
+              onChange(selected.filter((row) => row.kind !== "friend" || !undoIds.has(row.id)));
+            }}
+          />
+        )}
         {bulk && selectedIds.length > 0 && (
           <Button
             compact
             secondary
             title="Clear selection"
             disabled={disabled}
-            onPress={() => onChange([])}
+            onPress={() => {
+              setBulkAdded([]);
+              onChange([]);
+            }}
           />
         )}
       </View>

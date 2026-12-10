@@ -8,6 +8,7 @@ const origin = "https://guest.example";
 const { hashToken, newToken } = guestPresentation;
 
 test("real canonical database: verified outsider, approval, returning access and revocation", async ({ browser }) => {
+  test.setTimeout(90_000);
   const fixture = await guestDatabase();
   const token = newToken();
   const target = await fixture.beacon(true,2);

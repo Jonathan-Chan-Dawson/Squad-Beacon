@@ -1,7 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { mockOnboardingAccount } from "./onboardingAccount";
+import { startDemoFromEntry } from "./demoEntry";
 
-test("collapsed Groups counts still include matches by friend name", async ({ page }) => {
+test("collapsed Groups counts still include matches by friend name", { tag: "@release" }, async ({ page }) => {
   await mockOnboardingAccount(page, {
     configureSnapshot(data, viewer) {
       const friend = "92222222-2222-4222-8222-222222222222";
@@ -28,13 +29,13 @@ test("collapsed Groups counts still include matches by friend name", async ({ pa
 });
 
 async function home(page: Page) {
-  await page.goto("/");
-  await page.getByRole("button", { name: /Explore the demo/ }).click();
+  await page.goto("/auth/sign-in");
+  await startDemoFromEntry(page);
   await page.getByRole("tab", { name: "Beacons", exact: true }).click();
   await expect(page.getByTestId("friends-right-now")).toBeAttached();
   await page
     .getByTestId("friends-right-now")
-    .getByRole("button", { name: "All Friends", exact: true })
+    .getByRole("button", { name: "All", exact: true })
     .click();
 }
 
@@ -50,7 +51,7 @@ for (const width of [320, 375, 430, 1024]) {
     expect(
       await preview.getByTestId(/^social-friend-/).count(),
     ).toBeGreaterThan(0);
-    await preview.getByRole("button", { name: "Plan", exact: true }).click();
+    await preview.getByRole("button", { name: "Plan with friends", exact: true }).click();
     await expect(
       preview.getByRole("button", { name: /Show more|Show less/ }),
     ).toHaveCount(0);
@@ -227,7 +228,7 @@ test("direct Friends entry has a working Beacons fallback", async ({
   page,
 }) => {
   await page.goto("/friends");
-  await page.getByRole("button", { name: /Explore the demo/ }).click();
+  await startDemoFromEntry(page);
   await expect(page.getByTestId("friends-screen")).toBeVisible();
   await page
     .getByRole("button", { name: "Back to Beacons", exact: true })
@@ -235,21 +236,22 @@ test("direct Friends entry has a working Beacons fallback", async ({
   await expect(page.getByTestId("friends-right-now")).toBeAttached();
   await page
     .getByTestId("friends-right-now")
-    .getByRole("button", { name: "All Friends", exact: true })
+    .getByRole("button", { name: "All", exact: true })
     .click();
 });
 test("full-network search and private/favorite filters stay distinct", async ({
   page,
 }) => {
   await home(page);
-  await page
-    .getByRole("button", { name: /^See all \d+ friends$/, exact: true })
-    .click();
+  const seeAll = page.getByRole("button", { name: /^See all \d+ friends$/, exact: true });
+  const count = Number((await seeAll.getAttribute("aria-label"))?.match(/\d+/)?.[0]);
+  expect(count).toBeGreaterThan(30);
+  await seeAll.click();
   const screen = page.getByTestId("friends-screen");
   await expect(screen.getByTestId("friends-summary")).toContainText(
-    "146 friends",
+    `${count} friends`,
   );
-  expect(await screen.getByTestId(/^social-friend-/).count()).toBeLessThan(146);
+  expect(await screen.getByTestId(/^social-friend-/).count()).toBeLessThan(count);
   const search = screen.getByLabel("Search people and groups", { exact: true });
   await search.fill("Zoe Chen");
   await expect(

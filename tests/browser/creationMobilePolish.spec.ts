@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { startDemoFromEntry } from "./demoEntry";
 
-test("Beacon bulk invitations stay in the draft until confirmed", async ({ page }) => {
+test("Beacon bulk invitations stay in the draft until confirmed", { tag: "@release" }, async ({ page }) => {
   await page.goto("/auth/sign-in");
   await startDemoFromEntry(page);
   await page.getByRole("button", { name: "Create", exact: true }).click();
@@ -10,17 +10,17 @@ test("Beacon bulk invitations stay in the draft until confirmed", async ({ page 
   await addFriends.click();
   const picker = page.getByRole("dialog", { name: "Invite friends", exact: true });
   await picker.getByRole("textbox", { name: "Search friends", exact: true }).fill("Jordan");
-  await picker.getByRole("button", { name: "Select all (1)", exact: true }).click();
+  await picker.getByRole("button", { name: "Select all matching (1)", exact: true }).click();
   const jordan = picker.getByRole("checkbox", { name: "Select Jordan Ellis", exact: true });
   await expect(jordan).toBeChecked();
   await picker.getByRole("button", { name: "Deselect all here", exact: true }).click();
   await expect(jordan).not.toBeChecked();
-  await picker.getByRole("button", { name: "Select all (1)", exact: true }).click();
+  await picker.getByRole("button", { name: "Select all matching (1)", exact: true }).click();
   await picker.getByRole("button", { name: "Cancel", exact: true }).click();
   await addFriends.click();
   await picker.getByRole("textbox", { name: "Search friends", exact: true }).fill("Jordan");
   await expect(jordan).not.toBeChecked();
-  await picker.getByRole("button", { name: "Select all (1)", exact: true }).click();
+  await picker.getByRole("button", { name: "Select all matching (1)", exact: true }).click();
   await picker.getByRole("button", { name: "Done", exact: true }).click();
   await expect(page.getByRole("button", { name: "Edit invited friends", exact: true })).toBeVisible();
 });

@@ -17,7 +17,10 @@ export function MapPlanFocusBar({ title, stopCount, onFit, onOpen, onExit, decis
   const ink = colors.onSecondaryContainer;
   const Icon = decisionKind === "vote" ? Vote : decisionKind === "draw" ? Dices : Route;
   const label = decisionKind === "vote" ? "Vote" : decisionKind === "draw" ? "Random Draw" : "Plan";
-  const items = decisionKind ? (stopCount === 1 ? "choice" : "choices") : (stopCount === 1 ? "stop" : "stops");
+  const items = stopCount === 1 ? (decisionKind ? "choice" : "stop") : (decisionKind ? "choices" : "stops");
+  const countText = decisionKind
+    ? stopCount ? `${stopCount} mapped ${items}` : "No mapped choices"
+    : stopCount ? `${stopCount} ${items}` : "No visible stops";
   return (
     <View
       testID={decisionKind ? "map-decision-focus" : "map-plan-focus"}
@@ -39,8 +42,8 @@ export function MapPlanFocusBar({ title, stopCount, onFit, onOpen, onExit, decis
         <Text testID={decisionKind ? undefined : "map-plan-filter-name"} accessibilityLabel={`${label}: ${title}`} numberOfLines={1} ellipsizeMode="tail" style={{ color: ink, fontSize: 12, fontWeight: "700" }}>
           {title}
         </Text>
-        <Text accessibilityLabel={stopCount ? `${stopCount} visible physical ${items}` : `No visible physical ${items}`} style={{ color: ink, fontSize: 10 }}>
-          {stopCount ? `${stopCount} ${items}` : `No visible ${items}`}
+        <Text accessibilityLabel={decisionKind ? countText : stopCount ? `${stopCount} visible physical ${items}` : "No visible physical stops"} style={{ color: ink, fontSize: 10 }}>
+          {countText}
         </Text>
       </View>
       <View style={{ flexDirection: "row", flexShrink: 0, alignItems: "center" }}>

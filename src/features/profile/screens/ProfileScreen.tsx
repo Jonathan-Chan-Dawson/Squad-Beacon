@@ -1,8 +1,5 @@
 import { pendingInvitationRows } from "@/src/features/people/communication";
-import {
-  PremiumHeaderButton,
-  PersonalMembershipSummary,
-} from "../components/PremiumEntry";
+import { PersonalMembershipSummary } from "../components/PremiumEntry";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Animated, Modal, Pressable, Share, Text, View } from "react-native";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
@@ -156,7 +153,6 @@ function ProfileScreenBody() {
               <UserRoundPlus size={20} color={colors.textPrimary} />
             </IconButton>
           ) : null}
-          <PremiumHeaderButton />
           <IconButton label="Settings" onPress={() => router.push("/settings")}>
             <Settings size={22} color={colors.textPrimary} />
           </IconButton>

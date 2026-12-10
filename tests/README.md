@@ -9,6 +9,8 @@
 
 Run `npm test`, `npm run export:web -- --max-workers 2`, then `npm run test:e2e`.
 
+For a release candidate, run `npm run typecheck`, `npm run lint`, `npm run test:guest`, then build with `npm run export:web -- --max-workers 2` and run `npm run test:release:browser`. The tagged browser tests cover Beacons navigation, Friends search, bulk recipients, planning results and Map previews. Use [the guest rollout instructions](../README.md#guest-invitations-sb-connections) and [the device push checks](../docs/NOTIFICATIONS.md) for staged and installed-build acceptance.
+
 In demo: Beacons > Find friends. Search a fictional profile, send a request, then use the clearly marked simulated acceptance action. Leave/re-enter demo to reset all changes. Real accounts continue to use username, QR and contact invitations.
 
 ## Remaining redesign extensions (2026-10-13)

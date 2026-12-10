@@ -57,7 +57,7 @@ for (const [width, appearance] of [
   [390, "dark"],
   [430, "light"],
 ] as const) {
-  test(`closed planning is readable and actionable at ${width}px in ${appearance}`, async ({
+  test(`closed planning is readable and actionable at ${width}px in ${appearance}`, { tag: "@release" }, async ({
     page,
   }, info) => {
     test.setTimeout(60_000);

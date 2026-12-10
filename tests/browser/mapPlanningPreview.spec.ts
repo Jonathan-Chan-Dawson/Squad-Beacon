@@ -6,8 +6,9 @@ import { mockOnboardingAccount } from "./onboardingAccount";
 for (const [kind, label] of [
   ["ping", "Ping"], ["time", "Find a Time"], ["vote", "Vote"], ["draw", "Random Draw"],
 ] as const) {
-  test(`${label} Map pin previews and opens the full item`, async ({ page }, info) => {
+  test(`${label} Map pin previews and opens the full item`, { tag: "@release" }, async ({ page }, info) => {
     const title = `${label} at the lakefront`;
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await page.addInitScript(
       (appearance) => localStorage.setItem("beacon.appearance", appearance),
       kind === "time" || kind === "draw" ? "light" : "dark",
@@ -67,7 +68,7 @@ for (const [kind, label] of [
       await expect(choices.getByText("Option 4", { exact: true })).toBeInViewport();
       await page.screenshot({ path: info.outputPath(`${kind}-choices.png`) });
       await choices.getByRole("button", { name: "Show on Map", exact: true }).click();
-      await expect(page.getByTestId("map-decision-focus")).toBeVisible();
+      await expect(page.getByTestId("map-decision-focus")).toContainText("1 mapped choice");
     } else {
       await page.getByRole("button", { name: "Show on Map", exact: true }).click();
     }
@@ -128,7 +129,7 @@ test("Ping place selection keeps the original draft on confirm and cancel", asyn
   await expect(adjust).toBeVisible();
 });
 
-test("a linked Beacon card can focus its Random Draw", async ({ page }, info) => {
+test("a linked Beacon card can focus its Random Draw", { tag: "@release" }, async ({ page }, info) => {
   await mockOnboardingAccount(page, {
     configureSnapshot(data, viewer) {
       const demo = makeDemo();
