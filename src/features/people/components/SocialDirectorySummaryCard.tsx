@@ -6,6 +6,7 @@ import { Pressable, Text, View } from "react-native";
 import { Action, Empty, Sheet, useTheme } from "@/src/shared/ui";
 import type { SocialDirectorySummary } from "@/src/features/social/types";
 import {
+  CommunityArtwork,
   CommunityCardDetails,
   CommunityCover,
   communityTypeLabel,
@@ -106,14 +107,17 @@ export function SocialDirectorySummaryCard(
           flexDirection: "row",
           alignItems: "center",
           gap: 8,
-          padding: 12,
-          marginBottom: 8,
+          paddingVertical: 6,
+          paddingHorizontal: 10,
+          overflow: "hidden",
+          marginBottom: 6,
           borderRadius: 14,
           backgroundColor: cosmetic ?? c.surfaceRaised,
           borderWidth: 1,
           borderColor: c.border,
         }}
       >
+        <CommunityArtwork type={summary.entity_type} compact />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`${props.previewLabel ?? "Preview"} ${summary.name}`}
@@ -129,11 +133,11 @@ export function SocialDirectorySummaryCard(
             <CommunityAvatar
               type={summary.entity_type}
               iconKey={props.squadIconKey}
-              size={44}
+              size={36}
             />
             <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 style={[styles.body, { fontWeight: "700" }]}
               >
                 {summary.name}
@@ -143,11 +147,6 @@ export function SocialDirectorySummaryCard(
                 {summary.member_count}{" "}
                 {summary.member_count === 1 ? "member" : "members"}
               </Text>
-              {summary.description ? (
-                <Text numberOfLines={1} style={styles.muted}>
-                  {summary.description}
-                </Text>
-              ) : null}
             </View>
           </View>
         </Pressable>

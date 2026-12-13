@@ -1,3 +1,4 @@
+import {ParticipantSharing} from "../components/activity-detail/ParticipantSharing";
 import { BeaconHosting } from "../components/BeaconHosting";
 import { BeaconAgenda, BeaconPreparation } from "../components/BeaconAgenda";
 import { BeaconLocationPreview } from "@/src/features/maps/components/BeaconLocationPreview";
@@ -1212,6 +1213,7 @@ export default function ActivityDetail() {
 
             {visibleTab === "Overview" ? (
               <>
+                <ParticipantSharing key={userId+":"+activity.id} activity={activity}/>
                 <ActivityDetailInfo
                   startsAt={activity.starts_at}
                   endsAt={activity.ends_at}

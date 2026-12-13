@@ -1,3 +1,4 @@
+import {useForegroundSharing} from "./useForegroundSharing";
 import {reconcileDemoBoosts} from "@/src/features/people/squadBoosts";
 import { pauseDemoPremiumRoutines, type PremiumTier } from "./entitlements";
 import { randomUUID } from "expo-crypto";
@@ -66,6 +67,7 @@ type Store = {
   getCurrentData: () => Data | null;
   getViewerEpoch: () => number;
   viewerEpoch: number;
+  locationUnavailable?: boolean;
   actionNotice: { kind: ActionNoticeKind; id: number } | null;
   dismissActionNotice: () => void;
   act: (action: string, payload?: Payload, requestId?: string, deferPlanningRefresh?: boolean) => Promise<Record<string, unknown>>;
@@ -640,7 +642,7 @@ export function BeaconProvider({ children }: { children: React.ReactNode }) {
       const beforeAction = dataRef.current;
       const profileAction = action === "onboard" || action === "save_profile";
       const atomicCreation = action === "create_activity_with_invitees" || action === "create_plan_beacon_with_invitees";
-      const actorScoped = action === "set_notification_preference" || action === "send_message" || action === "send_group_message" || /(?:boost|checklist|supply|tool_config|tool_preset|journal_details|memory_recap|beacon_topic|beacon_map_icon)/.test(action) || action === "save_template" || action === "delete_template" || action.includes("plan") || action.includes("routine") || action.includes("planning") || action.includes("council") || atomicCreation || action === "create_activity" || action === "create_plan_beacon" || ["rsvp","start_location","stop_location","save_activity_note","end_activity_note","update_presence","save_status_note","create_planning_thread","add_council_proposal"].includes(action);
+      const actorScoped = action.startsWith("location_") || action === "set_notification_preference" || action === "send_message" || action === "send_group_message" || /(?:boost|checklist|supply|tool_config|tool_preset|journal_details|memory_recap|beacon_topic|beacon_map_icon)/.test(action) || action === "save_template" || action === "delete_template" || action.includes("plan") || action.includes("routine") || action.includes("planning") || action.includes("council") || atomicCreation || action === "create_activity" || action === "create_plan_beacon" || ["rsvp","start_location","stop_location","save_activity_note","end_activity_note","update_presence","save_status_note","create_planning_thread","add_council_proposal"].includes(action);
       const assertAtomicViewer = () => {
         if (profileAction && (generation !== epoch.current ||
           sessionRef.current?.user.id !== viewer ||
@@ -657,7 +659,7 @@ export function BeaconProvider({ children }: { children: React.ReactNode }) {
         network.isInternetReachable === false
       )
         throw new Error("Reconnect to save changes. Nothing was queued.");
-      const result = await rpc(action, payload, requestId, actorScoped || profileAction ? viewer : undefined, profileAction ? assertAtomicViewer : undefined);
+      const result = await rpc(action, payload, requestId, actorScoped || profileAction ? viewer : undefined, profileAction || action.startsWith("location_") ? assertAtomicViewer : undefined);
       assertAtomicViewer();
       // The last write in a planning publication refreshes the account snapshot.
       if (deferPlanningRefresh && (action === "create_planning_thread" || action === "add_council_proposal"))
@@ -699,6 +701,7 @@ export function BeaconProvider({ children }: { children: React.ReactNode }) {
     setData(emptyData());
     setError(null);
   }
+  const locationUnavailable=useForegroundSharing(data,dataRef,session?.user.id??null,demo,epoch);
   return (
     <Context.Provider
       value={{
@@ -730,6 +733,7 @@ export function BeaconProvider({ children }: { children: React.ReactNode }) {
         refresh,
         getCurrentProfile,
         getCurrentData,
+        locationUnavailable,
         getViewerEpoch,
         viewerEpoch,
         actionNotice: notice?.epoch === viewerEpoch ? notice : null,

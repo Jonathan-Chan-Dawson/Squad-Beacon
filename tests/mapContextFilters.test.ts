@@ -99,6 +99,8 @@ test("Find a Time only creates a context pin for its authorized physical place",
   const focus = { kind: "thread", id: "thread" } as const;
   const context = resolveMapContext(data, "viewer", focus)!;
   assert.equal(context.label, "Find a Time: Dinner");
+  data.planning_threads[0].title = "Find a time for dinner";
+  assert.equal(resolveMapContext(data, "viewer", focus)?.label, "Find a time for dinner");
   assert.equal(context.points[0].planningPlace, "Cafe");
   assert.equal(context.points[0].planningKind, "time");
   assert.equal(resolveMapContext(data, "other", focus), null);

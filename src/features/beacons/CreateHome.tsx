@@ -657,17 +657,17 @@ export function CreateHome({
     <Screen
       title="Create"
       compactHeader
-      eyebrow="MAKE TIME TOGETHER"
+      eyebrow=""
       create={false}
     >
-      <View style={[styles.card, { padding: 16, gap: 10, marginTop: 16 }]}>
+      <View style={[styles.card, { padding: 16, gap: 12, marginTop: 4 }]}>
         <View style={styles.row}>
           <View style={{ padding: 10, borderRadius: 14, backgroundColor: colors.lime }}>
             <Radio size={24} color={colors.green} />
           </View>
           <View style={{ flex: 1, gap: 3 }}>
-            <Text style={styles.h2}>Create a Beacon</Text>
-            <Text style={styles.muted}>Set a plan and invite people to join.</Text>
+            <Text style={styles.h2}>Start from scratch</Text>
+            <Text style={styles.muted}>Choose an activity, time and people.</Text>
           </View>
         </View>
         <Button compact title="+ Create Blank Beacon" onPress={onBlank} />

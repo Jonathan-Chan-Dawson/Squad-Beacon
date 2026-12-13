@@ -92,6 +92,7 @@ export async function rpc(
   const key = session.user.id + ":" + action;
   // Keep only the latest operation of each kind in memory. Coordinates are never retried.
   const retryable = ![
+    "location_publish",
     "update_location",
     "start_location",
     "stop_location",

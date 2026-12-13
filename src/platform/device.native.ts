@@ -9,85 +9,19 @@ import { rpc } from "@/src/shared/supabase";
 const TASK = "beacon-temporary-location",
   KEY = "beacon-location-session",
   PUSH = "beacon-push-token";
-let expiryTimer: ReturnType<typeof setTimeout> | undefined;
-TaskManager.defineTask(TASK, async ({ data, error }) => {
-  const raw = await SecureStore.getItemAsync(KEY);
-  if (!raw) {
-    await stopDeviceLocation();
-    return;
-  }
-  const session = JSON.parse(raw) as { id: string; expires_at: string };
-  if (Date.parse(session.expires_at) <= Date.now()) {
-    await stopDeviceLocation();
-    return;
-  }
-  if (error) return; // The server marks old points stale even if the OS stops delivering updates.
-  const locations = (data as { locations?: Location.LocationObject[] })
-    ?.locations;
-  const point = locations?.at(-1);
-  if (!point || Date.now() - point.timestamp > 60000) return;
-  try {
-    await rpc("update_location", {
-      id: session.id,
-      latitude: point.coords.latitude,
-      longitude: point.coords.longitude,
-    });
-  } catch {
-    /* Never queue coordinates for later replay. */
-  }
-});
-export async function startDeviceLocation(session: {
-  id: string;
-  expires_at: string;
-}) {
-  if (!(await TaskManager.isAvailableAsync()))
-    throw new Error("Use a development build to share location.");
-  if ((await Location.requestForegroundPermissionsAsync()).status !== "granted")
-    throw new Error("Location permission was not granted.");
-  if ((await Location.requestBackgroundPermissionsAsync()).status !== "granted")
-    throw new Error(
-      "Allow background location to share while the app is closed.",
-    );
-  await stopDeviceLocation();
-  await SecureStore.setItemAsync(KEY, JSON.stringify(session), {
-    keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY,
-  });
-  try {
-    const current = await Location.getCurrentPositionAsync({
-      accuracy: Location.Accuracy.Balanced,
-    });
-    await rpc("update_location", {
-      id: session.id,
-      latitude: current.coords.latitude,
-      longitude: current.coords.longitude,
-    });
-    await Location.startLocationUpdatesAsync(TASK, {
-      accuracy: Location.Accuracy.Balanced,
-      timeInterval: 45000,
-      distanceInterval: 50,
-      deferredUpdatesInterval: 45000,
-      pausesUpdatesAutomatically: true,
-      showsBackgroundLocationIndicator: true,
-      foregroundService: {
-        notificationTitle: "Squad Beacon location sharing",
-        notificationBody:
-          "Sharing temporarily with your selected friends. Open Squad Beacon to stop.",
-        killServiceOnDestroy: true,
-      },
-    });
-    expiryTimer = setTimeout(
-      () => {
-        void stopDeviceLocation();
-      },
-      Math.max(0, Date.parse(session.expires_at) - Date.now()),
-    );
-  } catch (error) {
-    await stopDeviceLocation();
-    throw error;
-  }
+// Retire tasks registered by an older binary without reading their samples.
+TaskManager.defineTask(TASK, async () => { await stopDeviceLocation(); });
+export const foregroundSupported = true;
+export async function allowSharing() {
+ if ((await Location.requestForegroundPermissionsAsync()).status !== "granted")
+ throw new Error("Allow location while using the app to share.");
+}
+export async function sharingPoint() {
+ if ((await Location.getForegroundPermissionsAsync()).status !== "granted") throw new Error("Location unavailable");
+ const {coords,timestamp}=await Location.getCurrentPositionAsync({accuracy:Location.Accuracy.Balanced});
+ return {latitude:Number(coords.latitude.toFixed(2)),longitude:Number(coords.longitude.toFixed(2)),captured_at:new Date(timestamp).toISOString()};
 }
 export async function stopDeviceLocation() {
-  if (expiryTimer) clearTimeout(expiryTimer);
   await SecureStore.deleteItemAsync(KEY);
   if (
     (await TaskManager.isAvailableAsync()) &&

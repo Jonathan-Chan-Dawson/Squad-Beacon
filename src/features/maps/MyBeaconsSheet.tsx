@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { ArrowUpRight, ChevronRight } from "lucide-react-native";
-import { ActivityBadge } from "@/src/features/beacons/ActivityBadge";
+import { BeaconIcon } from "@/src/features/beacons/components/BeaconIcon";
 import { Sheet, Txt, useTheme } from "@/src/shared/ui";
 import { isValidCoordinate } from "@/src/shared/exploration";
 import type { Activity, ActivityPlace } from "@/src/shared/types";
@@ -134,10 +134,10 @@ export function MyBeaconsSheet({
               borderBottomColor: colors.line,
             }}
           >
-            <ActivityBadge
+            <BeaconIcon
+              mapIcon={activity.map_icon} emoji={activity.decoration_emoji}
               category={activity.category}
               size={36}
-              iconSize={19}
             />
             <View style={{ flex: 1, minWidth: 0, gap: 5 }}>
               <Text

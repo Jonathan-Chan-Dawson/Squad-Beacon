@@ -22,7 +22,7 @@ People feature
 - MiniAvatar.tsx: compact people avatar presentation.
 
 - screens/PersonProfileScreen.tsx: direct full profile, compact relationship actions, permission-gated Beacon/shared-context previews and contextual Safety & Privacy with confirmed friendship removal.
-- components/ProfilePrimitives.tsx: accessible compact action rows, quiet navigation rows and short populated sections.
+- components/ProfilePrimitives.tsx: compact action rows, accessible navigation and horizontal CommunityPreviewStrip overviews. Full directories retain vertical navigation.
 - app/communities.tsx: focused community directory route; legacy links and entity identifiers remain stable.
 
 - Prompt 2: SquadProfileScreen uses compact profiles, a combined three-item activity preview, horizontal member previews, virtualized focused Members, multiple authorized community disclosures and categorized guarded settings. VirtualizedCommunityDirectory owns full safe community lists and existing membership actions.

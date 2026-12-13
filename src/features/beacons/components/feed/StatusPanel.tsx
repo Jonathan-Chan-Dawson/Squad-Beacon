@@ -203,7 +203,7 @@ function CurrentBeaconStatusSetting({
                       >
                         <BeaconIcon
                           category={activity.category}
-                          emoji={activity.decoration_emoji}
+                          mapIcon={activity.map_icon} emoji={activity.decoration_emoji}
                           size={26}
                         />
                         <Text

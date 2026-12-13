@@ -106,7 +106,7 @@ export function locationIsFresh(
     Date.parse(location.expires_at) > +now &&
     !!location.updated_at &&
     Date.parse(location.updated_at) <= +now + 30_000 &&
-    +now - Date.parse(location.updated_at) < 24 * 60 * 60 * 1000
+    +now - Date.parse(location.updated_at) < 8 * 60 * 60 * 1000
   );
 }
 export type FriendAvailabilityState =

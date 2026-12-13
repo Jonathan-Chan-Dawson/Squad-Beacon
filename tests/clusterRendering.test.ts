@@ -52,7 +52,7 @@ test("mixed pills retain both totals at every zoom, including when peeks fit", (
     const geometry = bloomGeometry(item);
     assert.equal(geometry.countBadge?.text, "👥 12 · ✦ 1");
     assert.equal(geometry.countBadge?.activation, "cluster");
-    assert.equal(geometry.satellites.length, geometry.distant ? 0 : mode === "stack" ? 6 : 4);
+    assert.equal(geometry.satellites.length, mode === "stack" ? 6 : mode === "swarm" ? 4 : 0);
     if (geometry.distant) {
       assert.equal(geometry.primary.length, 0);
       assert.equal(geometry.shadowSize, 0);
@@ -275,7 +275,7 @@ test("stellar sizes grow smoothly within the footprint cap", () => {
   assert.equal(sizes.at(-1), 56);
   assert.ok(sizes.every((size, index) => !index || size >= sizes[index - 1]));
 });
-test("city adapts small mixed groups between petals and a count-only cluster", () => {
+test("crowded clusters retain artwork alongside exact counts at every tier", () => {
   const anchor = { latitude: 0, longitude: 0 };
   const members: ClusterPoint[] = [
     { ...anchor, id: "beacon:1", kind: "beacon" },
@@ -288,7 +288,7 @@ test("city adapts small mixed groups between petals and a count-only cluster", (
   assert.ok(petals.satellites.length <= 1);
   assert.equal(petals.signal, undefined);
   const stellar = bloomGeometry({ ...base, allowCityPetals: false });
-  assert.equal(stellar.primary.length, 0);
+  assert.equal(stellar.primary.length, 1);
   assert.equal(stellar.signal, undefined);
   assert.equal(stellar.countBadge?.text, petals.countBadge?.text);
   const crowded = bloomGeometry({
@@ -296,7 +296,18 @@ test("city adapts small mixed groups between petals and a count-only cluster", (
     allowCityPetals: true,
     decorationObstacles: [{ x: 0, y: 0, width: 64, height: 20 }],
   });
-  assert.equal(crowded.distant, true);
+  assert.equal(crowded.distant, false);
+  assert.equal(crowded.primary.length, 1);
+  for (const mode of ["stack", "swarm", "atmosphere", "micro"] as const) {
+    const item = nativePresentation({ ...anchor, id: mode, members }, mode, {}, new Set());
+    const blocked = bloomGeometry({
+      ...item,
+      allowCityPetals: true,
+      decorationObstacles: [{ x: 0, y: 0, width: 200, height: 200 }],
+    });
+    assert.ok(blocked.signal || blocked.primary.length);
+    assert.equal(blocked.countBadge?.text, petals.countBadge?.text);
+  }
   assert.equal(crowded.countBadge?.text, petals.countBadge?.text);
 
   const larger = nativePresentation({ ...anchor, id: "larger-city", members: [

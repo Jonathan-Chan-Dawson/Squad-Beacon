@@ -37,12 +37,10 @@ for (const [width, mode] of [
     await premium.click();
     await expect(page).toHaveURL(/settings\/premium/);
     await expect(membership).toContainText("Free");
-    await expect(page.getByTestId("premium-benefits-intro")).toContainText(
-      "Coordinate the details",
+    await expect(page.getByTestId("premium-comparison")).toContainText(
+      "Beacon Tools",
     );
-    await expect(page.getByTestId("premium-benefits-intro")).toContainText(
-      "Free members",
-    );
+    await expect(page.getByText("Shared perks include Free members.", { exact: false })).toBeVisible();
     await expect(
       page.getByRole("button", { name: /buy|subscribe|upgrade now/i }),
     ).toHaveCount(0);

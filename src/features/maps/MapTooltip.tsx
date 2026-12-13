@@ -21,6 +21,7 @@ import { router } from "expo-router";
 import { shareBeaconInvitation } from "@/src/features/sharing/shareBeacon";
 import React from "react";
 import { View } from "react-native";
+import { MapCalloutNaturalHeight } from "./MapCallout";
 import { MapTooltipClose } from "./MapTooltipShell";
 import { MapRelationshipActions } from "./MapRelationshipActions";
 import { resolveMapContext, type MapContextFilter } from "./contextFilters";
@@ -46,6 +47,7 @@ export function MapTooltip({
   onClose(): void;
 }) {
   const { data, userId, act } = useBeacon();
+  const reportHeight = React.useContext(MapCalloutNaturalHeight);
   const now = useNow();
   const communityAssociations = useBeaconCommunityAssociations();
   const activity = data.activities.find((row) => row.id === beaconId);
@@ -123,7 +125,9 @@ export function MapTooltip({
   });
 
   return (
-    <View testID="map-tooltip-card">
+    // Measure the relationship actions together with the card so the footer clears the tabs.
+    <View testID="map-tooltip-card" onLayout={(event) => reportHeight?.(event.nativeEvent.layout.height)}>
+      <MapCalloutNaturalHeight.Provider value={null}>
       <MapRelationshipActions beaconId={activity.id} onShow={onShowContext} threadOnly />
       <BeaconFeedCard
         compact
@@ -158,6 +162,7 @@ export function MapTooltip({
         }
         onOpenPeople={onOpenPeople}
       />
+      </MapCalloutNaturalHeight.Provider>
     </View>
   );
 }

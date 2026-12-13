@@ -3,9 +3,19 @@ import assert from "node:assert/strict";
 import { makeDemo, DEMO_ID } from "../src/shared/demo";
 import { selectListPeople } from "../src/features/people/privateLists";
 import { filteredFriendIds } from "../src/features/people/friendGroupFilters";
-import { sonarSelectionRequest } from "../src/features/profile/sonarSelection";
+import { sonarEndTime, sonarSelectionRequest } from "../src/features/profile/sonarSelection";
 import { selectableSocialGroups } from "../src/features/people/socialSelection";
 import { MAX_LOCATION_SHARE_MS } from "../src/features/maps/sessionHelpers";
+
+test("Sonar shows the same capped expiry when reviewing an extension or a late Beacon", () => {
+  const now = Date.parse("2026-12-12T18:00:00Z");
+  const latest = now + MAX_LOCATION_SHARE_MS;
+  const current = new Date(latest - 60_000).toISOString();
+  assert.equal(sonarEndTime("30 minutes", now), now + 30 * 60_000);
+  assert.equal(sonarEndTime("4 hours", now, current), latest);
+  assert.equal(sonarEndTime("Until activity ends", now, current, new Date(latest + 60_000).toISOString()), latest);
+  assert.equal(sonarEndTime("Until activity ends", now, current), undefined);
+});
 
 test("Sonar accepts more than 50 friends for start, save and extension", () => {
   const data = makeDemo();

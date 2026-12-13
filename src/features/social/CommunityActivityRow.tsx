@@ -1,3 +1,6 @@
+import { LiveSignal } from "@/src/features/beacons/components/LiveSignal";
+import { BeaconCardArtwork } from "@/src/features/beacons/components/BeaconCardArtwork";
+import { rewardTint } from "@/src/features/beacons/rewardLooks";
 import React from "react";
 import { Pressable, Text, View } from "react-native";
 import { router } from "expo-router";
@@ -16,11 +19,9 @@ import { ProfileAvatar } from "@/src/features/profile/ProfileAvatar";
 export function CommunityActivityRow({
   activity,
   testID,
-  communityName,
 }: {
   activity: Activity;
   testID?: string;
-  communityName?: string;
 }) {
   const { data, userId } = useBeacon();
   const { styles, semanticColors: colors } = useTheme();
@@ -52,48 +53,45 @@ export function CommunityActivityRow({
         flexDirection: "row",
         alignItems: "center",
         gap: 12,
-        padding: 12,
+        paddingHorizontal: 10,
+        paddingVertical: 8,
         borderRadius: 14,
         backgroundColor: colors.surfaceRaised,
-        minHeight: 72,
+        minHeight: 68,
         borderWidth: 1,
         borderColor: colors.border,
         opacity: pressed ? 0.7 : 1,
       })}
     >
+      <BeaconCardArtwork category={activity.category} accent={activity.decoration_accent} quiet integrated radius={14}
+        tint={rewardTint(data.equipped_looks?.[activity.id]?.card)} />
       <BeaconIcon
-        emoji={activity.decoration_emoji}
+        mapIcon={activity.map_icon} emoji={activity.decoration_emoji}
         category={activity.category}
-        size={42}
+        size={36}
       />
       <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-        <Text style={[styles.body, { fontWeight: "600" }]} numberOfLines={2}>
+        <Text style={[styles.body, { fontWeight: "600" }]} numberOfLines={1}>
           {activity.title}
         </Text>
-        <Text style={styles.muted}>{activityWhen(activity)}</Text>
-        <Text numberOfLines={2} style={styles.muted}>
-          {[activity.category, state, communityName]
-            .filter(Boolean)
-            .join(" · ")}
-        </Text>
-        {social?.rosterAllowed && (
-          <View
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              flexWrap: "wrap",
-              gap: 5,
-            }}
-          >
-            {social.attendeeAvatars.map((person) => (
-              <ProfileAvatar key={person.id} profile={person} size={23} />
-            ))}
-            <Text style={styles.muted}>
-              {social.capacity.count}{" "}
-              {state === "Past" || state === "Canceled" ? "confirmed" : "going"}
-            </Text>
-          </View>
-        )}
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+          {state === "Happening now" && <LiveSignal />}
+          <Text style={[styles.muted, { flex: 1 }]} numberOfLines={1}>
+            {[state === "Happening now" ? "Live" : state === "Upcoming" ? null : state,
+              activityWhen(activity, new Date(now))].filter(Boolean).join(" · ")}
+          </Text>
+          {social?.rosterAllowed && (
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+              {social.attendeeAvatars.slice(0, 1).map((person) => (
+                <ProfileAvatar key={person.id} profile={person} size={18} />
+              ))}
+              <Text style={styles.muted}>
+                {social.capacity.count}{" "}
+                {state === "Past" || state === "Canceled" ? "confirmed" : "going"}
+              </Text>
+            </View>
+          )}
+        </View>
       </View>
       <ChevronRight size={17} color={colors.textSecondary} />
     </Pressable>

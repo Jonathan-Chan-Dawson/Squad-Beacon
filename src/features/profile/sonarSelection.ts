@@ -8,6 +8,15 @@ import {
 
 export type SonarDuration =
   "15 minutes" | "30 minutes" | "1 hour" | "4 hours" | "Until activity ends";
+
+export function sonarEndTime(duration: SonarDuration, now: number, activeExpiry?: string, beaconEnd?: string) {
+  if (duration === "Until activity ends")
+    return locationShareExpiry(duration, now, activeExpiry, beaconEnd);
+  const minutes = { "15 minutes": 15, "30 minutes": 30, "1 hour": 60, "4 hours": 240 };
+  const base = activeExpiry ? Math.max(now, Date.parse(activeExpiry)) : now;
+  return Math.min(base + minutes[duration] * 60000, now + MAX_LOCATION_SHARE_MS);
+}
+
 export function sonarSelectionRequest(
   data: Data,
   viewer: string,
@@ -51,26 +60,8 @@ export function sonarSelectionRequest(
         )),
   );
   const base = active ? Date.parse(active.expires_at) : now;
-  const minutes = {
-    "15 minutes": 15,
-    "30 minutes": 30,
-    "1 hour": 60,
-    "4 hours": 240,
-  };
-  const expiry =
-    operation === "save"
-      ? base
-      : duration === "Until activity ends"
-        ? locationShareExpiry(
-            duration,
-            now,
-            active?.expires_at,
-            beacon?.ends_at,
-          )
-        : Math.min(
-            Math.max(now, base) + minutes[duration] * 60000,
-            now + MAX_LOCATION_SHARE_MS,
-          );
+  const expiry = operation === "save" ? base
+    : sonarEndTime(duration, now, active?.expires_at, beacon?.ends_at);
   if (!expiry || expiry <= now || (operation !== "save" && expiry <= base))
     throw new Error(
       `Choose a duration or Beacon that extends sharing within the ${MAX_LOCATION_SHARE_MS / 3600000}-hour limit.`,

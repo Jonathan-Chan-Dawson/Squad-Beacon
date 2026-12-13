@@ -260,7 +260,7 @@ function contrast(a: string, b: string) {
   return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
 }
 
-function onColor(color: string) {
+export function onColor(color: string) {
   return contrast(color, "#FFFFFF") >= contrast(color, "#17191D")
     ? "#FFFFFF"
     : "#17191D";

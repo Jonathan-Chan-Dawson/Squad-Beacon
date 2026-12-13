@@ -6,7 +6,7 @@ import { Screen } from "@/src/shared/ui";
 /** Legacy Map/deep-link entry; Sonar owns every session and device operation. */
 export default function LocationScreen() {
   return (
-    <Screen title="Sonar" eyebrow="" create={false}>
+    <Screen title="Location sharing" eyebrow="" create={false}>
       <ProfileSonarCard
         compact
         autoOpen

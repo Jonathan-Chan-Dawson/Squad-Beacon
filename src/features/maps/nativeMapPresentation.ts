@@ -21,8 +21,8 @@ export const NATIVE_STACK_LIMIT = 7;
 export const NATIVE_EXPLORER_THRESHOLD = 6;
 export const NATIVE_DENSITY_MINIMUM = 6;
 const BUFFER = 0.35;
-// Shared screen-space distances across every zoom tier.
-const GROUP_RADIUS = 68;
+const BEACON_RADIUS = { stack: 36, swarm: 44, atmosphere: 56, micro: 18 };
+const FRIEND_RADIUS = 68;
 const MIXED_RADIUS = 46;
 
 /** Only committed camera changes change the tier; retain it inside the buffer. */
@@ -415,7 +415,8 @@ function buildMapPresentations(
   // Supercluster evaluates integer zooms. Compensate for fractional zoom so
   // markers do not merge at nearly twice the intended visual distance.
   const zoomScale = 2 ** (viewport.zoom - Math.floor(viewport.zoom));
-  const build = (radius: number) => {
+  const build = (scale: number) => {
+    const radius = BEACON_RADIUS[mode] * scale;
     const groups = clusterMapPoints(
       beacons,
       viewport,
@@ -426,7 +427,7 @@ function buildMapPresentations(
       const separated = group.members.every((point, index) =>
         group.members.slice(index + 1).every((other) => {
           const offset = nativePointOffset(point, other, viewport.zoom);
-          return Math.hypot(offset.x, offset.y) >= GROUP_RADIUS;
+          return Math.hypot(offset.x, offset.y) >= BEACON_RADIUS[mode];
         }),
       );
       return separated
@@ -481,7 +482,7 @@ function buildMapPresentations(
       else remaining.push(person);
     }
     const friendPoints = remaining.length === people.length ? people : remaining;
-    groups.push(...clusterMapPoints(friendPoints, viewport, radius / zoomScale, indexes));
+    groups.push(...clusterMapPoints(friendPoints, viewport, (FRIEND_RADIUS * scale) / zoomScale, indexes));
     const requested = pressured && mode === "stack" ? "swarm" : mode;
     const result = groups.map((group) =>
       nativePresentation(
@@ -509,19 +510,19 @@ function buildMapPresentations(
       );
     return avoidNeighborArtwork(result, viewport, !pressured);
   };
-  let radius = GROUP_RADIUS;
-  let result = build(radius);
+  let scale = 1;
+  let result = build(scale);
   if (mode === "atmosphere" && result.reduce((sum, item) => sum + item.featureCost, 0) > budget) {
     pressured = true;
     result = avoidNeighborArtwork(result, viewport, false);
   }
   while (
     result.reduce((sum, item) => sum + item.featureCost, 0) > budget &&
-    radius < 65536
+    scale * FRIEND_RADIUS < 65536
   ) {
     pressured = true;
-    radius *= 2;
-    result = build(radius);
+    scale *= 2;
+    result = build(scale);
   }
   return result;
 }

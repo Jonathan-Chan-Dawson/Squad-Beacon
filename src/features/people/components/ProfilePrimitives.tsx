@@ -1,5 +1,5 @@
 import React from "react";
-import { Text, View } from "react-native";
+import { ScrollView, Text, useWindowDimensions, View } from "react-native";
 import {
   ChevronRight,
   FileText,
@@ -12,6 +12,24 @@ import {
 import { MotionPressable } from "@/src/shared/MotionPressable";
 import { useTheme } from "@/src/shared/ui";
 
+/** The overview shows one strip. Full directories keep their own vertical lists. */
+export function CommunityPreviewStrip({ children }: { children: React.ReactNode }) {
+  const { width, fontScale } = useWindowDimensions();
+  const items = React.Children.toArray(children);
+  if (items.length < 2) return <>{items}</>;
+  const cardWidth = Math.min(Math.max(236, width - 76), 304 * Math.max(1, fontScale));
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false}
+      contentContainerStyle={{ gap: 8, alignItems: "flex-start" }}>
+      {items.map((item, index) => (
+        <View key={React.isValidElement(item) ? item.key : index} style={{ width: cardWidth }}>
+          {item}
+        </View>
+      ))}
+    </ScrollView>
+  );
+}
+
 /** Quiet secondary navigation with a full-size mobile touch target. */
 export function ProfileLink({
   title,
@@ -20,6 +38,7 @@ export function ProfileLink({
   onPress,
   label,
   surface = false,
+  preview,
 }: {
   title: string;
   detail?: string;
@@ -27,6 +46,7 @@ export function ProfileLink({
   onPress: () => void;
   label?: string;
   surface?: boolean;
+  preview?: React.ReactNode;
 }) {
   const { styles, colors, semanticColors } = useTheme();
   return (
@@ -36,30 +56,32 @@ export function ProfileLink({
       onPress={onPress}
       accessibilityHint={detail}
       style={({ pressed }) => ({
-        minHeight: surface ? 68 : 48,
+        minHeight: preview ? 56 : surface ? 68 : 48,
         flexDirection: "row",
         alignItems: "center",
         gap: 10,
-        paddingVertical: surface ? 12 : 8,
+        paddingVertical: preview ? 6 : surface ? 12 : 8,
         paddingHorizontal: surface ? 12 : 0,
         borderRadius: surface ? 14 : 0,
         borderWidth: surface ? 1 : 0,
         borderColor: semanticColors.border,
         backgroundColor: surface ? semanticColors.surfaceRaised : "transparent",
-        marginBottom: surface ? 6 : 0,
+        marginBottom: preview ? 0 : surface ? 6 : 0,
+        overflow: preview ? "hidden" : "visible",
         opacity: pressed ? 0.75 : 1,
       })}
     >
+      {preview}
       {icon}
       <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
         <Text
-          numberOfLines={2}
+          numberOfLines={preview ? 1 : 2}
           style={[styles.body, surface && { fontWeight: "600" }]}
         >
           {title}
         </Text>
         {detail ? (
-          <Text numberOfLines={2} style={styles.muted}>
+          <Text numberOfLines={preview ? 1 : 2} style={styles.muted}>
             {detail}
           </Text>
         ) : null}

@@ -317,7 +317,7 @@ export function BeaconSettings({
             </>
           )}
           {!templateMode && activity && (
-            <CardAppearancePreview category={activity.category} value={current} />
+            <CardAppearancePreview category={activity.category} mapIcon={activity.map_icon} value={current} />
           )}
           {onSave && <Action title="Save beacon settings" run={save} />}
         </View>

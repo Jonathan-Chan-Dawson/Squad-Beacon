@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Text, View } from "react-native";
 import { router } from "expo-router";
 import { ChevronRight, Star } from "lucide-react-native";
-import { ActivityBadge } from "@/src/features/beacons/ActivityBadge";
+import { BeaconIcon } from "@/src/features/beacons/components/BeaconIcon";
 import { ProfileAvatar } from "@/src/features/profile/ProfileAvatar";
 import {
   BeaconProfilePreview,
@@ -277,7 +277,8 @@ export function PersonProfilePreview({
                       opacity: pressed ? 0.78 : 1,
                     })}
                   >
-                    <ActivityBadge
+                    <BeaconIcon
+                      mapIcon={selection.beacon.map_icon} emoji={selection.beacon.decoration_emoji}
                       category={selection.beacon.category}
                       size={38}
                     />

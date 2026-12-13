@@ -104,7 +104,7 @@ for (const [kind, label] of [
       await expect(exit).toBeVisible();
       await exit.click();
       await expect(page.getByTestId("map-decision-focus")).toHaveCount(0);
-    } else await expect(page.getByRole("button", { name: `Remove ${label}: ${title} filter`, exact: true })).toBeVisible();
+    } else await expect(page.getByRole("button", { name: `Remove ${title} filter`, exact: true })).toBeVisible();
   });
 }
 
@@ -155,6 +155,8 @@ test("a linked Beacon card can focus its Random Draw", { tag: "@release" }, asyn
   await page.locator('button[aria-label^="Map: A surprise crew meetup"]').click();
   const related = page.getByRole("button", { name: /^Show Random Draw on Map/ });
   await expect(related).toBeInViewport({ ratio: 0.9 });
+  const openBeacon = page.getByTestId("map-tooltip-card").getByRole("button", { name: /^(Hosting management|Open Beacon)$/ });
+  await expect(openBeacon).toBeInViewport({ ratio: 0.98 });
   await page.screenshot({ path: info.outputPath("linked-draw.png") });
   await related.click();
   await expect(filter).toBeVisible();

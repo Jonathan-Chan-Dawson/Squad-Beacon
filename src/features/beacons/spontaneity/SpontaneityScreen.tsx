@@ -1,5 +1,6 @@
+import { decode, transferURL, type AdventureTransferV1 } from "./transfer";
 import { randomUUID } from "expo-crypto";
-import { router, useFocusEffect } from "expo-router";
+import { router, useLocalSearchParams, useFocusEffect } from "expo-router";
 import {
   BookOpen,
   ChevronDown,
@@ -15,7 +16,7 @@ import {
   Zap,
 } from "lucide-react-native";
 import { useCallback, useRef, useState } from "react";
-import { Text, View } from "react-native";
+import { Linking, Share, Text, View } from "react-native";
 import Animated, { FadeIn, ReduceMotion } from "react-native-reanimated";
 import { ChatKeyboardFrame } from "@/src/features/messages/ChatKeyboard";
 import {
@@ -50,15 +51,53 @@ const vibeIcons = {
   Creative: Palette,
   Outdoors: Leaf,
 };
-const reveal = FadeIn.duration(160).reduceMotion(ReduceMotion.System);
-const initialQuest = matchingQuests("Random", "Any Activity")[0];
+const reveal = FadeIn.duration(240).reduceMotion(ReduceMotion.System);
+const twists = [
+  "Give the mission a ridiculous code name.",
+  "Review the result in exactly six words.",
+  "Invent a theme song.",
+  "Narrate the finale like a sports commentator.",
+];
 
 export default function SpontaneityScreen() {
   const { userId, viewerEpoch, demo } = useBeacon();
-  return <Machine key={`${userId}:${viewerEpoch}:${demo}`} viewer={userId} />;
+  const { adventure } = useLocalSearchParams();
+  const incoming = decode(adventure);
+  const valid = incoming && incoming.kind !== "detour" ? incoming : null;
+  return (
+    <Machine
+      key={JSON.stringify([userId, viewerEpoch, demo, valid])}
+      viewer={userId}
+      incoming={valid}
+      invalid={adventure !== undefined && !valid}
+    />
+  );
 }
 
-function Machine({ viewer }: { viewer: string | null }) {
+function Machine({
+  viewer,
+  incoming,
+  invalid,
+}: {
+  viewer: string | null;
+  incoming: AdventureTransferV1 | null;
+  invalid: boolean;
+}) {
+  const [initialQuest] = useState<SideQuest>(() =>
+    incoming
+      ? {
+          id: "detour",
+          title: incoming.title,
+          description: incoming.description,
+          minutes: incoming.minutes,
+          category: incoming.category,
+          activity: "Social",
+          vibe: "Creative",
+          icon: "🎲",
+        }
+      : rollQuest(matchingQuests("Random", "Any Activity"), [])!,
+  );
+  const [twist, setTwist] = useState("");
   const { semanticColors: colors, styles, tokens } = useTheme();
   const [vibe, setVibe] = useState<Vibe>("Random");
   const [filter, setFilter] = useState<ActivityFilter>("Any Activity");
@@ -80,7 +119,9 @@ function Machine({ viewer }: { viewer: string | null }) {
   const choices = matchingQuests(vibe, filter);
   const changed =
     quest && (title !== quest.title || description !== quest.description);
-  const filteredOut = quest && !choices.includes(quest);
+  const filteredOut = quest && (quest.id === "detour"
+    ? vibe !== "Random" || filter !== "Any Activity"
+    : !choices.includes(quest));
   const FilterToggle = more ? ChevronUp : ChevronDown;
   const wrap = {
     flexDirection: "row",
@@ -94,6 +135,7 @@ function Machine({ viewer }: { viewer: string | null }) {
     if (!next) return;
     setRecent([next.id, ...recent].slice(0, 5));
     setQuest(next);
+    setTwist("");
     setTitle(next.title);
     setDescription(next.description);
     setEditing(false);
@@ -101,15 +143,37 @@ function Machine({ viewer }: { viewer: string | null }) {
     setError("");
   }
 
+  const fullDescription = [description.trim(), twist]
+    .filter(Boolean)
+    .join("\n\n");
+  const tooLong = fullDescription.length > 500;
+  async function openDetour() {
+    if (!quest || tooLong || !title.trim()) return;
+    try {
+      await Linking.openURL(
+        transferURL({
+          v: 1,
+          kind: "detour",
+          title: title.trim(),
+          description: fullDescription,
+          category: quest.category,
+          minutes: quest.minutes,
+        }),
+      );
+    } catch {
+      setError("Detour could not open. Install it or share this idea instead.");
+    }
+  }
   function openEditor(kind: "beacon" | "ping") {
-    if (!viewer || !quest || !title.trim() || opening.current) return;
+    if (!viewer || !quest || !title.trim() || tooLong || opening.current)
+      return;
     opening.current = true;
     setError("");
     try {
       if (kind === "beacon") {
         const token = startCreationDraft(viewer);
         for (const [field, value] of Object.entries(
-          questBeaconFields(quest, title, description),
+          questBeaconFields(quest, title, fullDescription),
         )) {
           setCreationDraftField(viewer, token, field, value);
         }
@@ -120,7 +184,9 @@ function Machine({ viewer }: { viewer: string | null }) {
       } else {
         const id = randomUUID();
         storeComposerSession(viewer, id, {
-          ...questPing(quest, title, description),
+          ...(quest.id === "detour"
+            ? { title: title.trim(), body: fullDescription, category: quest.category }
+            : questPing(quest, title, fullDescription)),
           ...composerTiming(Date.now()),
           audience: "friends",
           audienceId: null,
@@ -162,8 +228,17 @@ function Machine({ viewer }: { viewer: string | null }) {
             <Text accessibilityRole="header" style={styles.title}>
               What’s the move?
             </Text>
-            <Text style={styles.muted}>Find your next little adventure.</Text>
+            <Text style={styles.muted}>
+              {quest?.id === "detour"
+                ? `From Detour · Review before creating a ${incoming?.kind === "ping" ? "Ping" : "Beacon"}.`
+                : "Find your next little adventure."}
+            </Text>
           </View>
+          {invalid && (
+            <Text style={styles.error}>
+              This Detour link is invalid. Showing a fresh idea.
+            </Text>
+          )}
           <View accessibilityLabel="Vibes" testID="quest-vibes" style={wrap}>
             {vibes.map((choice) => {
               const Icon = vibeIcons[choice];
@@ -237,6 +312,52 @@ function Machine({ viewer }: { viewer: string | null }) {
                   description={description}
                 />
               </Animated.View>
+              {!!twist && <Text style={styles.body}>{twist}</Text>}
+              {tooLong && (
+                <Text style={styles.error}>
+                  Shorten your idea or remove the twist to fit 500 characters.
+                </Text>
+              )}
+              <View style={wrap}>
+                <Button
+                  compact
+                  secondary
+                  title={twist ? "New twist" : "Add a twist"}
+                  icon={<Dices size={15} color={colors.accent} />}
+                  onPress={() =>
+                    setTwist(
+                      twists[(twists.indexOf(twist) + 1) % twists.length],
+                    )
+                  }
+                />
+                {!!twist && (
+                  <Button
+                    compact
+                    secondary
+                    title="Remove twist"
+                    onPress={() => setTwist("")}
+                  />
+                )}
+                <Button
+                  compact
+                  secondary
+                  title="Open in Detour"
+                  disabled={!title.trim() || tooLong}
+                  onPress={openDetour}
+                />
+                {!!error && (
+                  <Button
+                    compact
+                    secondary
+                    title="Share idea"
+                    onPress={() => {
+                      void Share.share({
+                        message: title + "\n" + fullDescription,
+                      }).catch(() => setError("Sharing unavailable."));
+                    }}
+                  />
+                )}
+              </View>
               {editing && (
                 <View style={{ gap: tokens.space.sm }}>
                   <Field
@@ -306,7 +427,7 @@ function Machine({ viewer }: { viewer: string | null }) {
               {!editing && (
                 <Button
                   title="Create Beacon"
-                  disabled={!viewer || !title.trim()}
+                  disabled={!viewer || !title.trim() || tooLong}
                   icon={<Flag size={17} color={colors.onAccent} />}
                   onPress={() => openEditor("beacon")}
                 />
@@ -317,7 +438,7 @@ function Machine({ viewer }: { viewer: string | null }) {
                     title="Ask friends (Ping)"
                     compact
                     secondary
-                    disabled={!viewer || !title.trim()}
+                    disabled={!viewer || !title.trim() || tooLong}
                     icon={<Zap size={15} color={colors.accent} />}
                     onPress={() => openEditor("ping")}
                   />

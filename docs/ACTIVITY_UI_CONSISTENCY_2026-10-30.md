@@ -25,18 +25,6 @@ No routes, persistence boundaries, permissions, backend actions, dependencies or
 
 Browser evidence uses local demo data. Hosted data, native builds, simulators and physical devices remain unverified. No remote data was changed for these checks.
 
-## Screenshots
-
-The [screenshot folder](screenshots/activity-consistency-2026-10-30/) contains representative captures across widths, themes, and 75% desktop zoom.
-
-| Surface | Light | Dark |
-| --- | --- | --- |
-| Desktop Beacons | [1440px](screenshots/activity-consistency-2026-10-30/light-1440-beacons.png) | [1440px](screenshots/activity-consistency-2026-10-30/dark-1440-beacons.png) |
-| Desktop workspace | [1440px](screenshots/activity-consistency-2026-10-30/light-1440-beacons-workspace.png) | [1440px](screenshots/activity-consistency-2026-10-30/dark-1440-beacons-workspace.png) |
-| Mobile workspace | [390px](screenshots/activity-consistency-2026-10-30/light-390-beacons-workspace.png) | [390px](screenshots/activity-consistency-2026-10-30/dark-390-beacons-workspace.png) |
-| Desktop Chats | [1440px](screenshots/activity-consistency-2026-10-30/light-1440-chats.png) | [1440px](screenshots/activity-consistency-2026-10-30/dark-1440-chats.png) |
-| Browser zoom | [75% Beacons](screenshots/activity-consistency-2026-10-30/light-desktop-75-beacons.png) | [75% Calendar](screenshots/activity-consistency-2026-10-30/dark-desktop-75-calendar.png) |
-
 ## Remaining opportunities
 
 Keep the current shared width as the default. A future deliberately designed two-column desktop workspace could use more space, but should be evaluated separately from these compact single-column lists. The older RSVP browser fixtures need a separate refresh against the current demo records and live-response confirmation contract.

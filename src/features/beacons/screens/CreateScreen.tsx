@@ -66,7 +66,7 @@ import { LoginToUse } from "@/src/features/auth/LoginToUse";
 import { openGuestEntry } from "@/src/features/auth/guestEntry";
 import { canReadPlanningThread } from "@/src/features/planning/domain";
 import type { BeaconDraft } from "@/src/features/planning/types";
-import { ActivityBadge } from "@/src/features/beacons/ActivityBadge";
+import { BeaconIcon } from "../components/BeaconIcon";
 import {
   beaconControlValuesFromActivity,
   defaultBeaconControlValues,
@@ -983,10 +983,6 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
   }));
   const [mapIcon, setMapIcon] = usePlanningDraftState<string | null>(userId, draftToken, "mapIcon", null);
   const [mapIconPublic, setMapIconPublic] = usePlanningDraftState(userId, draftToken, "mapIconPublic", false);
-  const mapIconEditor = kind !== "Status" && (demo || data.capabilities?.beacon_map_icons) ? (
-    <BeaconMapIconEditor category={category} value={mapIcon} shared={mapIconPublic}
-      onChange={(value, shared) => { setMapIcon(value); setMapIconPublic(shared); }} />
-  ) : null;
   const { rows: communityTopics, ready: communityTopicsReady } = useCommunityTopics(selectedAssociationRow?.entity_type, selectedAssociationRow?.entity_id);
   const [draftTopic, setDraftTopic] = usePlanningDraftState<{ id: string; type: string; community: string } | null>(userId, draftToken, "beaconTopic", null);
   const scopedTopic = draftTopic?.community === selectedAssociationRow?.entity_id && draftTopic?.type === selectedAssociationRow?.entity_type ? draftTopic : null;
@@ -996,6 +992,14 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
       : defaultBeaconControlValues();
   const setBeaconControls = (value: BeaconControlValues) =>
     setBeaconControlDraft({ routeKey: controlsRouteKey, value });
+  const mapIconEditor = kind !== "Status" && (demo || data.capabilities?.beacon_map_icons) ? (
+    <BeaconMapIconEditor category={category} value={mapIcon} shared={mapIconPublic}
+      onChange={(value, shared) => {
+        setMapIcon(value);
+        setMapIconPublic(shared);
+        setBeaconControls({ ...beaconControls, decoration_emoji: null });
+      }} />
+  ) : null;
   const [aspirationIds, setAspirationIds] = usePlanningDraftState<string[]>(
     userId,
     draftToken,
@@ -1981,13 +1985,7 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
             justifyContent: "center",
           }}
         >
-          {beaconControls.decoration_emoji ? (
-            <Text style={{ fontSize: 36 }}>
-              {beaconControls.decoration_emoji}
-            </Text>
-          ) : (
-            <ActivityBadge category={category} size={56} />
-          )}
+          <BeaconIcon category={category} mapIcon={mapIcon} emoji={beaconControls.decoration_emoji} size={56} />
           <Text style={[styles.muted, { fontSize: 11 }]}>Appearance</Text>
         </Pressable>
         <View style={{ flex: 1, minWidth: 0 }}>
@@ -1996,7 +1994,7 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
             label="Activity title"
             style={{ minHeight: 56, borderRadius: 12, paddingVertical: 16 }}
             inputRef={titleInput}
-            placeholder="What are we doing?"
+            placeholder="e.g. Pizza after practice"
             value={title}
             onChangeText={(value) => {
               textEdited.current.title = true;
@@ -2315,7 +2313,7 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
           <CreationRow
             title="Beacon tools"
             icon={<CreationRowIcon icon={Sparkles} />}
-            detail={moduleNames.join(" · ") || "No tools enabled"}
+            detail={moduleNames.length > 2 ? moduleNames.slice(0, 2).join(" · ") + " +" + (moduleNames.length - 2) : moduleNames.join(" · ") || "Add tools"}
             onPress={() => setToolsOpen(true)}
           />
           <CreationRow
@@ -2396,7 +2394,12 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
         <CreationAppearance
           category={category}
           value={beaconControls}
-          onChange={setBeaconControls}
+          mapIcon={mapIcon}
+          iconEditor={mapIconEditor}
+          onChange={(next) => {
+            if (next.decoration_emoji !== beaconControls.decoration_emoji) { setMapIcon(null); setMapIconPublic(false); }
+            setBeaconControls(next);
+          }}
           background={previewBackground}
           onBackgroundChange={setPreviewBackground}
           onOpenShop={() => {
@@ -2404,7 +2407,6 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
             router.push(rewardsHref("activity"));
           }}
         />
-        {mapIconEditor}
           {canUseAppearance&&<View style={{gap:8}}><Txt>Additional Beacon styles</Txt>{audience==="squad"&&tierRank(appearanceContext.tier)>tierRank(personalAppearance.tier)&&<Txt muted>Unlocked by {data.squads.find(s=>s.id===audienceId)?.name??"your Squad"}</Txt>}<Chips options={["Standard","Sunrise","Ocean"]} value={premiumAppearance?.style==="sunrise"?"Sunrise":premiumAppearance?.style==="ocean"?"Ocean":"Standard"} onChange={v=>setPremiumAppearance(v==="Standard"&&!premiumAppearance?.layout?null:{...premiumAppearance,style:v.toLowerCase() as ToolSettings["style"]})}/>{appearanceTier==="pro"&&<Chips options={["Standard layout","Preparation","Session"]} value={premiumAppearance?.layout==="preparation"?"Preparation":premiumAppearance?.layout==="session"?"Session":"Standard layout"} onChange={v=>setPremiumAppearance({...premiumAppearance,layout:v==="Preparation"?"preparation":v==="Session"?"session":"standard"})}/>}</View>}
           {!appearanceAllowed&&<Txt muted>Your saved advanced style is preserved. This publication will use the standard appearance.</Txt>}
       </CreationPicker>
@@ -2603,6 +2605,7 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
         <View style={[styles.card, { gap: 10 }]}>
           <BeaconCardArtwork category={category} accent={beaconControls.decoration_accent} variant={previewBackground} radius={12} />
           <BeaconIdentity
+            mapIcon={mapIcon}
             title={title.trim() || "Untitled Beacon"}
             category={category}
             subtitle="Unpublished draft"
@@ -2617,13 +2620,13 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
               ? url || "Meeting link required"
               : label || (pin ? "Pinned location" : "Location required")}
           </Txt>
-          <Txt>{descriptionWithPrep()}</Txt>
+          {!!descriptionWithPrep().trim() && <Txt>{descriptionWithPrep()}</Txt>}
         </View>
         <Text style={styles.h2}>Who can see it</Text>
         <Txt>
           {audienceName}
           {audienceId
-            ? ` · ${data.squads.find((row) => row.id === audienceId)?.name ?? data.organizations.find((row) => row.id === audienceId)?.name ?? data.lists.find((row) => row.id === audienceId)?.name ?? "Selected target"}`
+            ? ` · ${eligibleDefaultTargets(data, userId ?? "", audience).find((target) => target.id === audienceId)?.name ?? "Selected target"}`
             : ""}
         </Txt>
         <Text style={styles.h2}>Invitations & notifications</Text>

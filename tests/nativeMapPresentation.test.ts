@@ -548,15 +548,16 @@ test("selection uses total unique members across kinds and zooms", () => {
   }
 });
 
-test("markers use the wider merge distances at every integer and fractional zoom tier", () => {
+test("Beacon distances tighten independently of friends at every integer and fractional zoom tier", () => {
   const radius = 68;
   for (const [mode, zooms] of [
     ["stack", [16, 16.75, 17, 17.95, 19]],
     ["swarm", [12, 12.75, 14, 15.95]],
     ["atmosphere", [10, 10.5, 11.95]],
-    ["micro", [3, 5.75, 9.95]],
+    ["micro", [3, 5.75, 8, 9.95]],
   ] as const) {
     for (const zoom of zooms) {
+      const beaconRadius = { stack: 36, swarm: 44, atmosphere: 56, micro: 18 }[mode];
       const camera = {
         ...viewport,
         centerLatitude: 0,
@@ -607,7 +608,7 @@ test("markers use the wider merge distances at every integer and fractional zoom
       }
       assert.equal(
         nativeMapPresentations(
-          [point("beacon", "a", 0), point("beacon", "b", 60)],
+          [point("beacon", "a", 0), point("beacon", "b", beaconRadius - 5)],
           camera,
           mode,
         ).length,
@@ -616,7 +617,7 @@ test("markers use the wider merge distances at every integer and fractional zoom
       );
       assert.equal(
         nativeMapPresentations(
-          [point("beacon", "a", 0), point("beacon", "b", radius + 5)],
+          [point("beacon", "a", 0), point("beacon", "b", beaconRadius + 5)],
           camera,
           mode,
         ).length,
@@ -645,7 +646,7 @@ test("markers use the wider merge distances at every integer and fractional zoom
         point("beacon", String(i), i * 2),
       );
       if (mode === "micro") {
-        const nearbyStars = Array.from({ length: 6 }, (_, i) => point("beacon", String(i), (i - 2.5) * (radius + 5)));
+        const nearbyStars = Array.from({ length: 6 }, (_, i) => point("beacon", String(i), (i - 2.5) * 23));
         assert.equal(nativeMapPresentations(nearbyStars, camera, mode).length, 6);
       }
       const result = nativeMapPresentations(dense, camera, mode);

@@ -22,11 +22,11 @@ export function PlanningPinFace({ kind, size, selected = false, deadlineSoon = f
   }}>
     {frame && <View pointerEvents="none" style={{ position: "absolute", inset: 2, borderRadius: size / 2, borderWidth: 1, borderColor: frame + "80" }} />}
     {selected && <View pointerEvents="none" style={{ position: "absolute", inset: -4, borderRadius: size / 2 + 4, borderWidth: 1.5, borderColor: mapIdentityColors.selection }} />}
-    <Svg width={glyph} height={glyph} viewBox="0 0 24 24" accessible={false}>
+    <Svg width={glyph} height={glyph} viewBox="0 0 24 24" aria-hidden={true}>
       <Path d={art.path} stroke={glyphColor} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
     </Svg>
     {deadlineSoon && <View pointerEvents="none" style={{ position: "absolute", top: -4, right: -4, width: 11, height: 11, borderRadius: 6, backgroundColor: colors.surface, borderWidth: 1, borderColor: art.color, alignItems: "center", justifyContent: "center" }}>
-      <Svg width={7} height={7} viewBox="0 0 24 24" accessible={false}>
+      <Svg width={7} height={7} viewBox="0 0 24 24" aria-hidden={true}>
         <Path d="M12 5v7l4 2" stroke={art.color} strokeWidth={2.8} strokeLinecap="round" fill="none" />
       </Svg>
     </View>}

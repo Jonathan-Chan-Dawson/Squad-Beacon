@@ -2,14 +2,10 @@ import * as Location from "expo-location";
 import type { LocationPermissionState } from "./locationPermissions";
 export type { LocationPermissionState } from "./locationPermissions";
 export async function readLocationPermissionState(): Promise<LocationPermissionState> {
-  const [foreground, background] = await Promise.all([
-    Location.getForegroundPermissionsAsync(),
-    Location.getBackgroundPermissionsAsync(),
-  ]);
+  const foreground = await Location.getForegroundPermissionsAsync();
   return {
     supported: true,
     foreground: foreground.status,
-    background: background.status,
   };
 }
 /** Only called from the explicit Settings button; never starts a location session. */

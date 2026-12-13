@@ -53,7 +53,7 @@ export function PersonalMembershipSummary({
   return (
     <View testID="personal-membership-summary" style={{ gap: 4 }}>
       {management ? (
-        <Txt>{e.name}</Txt>
+        <Text style={{ color: colors.textPrimary, fontSize: 20, fontWeight: "700" }}>{e.name}</Text>
       ) : (
         <ProfileLink
           title={e.tier === "free" ? "Free · Explore BEACON+" : e.name}
@@ -69,12 +69,7 @@ export function PersonalMembershipSummary({
         />
       )}
       {e.source === "simulated" && (
-        <Txt muted>Demo simulation · no purchase or subscription</Txt>
-      )}
-      {management && (
-        <Txt muted>
-          Your personal membership is separate from shared Squad benefits.
-        </Txt>
+        <Txt muted>{management ? "Demo simulation" : "Demo simulation · no purchase or subscription"}</Txt>
       )}
       {e.squadBoosts > 0 && (
         <View style={{ gap: 6 }}>

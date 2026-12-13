@@ -3740,7 +3740,7 @@ function demoActionInner(previous: Data, action: string, p: Payload): Data {
       ...n,
       read_at: new Date().toISOString(),
     }));
-  if (action === "start_location")
+  if (action === "start_location" || action.startsWith("location_"))
     throw new Error(
       "Live location is available only with a connected account. Demo never shares your location.",
     );

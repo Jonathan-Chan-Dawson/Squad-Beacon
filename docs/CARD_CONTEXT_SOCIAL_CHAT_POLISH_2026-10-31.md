@@ -15,11 +15,4 @@
 - Two existing messaging assertions were brought up to date: Private Lists uses “Filter people” labels, and participant Ping links resolve to Responses. Product destinations were preserved.
 - Verification used isolated local production exports (`.expo/card-context-social-preview` and `.expo/card-context-social-final`). Hosted accounts and native/device acceptance remain unverified.
 
-## Screenshots
-
-- [Chats, dark 320px](screenshots/card-context-social-2026-10-31/dark-320-chats.png)
-- [Friends, light 320px](screenshots/card-context-social-2026-10-31/light-320-friends.png)
-- [Your Activity card, light 320px](screenshots/card-context-social-2026-10-31/light-320-activity.png)
-- [Map context and social row, light 320px](screenshots/card-context-social-2026-10-31/light-320-map.png)
-
 No backend changes, dependencies, new routes or replacement card/navigation systems were added.

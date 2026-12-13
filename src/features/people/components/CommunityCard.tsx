@@ -1,7 +1,7 @@
 import React, { useId } from "react";
 import { Pressable, Text, View } from "react-native";
 import {
-  ArrowUpRight,
+  ChevronRight,
   Building2,
   ArrowRight,
   Layers3,
@@ -37,7 +37,7 @@ const communityAccent = {
   squad: "Fitness",
 } as const;
 
-export function CommunityArtwork({ type }: { type: SocialEntityType }) {
+export function CommunityArtwork({ type, compact = false, tint }: { type: SocialEntityType; compact?: boolean; tint?: string }) {
   const { tokens } = useTheme();
   const { color } = tokens.categories[communityAccent[type]];
   return (
@@ -50,8 +50,9 @@ export function CommunityArtwork({ type }: { type: SocialEntityType }) {
         top: 0,
         right: 0,
         bottom: 0,
-        width: 190,
-        opacity: 0.4,
+        width: compact ? "46%" : 190,
+        opacity: compact ? 0.22 : 0.4,
+        backgroundColor: tint,
       }}
     >
       <Svg
@@ -166,14 +167,14 @@ export function CommunityCardDetails({
   iconKey?: SquadIconKey;
   compact?: boolean;
 }) {
-  const { styles, colors, tokens, semanticColors } = useTheme();
+  const { styles, colors, tokens } = useTheme();
   const accent = tokens.categories[communityAccent[type]];
   return (
     <View style={{ gap: 8 }}>
       <View
         style={[
           styles.row,
-          { gap: 10 },
+          { gap: 12 },
           !compact && {
             position: "relative",
             overflow: "hidden",
@@ -189,7 +190,7 @@ export function CommunityCardDetails({
         <CommunityAvatar type={type} iconKey={iconKey} size={38} />
         <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
           <Text style={[styles.label, { color: accent.color }]}>
-            {compact ? badge : `${communityTypeLabel(type)} · ${badge}`}
+            {compact || badge === communityTypeLabel(type) ? badge : [communityTypeLabel(type), badge].filter(Boolean).join(" · ")}
           </Text>
           <Text
             style={[styles.h2, compact && { fontSize: 16 }]}
@@ -198,9 +199,9 @@ export function CommunityCardDetails({
             {name}
           </Text>
         </View>
-        <ArrowUpRight size={18} color={colors.muted} accessible={false} />
+        <ChevronRight size={18} color={colors.muted} accessible={false} />
       </View>
-      {!!description?.trim() && (
+      {!!description?.trim() && description.trim() !== name.trim() && (
         <Text style={styles.muted} numberOfLines={2}>
           {description.trim()}
         </Text>
@@ -211,7 +212,7 @@ export function CommunityCardDetails({
           {memberCount.toLocaleString()}{" "}
           {memberCount === 1 ? "member" : "members"}
         </Text>
-        {!!context && (
+        {!!context && context !== badge && (
           <Text style={[styles.label, { flexShrink: 1 }]} numberOfLines={2}>
             · {context}
           </Text>
@@ -222,15 +223,15 @@ export function CommunityCardDetails({
           style={[
             styles.row,
             {
-              backgroundColor: semanticColors.surfaceRaised,
-              padding: 6,
-              borderRadius: 10,
-              gap: 6,
+              gap: 8,
+              paddingVertical: 4,
             },
           ]}
         >
-          {members.map((member) => (
-            <ProfileAvatar key={member.id} profile={member} size={23} />
+          {members.slice(0, 3).map((member, index) => (
+            <View key={member.id} style={{ marginLeft: index ? -14 : 0 }}>
+              <ProfileAvatar profile={member} size={26} />
+            </View>
           ))}
           <Text style={[styles.muted, { flex: 1 }]} numberOfLines={2}>
             {members.map((member) => member.name).join(", ")}

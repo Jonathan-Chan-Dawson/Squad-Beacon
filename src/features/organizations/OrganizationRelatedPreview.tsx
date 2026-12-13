@@ -1,3 +1,4 @@
+import { CommunityPreviewStrip } from "@/src/features/people/components/ProfilePrimitives";
 import { canOpenSquadProfile } from "@/src/features/people/squadProfile";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { router } from "expo-router";
@@ -211,7 +212,7 @@ export function OrganizationRelatedPreview({
   if (!current?.rows.length) return null;
   return (
     <>
-      {current.rows.map((summary) => (
+      <CommunityPreviewStrip>{current.rows.map((summary) => (
         <SocialDirectorySummaryCard
           key={`${summary.entity_type}:${summary.entity_id}`}
           summary={summary}
@@ -238,7 +239,7 @@ export function OrganizationRelatedPreview({
           }}
           onAction={() => takeAction(summary)}
         />
-      ))}
+      ))}</CommunityPreviewStrip>
     </>
   );
 }

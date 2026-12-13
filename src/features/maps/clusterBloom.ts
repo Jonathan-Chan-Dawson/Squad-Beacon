@@ -52,15 +52,15 @@ function calculateBloomGeometry(item: NativeMapPresentation, allowCity = item.al
   const grouped = activityTotal + peopleCount > 1;
   const street = item.scale === "close";
   const cityPetals = item.scale === "far" && allowCity && grouped && !friendsOnly;
-  const distant = item.scale === "micro" || (grouped && item.scale === "far" && !cityPetals);
-  let markerSize = distant
+  const distant = item.scale === "micro" || (grouped && item.scale === "far" && friendsOnly);
+  const markerSize = distant
     ? friendsOnly
       ? 9
       : 11
     : grouped
       ? street
         ? 29
-        : cityPetals ? 22 : 24
+        : item.scale === "far" ? (cityPetals ? 22 : 18) : 24
       : friendsOnly
         ? street
           ? 34
@@ -70,7 +70,7 @@ function calculateBloomGeometry(item: NativeMapPresentation, allowCity = item.al
           : 30;
   const clear = (box: Box) =>
     !item.decorationObstacles?.some((obstacle) => intersects(box, obstacle));
-  const baseLimit = friendsOnly ? 2 : cityPetals ? 3 : beaconPetalLimit(activityTotal, item.scale);
+  const baseLimit = friendsOnly ? 2 : cityPetals ? 3 : Math.max(1, beaconPetalLimit(activityTotal, item.scale));
   const members = friendsOnly ? item.people : planningTotal
     ? [...item.beacons.slice(0, 2), ...item.planning, ...item.beacons.slice(2)]
     : item.beacons;
@@ -92,9 +92,17 @@ function calculateBloomGeometry(item: NativeMapPresentation, allowCity = item.al
   const fontSize = 10;
   const width = clusterCountWidth(peopleCount, beaconTotal, fontSize, planningTotal);
   const height = item.scale === "micro" ? 18 : 20;
+  // Keep stars at their geographic anchors. Only their counts move to find space.
+  const desiredDiameter = friendsOnly ? 18 : stellarDiameter(activityTotal + peopleCount);
+  const signal = grouped && distant ? (() => {
+    const fits = (size: number) => clear({ x: 0, y: 0, width: size, height: size });
+    const size = [desiredDiameter, Math.max(18, desiredDiameter - 6)].find(fits) ?? 18;
+    return { x: 0, y: 0, width: size, height: size,
+      glow: !friendsOnly && size === desiredDiameter && fits(size + 4) };
+  })() : undefined;
   const countY = () =>
-    distant
-      ? 0
+    signal
+      ? (signal.height + height) / 2 - 2
       : Math.ceil(
           Math.max(0, ...offsets.map(({ y }) => y + markerSize / 2)) +
             height / 2 +
@@ -102,6 +110,7 @@ function calculateBloomGeometry(item: NativeMapPresentation, allowCity = item.al
         );
   const countBoxes = () => {
     const y = countY();
+    const side = (width + (signal?.width ?? markerSize)) / 2 + 2;
     return [
       { x: 0, y },
       { x: 0, y: -y },
@@ -109,47 +118,42 @@ function calculateBloomGeometry(item: NativeMapPresentation, allowCity = item.al
       { x: width / 3, y },
       { x: -width / 3, y: -y },
       { x: width / 3, y: -y },
+      { x: -side, y: 0 },
+      { x: side, y: 0 },
+      { x: -side, y },
+      { x: side, y },
+      { x: -side, y: -y },
+      { x: side, y: -y },
       { x: 0, y: y + 20 },
       { x: 0, y: y - 20 },
       { x: -width / 3, y: y + 20 },
       { x: width / 3, y: y + 20 },
+      ...(signal ? [-1, 1].flatMap(direction =>
+        [0, -height - 3, height + 3, -2 * (height + 3), 2 * (height + 3)]
+          .map(dy => ({ x: direction * (side + 24), y: dy })),
+      ) : []),
     ].map((offset) => ({ ...offset, width, height }));
   };
   const findCount = () =>
     countBoxes().find(
       (box) =>
         clear(box) &&
+        (!signal || Math.abs(box.y) >= countY() || Math.abs(box.x) >= (width + signal.width) / 2) &&
         !offsets.some((offset) => intersects(box, petalBox(offset))),
     );
   let availableCountBox = grouped ? findCount() : undefined;
   while (
     grouped &&
-    primary.length > 0 &&
+    primary.length > 1 &&
     (!availableCountBox || offsets.some((offset) => !clear(petalBox(offset))))
   ) {
     primary = primary.slice(0, -1);
     offsets = petalOffsets(primary.length);
     availableCountBox = findCount();
   }
-  if (cityPetals && (primary.length < Math.min(2, activityTotal) || !availableCountBox))
+  if (cityPetals && (!availableCountBox || offsets.some(offset => !clear(petalBox(offset)))))
     return calculateBloomGeometry(item, false);
   let countBox: Box = availableCountBox ?? { x: 0, y: countY(), width, height };
-  if (grouped && !distant && !primary.length && item.decorationObstacles) {
-    const previewSize = 24;
-    const lift = countBox.y - height / 2 - previewSize / 2 - 5;
-    const offset = [
-      { x: countBox.x, y: lift },
-      { x: countBox.x - 20, y: lift },
-      { x: countBox.x + 20, y: lift },
-    ].find((slot) =>
-      clear({ ...slot, width: previewSize, height: previewSize }),
-    );
-    if (offset) {
-      markerSize = previewSize;
-      primary = members.slice(0, 1);
-      offsets = [offset];
-    }
-  }
   if (
     grouped &&
     street &&
@@ -215,25 +219,10 @@ function calculateBloomGeometry(item: NativeMapPresentation, allowCity = item.al
         fontSize,
       }
     : undefined;
-  const desiredDiameter = friendsOnly ? 18 : stellarDiameter(activityTotal + peopleCount);
-  const signal = grouped && item.scale === "micro"
-    ? [...new Set([desiredDiameter, Math.max(18, desiredDiameter - 6), 18])]
-        .map(diameter => ({
-          x: countBox.x,
-          y: countBox.y - (countBox.height + diameter) / 2 + 2,
-          width: diameter,
-          height: diameter,
-          glow: !friendsOnly && diameter === desiredDiameter && clear({
-            x: countBox.x, y: countBox.y - (countBox.height + diameter) / 2 + 2,
-            width: diameter + 4, height: diameter + 4,
-          }),
-        }))
-        .find(clear)
-    : undefined;
   const satellites: ClusterPoint[] = [];
   const satelliteOffsets: Offset[] = [];
   const satelliteSize = street ? 17 : 14;
-  if (grouped && !friendsOnly && !distant && primary.length) {
+  if (grouped && !friendsOnly && !distant && primary.length && (item.scale !== "far" || cityPetals)) {
     const reach = Math.ceil(markerSize / 2 + satelliteSize / 2 + 3);
     const slots = [
       { x: -reach, y: -12 },

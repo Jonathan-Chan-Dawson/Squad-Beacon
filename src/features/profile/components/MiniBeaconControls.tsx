@@ -51,12 +51,17 @@ type TapBatch = { request_id: string; week: string; taps: number };
 const batchDelay = 150;
 const maxBatch = 12;
 
-export function MiniBeaconControls({ onEasterEgg }: { onEasterEgg?: (note: MiniBeaconNote) => void }) {
+type MiniBeaconProps = {
+  xp?: number;
+  onEasterEgg?: (note: MiniBeaconNote) => void;
+};
+
+export function MiniBeaconControls(props: MiniBeaconProps) {
   const { userId, viewerEpoch, demo } = useBeacon();
-  return <OwnerMiniBeacon key={`${userId}:${viewerEpoch}:${demo}`} onEasterEgg={onEasterEgg} />;
+  return <OwnerMiniBeacon key={`${userId}:${viewerEpoch}:${demo}`} {...props} />;
 }
 
-function OwnerMiniBeacon({ onEasterEgg }: { onEasterEgg?: (note: MiniBeaconNote) => void }) {
+function OwnerMiniBeacon({ xp, onEasterEgg }: MiniBeaconProps) {
   const { userId, demo, data, act, getViewerEpoch } = useBeacon();
   const { semanticColors: colors, styles, tokens } = useTheme();
   const [wallet, setWallet] = useState<Wallet>();
@@ -382,6 +387,13 @@ function OwnerMiniBeacon({ onEasterEgg }: { onEasterEgg?: (note: MiniBeaconNote)
         zIndex: 1,
       }}
     >
+      <Text
+        testID="profile-beacon-xp"
+        accessibilityLabel={xp == null ? "Beacon Score unavailable" : "Beacon Score, " + xp.toLocaleString() + " XP"}
+        style={[styles.label, { color: colors.accent, fontSize: 12, fontVariant: ["tabular-nums"] }]}
+      >
+        {xp == null ? "—" : xp.toLocaleString()} XP
+      </Text>
       {shopUnlocked ? (
         <Pressable
           accessibilityRole="button"
@@ -489,6 +501,7 @@ function OwnerMiniBeacon({ onEasterEgg }: { onEasterEgg?: (note: MiniBeaconNote)
       )}
       <Dialog title="Mini Beacon" visible={info} onClose={close}>
         <View style={{ gap: tokens.space.sm }}>
+          <Txt muted>Beacon Coins and Shop are in beta.</Txt>
           <Txt>Tap to earn Coins. Your rate grows automatically.</Txt>
           {stage === 0 && lifetimeTaps == null && (
             <Txt muted>

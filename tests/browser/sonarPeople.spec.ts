@@ -3,11 +3,12 @@ import { startDemoFromEntry } from "./demoEntry";
 
 test("private lists support bulk selection in Sonar and whole-list audiences in Pings", { tag: "@release" }, async ({ page }) => {
   test.setTimeout(90_000);
-  await page.goto("/auth/sign-in");
+  await page.goto("/profile");
   await startDemoFromEntry(page);
-  await page.getByRole("tab", { name: "Profile", exact: true }).click();
-  await page.getByRole("button", { name: "Open Sonar", exact: true }).click();
-  const sonar = page.getByRole("dialog", { name: "Share location with", exact: true });
+  await page.getByRole("button", { name: /^Location sharing,/ }).first().click();
+  const sonar = page.getByRole("dialog", { name: "Location sharing", exact: true });
+  await sonar.getByRole("button",{name:/Who can see you/}).click();
+  await sonar.getByRole("button",{name:"Selected friends",exact:true}).click();
   const button = (name: string) => sonar.getByRole("button", { name, exact: true });
   await button("Private Lists").click();
   await button("Manage Private Lists").click();
@@ -29,6 +30,7 @@ test("private lists support bulk selection in Sonar and whole-list audiences in 
   await button("Deselect all here").click();
   await expect(button("Selected · 0")).toBeVisible();
   await button("Cancel").click();
+  await page.keyboard.press("Escape");
 
   await page.getByRole("button", { name: "Create", exact: true }).click();
   await page.getByRole("button", { name: "Ping", exact: true }).click();
@@ -129,6 +131,8 @@ for (const width of [320, 430]) {
         name: "Ready to share?",
         exact: true,
       });
+      await expect(review.getByRole("button", { name: "Edit recipients" })).toContainText("2 friends");
+      await expect(review.getByText(/^Share until /)).toBeVisible();
       await review
         .getByRole("button", { name: "30 minutes", exact: true })
         .click();

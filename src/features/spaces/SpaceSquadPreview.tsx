@@ -1,3 +1,6 @@
+import { CommunityPreviewStrip } from "@/src/features/people/components/ProfilePrimitives";
+import { CommunityArtwork } from "@/src/features/people/components/CommunityCard";
+import { rewardTint } from "@/src/features/beacons/rewardLooks";
 import React, {
   useCallback,
   useEffect,
@@ -206,24 +209,27 @@ export function SpaceSquadPreview({ spaceId }: { spaceId: string }) {
       {actionError ? (
         <Text accessibilityRole="alert">{actionError}</Text>
       ) : null}
-      {rows.map((row) => (
+      <CommunityPreviewStrip>{rows.map((row) => (
         <View
           key={row.entity_id}
           style={{
             flexDirection: "row",
             alignItems: "center",
             gap: 10,
-            padding: 12,
+            paddingVertical: 6,
+            paddingHorizontal: 10,
+            overflow: "hidden",
             borderRadius: 14,
-            backgroundColor: c.surfaceRaised,
+            backgroundColor: rewardTint(data.equipped_looks?.[row.entity_id]?.community) ?? c.surfaceRaised,
             borderWidth: 1,
             borderColor: c.border,
           }}
         >
+          <CommunityArtwork type="squad" compact />
           <CommunityAvatar
             type="squad"
             iconKey={squadIcons.get(row.entity_id)}
-            size={44}
+            size={36}
           />
           <Pressable
             accessibilityRole="button"
@@ -237,7 +243,7 @@ export function SpaceSquadPreview({ spaceId }: { spaceId: string }) {
             style={{ flex: 1, minHeight: 44, justifyContent: "center", gap: 2 }}
           >
             <Text
-              numberOfLines={2}
+              numberOfLines={1}
               style={[styles.body, { fontWeight: "600" }]}
             >
               {row.name}
@@ -245,7 +251,7 @@ export function SpaceSquadPreview({ spaceId }: { spaceId: string }) {
             <Text
               style={styles.muted}
               numberOfLines={1}
-            >{`Squad · ${row.member_count} members${row.description ? ` · ${row.description}` : ""}`}</Text>
+            >{`Squad · ${row.member_count} ${row.member_count === 1 ? "member" : "members"}`}</Text>
           </Pressable>
           {row.action === "joined" ? (
             <Pressable
@@ -283,7 +289,7 @@ export function SpaceSquadPreview({ spaceId }: { spaceId: string }) {
             />
           ) : null}
         </View>
-      ))}
+      ))}</CommunityPreviewStrip>
     </View>
   );
 }

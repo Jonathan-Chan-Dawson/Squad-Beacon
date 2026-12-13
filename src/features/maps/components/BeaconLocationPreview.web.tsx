@@ -93,7 +93,7 @@ export function BeaconLocationPreview({
           size={23}
           color={colors.accent}
           fill={colors.surface}
-          accessible={false}
+          aria-hidden={true}
           style={{ transform: [{ translateY: failed ? 0 : -8 }] }}
         />
         {failed && <Text style={{ color: colors.textSecondary, fontSize: 10 }}>Open map</Text>}

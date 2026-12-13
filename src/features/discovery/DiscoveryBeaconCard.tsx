@@ -1,3 +1,4 @@
+import { LiveSignal } from "@/src/features/beacons/components/LiveSignal";
 import React from "react";
 import { Pressable, Text, View, useWindowDimensions } from "react-native";
 import {
@@ -7,7 +8,6 @@ import {
   MapPin,
   Maximize2,
   Route,
-  Zap,
 } from "lucide-react-native";
 import { Card, useDesignTheme } from "@/src/shared/design-system";
 import type { Category } from "@/src/shared/types";
@@ -15,7 +15,6 @@ import {
   BeaconCardArtwork,
   type BeaconArtworkStyle,
 } from "@/src/features/beacons/components/BeaconCardArtwork";
-import { BeaconIcon } from "@/src/features/beacons/components/BeaconIcon";
 import { BeaconPinGlyph } from "@/src/features/maps/components/BeaconPinGlyph";
 import { MapTooltipShell } from "@/src/features/maps/MapTooltipShell";
 import {
@@ -82,7 +81,6 @@ export function DiscoveryBeaconCard({
   artworkVariant,
   mapIcon,
   decorationAccent,
-  decorationEmoji,
   relationshipColor,
   cosmeticTint,
   whenLabel,
@@ -164,28 +162,15 @@ export function DiscoveryBeaconCard({
       style={{
         width: iconSize,
         height: iconSize,
-        borderRadius: mini ? 9 : 12,
-        borderLeftWidth: 2,
-        borderLeftColor: accent,
+        borderRadius: iconSize / 2,
+        borderWidth: 1.5,
+        borderColor: accent,
         backgroundColor: tokens.categories[category].tint,
         alignItems: "center",
         justifyContent: "center",
       }}
     >
-      {mapIcon ? (
-        <BeaconPinGlyph
-          category={category}
-          icon={mapIcon}
-          size={glyphSize}
-          color={colors.textPrimary}
-        />
-      ) : (
-        <BeaconIcon
-          category={category}
-          emoji={decorationEmoji}
-          size={glyphSize}
-        />
-      )}
+      <BeaconPinGlyph category={category} icon={mapIcon} size={glyphSize} color={colors.textPrimary} />
     </View>
   );
   const timeAndStatus =
@@ -201,7 +186,7 @@ export function DiscoveryBeaconCard({
       >
         {isLive ? (
           <View style={{ flexDirection: "row", alignItems: "center", gap: 3 }}>
-            <Zap size={13} color="#F5B952" fill="#F5B952" />
+            <LiveSignal pulse={!mapPreview} />
             <Text
               accessibilityLabel="Happening now"
               style={[
@@ -250,18 +235,19 @@ export function DiscoveryBeaconCard({
       </View>
     ) : null;
 
-  if (mini || (compact && !mapPreview && !primaryAction && !actionShortcuts)) {
+  if (mini || (compact && !mapPreview && !primaryAction && !actionShortcuts && !headerAccessory && !context && !socialAvatars && !planContext && !menu && !smartFeature && !communityContext && !feedback && !shortcutActions)) {
     const row = {
       flexDirection: "row" as const,
       alignItems: "center" as const,
       gap: 8,
-      minHeight: 48,
+      minHeight: mini ? 60 : 68,
       borderRadius: 12,
       padding: 8,
       backgroundColor: colors.surfaceRaised,
     };
     const content = (
       <>
+        <BeaconCardArtwork category={category} accent={decorationAccent} tint={cosmeticTint} variant={artworkVariant} integrated quiet radius={12} />
         {identityIcon}
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
           {heading}
@@ -306,7 +292,7 @@ export function DiscoveryBeaconCard({
         variant={artworkVariant}
         tint={cosmeticTint}
         integrated
-        quiet={compact}
+        quiet={compact && !mapPreview}
         radius={16}
       />
       <View
@@ -533,6 +519,7 @@ export function DiscoveryBeaconCard({
     <Card
       testID={testID}
       style={{
+        minHeight: compact ? 184 : 228,
         padding: compact ? 12 : 16,
         gap: compact ? 8 : 12,
         borderRadius: 16,

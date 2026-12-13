@@ -1,4 +1,5 @@
 export type CanonicalChatMessage = {
+  locationRef?: string;
   id: string;
   authorId: string;
   body: string;

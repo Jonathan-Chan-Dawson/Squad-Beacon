@@ -4,6 +4,7 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 import { MapPin, Search, Clock3 } from "lucide-react-native";
 import type { Activity, ActivityPlace, Profile } from "@/src/shared/types";
 import { ProfileAvatar } from "@/src/features/profile/ProfileAvatar";
+import { BeaconIcon } from "@/src/features/beacons/components/BeaconIcon";
 import { ActivityBadge } from "@/src/features/beacons/ActivityBadge";
 import type { PulsePlace, PulseSummary } from "@/src/features/pulse/types";
 import { pulseReadout } from "@/src/features/pulse/wording";
@@ -139,7 +140,7 @@ export function MapSearchOverlay({
                   borderRadius: 13,
                 }}
               >
-                <ActivityBadge category={activity.category} size={32} />
+                <BeaconIcon mapIcon={activity.map_icon} emoji={activity.decoration_emoji} category={activity.category} size={32} />
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text
                     numberOfLines={1}

@@ -26,7 +26,7 @@ test("Beacon bulk invitations stay in the draft until confirmed", { tag: "@relea
 });
 
 async function blank(page: Page) {
-  await page.goto("/");
+  await page.goto("/auth/sign-in");
   await startDemoFromEntry(page);
   await page.getByRole("button", { name: "Create", exact: true }).click();
   await page
@@ -285,3 +285,42 @@ for (const width of [320, 375, 430, 1024]) {
     });
   }
 }
+
+test("Custom Beacon symbols keep their color and use the shared Map artwork", async ({ page }, info) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await blank(page);
+  const open = page.getByRole("button", { name: "Customize appearance", exact: true });
+  await open.click();
+  const appearance = page.getByRole("dialog", { name: "Customize appearance" });
+  await appearance.getByRole("button", { name: "Choose an icon" }).click();
+  await appearance.getByRole("textbox", { name: "Search icons" }).fill("pizza");
+  await appearance.getByRole("button", { name: "Choose Pizza symbol" }).click();
+  await appearance.getByRole("button", { name: "Icon color: Violet" }).click();
+  await page.screenshot({ path: info.outputPath("symbol-picker.png") });
+  await appearance.getByRole("button", { name: "Use icon" }).click();
+  const preview = appearance.getByLabel("Map pin preview").locator("img");
+  await expect(preview).toHaveCount(1, { timeout: 12000 });
+  await expect(appearance.getByRole("button", { name: "Show custom icon in public discovery" })).toBeVisible();
+  const pixels = await preview.evaluate(async (img: HTMLImageElement) => {
+    await img.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 96;
+    const ctx = canvas.getContext("2d")!;
+    ctx.drawImage(img, 0, 0, 96, 96);
+    const data = ctx.getImageData(0, 0, 96, 96).data;
+    let ink = 0, violet = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i] > 200 && data[i+1] > 200 && data[i+2] > 200) ink++;
+      if (data[i+2] > data[i] + 40 && data[i] > data[i+1] + 20) violet++;
+    }
+    return { ink, violet };
+  });
+  expect(pixels.ink).toBeGreaterThan(100);
+  expect(pixels.violet).toBeGreaterThan(3000);
+  await appearance.getByRole("button", { name: "Done", exact: true }).click();
+  await expect(open.locator("img")).toHaveCount(1);
+  await page.screenshot({ path: info.outputPath("custom-beacon.png") });
+  await open.click();
+  await appearance.getByRole("button", { name: "Category default", exact: true }).click();
+  await expect(preview).toHaveCount(0);
+});

@@ -108,7 +108,7 @@ export function PlanningAudienceField({
         {open && (
           <View style={{ gap: 10 }}>
             <Txt muted>
-              People in this audience can see and respond to your post.
+              Choose one audience. Everyone in it can see and respond.
             </Txt>
             <AudiencePicker
               inline

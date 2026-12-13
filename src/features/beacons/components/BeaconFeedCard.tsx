@@ -330,7 +330,7 @@ function BeaconFeedCardBody({
       (config) =>
         config.activity_id === activityId && config.kind === "appearance",
     )?.settings.style;
-  const cycleArtwork = demoArtwork
+  const cycleArtwork = demoArtwork || (data.is_demo && data.viewer_id === userId)
     ? beaconArtworkStyles[
         Array.from(activityId).reduce(
           (sum, char) => sum + char.charCodeAt(0),
@@ -463,15 +463,15 @@ function BeaconFeedCardBody({
   );
   const card = (
     <DiscoveryBeaconCard
-      density={mapPreview ? "compact" : "standard"}
+      density={mapPreview || compact ? "compact" : "standard"}
       mapPreview={mapPreview}
       activityId={activityId}
       title={title}
       category={category}
       mapIcon={mapIcon ?? activity?.map_icon}
       artworkVariant={cycleArtwork}
-      decorationAccent={decorationAccent}
-      decorationEmoji={decorationEmoji}
+      decorationAccent={decorationAccent ?? activity?.decoration_accent}
+      decorationEmoji={decorationEmoji ?? activity?.decoration_emoji}
       relationshipColor={relationshipColor}
       cosmeticTint={
         (identity

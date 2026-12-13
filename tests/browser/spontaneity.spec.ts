@@ -3,6 +3,25 @@ import { startDemoFromEntry } from "./demoEntry";
 
 const shortcut = "I'm Bored, open Spontaneity Machine";
 
+test("Detour import stays editable through login and both draft editors", async ({ page }) => {
+  const adventure = JSON.stringify({
+    v: 1, kind: "beacon", title: "Detour & friends", description: "Find five colors.",
+    minutes: 15, category: "Creative",
+  });
+  await page.goto("/spontaneity?adventure=" + encodeURIComponent(adventure));
+  await startDemoFromEntry(page);
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  await expect(page.getByRole("heading", {name:"Detour & friends",exact:true})).toBeVisible();
+  await button("Add a twist").click();
+  await button("Create Beacon").click();
+  await expect(page.getByLabel("Activity title", { exact: true })).toHaveValue("Detour & friends");
+  await button("Back").click();
+  await button("Ask friends (Ping)").click();
+  await expect(page.getByLabel("What’s the idea?", { exact: true })).toHaveValue(/Detour & friends/);
+  await button("More options").click();
+  await expect(page.getByLabel(/^Description/)).toHaveValue(/ridiculous code name/);
+});
+
 test("Machine opens from Beacons and Create, then preserves edited quests across editor handoffs", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -51,7 +70,7 @@ test("Machine opens from Beacons and Create, then preserves edited quests across
 test("inline Surprise Me previews, rerolls and applies without replacing selected people", async ({ page }) => {
   await page.goto("/create?editor=yes&inviteeIds=%5B%22jordan%22%5D&placeLabel=Campus");
   await startDemoFromEntry(page);
-  const title = page.getByLabel("Activity title", { exact: true });
+  const title = page.getByRole("textbox", { name: "Activity title", exact: true });
   const preview = page.getByTestId("quick-quest-preview");
   const roll = page.getByRole("button", { name: "Surprise Me", exact: true });
   await title.fill("My existing draft");
@@ -69,5 +88,5 @@ test("inline Surprise Me previews, rerolls and applies without replacing selecte
   await preview.getByRole("button", { name: "Use This Idea", exact: true }).click();
   await expect(title).toHaveValue(next);
   await expect(page.getByRole("button", { name: "Remove Jordan Ellis", exact: true })).toBeVisible();
-  await expect(page.getByLabel("Meeting place", { exact: true })).toHaveValue("Campus");
+  await expect(page.getByRole("textbox", {name: "Meeting place", exact: true})).toHaveValue("Campus");
 });

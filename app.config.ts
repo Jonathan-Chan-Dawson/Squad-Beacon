@@ -28,11 +28,9 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       {
         locationWhenInUsePermission:
           'Choose your position only when you decide to share it.',
-        locationAlwaysAndWhenInUsePermission:
-          'Temporarily share your location with selected friends until your timer ends.',
-        isIosBackgroundLocationEnabled: true,
-        isAndroidBackgroundLocationEnabled: true,
-        isAndroidForegroundServiceEnabled: true,
+        isIosBackgroundLocationEnabled: false,
+        isAndroidBackgroundLocationEnabled: false,
+        isAndroidForegroundServiceEnabled: false,
       },
     ],
     'expo-notifications',

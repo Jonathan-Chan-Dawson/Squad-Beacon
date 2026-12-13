@@ -176,7 +176,12 @@ export function resolveMapContext(
   } else {
     const thread = data.planning_threads.find((row) => row.id === filter.id);
     if (!thread || !canReadPlanningThread(data, thread, viewerId)) return null;
-    result.label = `${planningKindLabels[thread.kind]}: ${thread.title}`;
+    const kindLabel = planningKindLabels[thread.kind];
+    const title = thread.title.trim();
+    const prefix = title.slice(0, kindLabel.length);
+    result.label = prefix.toLowerCase() === kindLabel.toLowerCase() &&
+      (title.length === prefix.length || /[\s:–—-]/.test(title[prefix.length]))
+      ? title : `${kindLabel}: ${title}`;
     const decisionKind = thread.kind === "vote" || thread.kind === "draw" ? thread.kind : undefined;
     if (thread.materialized_activity_id)
       addActivity(thread.materialized_activity_id, false, decisionKind);

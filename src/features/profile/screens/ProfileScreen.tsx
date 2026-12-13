@@ -166,7 +166,7 @@ function ProfileScreenBody() {
           tab={displayedTab}
           onTabChange={setTab}
           onAspirationPosition={focusAspirations}
-          progression={profile && <MiniBeaconControls onEasterEgg={(egg) => setDotToast({ message: egg.message, egg })} />}
+          progression={profile && <MiniBeaconControls xp={score.synced ? score.points : undefined} onEasterEgg={(egg) => setDotToast({ message: egg.message, egg })} />}
           overviewAccessory={profile ? <View testID="profile-membership-section"><PersonalMembershipSummary /></View> : undefined}
           actions={profile ? (
             <>

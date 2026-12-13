@@ -158,7 +158,6 @@ import { tokens } from "@/src/theme";
 import { MapSearchOverlay } from "@/src/features/maps/MapSearchOverlay";
 import { SonarSharingIndicator } from "@/src/features/maps/SonarSharingIndicator";
 import {
-  activeSonarSession,
   getRecentMapSearchQueries,
   rememberMapSearchQuery,
 } from "@/src/features/maps/sessionHelpers";
@@ -1900,7 +1899,6 @@ export default function MapScreen() {
     friendLabel,
   ]);
 
-  const activeSonar = activeSonarSession(data.locations, userId, now);
   const recentQueries =
     recentSearchState.viewerId === userId
       ? recentSearchState.queries
@@ -1979,7 +1977,7 @@ export default function MapScreen() {
     setRecentSearchState({ viewerId: userId, queries: next });
   }
 
-  function chooseBeacon(id: string, fromSurprise = false) {
+  function chooseBeacon(id: string, fromSurprise = false, zoom = viewport?.zoom ?? 16) {
     setPlanningPinSelection(null);
     if (!fromSurprise) cancelSurprise();
     if (discoveryRestore.current) {
@@ -2005,6 +2003,15 @@ export default function MapScreen() {
     setClusterPersonIds(null);
     setSelected(id);
     setPerson(null);
+    if (!fromSurprise) {
+      const place = safePlaces.find((row) => row.activity_id === id && validPhysicalPlace(row));
+      if (place) setControlCommand((previous) => ({
+        kind: "focus",
+        coordinates: [{ latitude: place.latitude!, longitude: place.longitude! }],
+        zoom,
+        revision: (previous?.revision ?? 0) + 1,
+      }));
+    }
     setPlaceSearchOpen(false);
     setPickMode(false);
     setSelectedPlace(null);
@@ -2847,41 +2854,7 @@ export default function MapScreen() {
       pointerEvents="box-none"
       style={{ flexDirection: "row", alignItems: "center", gap: 7 }}
     >
-      {!activeSonar && (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Share location"
-          onPress={() => {
-            closePopovers();
-            router.push("/location");
-          }}
-          style={{ minHeight: 44, justifyContent: "center" }}
-        >
-          <View
-            style={{
-              minHeight: 32,
-              paddingHorizontal: 10,
-              borderRadius: 18,
-              flexDirection: "row",
-              alignItems: "center",
-              gap: 5,
-              backgroundColor: colors.white + "E8",
-            }}
-          >
-            <Radio size={13} color={colors.green} />
-            <Text style={{ color: colors.ink, fontSize: 12 }}>
-              Share location
-            </Text>
-          </View>
-        </Pressable>
-      )}
-      <SonarSharingIndicator
-        compact
-        session={activeSonar}
-        onExtend={() =>
-          router.push({ pathname: "/location", params: { extend: "yes" } })
-        }
-      />
+      <SonarSharingIndicator onOpen={()=>{closePopovers();router.push("/location")}}/>
     </View>
   );
   function selectMyBeacon(id: string) {
@@ -2898,12 +2871,7 @@ export default function MapScreen() {
     }
     if (!activities.some((row) => row.id === id))
       focusContext({ kind: "beacon", id });
-    chooseBeacon(id);
-    setControlCommand((previous) => ({
-      kind: "focus",
-      coordinates: [{ latitude: place.latitude!, longitude: place.longitude! }],
-      revision: (previous?.revision ?? 0) + 1,
-    }));
+    chooseBeacon(id, false, 16);
   }
   const renderCompassActions = () => (
     <>

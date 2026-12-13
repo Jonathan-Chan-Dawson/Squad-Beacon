@@ -1,3 +1,4 @@
+import { ListChecks, SlidersHorizontal, UsersRound } from "lucide-react-native";
 import React, { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useBeacon } from "@/src/shared/store";
@@ -286,6 +287,7 @@ export function FriendFilterSelector({
           <Button
             compact
             secondary
+            icon={<SlidersHorizontal size={16} color={colors.primary} />}
             title={filtersOpen ? "Hide filters" : "Filter"}
             disabled={disabled}
             onPress={() => setFiltersOpen(!filtersOpen)}
@@ -294,6 +296,7 @@ export function FriendFilterSelector({
             <Button
               compact
               secondary
+              icon={<ListChecks size={16} color={colors.primary} />}
               title="Private Lists"
               disabled={disabled}
               onPress={() => {
@@ -304,10 +307,11 @@ export function FriendFilterSelector({
           )}
           <Button
             compact
-            secondary
+            secondary={category !== "Selected"}
+            icon={<UsersRound size={16} color={category === "Selected" ? colors.bg : colors.primary} />}
             title={`Selected · ${selectedIds.length}`}
             disabled={disabled}
-            onPress={() => changeCategory("Selected")}
+            onPress={() => changeCategory(category === "Selected" ? "Friends" : "Selected")}
           />
         </View>
       )}

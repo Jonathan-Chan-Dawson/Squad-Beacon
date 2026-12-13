@@ -70,7 +70,7 @@ export function CompactQuickAction({
       accessibilityRole="button"
       accessibilityLabel={title}
       onPress={onPress}
-      style={{ alignItems: "center", gap: 5, flex: 1, minWidth: 56 }}
+      style={{ alignItems: "center", gap: 8, flex: 1, minWidth: 56 }}
     >
       <View
         style={{
@@ -85,7 +85,7 @@ export function CompactQuickAction({
         <Icon size={21} color={colors.green} />
       </View>
       <Text
-        style={[styles.label, { textAlign: "center", fontSize: 10 }]}
+        style={[styles.label, { textAlign: "center", fontSize: 12, lineHeight: 16 }]}
         numberOfLines={2}
       >
         {title}

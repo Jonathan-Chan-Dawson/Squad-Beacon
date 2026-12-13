@@ -12,6 +12,7 @@ Beacons feature
 - screens/ActivityDetailScreen.tsx: Beacon detail workspace, navigation, RSVP actions and permission-gated tools.
 - components/activity-detail/: shared Hero, Info (with native variant), Progress, People and Tools sections, also reused by Map sheets.
 - ActivityBadge.tsx and BeaconResponse.tsx: category identity and RSVP controls. Published cards share the discovery card renderer.
+- components/BeaconMapIconEditor.tsx and BeaconSymbolPicker.tsx: shared Beacon and Map artwork. Colored symbols from beaconIconLibrary.ts use the same size-limited image format as uploads. Public artwork requires explicit opt-in.
 - components/BeaconFeedCard.tsx: readable Activity adapter for the shared compact discovery shell, retaining canonical participation and Home presentation behavior.
 - cardSocialPreview.ts: current-viewer profile-safe attendee faces and canonical count; friend previews retain read access while general attendee faces require detail-roster permission.
 - BeaconTools.tsx, beaconModules.ts: checklist, Beacon Sketchboard, Timer, and access helpers.
@@ -21,7 +22,7 @@ Beacons feature
 - controls.ts, permissions.ts: organizer roles/capabilities and authorization helpers.
 - createTiming.ts, focusTimer.ts: duration/deadline and local focus timer helpers.
 - CreateHome.tsx: compact creation launcher with blank first, diverse For You, Recent, direct activity search, and saved-template reuse/editing. Compact secondary Plan/Routine entries retain canonical routes. The focused editor in screens/CreateScreen.tsx owns persistence and placement.
-- spontaneity/: one local Side Quest catalog shared by the full Machine and the inline Surprise Me preview. The Machine seeds existing Beacon and Ping sessions, while the inline preview updates the current Beacon draft only after confirmation.
+- spontaneity/: the Machine and inline Surprise Me share a Side Quest catalog. The Machine validates optional Detour links through transfer.ts, previews edits and twists, and seeds existing Beacon or Ping sessions. Inline previews update the current Beacon draft only after confirmation.
 - app/beacon-templates.tsx opens the full-screen catalog/My Templates browser through the existing creation controller; CreateHome owns category/search presentation and template callbacks. The former template bottom sheet is removed.
 - templateBrowser.ts: presentation-only template families referencing stable IDs in shared/templates.ts; six core families and seventeen additional families use one catalog, including cross-listed Music, Photography, Home and Classes presets. No saved-template migration.
 - Remaining redesign extensions (2026-10-13): shared status-reaction registry/picker; atomic own-status service and legacy StatusPanel route; bounded Routine projection DTO/read hook; transactional selected-invitation creation with frozen request UUID/reconciliation. Chronological Supabase migrations 202610130001 through 004 are source-only pending hosted rollout. Existing template, status-conversion and map/date handoffs remain supported.

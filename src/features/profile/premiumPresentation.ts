@@ -10,31 +10,6 @@ import {
   type PremiumFeature,
 } from "@/src/shared/premiumFeatures";
 
-export const premiumBenefitGroups = [
-  {
-    title: "Coordinate the details",
-    description:
-      "Give tasks an owner and due date, arrange activity stages, and keep hosting details together.",
-    features: ["checklist_details", "agendas", "hosting"],
-  },
-  {
-    title: "Make good setups reusable",
-    description:
-      "Reuse Lists and Journal templates, or build a focus sequence for your next session.",
-    features: ["checklist_presets", "journal_templates", "focus_sequences"],
-  },
-  {
-    title: "Make shared moments yours",
-    description:
-      "Organize memories into albums and highlights, add Journal formatting, and choose additional Beacon styles.",
-    features: ["memory_collections", "journal_formatting", "appearance"],
-  },
-] as const satisfies readonly {
-  title: string;
-  description: string;
-  features: readonly PremiumFeature[];
-}[];
-
 export function premiumAccessPresentation(
   data: Data,
   feature: PremiumFeature,

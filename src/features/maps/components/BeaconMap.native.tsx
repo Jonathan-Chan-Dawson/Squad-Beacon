@@ -1,3 +1,4 @@
+import { beaconPreviewPadding } from "../tooltipConstants";
 import {
   EMPTY_MARKER_STATE,
   publicBeaconMarkerState,
@@ -163,6 +164,7 @@ export default function BeaconMap({
   controlsTop = 12,
   panelHeight = 0,
   viewportInsets,
+  previewHeight,
   focused,
   anchorCoordinate,
   onAnchor,
@@ -377,6 +379,12 @@ export default function BeaconMap({
     bottom: viewportInsets?.bottom ?? panelHeight,
     left: viewportInsets?.left ?? 10,
   };
+  if (previewHeight && selectedActivityId && !selectedPersonId) {
+    mapPadding.bottom += beaconPreviewPadding(
+      mapSize.height - mapPadding.top - mapPadding.bottom,
+      previewHeight,
+    );
+  }
   const pins = useMemo(
     () => [
       ...new Map(

@@ -1,3 +1,4 @@
+import { BeaconCardArtwork } from "@/src/features/beacons/components/BeaconCardArtwork";
 import { NotificationMenu } from "@/src/features/messages/NotificationMenu";
 import { rewardsHref, rewardTint } from "@/src/features/beacons/rewardLooks";
 import { CommunityBeaconTopics } from "@/src/features/discovery/CommunityBeaconTopics";
@@ -56,6 +57,7 @@ import {
   CircleHelp,
   Layers3,
   MessageCircle,
+  MapPin,
   Radio,
   Settings2,
   Vote,
@@ -539,7 +541,6 @@ export default function SquadProfileScreen() {
         <CommunityActivityRow
           key={preview.activity.id}
           activity={preview.activity}
-          communityName={squad?.name}
           testID="squad-activity-preview"
         />
       );
@@ -676,6 +677,7 @@ export default function SquadProfileScreen() {
                 compact
                 secondary
                 title="Beacon"
+                icon={<MapPin size={17} color={colors.green} />}
                 onPress={openBeaconCreate}
               />
             </ProfileActions>
@@ -748,10 +750,11 @@ export default function SquadProfileScreen() {
                           })
                       : undefined
                   }
-                  style={{ width: 62, alignItems: "center", gap: 5 }}
+                  style={{ width: 144, minHeight: 54, borderRadius: 12, flexDirection: "row", alignItems: "center", gap: 8, padding: 8, backgroundColor: c.surfaceRaised }}
                 >
-                  <ProfileAvatar profile={profile} size={42} />
-                  <Text style={styles.muted} numberOfLines={1}>
+                  <BeaconCardArtwork category="Study" variant="Waves" quiet integrated radius={12} tint={rewardTint(data.equipped_looks?.[member.user_id]?.profile_card)} />
+                  <ProfileAvatar profile={profile} size={34} />
+                  <Text style={[styles.label, { flex: 1 }]} numberOfLines={1}>
                     {member.user_id === userId
                       ? "You"
                       : (profile?.name ?? "Member")}
@@ -1062,7 +1065,6 @@ export default function SquadProfileScreen() {
               <CommunityActivityRow
                 key={activity.id}
                 activity={activity}
-                communityName={squad.name}
               />
             ))
           )}

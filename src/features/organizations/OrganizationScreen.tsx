@@ -983,17 +983,11 @@ export default function OrganizationScreen() {
               organizationId={organization.id}
               entityType="space"
             />
-            <ProfileLink
-              title="View All Organizations"
-              detail="Open the full linked Organization directory"
-              onPress={() => selectTab("squads")}
-            />
           </ProfileSection>
           {directSquadIds.length > 0 || canManageSquads ? (
             <ProfileSection title="Squads directly linked to this Network">
               <Txt muted>
-                Direct links create association only. Squad membership and chat
-                remain separate.
+                Linking a Squad keeps its membership and chat separate.
               </Txt>
               <OrganizationRelatedPreview
                 organizationId={organization.id}
@@ -1002,7 +996,6 @@ export default function OrganizationScreen() {
               {directSquadIds.length ? (
                 <ProfileLink
                   title="View direct Squads"
-                  detail="Open the full linked Squad directory"
                   onPress={() => selectTab("directSquads")}
                 />
               ) : null}
@@ -1037,7 +1030,6 @@ export default function OrganizationScreen() {
                   <CommunityActivityRow
                     key={activity.id}
                     activity={activity}
-                    communityName={organization.name}
                   />
                 ))}
             </ProfileSection>
@@ -1399,7 +1391,6 @@ export default function OrganizationScreen() {
             <CommunityActivityRow
               key={activity.id}
               activity={activity}
-              communityName={organization.name}
             />
           ))}
           {!organizationActivities.length && !orgThreads.length ? (
@@ -1724,6 +1715,7 @@ export default function OrganizationScreen() {
         create={false}
         scroll={tab !== "members" && tab !== "squads" && tab !== "directSquads"}
         compactHeader={
+          tab === "overview" ||
           tab === "members" ||
           tab === "squads" ||
           tab === "directSquads" ||

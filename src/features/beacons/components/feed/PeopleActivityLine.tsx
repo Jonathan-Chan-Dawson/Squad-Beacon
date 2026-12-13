@@ -27,7 +27,7 @@ export function PeopleActivityLine({ activity, now, color, onPress, list }: {
     <>
       <View style={{ width: 22, height: 22, borderRadius: 6, backgroundColor: accent + "28", alignItems: "center", justifyContent: "center" }}>
         {activity.kind === "beacon"
-          ? <BeaconIcon size={16} category={activity.beacon.category} emoji={activity.beacon.decoration_emoji} inline />
+          ? <BeaconIcon size={16} category={activity.beacon.category} mapIcon={activity.beacon.map_icon} emoji={activity.beacon.decoration_emoji} inline />
           : activity.kind === "personal"
             ? <BeaconIcon size={16} category={activity.category} inline />
             : Icon && <Icon size={14} color={tintMapColor(colors.textPrimary, accent, 0.58)} accessible={false} />}

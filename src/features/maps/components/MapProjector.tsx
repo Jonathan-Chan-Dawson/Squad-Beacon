@@ -39,7 +39,7 @@ export function MapProjector({
   return (
     <Svg
       testID={`map-${kind}-projector`}
-      accessible={false}
+      aria-hidden={true}
       pointerEvents="none"
       width={width}
       height={height + 5}

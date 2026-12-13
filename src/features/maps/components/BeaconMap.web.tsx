@@ -1,3 +1,4 @@
+import { beaconPreviewPadding } from "../tooltipConstants";
 import { beaconPinImage, beaconPinImageSize, beaconPinPath } from "../beaconPinArtwork";
 import { mapBeaconTitle } from "@/src/features/discovery/discoveryCardPresentation";
 import { planPathArrowheads, planningClusterPoints } from "../contextFilters";
@@ -652,7 +653,9 @@ export default function BeaconMap(props: MapProps) {
       const offsetX = (mapInsets.left - mapInsets.right) / 2;
       const usableHeight =
         currentMap.getSize().y - mapInsets.top - mapInsets.bottom;
-      const previewOffset = props.previewHeight
+      const previewOffset = props.previewHeight && selectedActivityId && !selectedPersonId
+        ? -beaconPreviewPadding(usableHeight, props.previewHeight) / 2
+        : props.previewHeight
         ? Math.min(props.previewHeight / 2, Math.max(0, usableHeight / 2 - 48))
         : 0;
       const offsetY = (mapInsets.top - mapInsets.bottom) / 2 + previewOffset;
@@ -675,6 +678,8 @@ export default function BeaconMap(props: MapProps) {
       mapInsets.right,
       mapInsets.top,
       props.previewHeight,
+      selectedActivityId,
+      selectedPersonId,
     ],
   );
   useEffect(() => {

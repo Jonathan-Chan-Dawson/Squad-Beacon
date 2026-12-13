@@ -1,8 +1,6 @@
 import type { PremiumFeature } from "@/src/shared/premiumFeatures";
 import { resolvePremiumFeature } from "@/src/shared/entitlements";
 import { PersonalMembershipSummary } from "../components/PremiumEntry";
-import { PremiumFeatureHint } from "../components/PremiumFeatureHint";
-import { premiumBenefitGroups } from "../premiumPresentation";
 import React from "react";
 import { Text, View } from "react-native";
 import {
@@ -54,6 +52,7 @@ export default function PremiumScreen() {
           ) as Benefit["values"],
         },
         { name: "Checklist items", values: ["∞", "∞", "∞"] },
+        { name: "Reusable lists", values: [false, true, true], feature: "checklist_presets" },
         { name: "Bring Items", values: [true, true, true] },
         {
           name: "Activity schedules",
@@ -126,6 +125,7 @@ export default function PremiumScreen() {
       title: "Memories & Customization",
       icon: Images,
       rows: [
+        { name: "Journal templates", values: [false, true, true], feature: "journal_templates" },
         { name: "Galleries, covers & icons", values: [true, true, true] },
         {
           name: "Albums & highlights",
@@ -170,10 +170,11 @@ export default function PremiumScreen() {
   const divider = {
     borderTopWidth: 1,
     borderTopColor: colors.border,
-    paddingTop: 24,
-    gap: 14,
+    paddingTop: 16,
+    gap: 10,
   };
-  const labelStyle = { flex: 1.9, minWidth: 0, paddingRight: 8 };
+  const labelStyle = { flex: 1.9, minWidth: 0, paddingRight: 8, paddingVertical: 9, justifyContent: "center" as const };
+  const currentTier = { backgroundColor: colors.primary + "14" };
   const cellStyle = {
     flex: 1,
     minWidth: 0,
@@ -181,87 +182,54 @@ export default function PremiumScreen() {
     justifyContent: "center" as const,
   };
   return (
-    <Screen title="Premium" eyebrow="MORE ROOM FOR TOGETHER" create={false}>
-      <View style={{ gap: 8 }}>
-        <Text style={styles.h2}>Your membership</Text>
+    <Screen title="Premium" eyebrow="" compactHeader create={false}>
+      <View style={[styles.card, { gap: 12, padding: 16 }]}>
+        <Text accessibilityRole="header" style={styles.label}>Your membership</Text>
         <PersonalMembershipSummary management />
-      </View>
-      <View testID="premium-benefits-intro" style={{ gap: 18 }}>
-        <Text style={styles.h2}>Plan more together</Text>
-        <Txt muted>
-          Keep the everyday essentials free. Add useful tools when your plans
-          need more detail.
-        </Txt>
-        {premiumBenefitGroups.map((group) => (
-          <View
-            key={group.title}
-            style={{
-              gap: 8,
-              paddingBottom: 16,
-              borderBottomWidth: 1,
-              borderBottomColor: colors.border,
-            }}
-          >
-            <View
-              style={{
-                height: 2,
-                width: 36,
-                borderRadius: 1,
-                backgroundColor: colors.primary,
-                opacity: 0.5,
-              }}
-            />
-            <Text style={styles.label}>{group.title}</Text>
-            <Txt>{group.description}</Txt>
-            {group.features.map((feature) => (
-              <PremiumFeatureHint key={feature} feature={feature} compact />
-            ))}
-          </View>
-        ))}
-        <View style={{ gap: 6 }}>
-          <Text style={styles.label}>Share benefits with your Squad</Text>
-          <Txt>
-            Plus includes 2 Squad Boost slots; Pro includes 5. Pool 2 Boosts for
-            shared Plus or 4 for shared Pro.
-          </Txt>
-          <Txt muted>
-            Free members can use the Squad’s unlocked shared features where
-            supported. Personal templates and private libraries stay personal.
-          </Txt>
-          {entitlement.squadBoostStatus !== "available" && (
-            <Txt muted>Squad Boosts · Coming soon</Txt>
-          )}
+        <Txt muted>Unlock more ways to plan together.</Txt>
+        <View style={{ gap: 8, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 10 }}>
+          {([
+            ["Beacon templates", usage.beacon_templates, entitlement.beaconTemplates],
+            ["Plan templates", usage.plan_templates, entitlement.planTemplates],
+          ] as const).map(([label, used, limit]) => (
+            <View key={label} style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: 6 }}>
+              <Text style={styles.muted}>{label}</Text>
+              <Text testID={`premium-usage-${label}`} style={styles.label}>
+                {used} / {limit ?? "Unlimited"}
+              </Text>
+            </View>
+          ))}
         </View>
+        {!demo && !data.capabilities?.premium && <Txt muted>Membership verification unavailable.</Txt>}
       </View>
-      <Text accessibilityRole="header" style={styles.h2}>
-        Compare memberships
-      </Text>
-      <Txt muted>Compare what comes with Free, BEACON+ and Pro.</Txt>
+      <Text accessibilityRole="header" style={styles.h2}>Compare memberships</Text>
       <View testID="premium-comparison" style={{ gap: 0 }}>
         <View
           style={{
             flexDirection: "row",
             alignItems: "stretch",
-            paddingVertical: 18,
+            paddingVertical: 4,
             borderBottomWidth: 1,
             borderBottomColor: colors.border,
           }}
         >
           <View style={labelStyle}>
-            <Text style={styles.label}>Membership</Text>
-            <Txt muted>Monthly</Txt>
+            <Text style={styles.label}>Monthly</Text>
+            <Txt muted>Price preview</Txt>
           </View>
           {tiers.map((tier, index) => (
-            <View key={tier} style={[cellStyle, { gap: 5 }]}>
+            <View key={tier} style={[cellStyle, tier === entitlement.tier && currentTier, { gap: 5, paddingVertical: 8 }]}>
               <Text style={[styles.label, { color: colors.primary }]}>
                 {["Free", "Plus", "Pro"][index]}
               </Text>
-              <Text style={[styles.body, { fontSize: 13 }]}>
-                {premiumCatalog[tier].price}
+              <Text testID={`premium-price-${tier}`} accessibilityLabel={premiumCatalog[tier].price}
+                style={[styles.body, { fontSize: 13, textAlign: "center", fontVariant: ["tabular-nums"] }]}>
+                {premiumCatalog[tier].price.split("/")[0]}
               </Text>
             </View>
           ))}
         </View>
+        <Text style={[styles.muted, { paddingTop: 8 }]}>BEACON+ Plus and Pro are in beta. Prices are monthly.</Text>
         {sections.map(({ title, icon: Icon, rows }) => (
           <View key={title}>
             <View
@@ -283,8 +251,7 @@ export default function PremiumScreen() {
                 style={{
                   flexDirection: "row",
                   alignItems: "stretch",
-                  minHeight: 52,
-                  paddingVertical: 12,
+                  minHeight: 46,
                   borderBottomWidth: 1,
                   borderBottomColor: colors.border,
                 }}
@@ -315,7 +282,7 @@ export default function PremiumScreen() {
                       key={tiers[index]}
                       accessible
                       accessibilityLabel={`${["Free", "Plus", "Pro"][index]} · ${name} · ${label}`}
-                      style={cellStyle}
+                      style={[cellStyle, tiers[index] === entitlement.tier && currentTier]}
                     >
                       {pending ? (
                         <Text
@@ -342,30 +309,16 @@ export default function PremiumScreen() {
             ))}
           </View>
         ))}
+        <Txt muted>∞ Unlimited</Txt>
       </View>
-      <Txt muted>
-        ∞ Unlimited · Pro pricing is proposed. Prices shown per month.
-      </Txt>
-      <Txt muted>Pool 2 Boosts for shared Plus benefits or 4 for Pro.</Txt>
-      <View style={divider}>
-        <Text style={styles.h2}>Membership details</Text>
-        <Txt muted>
-          {demo ? "SIMULATED MEMBERSHIP" : "CURRENT MEMBERSHIP"} ·{" "}
-          {entitlement.name}
-        </Txt>
-        <Txt muted>
-          Personal Beacon templates: {usage.beacon_templates}/
-          {entitlement.beaconTemplates ?? "Unlimited"}
-        </Txt>
-        <Txt muted>
-          Personal Plan templates: {usage.plan_templates}/
-          {entitlement.planTemplates ?? "Unlimited"}
-        </Txt>
-        {!demo && !data.capabilities?.premium && (
-          <Txt muted>
-            Membership verification is not available in this version yet.
-          </Txt>
-        )}
+      <View style={[styles.card, { padding: 14, gap: 6 }]}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <Sparkles size={18} color={colors.primary} aria-hidden />
+          <Text accessibilityRole="header" style={[styles.label, { flex: 1 }]}>Squad Boosts</Text>
+        </View>
+        <Txt>2 pooled Boosts unlock Plus · 4 unlock Pro</Txt>
+        <Txt muted>Shared perks include Free members. Personal libraries stay private.</Txt>
+        {entitlement.squadBoostStatus !== "available" && <Txt muted>Squad Boosts · Coming soon</Txt>}
         <PremiumBoostSummary />
       </View>
       <View style={divider}>
@@ -375,9 +328,6 @@ export default function PremiumScreen() {
             <Txt>Billing management · Coming soon</Txt>
           </View>
         </View>
-        <Txt muted>
-          Prices are previews. Purchases and billing management are coming soon.
-        </Txt>
       </View>
       {demo && (
         <View style={divider}>

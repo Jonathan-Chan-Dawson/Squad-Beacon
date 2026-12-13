@@ -32,7 +32,7 @@ import { canReadBeaconMeetingDetails } from "@/src/features/maps/filtering";
 import { beaconCapacity } from "@/src/features/beacons/permissions";
 import { canViewProfile } from "@/src/features/profile/privacy";
 import { ProfileAvatar } from "@/src/features/profile/ProfileAvatar";
-import { ActivityBadge } from "@/src/features/beacons/ActivityBadge";
+import { BeaconIcon } from "@/src/features/beacons/components/BeaconIcon";
 import { MapBeaconRsvp } from "@/src/features/maps/MapBeaconRsvp";
 import type { Activity, ActivityPlace, ID, Profile } from "@/src/shared/types";
 import { activityWhen } from "@/src/shared/domain";
@@ -206,7 +206,7 @@ function ResultRow({
             gap: 10,
           }}
         >
-          <ActivityBadge category={activity.category} size={36} />
+          <BeaconIcon mapIcon={activity.map_icon} emoji={activity.decoration_emoji} category={activity.category} size={36} />
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
             <Text
               numberOfLines={1}

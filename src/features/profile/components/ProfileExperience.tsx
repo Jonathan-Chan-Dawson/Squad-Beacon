@@ -53,7 +53,7 @@ import {
 import { communityTypeLabel } from "@/src/features/people/components/CommunityCard";
 import { canViewProfile } from "../privacy";
 import { isApprovedGoing } from "@/src/features/beacons/permissions";
-import { ActivityBadge } from "@/src/features/beacons/ActivityBadge";
+import { BeaconIcon } from "@/src/features/beacons/components/BeaconIcon";
 import { getAspirationProgress } from "../aspirations";
 
 export type ProfileTab = "Overview" | "Beacons" | "About";
@@ -617,7 +617,7 @@ export function ProfileExperience({
                 <ChevronRight size={17} color={colors.textSecondary} />
               </View>
               <View style={{ flexDirection: "row", gap: 12, alignItems: "center" }}>
-                <ActivityBadge category={featured.category} size={52} />
+                <BeaconIcon mapIcon={featured.map_icon} emoji={featured.decoration_emoji} category={featured.category} size={52} />
                 <View style={{ flex: 1, gap: 4 }}>
                   <Text
                     numberOfLines={2}

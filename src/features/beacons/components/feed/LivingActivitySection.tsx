@@ -1160,6 +1160,7 @@ export function LivingActivitySection({
                 >
                   <BeaconIcon
                     category={current.activity.category}
+                    mapIcon={current.activity.map_icon}
                     emoji={current.activity.decoration_emoji}
                     size={compact ? 30 : 46}
                   />

@@ -27,7 +27,6 @@ import {
   Txt,
   useTheme,
 } from "@/src/shared/ui";
-import { useNow } from "@/src/shared/useNow";
 import Constants, { ExecutionEnvironment } from "expo-constants";
 import { router, type Href } from "expo-router";
 import {
@@ -42,7 +41,6 @@ import {
   Mail,
   MapPin,
   Palette,
-  Radar,
   Shield,
   ShieldAlert,
   Trash2,
@@ -72,7 +70,6 @@ import {
 import {
   readViewerDeviceDefaults,
   writeViewerDeviceDefaults,
-  type SonarDurationMinutes,
   type ViewerDeviceDefaults,
 } from "./deviceDefaults";
 import {
@@ -93,7 +90,6 @@ import { ThemePicker } from "./ThemePicker";
 type Panel =
   | "quiet"
   | "defaults"
-  | "sonar"
   | "location"
   | "blocked"
   | "reports"
@@ -113,7 +109,6 @@ const audienceLabel: Record<Audience, string> = {
 const panelTitle: Record<Exclude<Panel, null>, string> = {
   quiet: "Quiet hours",
   defaults: "Default Beacon audience",
-  sonar: "Sonar defaults",
   location: "Location permission",
   blocked: "Blocked people",
   reports: "Report history",
@@ -165,7 +160,6 @@ function SettingsForm({ profile }: { profile: Profile }) {
     `${preferences.theme}:${preferences.appearanceMode}`,
   );
   const lifecycle = useRef({ active: false, generation: 0 });
-  const now = useNow();
   const [demoControls, setDemoControls] = useState(false);
   const [query, setQuery] = useState("");
   const [panel, setPanel] = useState<Panel>(null);
@@ -177,7 +171,6 @@ function SettingsForm({ profile }: { profile: Profile }) {
     profile.default_audience ?? "friends",
   );
   const [defaultTarget, setDefaultTarget] = useState<string | null>(null);
-  const [sonarDuration, setSonarDuration] = useState<SonarDurationMinutes>(15);
   const [deviceError, setDeviceError] = useState("");
   const [deviceBusy, setDeviceBusy] = useState(false);
   const pushLock = useRef(false);
@@ -203,11 +196,6 @@ function SettingsForm({ profile }: { profile: Profile }) {
         .filter((row) => row.reporter_id === viewer)
         .sort((a, b) => b.created_at.localeCompare(a.created_at))
     : [];
-  const liveLocation = viewerCurrent
-    ? data.locations.find(
-        (row) => row.owner_id === viewer && Date.parse(row.expires_at) > now,
-      )
-    : undefined;
   const targets = eligibleDefaultTargets(data, viewer, defaultAudience);
   const resolvedDefault = resolveDefaultAudience(data, viewer, defaults);
 
@@ -250,7 +238,6 @@ function SettingsForm({ profile }: { profile: Profile }) {
             : (profile.default_audience ?? "friends"),
         );
         setDefaultTarget(value.beaconAudienceId ?? null);
-        setSonarDuration(value.sonarDurationMinutes ?? 15);
         setDefaultsReady(true);
       })
       .catch(() => {
@@ -496,17 +483,8 @@ function SettingsForm({ profile }: { profile: Profile }) {
       title: "Location",
       items: rows([
         {
-          title: "Sonar defaults",
-          detail: `${defaults.sonarDurationMinutes ?? 15} minutes · on this device`,
-          keywords: "location temporary sharing",
-          icon: Radar,
-          onPress: () => open("sonar"),
-        },
-        {
-          title: "Temporary location sharing",
-          detail: liveLocation
-            ? `Sharing until ${new Date(liveLocation.expires_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`
-            : "Off · choose friends before starting",
+          title: "Location sharing",
+          detail: "Manage who can see your location",
           keywords: "location sonar",
           icon: MapPin,
           onPress: () => router.push("/location" as Href),
@@ -514,7 +492,7 @@ function SettingsForm({ profile }: { profile: Profile }) {
         {
           title: "Location permission",
           detail: location?.supported
-            ? `Foreground: ${location.foreground} · background: ${location.background}`
+            ? `Foreground: ${location.foreground}`
             : "Mobile app only",
           icon: Shield,
           onPress: () => open("location"),
@@ -776,68 +754,14 @@ function SettingsForm({ profile }: { profile: Profile }) {
             />
           </>
         ) : null}
-        {panel === "sonar" ? (
-          <>
-            <Txt muted>
-              Choose the duration offered when you open Sonar. This does not
-              select friends, request permission, or start sharing.
-            </Txt>
-            <Chips
-              options={["15 min", "30 min", "1 hour", "4 hours"] as const}
-              value={
-                sonarDuration === 15
-                  ? "15 min"
-                  : sonarDuration === 30
-                    ? "30 min"
-                    : sonarDuration === 60
-                      ? "1 hour"
-                      : "4 hours"
-              }
-              onChange={(value) =>
-                setSonarDuration(
-                  value === "15 min"
-                    ? 15
-                    : value === "30 min"
-                      ? 30
-                      : value === "1 hour"
-                        ? 60
-                        : 240,
-                )
-              }
-            />
-            <Action
-              title="Save Sonar default"
-              disabled={!defaultsReady}
-              feedback="success"
-              run={async () => {
-                requireViewer();
-                await writeViewerDeviceDefaults(viewer, {
-                  sonarDurationMinutes: sonarDuration,
-                });
-                setDefaults((current) => ({
-                  ...current,
-                  sonarDurationMinutes: sonarDuration,
-                }));
-                setPanel(null);
-              }}
-            />
-          </>
-        ) : null}
         {panel === "location" ? (
           <>
             <Txt>
-              Foreground location is used after you tap a location action, such
-              as locating yourself on the map. Opening Settings does not fetch
-              your location.
-            </Txt>
-            <Txt muted>
-              Sonar also needs background access to keep a confirmed sharing
-              session current while the app is closed. Only friends you select
-              can receive it, for up to four hours.
+              Location updates only while you use the app and have sharing enabled.
             </Txt>
             <Txt muted>
               {location?.supported
-                ? `Foreground: ${location.foreground}. Background: ${location.background}.`
+                ? `Foreground: ${location.foreground}.`
                 : "Device location is available in the mobile app."}
             </Txt>
             {location?.supported ? (
@@ -864,7 +788,7 @@ function SettingsForm({ profile }: { profile: Profile }) {
             ) : null}
             <Button
               secondary
-              title="Choose Sonar friends & duration"
+              title="Location sharing"
               onPress={() => {
                 setPanel(null);
                 router.push("/location" as Href);

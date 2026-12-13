@@ -21,7 +21,7 @@ export function BeaconPinGlyph({
   const imageSize = beaconPinImageSize(size);
   return (
     <View pointerEvents="none" accessibilityElementsHidden style={{ width: imageSize, height: imageSize, alignItems: "center", justifyContent: "center" }}>
-      {!showImage && <Svg width={size} height={size} viewBox="0 0 24 24" accessible={false}>
+      {!showImage && <Svg width={size} height={size} viewBox="0 0 24 24" aria-hidden={true}>
         <Path
           d={beaconPinPath(category, icon)}
           fill="none"

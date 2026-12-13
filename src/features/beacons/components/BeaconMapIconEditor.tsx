@@ -1,5 +1,6 @@
+import { BeaconSymbolPicker } from "./BeaconSymbolPicker";
 import React, { useState } from "react";
-import { Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import { Button, useTheme } from "@/src/shared/ui";
@@ -77,7 +78,7 @@ export function BeaconMapIconEditor({
 
   return (
     <View style={{ gap: 8 }}>
-      <Text style={styles.label}>Map icon</Text>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
       <View
         accessibilityLabel="Map pin preview"
         style={{
@@ -98,14 +99,13 @@ export function BeaconMapIconEditor({
           color={colors.ink}
         />
       </View>
+      <Text style={[styles.label, { flex: 1 }]}>Beacon & Map icon</Text>
+      {value && <Pressable accessibilityRole="button" accessibilityLabel="Category default" disabled={uploading}
+        style={{ justifyContent: "center", minHeight: 44, minWidth: 44 }} onPress={() => { onChange(null, false); setChoosing(false); }}>
+        <Text style={{ color: colors.primary }}>Reset</Text>
+      </Pressable>}
+      </View>
       <View style={[styles.row, { flexWrap: "wrap" }]}>
-        <Button
-          compact
-          secondary
-          title="Category default"
-          disabled={uploading}
-          onPress={() => onChange(null, false)}
-        />
         <Button
           compact
           secondary
@@ -122,10 +122,14 @@ export function BeaconMapIconEditor({
         />
       </View>
       {choosing && (
-        <View style={[styles.row, { flexWrap: "wrap" }]}>
+        <View style={{ gap: 12 }}>
+          <BeaconSymbolPicker onBusy={setUploading} onApply={(image) => { onChange(image, shared); setChoosing(false); }} />
+          <Text style={styles.label}>Standard icons</Text>
+          <View style={[styles.row, { flexWrap: "wrap" }]}>
           {Object.keys(beaconPinSymbols).map((icon) => (
             <Button
               key={icon}
+              disabled={uploading}
               compact
               secondary
               title={icon[0].toUpperCase() + icon.slice(1)}
@@ -143,6 +147,7 @@ export function BeaconMapIconEditor({
               }}
             />
           ))}
+          </View>
         </View>
       )}
       {value && (

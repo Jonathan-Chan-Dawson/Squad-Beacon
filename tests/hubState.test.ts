@@ -179,6 +179,11 @@ test("Response total counts each pending Space invitation once and rejects stale
     invited_by: "host",
     created_at: "2026-10-08T14:00:00Z",
   });
+  assert.equal(pendingSocialCount(data, "viewer"), 0, "missing communities stay hidden");
+  data.spaces.push({
+    id: "space", owner_id: "host", name: "Weekend runners", description: "",
+    created_at: "2026-10-08T13:00:00Z",
+  });
   assert.equal(pendingSocialCount(data, "viewer"), 1);
   assert.equal(pendingSocialCount(data, "other"), 0);
 });

@@ -18,7 +18,7 @@ import { useBeacon } from "@/src/shared/store";
 import { useNow } from "@/src/shared/useNow";
 import { useAvailabilityNow } from "@/src/features/beacons/availabilityClock";
 import { Action, useTheme } from "@/src/shared/ui";
-import { ActivityBadge } from "@/src/features/beacons/ActivityBadge";
+import { BeaconIcon } from "@/src/features/beacons/components/BeaconIcon";
 import { beaconPreviewWhen } from "./discoveryRanking";
 import {
   MapTooltipShell,
@@ -227,7 +227,7 @@ export function MapPersonPreview({
       {solo && (
         <View testID="map-solo-activity" style={{ gap: card.inlineGap, padding: card.rowGap, borderRadius: card.insetRadius, backgroundColor: colors.surfaceRaised }}>
           <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
-            <ActivityBadge category={solo.category} size={26} />
+            <BeaconIcon mapIcon={solo.map_icon} emoji={solo.decoration_emoji} category={solo.category} size={26} />
             <Text
               numberOfLines={2}
               style={[styles.label, { flex: 1, fontSize: 14 }]}
@@ -271,7 +271,7 @@ export function MapPersonPreview({
             borderRadius: card.insetRadius,
           }}
         >
-          <ActivityBadge category={linkedBeacon.category} size={28} />
+          <BeaconIcon mapIcon={linkedBeacon.map_icon} emoji={linkedBeacon.decoration_emoji} category={linkedBeacon.category} size={28} />
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text
               numberOfLines={1}

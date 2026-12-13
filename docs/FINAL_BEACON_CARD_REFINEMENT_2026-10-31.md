@@ -16,15 +16,6 @@
 - All 39 unique focused browser cases passed across the closing runs: eight adaptive discovery cases, 23 card/Map cases and eight RSVP cases. The final release confirmation passed all seven selected Home/Map/invitation checks, including desktop decline/departure and direct Inbox entry.
 - Browser fixtures were updated for Home’s two-live-card limit, direct bell-to-Responses navigation, and the simplified card actions. These are test-fixture/selector changes, not new product routes.
 
-## Screenshots
-
-- [Compact Map, light 320px](screenshots/beacon-final-2026-10-31/light-320-map.png)
-- [Compact Map, dark 390px](screenshots/beacon-final-2026-10-31/dark-390-map.png)
-- [Your Activity, light 320px](screenshots/beacon-final-2026-10-31/light-320-activity.png)
-- [Home, light 390px](screenshots/beacon-final-2026-10-31/light-390-home.png)
-- [Reaction overflow](screenshots/beacon-final-2026-10-31/dark-320-reaction-overflow.png)
-- [All six tools](screenshots/beacon-final-2026-10-31/dark-320-six-tools.png)
-
 ## Acceptance boundaries
 
 Evidence is local browser/demo and unit coverage. Hosted accounts, native builds, simulators, physical devices, VoiceOver/TalkBack and operating-system text scaling remain unverified. No backend, schema, dependencies, Map clustering or broad Details redesign was introduced. Existing concurrent changes were retained.

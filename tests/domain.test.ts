@@ -74,7 +74,7 @@ test("day boundaries use the habit timezone across DST", () => {
     "2026-11-01",
   );
 });
-test("map locations last up to 24 hours within the sharing expiry", () => {
+test("map locations last up to eight hours within the sharing expiry", () => {
   const now = new Date("2026-09-07T12:00:00Z");
   assert.equal(
     locationIsFresh(
@@ -110,7 +110,7 @@ test("map locations last up to 24 hours within the sharing expiry", () => {
     locationIsFresh(
       {
         expires_at: "2026-09-07T13:00:00Z",
-        updated_at: "2026-09-07T00:00:00Z",
+        updated_at: "2026-09-07T04:00:01Z",
       },
       now,
     ),

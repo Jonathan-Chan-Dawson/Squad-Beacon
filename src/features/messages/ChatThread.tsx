@@ -1,3 +1,4 @@
+import {useSharingActions} from "@/src/features/profile/components/ProfileSonarCard";
 import { useChatNotificationFocus } from "@/src/features/messages/useChatNotificationFocus";
 import React, { useEffect, useId, useRef, useState } from "react";
 import { Text, View, ScrollView } from "react-native";
@@ -34,6 +35,8 @@ export function ChatThread({
   const { colors } = useDesignTheme();
   const { data, userId, act } = useBeacon();
   const router = useRouter();
+  const [confirmLocation,setConfirmLocation]=useState(false);
+  const sharing=useSharingActions();
   const [actionsOpen, setActionsOpen] = useState(false);
   const [replyId, setReplyId] = useState<string>();
   const [sendSignal, setSendSignal] = useState(0);
@@ -71,6 +74,7 @@ export function ChatThread({
           id: message.id,
           authorId: message.author_id,
           body: message.body,
+          locationRef: !activityId ? message.location_ref??undefined : undefined,
           createdAt: message.created_at,
           replyToId: message.reply_to_id ?? undefined,
         }))
@@ -193,12 +197,21 @@ export function ChatThread({
           </View>
         )}
       </View>
+      {personId && !activityId && canWrite && <Sheet visible={confirmLocation} title="Share location" onClose={()=>setConfirmLocation(false)}>
+        <View style={{gap:12}}>
+          <Text style={{color:colors.textPrimary}}>Share your location with {data.profiles.find(p=>p.id===personId)?.name??"this friend"} for one hour?</Text>
+          <Text style={{color:colors.textSecondary}}>{sharing.error||sharing.unavailable||"Approximate location updates while you use the app."}</Text>
+          <Button title="Share location" disabled={sharing.busy||!!sharing.unavailable} onPress={async()=>{if(await sharing.share("direct",[personId]))setConfirmLocation(false)}}/>
+          <Button secondary title="Cancel" onPress={()=>setConfirmLocation(false)}/>
+        </View>
+      </Sheet>}
       <ChatActions
         inline={inlineActions}
         title="Add to chat"
         visible={actionsOpen && canWrite}
         onClose={() => setActionsOpen(false)}
       >
+        {personId && !activityId && <Button secondary title="Share location" onPress={()=>navigateAfterClose(()=>{sharing.clear();setConfirmLocation(true)})}/>}
         <Button
           title="Ping"
           onPress={() => {

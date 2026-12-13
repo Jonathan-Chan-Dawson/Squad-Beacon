@@ -450,6 +450,7 @@ function Rewards({
                 <Coins size={20} color={colors.accent} />
               </View>
               <View style={{ flexShrink: 1 }}>
+                <Txt muted>Shop and Beacon Coins · Beta</Txt>
                 <Text style={styles.h2}>
                   {wallet
                     ? `${priceText(wallet.balance, scale)} Coins`

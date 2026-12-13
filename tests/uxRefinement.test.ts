@@ -94,6 +94,7 @@ test("Beacon search does not reveal a private host's name", () => {
 
 test("demo Routine actions update the shared snapshot without mutating the source Plan", () => {
   const original = makeDemo();
+  original.demo_premium_tier = "plus";
   const routine = original.plan_routines.find(
     (row) => row.owner_id === DEMO_ID,
   )!;

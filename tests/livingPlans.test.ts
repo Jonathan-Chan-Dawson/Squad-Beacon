@@ -142,6 +142,9 @@ test("Calendar groups linked activities once and labels dated tentative Plans", 
     (a) =>
       a.owner_id === viewer && a.mode !== "solo" && a.status === "scheduled",
   )!;
+  // Keep this single-day fixture independent of a demo session crossing midnight UTC.
+  activity.starts_at = "2027-06-12T13:00:00Z";
+  activity.ends_at = "2027-06-12T14:00:00Z";
   const date = activity.starts_at.slice(0, 10),
     month = date.slice(0, 7);
   data = demoAction(data, "create_living_plan", {

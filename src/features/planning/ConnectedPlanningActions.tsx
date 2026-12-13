@@ -84,7 +84,7 @@ export function LinkedPlanningBeacon({
     <Pressable accessibilityRole="button" accessibilityLabel="View Beacon" accessibilityHint={activity.title}
       onPress={open} style={{ flexDirection: "row", alignItems: "center", gap: 10, padding: 10, minHeight: 58,
         borderRadius: 12, backgroundColor: c.surfaceRaised, borderWidth: 1, borderColor: c.border }}>
-      <BeaconIcon category={activity.category} emoji={activity.decoration_emoji} size={33} />
+      <BeaconIcon category={activity.category} mapIcon={activity.map_icon} emoji={activity.decoration_emoji} size={33} />
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         <Text style={[styles.label, { color: c.success }]}>Beacon created</Text>
         <Text style={[styles.body, { fontWeight: "700" }]}>{activity.title}</Text>
@@ -111,7 +111,7 @@ export function LinkedPlanningBeacon({
             style={{ width: 66, height: 75, alignItems: "center", paddingTop: 2 }}>
             <MapProjector color={tone.color} top={46} height={22} width={66} center={33}
               opacity={resolvedAppearance === "dark" ? 0.58 : 0.38} kind="beacon" />
-            <BeaconIcon category={activity.category} emoji={activity.decoration_emoji} size={54} />
+            <BeaconIcon category={activity.category} mapIcon={activity.map_icon} emoji={activity.decoration_emoji} size={54} />
           </View>
         </View>
         <View style={{ gap: 7 }}>

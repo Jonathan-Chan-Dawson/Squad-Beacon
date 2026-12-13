@@ -14,11 +14,13 @@ import {
 export function CardAppearancePreview({
   category,
   value,
+  mapIcon,
   background,
   onBackgroundChange,
 }: {
   category: Category;
   value: BeaconControlValues;
+  mapIcon?: string | null;
   background?: BeaconArtworkStyle;
   onBackgroundChange?: (background: BeaconArtworkStyle) => void;
 }) {
@@ -38,6 +40,7 @@ export function CardAppearancePreview({
         />
         <BeaconIcon
           category={category}
+          mapIcon={mapIcon}
           emoji={value.decoration_emoji}
           size={34}
         />
@@ -60,37 +63,45 @@ export function CreationAppearance({
   category,
   value,
   onChange,
+  mapIcon,
   background,
   onBackgroundChange,
+  iconEditor,
   onOpenShop,
 }: {
   category: Category;
   value: BeaconControlValues;
   onChange: (value: BeaconControlValues) => void;
+  mapIcon?: string | null;
   background?: BeaconArtworkStyle;
   onBackgroundChange?: (background: BeaconArtworkStyle) => void;
+  iconEditor?: React.ReactNode;
   onOpenShop: () => void;
 }) {
   const { styles } = useTheme();
   return (
     <View style={{ gap: 8 }}>
-      <Text style={styles.label}>Activity icon</Text>
-      <Button
-        compact
-        secondary
-        title="Use category artwork"
-        onPress={() => onChange({ ...value, decoration_emoji: null })}
-      />
-      <Chips
-        options={[...DECORATION_EMOJIS]}
-        value={value.decoration_emoji ?? ""}
-        onChange={(emoji) =>
-          onChange({
-            ...value,
-            decoration_emoji: emoji as BeaconControlValues["decoration_emoji"],
-          })
-        }
-      />
+      {iconEditor ?? (
+        <>
+          <Text style={styles.label}>Activity icon</Text>
+          <Button
+            compact
+            secondary
+            title="Use default icon"
+            onPress={() => onChange({ ...value, decoration_emoji: null })}
+          />
+          <Chips
+            options={[...DECORATION_EMOJIS]}
+            value={mapIcon ? "" : value.decoration_emoji ?? ""}
+            onChange={(emoji) =>
+              onChange({
+                ...value,
+                decoration_emoji: emoji as BeaconControlValues["decoration_emoji"],
+              })
+            }
+          />
+        </>
+      )}
       <Text style={styles.label}>Accent</Text>
       <Chips
         options={[...DECORATION_ACCENTS]}
@@ -106,6 +117,7 @@ export function CreationAppearance({
       <CardAppearancePreview
         category={category}
         value={value}
+        mapIcon={mapIcon}
         background={background}
         onBackgroundChange={onBackgroundChange}
       />

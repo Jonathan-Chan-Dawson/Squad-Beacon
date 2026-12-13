@@ -60,6 +60,9 @@ import {
 import {
   ArrowLeft,
   Bell,
+  ListChecks,
+  Network,
+  UsersRound,
   Lock,
   Radio,
   Users,
@@ -1535,7 +1538,7 @@ export function AudiencePicker({
           setQuery(text);
           setLimit(8);
         }}
-        placeholder="Friends, lists, or groups"
+        placeholder="Friends, lists, Squads or Networks"
       />
       {choices.slice(0, inline ? limit : choices.length).map((g) => {
         const chosen = value === g.audience && (g.id === null || id === g.id);
@@ -1550,8 +1553,12 @@ export function AudiencePicker({
             multiple={false}
             selected={chosen}
             icon={
-              g.id ? (
-                <Avatar name={g.name} size={32} />
+              g.audience === "list" ? (
+                <ListChecks size={20} color={chosen ? colors.primary : colors.muted} />
+              ) : g.audience === "squad" ? (
+                <UsersRound size={20} color={chosen ? colors.primary : colors.muted} />
+              ) : g.audience === "organization" ? (
+                <Network size={20} color={chosen ? colors.primary : colors.muted} />
               ) : g.audience === "private" ? (
                 <Lock size={20} color={colors.muted} />
               ) : (

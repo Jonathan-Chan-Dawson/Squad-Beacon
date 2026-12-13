@@ -1,10 +1,9 @@
-export async function startDeviceLocation(_session: {
-  id: string;
-  expires_at: string;
-}) {
-  throw new Error(
-    "Live location requires the iOS or Android development build.",
-  );
+export const foregroundSupported = false;
+export async function allowSharing():Promise<never> {
+ throw new Error("Share from the mobile app.");
+}
+export async function sharingPoint():Promise<{latitude:number;longitude:number;captured_at:string}> {
+ return allowSharing();
 }
 export async function stopDeviceLocation() {}
 export async function enablePush() {

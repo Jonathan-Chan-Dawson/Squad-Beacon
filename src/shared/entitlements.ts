@@ -30,7 +30,7 @@ export const premiumCatalog = {
   },
   pro: {
     name: "BEACON+ Pro",
-    price: "$9.99/month · proposed",
+    price: "$9.99/month",
     beaconTemplates: null,
     planTemplates: null,
     multiBeaconRecurrence: true,

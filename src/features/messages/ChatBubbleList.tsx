@@ -1,3 +1,4 @@
+import {LocationMessage} from "./LocationMessage";
 import React, {
   useCallback,
   useEffect,
@@ -57,6 +58,7 @@ function Bubble({
   const reducedMotion = useReducedMotion();
   const [revealedId, setRevealedId] = useState<string | null>(null);
   const state = "state" in message ? message.state : undefined;
+  if ("locationRef" in message && message.locationRef) return <LocationMessage id={message.locationRef} author={message.authorId}/>;
   return (
     <Animated.View
       entering={state && !reducedMotion ? FadeInDown.duration(180) : undefined}

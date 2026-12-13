@@ -382,6 +382,7 @@ export default function SpaceScreen() {
       showDemoNotice={false}
       scroll={tab !== "members" && tab !== "squads"}
       compactHeader={
+        tab === "overview" ||
         tab === "members" ||
         tab === "squads" ||
         (tab === "settings" && !!settingsSection)
@@ -549,7 +550,6 @@ export default function SpaceScreen() {
                 <CommunityActivityRow
                   key={activity.id}
                   activity={activity}
-                  communityName={space.name}
                 />
               ))}
             {!spaceActivities.length && (
@@ -817,7 +817,6 @@ export default function SpaceScreen() {
             <CommunityActivityRow
               key={activity.id}
               activity={activity}
-              communityName={space.name}
             />
           ))}
           {!spaceActivities.length && (

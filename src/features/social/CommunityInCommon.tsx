@@ -1,3 +1,6 @@
+import { CommunityArtwork } from "@/src/features/people/components/CommunityCard";
+import { BeaconCardArtwork } from "@/src/features/beacons/components/BeaconCardArtwork";
+import { rewardTint } from "@/src/features/beacons/rewardLooks";
 import { BeaconIcon } from "@/src/features/beacons/components/BeaconIcon";
 import React, { useMemo, useState } from "react";
 import { View } from "react-native";
@@ -7,6 +10,7 @@ import { Button, Field, Sheet, Txt } from "@/src/shared/ui";
 import { ProfileAvatar } from "@/src/features/profile/ProfileAvatar";
 import { CommunityAvatar } from "@/src/features/people/components/CommunityAvatar";
 import {
+  CommunityPreviewStrip,
   ProfileLink,
   ProfileSection,
 } from "@/src/features/people/components/ProfilePrimitives";
@@ -63,17 +67,23 @@ function InCommonBody({ type, id }: { type: SocialEntityType; id: string }) {
     ) : (
       <ProfileLink
         surface
+        preview={item.kind === "person" ? (
+          <BeaconCardArtwork category="Study" variant="Waves" quiet integrated radius={14}
+            tint={rewardTint(data.equipped_looks?.[item.id]?.profile_card)} />
+        ) : (
+          <CommunityArtwork type={item.entityType} compact tint={rewardTint(data.equipped_looks?.[item.id]?.community)} />
+        )}
         key={`${item.kind}:${item.id}`}
         title={item.name}
         detail={item.detail}
         icon={
           item.kind === "person" ? (
-            <ProfileAvatar profile={item.profile} size={44} />
+            <ProfileAvatar profile={item.profile} size={36} />
           ) : (
             <CommunityAvatar
               type={item.entityType}
               iconKey={item.iconKey}
-              size={44}
+              size={36}
             />
           )
         }
@@ -102,7 +112,8 @@ function InCommonBody({ type, id }: { type: SocialEntityType; id: string }) {
                 <Button
                   compact
                   secondary
-                  title={`See all · ${g.title}`}
+                  title="See all"
+                  accessibilityLabel={`See all · ${g.title}`}
                   onPress={() => {
                     setSelected(g.id);
                     setQuery("");
@@ -112,7 +123,7 @@ function InCommonBody({ type, id }: { type: SocialEntityType; id: string }) {
               ) : undefined
             }
           >
-            {g.items.slice(0, 3).map(row)}
+            <CommunityPreviewStrip>{g.items.slice(0, 3).map(row)}</CommunityPreviewStrip>
           </ProfileSection>
         ))}
       {beacons && (
@@ -122,12 +133,14 @@ function InCommonBody({ type, id }: { type: SocialEntityType; id: string }) {
           detail={`${beacons.items.length} hosted or joined Beacons`}
           icon={
             <BeaconIcon
+              mapIcon={firstBeacon?.kind === "beacon" ? firstBeacon.activity.map_icon : undefined}
+              emoji={firstBeacon?.kind === "beacon" ? firstBeacon.activity.decoration_emoji : undefined}
               category={
                 firstBeacon?.kind === "beacon"
                   ? firstBeacon.activity.category
                   : undefined
               }
-              size={44}
+              size={36}
             />
           }
           onPress={() => {

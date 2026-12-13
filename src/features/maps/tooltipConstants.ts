@@ -11,7 +11,7 @@ export const mapTooltip = {
   detailSize: 12,
   avatarSize: 36,
   markerGap: 34,
-  beaconMarkerClearance: { above: 104, below: 18 },
+  beaconMarkerClearance: { above: 104, below: 36 },
   pointerSize: 12,
   duration: 180,
   actionHeight: 44,
@@ -23,3 +23,9 @@ export const mapTooltip = {
   controlRailWidth: 64,
   controlRailHeight: 160,
 } as const;
+
+// Keep the projected marker above the card, clear of the header.
+export function beaconPreviewPadding(height: number, previewHeight: number) {
+  const { above, below } = mapTooltip.beaconMarkerClearance;
+  return Math.min(previewHeight + below, Math.max(0, height - 2 * (above + mapTooltip.padding)));
+}

@@ -1,6 +1,6 @@
 import type { LocationSession } from "@/src/shared/types";
 
-export const SONAR_LOCATION_FRESHNESS_MS = 5 * 60 * 1000;
+export const SONAR_LOCATION_FRESHNESS_MS = 8 * 60 * 60 * 1000;
 
 /** Return the owner's actual unexpired Sonar session, even when its last point is stale. */
 export function activeSonarSession(

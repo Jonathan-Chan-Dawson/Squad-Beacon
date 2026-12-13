@@ -16,8 +16,9 @@ for (const appearance of ["light", "dark"]) {
     await page.getByRole("button", { name: "Premium", exact: true }).click();
     await expect(page).toHaveURL(/settings\/premium/);
     await expect(
-      page.getByText("Personal Beacon templates:", { exact: false }),
-    ).toContainText("/10");
+      page.getByTestId("premium-usage-Beacon templates"),
+    ).toContainText("/ 10");
+    await page.screenshot({ path: `.expo/premium-overview-${appearance}.png`, animations: "disabled" });
     for (const [tier, quota] of [
       ["Plus", "50"],
       ["Pro", "Unlimited"],
@@ -27,8 +28,8 @@ for (const appearance of ["light", "dark"]) {
         .getByRole("button", { name: `Demo tier: ${tier}`, exact: true })
         .click();
       await expect(
-        page.getByText("Personal Beacon templates:", { exact: false }),
-      ).toContainText(`/${quota}`);
+        page.getByTestId("premium-usage-Beacon templates"),
+      ).toContainText(`/ ${quota}`);
       await expect(
         page.getByRole("button", { name: `Demo tier: ${tier}`, exact: true }),
       ).toHaveAttribute("aria-selected", "true");
@@ -37,6 +38,10 @@ for (const appearance of ["light", "dark"]) {
       page.getByText("Billing management · Coming soon", { exact: true }),
     ).toBeVisible();
     const comparison = page.getByTestId("premium-comparison");
+    await expect(comparison).toBeVisible();
+    await expect(page.getByTestId("premium-price-plus")).toHaveText("$4.99");
+    await expect(page.getByTestId("premium-price-pro")).toHaveText("$9.99");
+    await expect(comparison.getByText("BEACON+ Plus and Pro are in beta. Prices are monthly.")).toBeVisible();
     await expect(comparison.getByText("Free", { exact: true })).toBeVisible();
     await expect(comparison.getByText("Plus", { exact: true })).toBeVisible();
     await expect(comparison.getByText("Pro", { exact: true })).toBeVisible();
@@ -54,11 +59,6 @@ for (const appearance of ["light", "dark"]) {
     await comparison
       .getByText("Plus", { exact: true })
       .scrollIntoViewIfNeeded();
-    await page
-      .getByText("Compare what comes with Free, BEACON+ and Pro.", {
-        exact: true,
-      })
-      .click();
     await page.screenshot({
       path: `.expo/premium-${appearance}.png`,
       fullPage: true,
@@ -82,8 +82,8 @@ for (const appearance of ["light", "dark"]) {
     await sheet.getByRole("button", { name: "Close", exact: true }).click();
     await page.getByRole("button", { name: "Premium", exact: true }).click();
     await expect(
-      page.getByText("Personal Beacon templates:", { exact: false }),
-    ).toContainText("/50");
+      page.getByTestId("premium-usage-Beacon templates"),
+    ).toContainText("/ 50");
     await page.goBack();
     await page.getByRole("button", { name: "Leave demo", exact: true }).click();
     await page
@@ -94,8 +94,8 @@ for (const appearance of ["light", "dark"]) {
     await expect(page).toHaveURL(/\/settings\/?$/);
     await page.getByRole("button", { name: "Premium", exact: true }).click();
     await expect(
-      page.getByText("Personal Beacon templates:", { exact: false }),
-    ).toContainText("/10");
+      page.getByTestId("premium-usage-Beacon templates"),
+    ).toContainText("/ 10");
   });
 }
 
@@ -174,8 +174,8 @@ test("Free template quota explains limits and Plus unlocks a new save without lo
     .getByRole("button", { name: "Template limits · Premium", exact: true })
     .click();
   await expect(
-    page.getByText("Personal Beacon templates:", { exact: false }),
-  ).toContainText("10/10");
+    page.getByTestId("premium-usage-Beacon templates"),
+  ).toContainText("10 / 10");
   await page
     .getByRole("button", { name: "Demo tier: Plus", exact: true })
     .click();

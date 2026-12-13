@@ -1,3 +1,4 @@
+import { CommunityArtwork } from "@/src/features/people/components/CommunityCard";
 import { useFocusEffect } from "expo-router";
 import { communityTypeLabel } from "./communityPresentation";
 import React, {
@@ -328,11 +329,13 @@ function RelationshipContextRow({
           setExpanded(!expanded);
         }}
         style={{
-          minHeight: 68,
+          minHeight: 56,
+          overflow: "hidden",
           flexDirection: "row",
           alignItems: "center",
           gap: 10,
-          padding: 12,
+          paddingHorizontal: 10,
+          paddingVertical: 6,
           marginBottom: 6,
           borderRadius: 14,
           backgroundColor: colors.surfaceRaised,
@@ -340,7 +343,8 @@ function RelationshipContextRow({
           borderColor: colors.border,
         }}
       >
-        <CommunityAvatar type={summary.entity_type} size={44} />
+        <CommunityArtwork compact type={summary.entity_type} />
+        <CommunityAvatar type={summary.entity_type} size={36} />
         <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
           <Text style={styles.body}>{summary.name}</Text>
           <Text style={styles.muted}>
@@ -359,6 +363,7 @@ function RelationshipContextRow({
           {rows.map((row) => (
             <ProfileLink
               surface
+              preview={<CommunityArtwork compact type={row.entity_type} />}
               key={`${row.entity_type}:${row.entity_id}`}
               title={row.name}
               detail={relationshipTypeLabel(row.entity_type)}

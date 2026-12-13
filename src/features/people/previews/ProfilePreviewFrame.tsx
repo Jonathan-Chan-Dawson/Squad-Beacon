@@ -1,6 +1,6 @@
 import React, { useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
-import { ActivityBadge } from "@/src/features/beacons/ActivityBadge";
+import { BeaconIcon } from "@/src/features/beacons/components/BeaconIcon";
 import { BeaconResponse } from "@/src/features/beacons/BeaconResponse";
 import { canReadBeaconActivity } from "@/src/features/beacons/beaconModules";
 import { canViewBeaconMeetingDetails } from "@/src/features/people/previews/personPreview";
@@ -101,7 +101,7 @@ export function BeaconProfilePreview({
     <View style={{ gap: 12 }}>
       <View style={[styles.card, { gap: 9 }]}>
         <View style={{ flexDirection: "row", gap: 10, alignItems: "center" }}>
-          <ActivityBadge category={beacon.category} size={40} />
+          <BeaconIcon mapIcon={beacon.map_icon} emoji={beacon.decoration_emoji} category={beacon.category} size={40} />
           <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
             <Text style={styles.h2}>{beacon.title}</Text>
             <Text style={styles.muted}>
