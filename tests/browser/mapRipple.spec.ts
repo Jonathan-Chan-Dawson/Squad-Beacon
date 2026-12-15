@@ -133,10 +133,10 @@ test("upcoming Beacon rings have even rounded segments at actual face sizes", as
   const semantic = getDesignColorTheme(themeNames[0], "dark").colors;
   const colors = { ...semantic, white: semantic.surface, ink: semantic.textPrimary };
   const fixtures = [
-    { label: "Street", count: 6, zoom: 16, identity: { lifecycle: "upcoming", owned: true } },
-    { label: "Public", count: 6, zoom: 16, identity: { lifecycle: "upcoming" }, publicMarker: true },
-    { label: "Mid zoom", count: 4, zoom: 13, identity: { lifecycle: "upcoming", friendHosted: true } },
-    { label: "Cluster petal", count: 4, zoom: 13, identity: { lifecycle: "upcoming", squadHosted: true }, compact: true, petalRing: { faceSize: 24, upcoming: true } },
+    { label: "Street", count: 5, zoom: 16, identity: { lifecycle: "upcoming", owned: true } },
+    { label: "Public", count: 5, zoom: 16, identity: { lifecycle: "upcoming" }, publicMarker: true },
+    { label: "Mid zoom", count: 5, zoom: 13, identity: { lifecycle: "upcoming", friendHosted: true } },
+    { label: "Cluster petal", count: 3, zoom: 13, identity: { lifecycle: "upcoming", squadHosted: true }, compact: true, petalRing: { faceSize: 24, upcoming: true } },
     { label: "Public petal", count: 3, zoom: 10, identity: {}, publicMarker: true, compact: true, petalRing: { faceSize: 22, upcoming: true } },
     { label: "Starting soon", count: 0, zoom: 16, identity: { lifecycle: "soon", owned: true } },
     { label: "Live", count: 0, zoom: 16, identity: { lifecycle: "live", owned: true, live: true }, live: true },
@@ -235,7 +235,7 @@ test("production demo previews Beacon looks without developer Coin controls", as
   expect(rewardRequests).toEqual([]);
 });
 
-test("a friend keeps a recognizable 32px avatar and a larger target without projection", async ({ page }) => {
+test("a friend keeps a recognizable 24px avatar and a larger target without projection", async ({ page }) => {
   await page.setContent("<body></body>");
   await page.addStyleTag({ content: css });
   await page.addScriptTag({ content: script });
@@ -243,11 +243,12 @@ test("a friend keeps a recognizable 32px avatar and a larger target without proj
   const friend = page.getByRole("button", { name: "Test friend" });
   const avatar = friend.locator("[data-cluster-face]");
   await expect(avatar.locator("img")).toBeVisible();
-  await expect(avatar).toHaveCSS("width", "32px");
+  await expect(avatar).toHaveCSS("width", "24px");
+  await expect(avatar).toHaveCSS("opacity", "0.88");
   await expect(friend.getByTestId("friend-marker-projection")).toHaveCount(0);
   await expect(friend.getByTestId("map-person-projector")).toHaveCount(0);
   expect((await friend.boundingBox())!.width).toBeGreaterThanOrEqual(44);
-  await expect(page.locator(".beacon-marker")).toHaveAttribute("data-anchor", "[32,16]");
+  await expect(page.locator(".beacon-marker")).toHaveAttribute("data-anchor", "[32,12]");
 });
 
 test("Beacon names sit below the pin tip and truncate within the chip", async ({ page }) => {
@@ -258,8 +259,8 @@ test("Beacon names sit below the pin tip and truncate within the chip", async ({
   await page.evaluate((name) => (window as any).renderMarker({ zoom: 16, name }), name);
   const chip = page.getByTestId("beacon-map-name");
   const projector = page.getByTestId("map-beacon-projector");
-  await expect(projector).toHaveCSS("height", "21px");
-  await expect(projector).toHaveCSS("width", "36px");
+  await expect(projector).toHaveCSS("height", "19px");
+  await expect(projector).toHaveCSS("width", "32px");
   await expect(chip).toHaveText(name);
   await expect(chip).toHaveCSS("text-overflow", "ellipsis");
   const bounds = (await chip.boundingBox())!;
@@ -270,17 +271,17 @@ test("Beacon names sit below the pin tip and truncate within the chip", async ({
   expect(bounds.width).toBeLessThanOrEqual(BEACON_NAME_MAX_WIDTH);
 });
 
-test("public Beacons have a larger rounded-square lens and an anchored projector", async ({ page }) => {
+test("public Beacons have a rounded-square lens and an anchored projector", async ({ page }) => {
   await page.setContent("<body></body>");
   await page.addStyleTag({ content: css });
   await page.addScriptTag({ content: script });
   await page.evaluate(() => (window as any).renderMarker({ zoom: 16, publicMarker: true, selected: true, live: false }));
   const face = page.locator("[data-public-beacon-face]");
   const projector = page.getByTestId("map-beacon-projector");
-  await expect(face).toHaveCSS("width", "44px");
+  await expect(face).toHaveCSS("width", "36px");
   await expect(face).toHaveCSS("border-radius", "11px");
   await expect(face).toHaveCSS("border-top-color", "rgb(162, 154, 245)");
-  await expect(projector).toHaveCSS("height", "21px");
+  await expect(projector).toHaveCSS("height", "19px");
   const lens = (await face.boundingBox())!;
   const beam = (await projector.boundingBox())!;
   expect(Math.abs(lens.x + lens.width / 2 - beam.x - beam.width / 2)).toBeLessThan(0.5);
@@ -312,7 +313,7 @@ test("Hosting and Joined retain their rectangular upper beam in both themes", as
       const beam = page.getByTestId("beacon-marker-beam");
       if (zoom >= 14) {
         await expect(beam).toHaveCSS("height", zoom === 16 ? "24px" : "16px");
-        await expect(beam).toHaveCSS("background-image", /232, 165, 77/);
+        await expect(beam).toHaveCSS("background-image", /255, 212, 98/);
       } else await expect(beam).toHaveCount(0);
       await page.screenshot({ path: info.outputPath(`marker-${appearance}-${zoom}.png`), animations: "disabled" });
     }
@@ -335,7 +336,7 @@ test("important individual Beacons keep a quieter upper beam farther out", async
     if (height) await expect(beam).toHaveCSS("height", `${height}px`);
     else await expect(beam).toHaveCount(0);
     const projector = page.getByTestId("map-beacon-projector");
-    if (zoom === 14) await expect(projector).toHaveCSS("height", "20px");
+    if (zoom === 14) await expect(projector).toHaveCSS("height", "14px");
     else await expect(projector).toHaveCount(0);
     await expect(page.locator(".map-now-halo")).toHaveCount(0);
   }
@@ -389,7 +390,7 @@ test("web Beacon ripple stays at the badge center across dot/full sizes, chips, 
           }, currentTime);
           expect(Math.abs(result.x)).toBeLessThan(0.1);
           expect(Math.abs(result.y)).toBeLessThan(0.1);
-          expect(result.anchor).toBe(zoom < 10 && !selected ? "[32,5]" : "[32,88]");
+          expect(result.anchor).toBe(zoom < 10 && !selected ? "[32,5]" : "[32,84]");
           expect(result.pointerEvents).toBe("none");
         }
         await page.getByRole("button", { name: "Test Beacon" }).click();
@@ -419,14 +420,14 @@ test("Beacon badges keep semantic positions when density changes", async ({ page
   await page.addStyleTag({ content: css });
   await page.addScriptTag({ content: script });
   const identity = { owned: true, saved: true, interest: true, live: true, count: 15 };
-  for (const [zoom, selected, count] of [[16, true, 4], [16, false, 4], [14, false, 1], [10, false, 0]]) {
+  for (const [zoom, selected, count] of [[16, true, 3], [16, false, 3], [14, false, 1], [10, false, 0]]) {
     await page.evaluate(input => (window as any).renderMarker(input), { zoom, selected, identity });
     const slots = page.locator("[data-badge-slot]");
     await expect(slots).toHaveCount(zoom === 14 ? 2 : count);
     if (zoom === 16) {
       await expect(page.getByTestId("beacon-saved-bookmark")).toHaveAttribute("data-badge-slot", "saved");
-      await expect(page.getByTestId("beacon-saved-bookmark")).toHaveCSS("width", "12px");
-      await expect(page.getByTestId("beacon-saved-bookmark")).toHaveCSS("background-color", "rgb(201, 182, 250)");
+      await expect(page.getByTestId("beacon-saved-bookmark")).toHaveCSS("width", "14px");
+      await expect(page.getByTestId("beacon-saved-bookmark")).toHaveCSS("color", "rgb(203, 179, 255)");
       await expect(page.getByTestId("beacon-ownership-star")).toHaveAttribute("data-badge-slot", "identity");
       await expect(page.getByTestId("beacon-live-badge")).toHaveAttribute("data-badge-slot", "lifecycle");
     }

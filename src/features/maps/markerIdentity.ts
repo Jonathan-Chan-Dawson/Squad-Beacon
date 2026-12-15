@@ -41,13 +41,12 @@ export const COMPACT_BEACON_PIN_RADIUS = 9;
 export const BEACON_PIN_TIP = { halfWidth: 9, height: 12, overlap: 2 };
 export const COMPACT_BEACON_PIN_TIP = { halfWidth: 6, height: 7, overlap: 2 };
 export const BEACON_PIN_LIGHT_INSET = 38;
-export const PUBLIC_BEACON_FACE_SIZE = 44;
 export const BEACON_SELECTED_SCALE = 1.08;
 export const BEACON_SELECTED_BEAM_HEIGHT = 24;
 export const BEACON_LIVE_BEAM_HEIGHT = 24;
 export const mapIdentityColors = {
-  ownership: "#FFD66B",
-  joined: "#E8A54D",
+  ownership: "#FFB547",
+  joined: "#FFD462",
   friend: "#77B9FA",
   squad: "#68D6A2",
   other: "#A29AF5",
@@ -75,93 +74,55 @@ export function beaconMarkerColor(state?: BeaconMarkerState | null) {
   return mapIdentityColors[beaconRelationship(state)];
 }
 
-export const beaconBadgeArtwork = {
-  ownership: { color: "#FFE13D", testId: "beacon-ownership-star", path: "m12 2 3.1 6.3 7 .9-5 5 1.2 7L12 18l-6.3 3.2 1.2-7-5-5 7-.9Z", filled: true },
-  friend: { color: mapIdentityColors.friend, testId: "beacon-friend-badge", path: "M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2", filled: false },
-  squad: { color: mapIdentityColors.squad, testId: "beacon-squad-badge", path: "M15 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM3 21v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2m-1-17a4 4 0 0 1 0 7m2 4a4 4 0 0 1 2 4v2", filled: false },
-  live: { color: "#FFD66B", testId: "beacon-live-badge", path: "M12 12h.01M9 9a4.2 4.2 0 0 0 0 6m6-6a4.2 4.2 0 0 1 0 6M6 6a8.5 8.5 0 0 0 0 12M18 6a8.5 8.5 0 0 1 0 12", filled: false },
-  joined: { color: mapIdentityColors.joined, testId: "beacon-joined-badge", path: "m5 12 5 5L20 7", filled: false },
-  soon: { color: "#F8BF71", testId: "beacon-starting-badge", path: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18m0 4v5l3 2", filled: false },
-  cancelled: { color: "#D4969D", testId: "beacon-cancelled-badge", path: "m6 6 12 12M18 6 6 18", filled: false },
-  favorite: { color: "#ED9CC8", testId: "beacon-favorite-host-badge", path: "M12 21 3.6 12.6A5.5 5.5 0 0 1 12 5.5a5.5 5.5 0 0 1 8.4 7.1Z", filled: true },
-  invited: { color: "#A5D7FF", testId: "beacon-invited-badge", path: "M3 6h18v12H3zM3 7l9 6 9-6", filled: false },
-  requested: { color: "#F0BB83", testId: "beacon-pending-badge", path: "M7 3h10v4l-4 5 4 5v4H7v-4l4-5-4-5z", filled: false },
-  saved: { color: "#C9B6FA", testId: "beacon-saved-bookmark", path: "M6 3h12v18l-6-4-6 4Z", filled: true },
-  interest: { color: "#EAB3DD", testId: "beacon-interest-badge", path: "M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z", filled: true },
+
+export const MAP_BADGE_SURFACE = "#15182A";
+
+// Filled, pixel-sized silhouettes use the same centered 16-unit canvas.
+const beaconSymbols = {
+  ownership: ["#FFDE58", "beacon-ownership-star", "M8 1 10 5.6 15 6 11.2 9.4 12.3 14.5 8 11.8 3.7 14.5 4.8 9.4 1 6 6 5.6Z"],
+  joined: ["#FFD462", "beacon-joined-badge", "M1 8 3 6 6.2 9.2 13 2.5 15 4.5 6.2 13.5Z"],
+  friend: ["#8BCCFF", "beacon-friend-badge", "M8 1a3 3 0 1 1 0 6 3 3 0 1 1 0-6M2 14Q2 8 8 8T14 14Z"],
+  squad: ["#68F0B3", "beacon-squad-badge", "M5 2a2.5 2.5 0 1 1 0 5 2.5 2.5 0 1 1 0-5M11 2a2.5 2.5 0 1 1 0 5 2.5 2.5 0 1 1 0-5M0 14Q0 8 5 8T10 14ZM9 8.5Q16 6 16 14H11Q11 11 9 8.5"],
+  live: ["#FF9773", "beacon-live-badge", "M8 5.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 1 1 0-5M3 2Q-3 8 3 14L4.7 12Q.5 8 4.7 4ZM13 2Q19 8 13 14L11.3 12Q15.5 8 11.3 4Z"],
+  soon: ["#FFCB72", "beacon-starting-badge", "M8 1a7 7 0 1 1 0 14A7 7 0 1 1 8 1M7 3v6l4 2 1-2-3-1.5V3Z"],
+  cancelled: ["#FF9B9B", "beacon-cancelled-badge", "M2 4 4 2 8 6 12 2 14 4 10 8 14 12 12 14 8 10 4 14 2 12 6 8Z"],
+  saved: ["#CBB3FF", "beacon-saved-bookmark", "M3 2Q3 1 4 1H12Q13 1 13 2V15L8 12 3 15Z"],
+  invited: ["#94DBFF", "beacon-invited-badge", "M1 3H15L8 8ZM1 5 8 10 15 5V13H1Z"],
+  requested: ["#FFC284", "beacon-pending-badge", "M3 1H13V4L9 8 13 12V15H3V12L7 8 3 4ZM5 3 8 6 11 3Z"],
+  favorite: ["#FF94C6", "beacon-favorite-host-badge", "M8 14 2 8C-2 3 4-1 8 4 12-1 18 3 14 8Z"],
+  interest: ["#FFADE9", "beacon-interest-badge", "M8 0Q9 7 16 8 9 9 8 16 7 9 0 8 7 7 8 0"],
 } as const;
-
-export const MAP_BADGE_INK = "#242032";
-
-// Center asymmetric glyph artwork inside the badge without moving its circle.
-export function beaconBadgeViewBox(kind: keyof typeof beaconBadgeArtwork) {
-  switch (kind) {
-    case "ownership": return "0 -0.4 24 24";
-    case "joined": return "0.5 0 24 24";
-    case "squad": return "0.5 0 24 24";
-    case "saved": return "0 0.5 24 24";
-    default: return "0 0 24 24";
-  }
-}
 
 export function beaconGlyphSize(faceSize: number) {
   return Math.min(30, Math.round(faceSize * 0.53));
 }
 
-type BadgeKind = keyof typeof beaconBadgeArtwork;
-type BadgeSlot = "identity" | "context" | "saved" | "lifecycle";
-const badgeSignals: readonly {
-  slot: BadgeSlot; kind: BadgeKind; priority: number; label: string;
-  when: (state: BeaconMarkerState) => boolean;
-}[] = [
-  { slot: "identity", kind: "ownership", priority: 0, label: "Your Beacon", when: s => s.owned },
-  { slot: "identity", kind: "joined", priority: 0, label: "Going", when: s => !!(s.joined || s.participatingLive) },
-  { slot: "context", kind: "invited", priority: 1, label: "Invited", when: s => s.response === "invited" },
-  { slot: "context", kind: "requested", priority: 1, label: "Pending approval", when: s => s.response === "requested" },
-  { slot: "saved", kind: "saved", priority: 2, label: "Saved", when: s => s.saved },
-  { slot: "identity", kind: "favorite", priority: 2, label: "Favorite host", when: s => !!s.favoriteHost },
-  { slot: "context", kind: "favorite", priority: 2, label: "Favorite host", when: s => !!s.favoriteHost },
-  { slot: "context", kind: "friend", priority: 3, label: "Friends going", when: s => !!s.friendsGoing },
-  { slot: "context", kind: "interest", priority: 3, label: "Interested", when: s => s.response === "interested" },
-  { slot: "context", kind: "interest", priority: 3, label: "Matches your interests", when: s => !!s.interest },
-  { slot: "identity", kind: "squad", priority: 4, label: "Your Squad", when: s => s.squadHosted },
-  { slot: "identity", kind: "friend", priority: 4, label: "Friend-hosted", when: s => s.friendHosted },
-  { slot: "lifecycle", kind: "cancelled", priority: 0, label: "Cancelled", when: s => s.lifecycle === "cancelled" },
-  { slot: "lifecycle", kind: "live", priority: 0, label: "Live", when: s => s.live },
-  { slot: "lifecycle", kind: "soon", priority: 0, label: "Starting soon", when: s => s.lifecycle === "soon" },
-];
-
 export function beaconMarkerSlots(state: BeaconMarkerState, options: {
   size: number; street?: boolean; selected?: boolean; crowded?: boolean; petal?: boolean;
   showRelevance?: boolean; publicMarker?: boolean; count?: boolean;
 }) {
-  const { size, street, selected, crowded, petal, showRelevance = true, publicMarker, count } = options;
-  const budget = petal || !street || crowded ? 1 : selected || (state.count ?? 0) >= 15 ? 3 : (state.count ?? 0) >= 5 ? 2 : 1;
-  const chosen = new Map<BadgeSlot, BadgeKind>();
-  let bottom = 0;
-  for (const { slot, kind, priority, when } of badgeSignals) {
-    if (chosen.has(slot) || !when(state)) continue;
-    if (slot === "lifecycle" ? petal || size < 29 : bottom >= budget || (petal && priority > 0) || (!showRelevance && priority >= 2 && priority < 4)) continue;
-    if (kind === "favorite" && chosen.get("identity") === kind) continue;
-    if (priority === 4 && bottom) continue;
-    if (slot === "context" && count) continue;
-    chosen.set(slot, kind);
-    if (slot !== "lifecycle") bottom++;
-  }
-  return [...chosen].map(([slot, kind]) => {
-    const diameter = petal || !street ? 11 : size >= 52 ? 14 : 12;
-    const glyphSize = diameter - 3;
-    return {
-      slot, kind, diameter, glyphSize,
-      left: slot === "context" ? (size - diameter) / 2 : slot === "identity" ? 0 : size - diameter,
-      top: slot === "lifecycle" ? -3 : size - diameter + (slot === "context" || publicMarker ? 6 : 3),
-    };
-  });
-}
-
-export function beaconFaceSize(state: BeaconMarkerState | null | undefined, baseline: number, street: boolean) {
-  const n = state?.count ?? 0;
-  const scale = n >= 1000 ? 1.65 : n >= 100 ? 1.50 : n >= 30 ? 1.30 : n >= 15 ? 1.16 : n >= 5 ? 1.08 : 1;
-  return Math.round(baseline * (street ? scale : 1 + (scale - 1) * 0.35));
+  const { size, street, crowded, petal, showRelevance = true } = options;
+  type Kind = keyof typeof beaconSymbols;
+  const identity = beaconRelationship(state);
+  const personal = identity === "ownership" || identity === "joined";
+  const status = state.lifecycle === "cancelled" ? "cancelled" : state.live ? "live"
+    : state.lifecycle === "soon" ? "soon" : undefined;
+  const detail = state.response === "invited" ? "invited" : state.response === "requested" ? "requested"
+    : !showRelevance ? undefined : state.saved ? "saved" : state.favoriteHost ? "favorite"
+    : state.friendsGoing ? "friend" : state.interest || state.response === "interested" ? "interest" : undefined;
+  const diameter = petal ? 12 : street ? 14 : 12;
+  const badge = (kind: Kind, slot: "identity" | "context" | "saved" | "lifecycle", right: boolean) => {
+    const [color, testId, path] = beaconSymbols[kind];
+    return { kind, slot, color, testId, path, diameter, glyphSize: diameter - 3,
+      left: right ? size - diameter : -4,
+      top: slot === "lifecycle" ? -4 : size - diameter };
+  };
+  const result: ReturnType<typeof badge>[] = [];
+  if (identity !== "other" && (!petal || personal)) result.push(badge(identity, "identity", false));
+  if (!petal && detail && detail !== identity && (!result.length || (street && !crowded && !options.count)))
+    result.push(badge(detail, detail === "saved" ? "saved" : "context", true));
+  if (!petal && status && size >= 29) result.push(badge(status, "lifecycle", true));
+  return result;
 }
 
 export function quietBeacon(state: BeaconMarkerState | null | undefined) {
@@ -217,7 +178,7 @@ export function beaconPinEmphasis(
     beamWidth: compact ? 13 : 18,
     coreWidth: compact ? 2 : 3,
     beamOpacity: (compact ? 0.46 : 0.66) * intensity,
-    glowOpacity: (compact ? 0.24 : 0.38) * intensity,
+    glowOpacity: (compact ? 0.17 : 0.28) * intensity,
   };
 }
 
@@ -455,18 +416,31 @@ export function friendLocationLabel(name: string, age: string) {
 }
 
 /** Greedy screen-space labels; never remove the underlying authorized avatar. */
-export const BEACON_NAME_MAX_WIDTH = 112;
+export const BEACON_NAME_MAX_WIDTH = 104;
 
 export function visibleMapLabels(
   points: readonly { id: string; kind: "beacon" | "person" | "planning"; latitude: number; longitude: number }[],
   singletons: ReadonlySet<string>,
   zoom: number,
   priority: (id: string) => number,
+  obstacles: readonly { id: string; latitude: number; longitude: number; size: number }[] = [],
+  mode: "stack" | "swarm" | "atmosphere" | "micro" = zoom >= 16 ? "stack" : zoom >= 12 ? "swarm" : "atmosphere",
 ) {
-  const candidates = points.filter((point) => point.kind !== "planning" && singletons.has(point.id) && (zoom >= 12 || priority(point.id) === 0));
+  const candidates = points.filter(point =>
+    point.kind !== "planning" && singletons.has(point.id) &&
+    (priority(point.id) === 0 || mode === "stack" ||
+      (mode === "swarm" && point.kind === "beacon" && priority(point.id) <= 1)),
+  );
   candidates.sort((left, right) => priority(left.id) - priority(right.id) || left.id.localeCompare(right.id));
   const accepted: typeof candidates = [];
   for (const point of candidates) {
+    if (priority(point.id) !== 0 && obstacles.some(other => {
+      if (point.id === other.id) return false;
+      const { x, y } = mapPointOffset(other, point, zoom);
+      const labelY = point.kind === "person" ? 23 : mode === "stack" ? 19 : 14;
+      return Math.abs(x) < (BEACON_NAME_MAX_WIDTH + other.size) / 2 + 3 &&
+        Math.abs(y - labelY) < other.size / 2 + 12;
+    })) continue;
     if (accepted.some((other) => {
       const { x, y } = mapPointOffset(point, other, zoom);
       return Math.abs(x) < (point.kind === "beacon" || other.kind === "beacon" ? 112 : 94) && Math.abs(y) < 25;

@@ -34,9 +34,9 @@ export function appendStarGradient(svg: SVGSVGElement, stops: MapStarStops) {
 }
 
 export function beaconProjectionDimensions(tier: "close" | "medium" | "far") {
-  if (tier === "close") return { height: 21, width: 36, opacity: 0.9 };
-  if (tier === "medium") return { height: 20, width: 31, opacity: 0.85 };
-  return { height: 16, width: 26, opacity: 0.78 };
+  if (tier === "close") return { height: 19, width: 32, opacity: 0.66 };
+  if (tier === "medium") return { height: 14, width: 26, opacity: 0.56 };
+  return { height: 11, width: 22, opacity: 0.5 };
 }
 
 export function planningProjectionDimensions(face: number) {

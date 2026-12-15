@@ -7,7 +7,7 @@ import {
   clusterCountParts,
 } from "./clusterLayout";
 import type { NativeMapPresentation } from "./nativeMapPresentation";
-import type { ClusterPoint } from "./cluster";
+import { markerVisualSize, type ClusterPoint } from "./cluster";
 import { beaconProjectionDimensions } from "./projector";
 
 type Offset = { x: number; y: number };
@@ -17,7 +17,7 @@ const intersects = (a: Box, b: Box) =>
   Math.abs(a.y - b.y) < (a.height + b.height) / 2 + 2;
 
 export function stellarDiameter(count: number) {
-  return Math.min(56, Math.round(18 + 13 * Math.log10(Math.max(2, count) / 2)));
+  return Math.min(56, Math.round(18 + 15 * Math.log10(Math.max(2, count) / 2)));
 }
 
 // All signal paths share a 100 × 100 view box.
@@ -52,27 +52,19 @@ function calculateBloomGeometry(item: NativeMapPresentation, allowCity = item.al
   const grouped = activityTotal + peopleCount > 1;
   const street = item.scale === "close";
   const cityPetals = item.scale === "far" && allowCity && grouped && !friendsOnly;
-  const distant = item.scale === "micro" || (grouped && item.scale === "far" && friendsOnly);
-  const markerSize = distant
-    ? friendsOnly
-      ? 9
-      : 11
-    : grouped
-      ? street
-        ? 29
-        : item.scale === "far" ? (cityPetals ? 22 : 18) : 24
-      : friendsOnly
-        ? street
-          ? 34
-          : 28
-        : street
-          ? 40
-          : 30;
+  const distant = item.scale === "micro";
+  const markerSize = !grouped
+    ? markerVisualSize(friendsOnly ? "person" : "beacon", item.scale)
+    : distant ? (friendsOnly ? 9 : 11)
+    : friendsOnly ? (street ? 22 : 18)
+    : street ? 23 : item.scale === "medium" ? 24 : cityPetals ? 22 : 18;
   const clear = (box: Box) =>
     !item.decorationObstacles?.some((obstacle) => intersects(box, obstacle));
-  const baseLimit = friendsOnly ? 2 : cityPetals ? 3 : Math.max(1, beaconPetalLimit(activityTotal, item.scale));
+  const baseLimit = friendsOnly ? 2 : item.scale === "far" && !cityPetals
+    ? 1 : beaconPetalLimit(activityTotal, item.scale);
+  const beaconSlots = street ? 2 : 1;
   const members = friendsOnly ? item.people : planningTotal
-    ? [...item.beacons.slice(0, 2), ...item.planning, ...item.beacons.slice(2)]
+    ? [...item.beacons.slice(0, beaconSlots), ...item.planning, ...item.beacons.slice(beaconSlots)]
     : item.beacons;
   let primary = grouped
     ? distant
@@ -89,28 +81,39 @@ function calculateBloomGeometry(item: NativeMapPresentation, allowCity = item.al
     width: markerSize,
     height: markerSize,
   });
-  const fontSize = 10;
-  const width = clusterCountWidth(peopleCount, beaconTotal, fontSize, planningTotal);
-  const height = item.scale === "micro" ? 18 : 20;
-  // Keep stars at their geographic anchors. Only their counts move to find space.
-  const desiredDiameter = friendsOnly ? 18 : stellarDiameter(activityTotal + peopleCount);
-  const signal = grouped && distant ? (() => {
-    const fits = (size: number) => clear({ x: 0, y: 0, width: size, height: size });
-    const size = [desiredDiameter, Math.max(18, desiredDiameter - 6)].find(fits) ?? 18;
-    return { x: 0, y: 0, width: size, height: size,
-      glow: !friendsOnly && size === desiredDiameter && fits(size + 4) };
-  })() : undefined;
+  const fontSize = street ? 10 : 9;
+  // Nearby numbers describe activities. People are represented by their avatars.
+  const total = distant ? activityTotal + peopleCount : activityTotal;
+  const compactWidth = 12 + String(total).length * 6;
+  const regional = item.scale === "micro";
+  const star = regional && !friendsOnly;
+  const compact = grouped && !regional;
+  const width = compact ? compactWidth : clusterCountWidth(peopleCount, beaconTotal, fontSize, planningTotal, star);
+  const height = street ? 20 : 18;
+  const diameter = friendsOnly ? 18 : stellarDiameter(total);
+  const signal = grouped && distant ? {
+    x: 0, y: 0, width: diameter, height: diameter,
+    glow: !friendsOnly && clear({ x: 0, y: 0, width: diameter + 4, height: diameter + 4 }),
+  } : undefined;
+  // A selected pin may share this anchor. Clear its face as well as the cluster.
+  const sharedRadius = item.decorationObstacles?.reduce((radius, box) =>
+    Math.abs(box.x) < 2 && Math.abs(box.y) < 2 && box.height <= 72
+      ? Math.max(radius, box.height / 2) : radius, 0) ?? 0;
   const countY = () =>
-    signal
+    Math.max(sharedRadius + height / 2 + 3, signal
       ? (signal.height + height) / 2 - 2
       : Math.ceil(
           Math.max(0, ...offsets.map(({ y }) => y + markerSize / 2)) +
             height / 2 +
             5,
-        );
+        ));
   const countBoxes = () => {
     const y = countY();
-    const side = (width + (signal?.width ?? markerSize)) / 2 + 2;
+    const side = (width + (signal?.width ?? markerSize)) / 2 + (signal ? -1 : 3);
+    if (signal) return [
+      { x: 0, y }, { x: 0, y: -y },
+      { x: -side, y: 0 }, { x: side, y: 0 },
+    ].map(offset => ({ ...offset, width, height }));
     return [
       { x: 0, y },
       { x: 0, y: -y },
@@ -120,77 +123,47 @@ function calculateBloomGeometry(item: NativeMapPresentation, allowCity = item.al
       { x: width / 3, y: -y },
       { x: -side, y: 0 },
       { x: side, y: 0 },
-      { x: -side, y },
-      { x: side, y },
-      { x: -side, y: -y },
-      { x: side, y: -y },
-      { x: 0, y: y + 20 },
-      { x: 0, y: y - 20 },
-      { x: -width / 3, y: y + 20 },
-      { x: width / 3, y: y + 20 },
-      ...(signal ? [-1, 1].flatMap(direction =>
-        [0, -height - 3, height + 3, -2 * (height + 3), 2 * (height + 3)]
-          .map(dy => ({ x: direction * (side + 24), y: dy })),
-      ) : []),
     ].map((offset) => ({ ...offset, width, height }));
   };
   const findCount = () =>
     countBoxes().find(
       (box) =>
         clear(box) &&
-        (!signal || Math.abs(box.y) >= countY() || Math.abs(box.x) >= (width + signal.width) / 2) &&
         !offsets.some((offset) => intersects(box, petalBox(offset))),
     );
-  let availableCountBox = grouped ? findCount() : undefined;
+  // Counts yield to artwork. Never drop a petal just to fit a longer label.
   while (
     grouped &&
     primary.length > 1 &&
-    (!availableCountBox || offsets.some((offset) => !clear(petalBox(offset))))
+    offsets.some((offset) => !clear(petalBox(offset)))
   ) {
     primary = primary.slice(0, -1);
     offsets = petalOffsets(primary.length);
-    availableCountBox = findCount();
   }
-  if (cityPetals && (!availableCountBox || offsets.some(offset => !clear(petalBox(offset)))))
+  if (cityPetals && offsets.some(offset => !clear(petalBox(offset))))
     return calculateBloomGeometry(item, false);
+  // Regional labels are fixed to the star. Resolve conflicts by merging groups.
+  const fixedCount = regional && (grouped || star);
+  const availableCountBox = fixedCount
+    ? { x: 0, y: ((signal?.height ?? markerSize) + height) / 2, width, height }
+    : activityTotal > 1 ? findCount() : undefined;
   let countBox: Box = availableCountBox ?? { x: 0, y: countY(), width, height };
-  if (
-    grouped &&
-    street &&
-    item.decorationObstacles &&
-    !friendsOnly &&
-    activityTotal >= 4 &&
-    primary.length === 3
-  ) {
-    const fourthOffsets = members
-      .slice(0, 4)
-      .map((_, index) => bloomPetalOffset(index, 4, markerSize));
-    if (
-      fourthOffsets.every(
-        (offset) =>
-          clear(petalBox(offset)) && !intersects(petalBox(offset), countBox),
-      )
-    ) {
-      primary = members.slice(0, 4);
-      offsets = fourthOffsets;
-    }
-  }
   const projector = (() => {
-    if (distant || friendsOnly || !primary.length || (item.scale === "far" && !grouped)) return undefined;
+    if (distant || friendsOnly || !primary.length || item.scale === "far") return undefined;
     const x =
       offsets.reduce((sum, offset) => sum + offset.x, 0) / offsets.length;
     const bottom = Math.max(...offsets.map(({ y }) => y + markerSize / 2));
     const dimensions = beaconProjectionDimensions(street ? "close" : "medium");
     if (!grouped) return { x, top: bottom - 5, ...dimensions };
-    // Try the larger projection first and fall back when its base would crowd the count.
+    // Keep the base close to the cluster and leave room for its total.
     for (const [width, height, belowFace] of [
-      [dimensions.width + 4, Math.round((dimensions.height + (street ? 4 : 2)) * 1.12), 7],
-      [street ? 33 : 28, street ? 19 : 16, 3],
+      [dimensions.width, dimensions.height, 5],
+      [street ? 28 : 22, street ? 14 : 10, 3],
     ]) {
       const top = bottom + belowFace - height;
       const box = { x, y: top + (height + 5) / 2, width, height: height + 5 };
       if (!clear(box)) continue;
-      if (intersects(box, countBox)) {
+      if (availableCountBox && intersects(box, countBox)) {
         const lowerCount = { ...countBox, y: countBox.y + belowFace + 2 };
         if (
           countBox.y < bottom ||
@@ -205,13 +178,15 @@ function calculateBloomGeometry(item: NativeMapPresentation, allowCity = item.al
     return undefined;
   })();
 
-  const countBadge = grouped
+  const countBadge = availableCountBox
     ? {
+        compact,
+        total,
         offset: { x: countBox.x, y: countBox.y },
         width,
         height,
-        text: clusterCountLabel(peopleCount, beaconTotal, planningTotal),
-        parts: clusterCountParts(peopleCount, beaconTotal, planningTotal),
+        text: clusterCountLabel(peopleCount, beaconTotal, planningTotal, star),
+        parts: clusterCountParts(peopleCount, beaconTotal, planningTotal, star),
         activation: friendsOnly ? ("friends" as const) : ("cluster" as const),
         peopleCount,
         beaconTotal,
@@ -221,8 +196,8 @@ function calculateBloomGeometry(item: NativeMapPresentation, allowCity = item.al
     : undefined;
   const satellites: ClusterPoint[] = [];
   const satelliteOffsets: Offset[] = [];
-  const satelliteSize = street ? 17 : 14;
-  if (grouped && !friendsOnly && !distant && primary.length && (item.scale !== "far" || cityPetals)) {
+  const satelliteSize = street ? 15 : 14;
+  if (!distant && grouped && !friendsOnly && primary.length) {
     const reach = Math.ceil(markerSize / 2 + satelliteSize / 2 + 3);
     const slots = [
       { x: -reach, y: -12 },
@@ -253,7 +228,7 @@ function calculateBloomGeometry(item: NativeMapPresentation, allowCity = item.al
         const box = { ...slot, width: satelliteSize, height: satelliteSize };
         return (
           clear(box) &&
-          !intersects(box, countBox) &&
+          (!availableCountBox || !intersects(box, countBox)) &&
           !identities.some((identity) => intersects(box, identity)) &&
           !offsets.some(
             (petal) =>
@@ -273,7 +248,7 @@ function calculateBloomGeometry(item: NativeMapPresentation, allowCity = item.al
     }
   }
 
-  const center = grouped
+  const center = grouped || star
     ? Math.ceil(
         Math.max(
           30,
@@ -284,8 +259,8 @@ function calculateBloomGeometry(item: NativeMapPresentation, allowCity = item.al
             ({ x, y }) =>
               Math.max(Math.abs(x), Math.abs(y)) + satelliteSize / 2,
           ),
-          Math.abs(countBox.x) + width / 2,
-          Math.abs(countBox.y) + height / 2,
+          availableCountBox ? Math.abs(countBox.x) + width / 2 : 0,
+          availableCountBox ? Math.abs(countBox.y) + height / 2 : 0,
           projector
             ? Math.max(
                 Math.abs(projector.x) + projector.width / 2,
@@ -377,6 +352,22 @@ export function petalBookmarkVisible(
         geometry.satelliteSize / 2 + radius,
     )
   );
+}
+
+export function mapLabelObstacles(items: readonly NativeMapPresentation[]) {
+  return items.map(item => {
+    const geometry = bloomGeometry(item);
+    const single = item.group.members.length === 1;
+    const size = single
+      ? geometry.markerSize + (geometry.projector?.height ?? 0)
+      : geometry.size;
+    return {
+      id: single ? item.group.members[0].id : item.group.id,
+      latitude: item.group.latitude,
+      longitude: item.group.longitude,
+      size,
+    };
+  });
 }
 
 export function bloomAccessibilityLabel(item: NativeMapPresentation) {

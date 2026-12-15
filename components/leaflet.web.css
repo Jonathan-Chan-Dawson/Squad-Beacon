@@ -66,9 +66,12 @@
   mix-blend-mode: plus-lighter;
 }
 
-/* Only CARTO's transparent dark-label tiles receive this treatment. */
+.map-midnight .leaflet-tile-pane .leaflet-tile {
+  filter: brightness(0.87);
+}
+
 .map-midnight .beacon-basemap-labels .leaflet-tile {
-  filter: brightness(1.65) contrast(1.05);
+  filter: brightness(1.35) contrast(1.05);
   mix-blend-mode: normal;
 }
 

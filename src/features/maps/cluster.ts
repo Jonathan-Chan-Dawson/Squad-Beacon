@@ -94,8 +94,11 @@ export function clusterPreviewOverflow(memberCount: number, previewCount = 3) {
   return Math.max(0, memberCount - previewCount);
 }
 
-export function markerVisualSize(kind: MapPointKind, _zoom = 0) {
-  return kind === "beacon" ? 40 : kind === "planning" ? 24 : 34;
+export function markerVisualSize(kind: MapPointKind, tier: "close" | "medium" | "far" | "micro" = "close") {
+  if (kind === "planning") return 24;
+  if (tier === "micro") return kind === "person" ? 9 : 11;
+  if (kind === "person") return tier === "close" ? 24 : tier === "medium" ? 20 : 17;
+  return tier === "close" ? 36 : tier === "medium" ? 32 : 30;
 }
 
 function validPoint(point: ClusterPoint) {

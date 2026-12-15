@@ -4,7 +4,7 @@ import { mapBeaconTitle } from "@/src/features/discovery/discoveryCardPresentati
 import { planPathArrowheads, planningClusterPoints } from "../contextFilters";
 import type { Category } from "@/src/shared/types";
 import { isBeaconLive } from "@/src/features/beacons/beaconLive";
-import { bloomGeometry, miniStarStops, STELLAR_OPACITY, STELLAR_OUTLINE } from "../clusterBloom";
+import { bloomGeometry, mapLabelObstacles, miniStarStops, STELLAR_OPACITY, STELLAR_OUTLINE } from "../clusterBloom";
 import { KeyedMapLayers } from "../keyedMapLayers";
 import { ClusterArtworkCache, type ClusterMemberArtwork } from "../clusterArtwork";
 import { appendUpcomingBeaconRing } from "../beaconRingArtwork";
@@ -16,14 +16,10 @@ import {
   markerStateLabel,
   beaconPinEmphasis,
   beaconMarkerSlots,
-  beaconFaceSize,
   quietBeacon,
   mapPersonOpacity,
-  beaconBadgeArtwork,
-  beaconBadgeViewBox,
-  MAP_BADGE_INK,
+  MAP_BADGE_SURFACE,
   beaconGlyphSize,
-  PUBLIC_BEACON_FACE_SIZE,
   beaconMarkerColor,
   tintMapColor,
   personMarkerBadges,
@@ -878,26 +874,20 @@ export default function BeaconMap(props: MapProps) {
       const dot =
         !friend && !detached && !stopNumber && !selectedPin &&
         presentationMode.current === "micro";
-      const baselineSize = publicMarker && !compact && !dot ? (street ? PUBLIC_BEACON_FACE_SIZE : 34) : compact
-        ? 32
-        : dot
-          ? 10
-          : !street && !stopNumber && !friend
-            ? 30
-            : friend ? street ? 32 : 24 : markerVisualSize("beacon");
-      const visualSize = friend || compact || dot ? baselineSize : beaconFaceSize(identity, baselineSize, street);
+      const tier = street || stopNumber ? "close" : compactProjection ? "medium" : "far";
+      const visualSize = compact ? 32 : dot ? 10 : markerVisualSize(friend ? "person" : "beacon", tier);
       const quiet = quietBeacon(identity);
-      const count = !friend && !dot && !compact && street && !dimmed && (publicMarker || (identity?.count ?? 0) >= 30) ? identity?.count : undefined;
+      const count = !friend && !dot && !compact && street && selectedPin && !dimmed && (publicMarker || (identity?.count ?? 0) >= 30) ? identity?.count : undefined;
       const iconWidth = compact ? 32 : Math.max(64, visualSize + 8);
       const pinInset = !friend && !dot && !detached ? BEACON_PIN_LIGHT_INSET : 0;
       const tipSize = BEACON_PIN_TIP;
-      const tipTop = pinInset + (publicMarker ? visualSize : markerVisualSize("beacon") + visualSize - baselineSize) - tipSize.overlap;
+      const tipTop = pinInset + visualSize - tipSize.overlap;
       const tipBottom = tipTop + tipSize.height;
       const projected = (street || compactProjection) && !dot && !compact && !dimmed && !onPick && !friend && identity?.lifecycle !== "cancelled";
       const projection = projected
         ? beaconProjectionDimensions(street ? "close" : presentationMode.current === "swarm" ? "medium" : "far")
         : undefined;
-      const iconHeight = compact ? 32 : friend ? 52 : (timeChip || beaconName ? 68 : 48) + pinInset + (projection ? 15 : 0) + visualSize - baselineSize;
+      const iconHeight = compact ? 32 : friend ? 52 : (timeChip || beaconName ? 68 : 48) + pinInset + (projection ? 15 : 0);
       node.type = "button";
       node.setAttribute("aria-label", label);
       node.title = label;
@@ -914,13 +904,13 @@ export default function BeaconMap(props: MapProps) {
       if (friend) {
         const frame = document.createElement("span");
         frame.dataset.clusterFace = "true";
-        frame.style.cssText = `position:relative;box-sizing:border-box;flex-shrink:0;width:${visualSize}px;height:${visualSize}px;border:${compact ? 2 : 3}px solid ${tone};border-radius:50%;background:${colors.white};display:flex;align-items:center;justify-content:center;opacity:${mapPersonOpacity(ageLabel, selectedPin)};box-shadow:${compact ? "none" : "0 3px 10px #172c2940"};`;
+        frame.style.cssText = `position:relative;box-sizing:border-box;flex-shrink:0;width:${visualSize}px;height:${visualSize}px;border:2px solid ${tone};border-radius:50%;background:${colors.white};display:flex;align-items:center;justify-content:center;opacity:${mapPersonOpacity(ageLabel, selectedPin) * (selectedPin || compact ? 1 : 0.88)};box-shadow:${compact ? "none" : "0 2px 5px #172c2926"};`;
         const img = document.createElement("img");
         img.src =
           "data:image/svg+xml;charset=utf-8," +
           encodeURIComponent(miniAvatarSvg(seed));
-        img.width = visualSize - 6;
-        img.height = visualSize - 6;
+        img.width = visualSize - 4;
+        img.height = visualSize - 4;
         img.alt = "";
         img.style.cssText = "border-radius:50%;";
         frame.append(img);
@@ -978,7 +968,7 @@ export default function BeaconMap(props: MapProps) {
           appendMapProjector(node, tone,
             pinInset + visualSize - 5,
             projection.height,
-            Math.round(projection.width * visualSize / baselineSize),
+            projection.width,
             projection.opacity * (quiet ? 0.2 : identity?.light ?? 1),
             "beacon");
         if (street && !dot && !compact) {
@@ -991,7 +981,7 @@ export default function BeaconMap(props: MapProps) {
         const badge = document.createElement("span");
         if (!dot) addBeaconGlyph(badge, text as Category, beaconGlyphSize(visualSize), customIcon);
         if (publicMarker && !dot) badge.dataset.publicBeaconFace = "true";
-        badge.style.cssText = `position:relative;box-sizing:border-box;flex-shrink:0;width:${visualSize}px;height:${visualSize}px;border:${dot ? 1 : compact ? 2 : 3}px solid ${dot ? colors.white : identity?.lifecycle === "cancelled" ? "#D4969D" : tone};border-radius:${publicMarker && !dot ? (compact ? 8 : 11) : visualSize / 2}px;background:${dot ? tone : tintMapColor(colors.surface, tone)};display:flex;align-items:center;justify-content:center;box-shadow:${dot ? "none" : `0 0 10px ${tone}85,0 3px 10px #172c2940`};font-size:${compact ? 20 : 22}px;`;
+        badge.style.cssText = `position:relative;box-sizing:border-box;flex-shrink:0;width:${visualSize}px;height:${visualSize}px;border:${dot ? 1 : 2}px solid ${dot ? colors.white : identity?.lifecycle === "cancelled" ? "#D4969D" : tone};border-radius:${publicMarker && !dot ? (compact ? 8 : 11) : visualSize / 2}px;background:${dot ? tone : tintMapColor(colors.surface, tone)};display:flex;align-items:center;justify-content:center;box-shadow:${dot ? "none" : selectedPin ? `0 0 10px ${tone}85` : `0 0 6px ${tone}50,0 2px 5px #172c2926`};font-size:${compact ? 20 : 22}px;`;
         if (dot) {
           badge.dataset.testid = "map-single-stellar-beacon";
           badge.style.border = "0";
@@ -1004,14 +994,14 @@ export default function BeaconMap(props: MapProps) {
         if (!dot && (petalRing?.upcoming ?? identity?.lifecycle === "upcoming")) {
           badge.style.borderColor = "transparent";
           appendUpcomingBeaconRing(badge, visualSize, publicMarker ? (compact ? 8 : 11) : visualSize / 2,
-            petalRing?.faceSize ?? visualSize, compact ? 2 : 3, tone);
+            petalRing?.faceSize ?? visualSize, 2, tone);
         }
         if (upperLight) {
           const { level, color, glowOpacity } = upperLight;
           const inner = Math.round(glowOpacity * (street && !compact ? 255 : 120)).toString(16).padStart(2, "0");
           const outer = Math.round(glowOpacity * (street && !compact ? 132 : 35)).toString(16).padStart(2, "0");
           const prominent = !compact && (level === 1 || level === 2);
-          const haloRadius = compact || !street ? 8 : level === 1 ? 36 : level === 2 ? 19 : level === 3 ? 13 : 10;
+          const haloRadius = compact || !street ? 8 : level === 1 ? 23 : level === 2 ? 14 : level === 3 ? 13 : 10;
           const shadow = prominent ? "0 4px 12px #11182777" : `0 3px ${compact ? 5 : 9}px #11182744`;
           const glow = `0 0 ${compact ? 3 : level === 1 ? 13 : prominent ? 8 : 6}px ${color}${inner},0 0 ${haloRadius}px ${color}${outer},${shadow}`;
           badge.style.boxShadow = glow;
@@ -1036,7 +1026,7 @@ export default function BeaconMap(props: MapProps) {
         }
         if (!dimmed && !dot && (street || presentationMode.current === "swarm")) {
           const badges = beaconMarkerSlots(identity ?? EMPTY_MARKER_STATE, {
-            size: visualSize, street: street && !compact, selected: selectedPin, petal: detached,
+            size: visualSize, street: street && !compact, selected: selectedPin, petal: detached && (petalRing?.faceSize ?? 24) < 30,
             crowded: badgeCrowded || compact || (!!beaconName && !!stopNumber), publicMarker, count: count != null,
           });
           if (badges.length) {
@@ -1044,13 +1034,12 @@ export default function BeaconMap(props: MapProps) {
             row.dataset.testid = "beacon-marker-badges";
             row.setAttribute("aria-hidden", "true");
             row.style.cssText = `position:absolute;inset:0;pointer-events:none;`;
-            for (const { kind, slot, left, top, diameter, glyphSize } of badges) {
-              const { color, testId, path, filled } = beaconBadgeArtwork[kind];
+            for (const { color, testId, path, slot, left, top, diameter, glyphSize } of badges) {
               const item = document.createElement("span");
               item.dataset.testid = testId;
               item.dataset.badgeSlot = slot;
-              item.style.cssText = `position:absolute;left:${left}px;top:${top}px;box-sizing:border-box;width:${diameter}px;height:${diameter}px;border-radius:50%;border:1px solid ${colors.surface};background:${color};color:${MAP_BADGE_INK};display:grid;place-items:center;`;
-              item.innerHTML = `<svg width="${glyphSize}" height="${glyphSize}" viewBox="${beaconBadgeViewBox(kind)}" fill="${filled ? "currentColor" : "none"}" stroke="${filled ? "none" : "currentColor"}" stroke-width="2.5" stroke-linecap="round"><path d="${path}"/></svg>`;
+              item.style.cssText = `position:absolute;left:${left}px;top:${top}px;box-sizing:border-box;width:${diameter}px;height:${diameter}px;border-radius:38%;border:1px solid ${color}88;background:${MAP_BADGE_SURFACE};color:${color};display:grid;place-items:center;`;
+              item.innerHTML = `<svg width="${glyphSize}" height="${glyphSize}" viewBox="0 0 16 16" fill="currentColor" fill-rule="evenodd"><path d="${path}"/></svg>`;
               row.append(item);
             }
             face.append(row);
@@ -1202,7 +1191,9 @@ export default function BeaconMap(props: MapProps) {
         group.members.length === 1
           ? [group.members[0].id] : [])),
       m.getZoom(),
-      (id) => id === `beacon:${selectedActivityId}` || id === `beacon:${selectedPublicBeaconId}` || id === `person:${selectedPersonId}` ? 0 : markerStates.get(id.slice(7))?.owned ? 1 : id.startsWith("person:") || markerStates.get(id.slice(7))?.friendHosted ? 2 : 3,
+      (id) => id === `beacon:${selectedActivityId}` || id === `beacon:${selectedPublicBeaconId}` || id === `person:${selectedPersonId}` ? 0 : (markerStates.get(id.slice(7))?.owned || markerStates.get(id.slice(7))?.joined) ? 1 : id.startsWith("person:") || markerStates.get(id.slice(7))?.friendHosted ? 2 : 3,
+      mapLabelObstacles(presentations),
+      presentationMode.current,
     );
     for (const id of markerLabels) renderedSingletonIds.add(id);
     const pulseBudget = Math.max(
@@ -1213,8 +1204,8 @@ export default function BeaconMap(props: MapProps) {
         (contextPoints.length - planningPoints.length) -
         Number(!!selected),
     );
-    const crowdedBadges = crowdedBeaconMarkers(presentations, m.getZoom(), id =>
-      beaconFaceSize(markerStates.get(id.slice(7)), 40, presentationMode.current === "stack"));
+    const crowdedBadges = crowdedBeaconMarkers(presentations, m.getZoom(), () =>
+      markerVisualSize("beacon", presentationMode.current === "stack" ? "close" : "medium"));
     const contextActivityIds = new Set(contextPoints.flatMap((point) => point.activityId ? [point.activityId] : []));
     const planStopIds = new Set(contextPoints.flatMap((point) => point.stopNumber && point.activityId ? [point.activityId] : []));
     const liveSingletonIds = new Set((presentationMode.current === "stack" ? [...markerStates] : [])
@@ -1440,13 +1431,6 @@ export default function BeaconMap(props: MapProps) {
         );
       };
       const clusterKey = `cluster:${cluster.id}`;
-      const dimmed =
-        contextPoints.some((point) => point.activityId) &&
-        !cluster.members.some((member) =>
-          contextPoints.some(
-            (point) => member.id === `beacon:${point.activityId}`,
-          ),
-        );
       const visualRevision = JSON.stringify([
         presentation.mode,
         presentation.scale,
@@ -1479,7 +1463,6 @@ export default function BeaconMap(props: MapProps) {
         categories,
         reducedMotion,
         !!onPick,
-        dimmed,
       ]);
       const constellationMarker = markerCache.use(
         clusterKey,
@@ -1510,7 +1493,7 @@ export default function BeaconMap(props: MapProps) {
             },
             friendOpacity: (point) => mapPersonOpacity(models.get(point.id)?.age ?? "", false),
             categoryColor: (category) => categories[category].color,
-            beaconState: (point) => !dimmed && !onPick ? markerStates.get(point.id.slice(7)) : undefined,
+            beaconState: (point) => !onPick ? markerStates.get(point.id.slice(7)) : undefined,
           });
           rendered.node.setAttribute(
             "aria-label",
@@ -1519,7 +1502,6 @@ export default function BeaconMap(props: MapProps) {
               .filter(Boolean)
               .join("; ")}`,
           );
-          if (dimmed) rendered.node.style.opacity = "0.65";
           L.DomEvent.disableClickPropagation(rendered.node);
           L.DomEvent.disableScrollPropagation(rendered.node);
           if (onPick) {
@@ -1572,8 +1554,7 @@ export default function BeaconMap(props: MapProps) {
           0,
           categories[a.category].color,
           selectedActivityId === a.id,
-          (!!selectedActivityId && selectedActivityId !== a.id) ||
-            (contextPoints.some((point) => point.activityId) && !context),
+          false,
           "",
           "unknown",
           liveSingletonIds.has(a.id),
@@ -1581,7 +1562,7 @@ export default function BeaconMap(props: MapProps) {
             ? "Suggestion"
             : context
               ? "In focus"
-              : m.getZoom() >= 15
+              : presentationMode.current === "stack" && markerLabels.has(`beacon:${a.id}`)
                 ? mapTimeChip(a, now)
                 : "",
           state,

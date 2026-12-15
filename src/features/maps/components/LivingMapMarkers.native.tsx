@@ -148,7 +148,7 @@ const MemberArtwork = React.memo(function MemberArtwork({
         {model.kind === "person" && (
           <AvatarStatusBadge state={model.availability} size={8} />
         )}
-        {showIdentity && model.kind === "beacon" && <BeaconMarkerBadgeRow state={model.markerState} size={32} petal showRelevance={showSaved} />}
+        {showIdentity && model.kind === "beacon" && <BeaconMarkerBadgeRow state={model.markerState} size={32} petal={renderedSize < 30} showRelevance={showSaved} />}
       </View>
     </View>
   );
@@ -490,7 +490,11 @@ function LivingMapPinComponent({
               zIndex: 40,
             }}
           >
-            {count.parts.map((part, index) => (
+            {count.compact ? (
+              <Text style={{ color: clusterCountPaint.ink, fontSize: count.fontSize, fontWeight: "700" }}>
+                {count.total}
+              </Text>
+            ) : count.parts.map((part, index) => (
               <React.Fragment key={part.kind}>
                 {index > 0 && <Text style={{ color: clusterCountPaint.ink, fontSize: count.fontSize }}>·</Text>}
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 3 }}>

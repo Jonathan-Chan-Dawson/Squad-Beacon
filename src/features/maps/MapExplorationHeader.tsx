@@ -175,7 +175,7 @@ export function MapExplorationHeader({
     height: 44,
     borderRadius: 22,
     borderWidth: 1,
-    borderColor: selected ? colors.primary : colors.outline,
+    borderColor: selected ? colors.primary : colors.outline + "99",
     backgroundColor: selected
       ? colors.primaryContainer + "EB"
       : colors.surface + "DF",

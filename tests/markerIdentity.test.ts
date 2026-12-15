@@ -8,7 +8,6 @@ import {
   beaconPinEmphasis,
   beaconMarkerSlots,
   beaconMarkerColor,
-  beaconFaceSize,
   beaconGlyphSize,
   visibleMapLabels,
   markerStateLabel,
@@ -126,7 +125,7 @@ test("selection and live status preserve the relationship's projector hue and si
   const live = beaconPinEmphasis(state(), false, "#FF9999")!;
   const selected = beaconPinEmphasis(state(), true, "#FF9999")!;
   assert.deepEqual(selected, live);
-  assert.equal(live.color, "#E8A54D");
+  assert.equal(live.color, "#FFD462");
 
   activity.approval_required = true;
   data.rsvps.find((row) => row.activity_id === activity.id)!.approved = false;
@@ -156,7 +155,7 @@ test("selection and live status preserve the relationship's projector hue and si
   assert.equal(state().participatingLive, false);
   const owned = beaconPinEmphasis(state(), false, "#FF9999")!;
   assert.equal(owned.level, 1);
-  assert.equal(owned.color, "#FFD66B");
+  assert.equal(owned.color, "#FFB547");
   assert.deepEqual([selected, live, owned].map(({ beamHeight }) => beamHeight), [24, 24, 24]);
   assert.equal(beaconPinEmphasis({ ...state(), lifecycle: "ended" }, true, "#FF9999"), null);
 });
@@ -165,22 +164,27 @@ test("badges and nearby labels make room for the highest-priority identity", () 
   const state = { ...EMPTY_MARKER_STATE, owned: true, friendHosted: true, saved: true, interest: true, live: true };
   const slots = (props: Parameters<typeof beaconMarkerSlots>[1]) =>
     Object.fromEntries(beaconMarkerSlots(state, props).map(({ slot, kind }) => [slot, kind]));
-  assert.deepEqual(slots({ size: 40, street: true }), { identity: "ownership", lifecycle: "live" });
-  assert.deepEqual(slots({ size: 40, street: true, selected: true }), { identity: "ownership", saved: "saved", context: "interest", lifecycle: "live" });
-  assert.deepEqual(slots({ size: 40, street: true, selected: true, count: true }), { identity: "ownership", saved: "saved", lifecycle: "live" });
+  assert.deepEqual(slots({ size: 40, street: true }), { identity: "ownership", saved: "saved", lifecycle: "live" });
+  assert.deepEqual(slots({ size: 40, street: true, selected: true }), { identity: "ownership", saved: "saved", lifecycle: "live" });
+  assert.deepEqual(slots({ size: 40, street: true, selected: true, count: true }), { identity: "ownership", lifecycle: "live" });
   assert.deepEqual(slots({ size: 40, street: true, selected: true, crowded: true }), { identity: "ownership", lifecycle: "live" });
   assert.deepEqual(slots({ size: 32, petal: true }), { identity: "ownership" });
   const saved = beaconMarkerSlots({ ...EMPTY_MARKER_STATE, saved: true }, { size: 40, street: true });
-  assert.deepEqual(saved.map(({ slot, kind, left, diameter, glyphSize }) => [slot, kind, left, diameter, glyphSize]), [["saved", "saved", 28, 12, 9]]);
+  assert.deepEqual(saved.map(({ slot, kind, left, diameter, glyphSize }) => [slot, kind, left, diameter, glyphSize]), [["saved", "saved", 26, 14, 11]]);
   assert.equal(beaconMarkerSlots(state, { size: 60, street: true })[0]?.diameter, 14);
   assert.deepEqual([30, 40, 44, 66].map(beaconGlyphSize), [16, 21, 23, 30]);
-  assert.equal(beaconFaceSize({ ...state, count: 1000 }, 40, true), 66);
   const points = [
     { id: "beacon:owned", kind: "beacon" as const, latitude: 41.88, longitude: -87.64 },
     { id: "person:chosen", kind: "person" as const, latitude: 41.88, longitude: -87.64 },
   ];
   const ids = new Set(points.map((point) => point.id));
+  assert.equal(visibleMapLabels(points, ids, 14, () => 3).size, 0);
+  assert.deepEqual([...visibleMapLabels(points, ids, 14, () => 1)], ["beacon:owned"]);
+  assert.equal(visibleMapLabels(points, ids, 12.1, () => 1, [], "atmosphere").size, 0);
   assert.deepEqual([...visibleMapLabels(points, ids, 13, (id) => id === "person:chosen" ? 0 : 1)], ["person:chosen"]);
+  const obstacles = [{ ...points[0], id: "cluster", size: 72 }];
+  assert.equal(visibleMapLabels(points, ids, 14, () => 1, obstacles).size, 0);
+  assert.deepEqual([...visibleMapLabels(points, ids, 14, id => id === "person:chosen" ? 0 : 1, obstacles)], ["person:chosen"]);
 });
 
 test("marker lookups fail closed across accounts, unreadable Beacons and blocked hosts", () => {

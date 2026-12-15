@@ -7,16 +7,12 @@ import {
   markerStateLabel,
   beaconPinEmphasis,
   beaconMarkerSlots,
-  beaconFaceSize,
   quietBeacon,
   mapPersonOpacity,
-  beaconBadgeArtwork,
-  beaconBadgeViewBox,
   beaconMarkerColor,
   tintMapColor,
-  MAP_BADGE_INK,
+  MAP_BADGE_SURFACE,
   beaconGlyphSize,
-  PUBLIC_BEACON_FACE_SIZE,
   distantBeaconPinEmphasis,
   BEACON_LIVE_BEAM_HEIGHT,
   BEACON_SELECTED_BEAM_HEIGHT,
@@ -315,7 +311,7 @@ export function BeaconPinLight({
   lighting,
   inset = 0,
   compact = false,
-  faceSize = compact ? 32 : 40,
+  faceSize = markerVisualSize("beacon", compact ? "medium" : "close"),
 }: {
   lighting: NonNullable<ReturnType<typeof beaconPinEmphasis>>;
   inset?: number;
@@ -323,7 +319,7 @@ export function BeaconPinLight({
   faceSize?: number;
 }) {
   const { level, color, core, beamHeight, beamWidth, coreWidth, beamOpacity, glowOpacity } = lighting;
-  const spread = compact ? faceSize / 2 + 7 : level === 1 ? 46 : level === 2 ? 33 : level === 3 ? 29 : 27;
+  const spread = compact ? faceSize / 2 + 7 : level === 1 ? 35 : level === 2 ? 27 : level === 3 ? 29 : 27;
   return (
     <>
       <Svg pointerEvents="none" width={spread * 2} height={spread * 2} style={{ position: "absolute", top: inset + faceSize / 2 - spread, left: "50%", marginLeft: -spread }}>
@@ -424,16 +420,13 @@ export function BeaconMarkerArtwork({
   const { colors } = useTheme();
   const markerColor = beaconMarkerColor(markerState);
   const artworkWidth = raisedPin && selected ? 116 : beaconName ? BEACON_NAME_MAX_WIDTH : 78;
-  const streetSize = publicMarker ? PUBLIC_BEACON_FACE_SIZE : markerVisualSize("beacon");
-  const baselineSize = lightingTier !== "close" && !stopNumber ? publicMarker ? 34 : 30 : streetSize;
-  const visualSize = beaconFaceSize(markerState, baselineSize, lightingTier === "close");
-  const growth = visualSize - baselineSize;
+  const visualSize = markerVisualSize("beacon", stopNumber ? "close" : lightingTier === "micro" ? "far" : lightingTier);
   const quiet = quietBeacon(markerState);
   const decision = decisionKind && (lightingTier === "close" || lightingTier === "medium")
     ? planningMarkerArtwork[decisionKind] : undefined;
-  const count = lightingTier === "close" && !dimmed && (publicMarker || (markerState.count ?? 0) >= 30) ? markerState.count : undefined;
+  const count = lightingTier === "close" && selected && !dimmed && (publicMarker || (markerState.count ?? 0) >= 30) ? markerState.count : undefined;
   const pinInset = raisedPin ? (selected ? NATIVE_SELECTED_LIGHT_INSET : NATIVE_BEACON_LIGHT_INSET) : 0;
-  const tipY = pinInset + (publicMarker ? visualSize : streetSize + growth) + BEACON_PIN_TIP.height - BEACON_PIN_TIP.overlap;
+  const tipY = pinInset + visualSize + BEACON_PIN_TIP.height - BEACON_PIN_TIP.overlap;
   const lighting = lightEnabled && !dimmed
     ? beaconPinEmphasis(markerState, selected, categoryColor)
     : null;
@@ -447,7 +440,7 @@ export function BeaconMarkerArtwork({
       <View
         style={{
           width: artworkWidth,
-          height: (streetTime || beaconName ? 70 : 56) + pinInset + (projectionRoom ? NATIVE_PROJECTION_ROOM : 0) + growth,
+          height: (streetTime || beaconName ? 70 : 56) + pinInset + (projectionRoom ? NATIVE_PROJECTION_ROOM : 0),
           opacity: quiet && !dimmed ? 0.52 : 1,
           paddingTop: pinInset,
           alignItems: "center",
@@ -457,7 +450,7 @@ export function BeaconMarkerArtwork({
         {projection ? (
           <MapProjector kind="beacon" center={artworkWidth / 2}
             color={markerColor} top={pinInset + visualSize - 5}
-            {...projection} width={Math.round(projection.width * visualSize / baselineSize)} opacity={projection.opacity * (quiet ? 0.2 : markerState.light ?? 1)} />
+            {...projection} opacity={projection.opacity * (quiet ? 0.2 : markerState.light ?? 1)} />
         ) : showProjection && !quiet ? <BeaconPinTip color={markerColor} faceBottom={pinInset + visualSize} /> : null}
         {selected && !dimmed && <View pointerEvents="none" testID="map-marker-selection-ring" style={{ position: "absolute", top: tipY - 15, left: "50%", marginLeft: -15, width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderStyle: "dotted", borderColor: mapIdentityColors.selection }} />}
         <View
@@ -471,9 +464,9 @@ export function BeaconMarkerArtwork({
             backgroundColor: tintMapColor(colors.surface, markerColor),
             alignItems: "center",
             justifyContent: "center",
-            elevation: 5,
+            elevation: selected ? 5 : 3,
             shadowColor: markerColor,
-            shadowOpacity: dimmed ? 0 : 0.26,
+            shadowOpacity: dimmed ? 0 : selected ? 0.26 : 0.17,
             shadowRadius: 5,
             shadowOffset: { width: 0, height: 3 },
           }}
@@ -572,12 +565,10 @@ function BeaconMapPinComponent({
 }) {
   const stateLabel = markerStateLabel(markerState);
   const pinInset = selected ? NATIVE_SELECTED_LIGHT_INSET : NATIVE_BEACON_LIGHT_INSET;
-  const streetSize = publicMarker ? PUBLIC_BEACON_FACE_SIZE : markerVisualSize("beacon");
-  const baselineSize = lightingTier !== "close" && !stopNumber ? publicMarker ? 34 : 30 : streetSize;
-  const growth = beaconFaceSize(markerState, baselineSize, lightingTier === "close") - baselineSize;
-  const tipBottom = pinInset + (publicMarker ? baselineSize + BEACON_PIN_TIP.height - BEACON_PIN_TIP.overlap : markerVisualSize("beacon") / 2 + BEACON_FACE_TO_TIP) + growth;
+  const visualSize = markerVisualSize("beacon", stopNumber ? "close" : lightingTier === "micro" ? "far" : lightingTier);
+  const tipBottom = pinInset + visualSize + BEACON_PIN_TIP.height - BEACON_PIN_TIP.overlap;
   const markerHeight = (streetTime || beaconName ? 70 : 56) + pinInset +
-    (showProjection || compactProjection ? NATIVE_PROJECTION_ROOM : 0) + growth;
+    (showProjection || compactProjection ? NATIVE_PROJECTION_ROOM : 0);
   const label = `${stopNumber ? `Plan stop ${stopNumber}` : publicMarker ? "Public Beacon" : "Map"}: ${title}${decisionKind ? `, ${planningMarkerArtwork[decisionKind].label}` : ""}${stateLabel ? `, ${stateLabel}` : ""}`;
   const tracking = useMarkerTracking(
     `${JSON.stringify(markerState)}:${id}:${categoryColor}:${selected}:${dimmed}:${streetTime ?? ""}:${beaconName ?? ""}:${appearanceKey}:${dot}:${showProjection}:${compactProjection}:${lightingTier}:${publicMarker}:${badgeCrowded}:${icon ?? ""}:${stopNumber ?? ""}:${decisionKind ?? ""}:${cosmetic?.frame ?? ""}:${cosmetic?.beam ?? ""}`,
@@ -710,7 +701,7 @@ function FriendMapPinComponent({
   const tracking = useMarkerTracking(
     `${location.id}:${avatarKey}:${profile.name}:${profile.avatar_seed ?? ""}:${profile.avatar_style ?? ""}:${availabilityColor}:${availabilityLabel}:${availabilityDetail?.progress}:${availabilityDetail?.arcColor}:${personBadges?.join(",")}:${ageLabel}:${showLabel}:${street}:${selected}:${appearanceKey}:${avatarRevision}`,
   );
-  const avatarSize = street ? 32 : 24;
+  const avatarSize = markerVisualSize("person", street ? "close" : "medium");
   const markerHeight = 54;
   return (
     <Marker
@@ -734,7 +725,7 @@ function FriendMapPinComponent({
           style={{
             width: avatarSize,
             height: avatarSize,
-            opacity: mapPersonOpacity(ageLabel, selected),
+            opacity: mapPersonOpacity(ageLabel, selected) * (selected ? 1 : 0.88),
             borderRadius: avatarSize / 2,
             borderColor: availabilityColor,
             borderWidth: 1.5,
@@ -747,7 +738,7 @@ function FriendMapPinComponent({
         >
           <FriendMapAvatar
             profile={profile}
-            size={avatarSize - 6}
+            size={avatarSize - 4}
             onImageLoad={() => {
               if (loadedAvatarKey.current === avatarKey) return;
               loadedAvatarKey.current = avatarKey;
@@ -967,7 +958,7 @@ function ClusterMapPinComponent({
                       (activity) =>
                         `beacon:${activity.id}` === member.id &&
                         ownsMapBeacon(data, activity, userId),
-                    ) && <OwnershipStar small />}
+                    ) && <BeaconMarkerBadgeRow size={iconSize} state={{ ...EMPTY_MARKER_STATE, owned: true }} petal />}
                   </View>
                 ) : (
                   <View>
@@ -1021,52 +1012,19 @@ export const ClusterMapPin = React.memo(
 );
 
 export function BeaconMarkerBadgeRow({ state, ...options }: { state: BeaconMarkerState } & Parameters<typeof beaconMarkerSlots>[1]) {
-  const { colors } = useTheme();
   const badges = beaconMarkerSlots(state, options);
   if (!badges.length) return null;
   return (
     <View testID="beacon-marker-badges" pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0, zIndex: 6 }}>
-      {badges.map(({ kind, slot, left, top, diameter, glyphSize }) => {
-        const { color, testId, path, filled } = beaconBadgeArtwork[kind];
-        const ink = MAP_BADGE_INK;
+      {badges.map(({ color, testId, path, slot, left, top, diameter, glyphSize }) => {
         return (
-          <View key={slot} testID={testId} style={{ position: "absolute", left, top, width: diameter, height: diameter, borderRadius: diameter / 2, borderWidth: 1, borderColor: colors.surface, backgroundColor: color, alignItems: "center", justifyContent: "center" }}>
-            <Svg width={glyphSize} height={glyphSize} viewBox={beaconBadgeViewBox(kind)}>
-              <Path d={path} fill={filled ? ink : "none"} stroke={filled ? "none" : ink} strokeWidth={2.5} strokeLinecap="round" />
+          <View key={slot} testID={testId} style={{ position: "absolute", left, top, width: diameter, height: diameter, borderRadius: diameter * 0.38, borderWidth: 1, borderColor: color + '88', backgroundColor: MAP_BADGE_SURFACE, alignItems: "center", justifyContent: "center" }}>
+            <Svg width={glyphSize} height={glyphSize} viewBox="0 0 16 16">
+              <Path d={path} fill={color} fillRule="evenodd" />
             </Svg>
           </View>
         );
       })}
-    </View>
-  );
-}
-
-export function OwnershipStar({ small = false }: { small?: boolean }) {
-  return (
-    <View
-      testID="beacon-ownership-star"
-      pointerEvents="none"
-      accessible={false}
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      style={{
-        position: "absolute",
-        right: small ? -2 : -6,
-        bottom: -4,
-        width: small ? 12 : 16,
-        height: small ? 12 : 16,
-        borderRadius: 9,
-        borderWidth: 1,
-        borderColor: "#FFFFFF",
-        backgroundColor: mapIdentityColors.ownership,
-        shadowColor: mapIdentityColors.ownership,
-        shadowOpacity: 0.5,
-        shadowRadius: 3,
-        alignItems: "center",
-        justifyContent: "center",
-      }}
-    >
-      <Text style={{ color: "#33230C", fontSize: small ? 8 : 10 }}>★</Text>
     </View>
   );
 }

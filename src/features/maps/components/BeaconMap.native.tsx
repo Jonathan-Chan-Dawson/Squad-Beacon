@@ -2,7 +2,6 @@ import { beaconPreviewPadding } from "../tooltipConstants";
 import {
   EMPTY_MARKER_STATE,
   publicBeaconMarkerState,
-  beaconFaceSize,
   beaconMarkerColor,
   planningMarkerArtwork,
   planningFaceSize,
@@ -35,7 +34,7 @@ import {
 import { MapProjector } from "./MapProjector";
 import { PlanningPinFace } from "./PlanningPinFace";
 import { clusterProjectionAccent, planningProjectionDimensions } from "../projector";
-import { bloomGeometry } from "../clusterBloom";
+import { bloomGeometry, mapLabelObstacles } from "../clusterBloom";
 import { LivingMapPin } from "./LivingMapMarkers.native";
 import React, {
   useCallback,
@@ -72,6 +71,7 @@ import { useReducedMotion } from "@/src/shared/design-system";
 import type { MapProps } from "@/src/features/maps/components/BeaconMap";
 import {
   formatLocationAge,
+  markerVisualSize,
   MAP_MAX_ZOOM,
   MAX_RENDERED_MAP_FEATURES,
 } from "@/src/features/maps/cluster";
@@ -741,9 +741,9 @@ export default function BeaconMap({
       friendsProminent,
     ],
   );
-  const crowdedBadges = useMemo(() => crowdedBeaconMarkers(presentations, zoom, id =>
-    beaconFaceSize(markerStates.get(id.slice(7)), 40, presentationMode === "stack")
-  ), [presentations, zoom, markerStates, presentationMode]);
+  const crowdedBadges = useMemo(() => crowdedBeaconMarkers(presentations, zoom, () =>
+    markerVisualSize("beacon", presentationMode === "stack" ? "close" : "medium")
+  ), [presentations, zoom, presentationMode]);
   const [artworkCache] = useState(() => new ClusterArtworkCache());
   const memberModels = useMemo(
     () =>
@@ -802,7 +802,9 @@ export default function BeaconMap({
       group.members.length === 1
         ? [group.members[0].id] : [])),
     zoom,
-    (id) => id === `beacon:${selectedActivityId}` || id === `beacon:${selectedPublicBeaconId}` || id === `person:${selectedPersonId}` ? 0 : markerStates.get(id.slice(7))?.owned ? 1 : id.startsWith("person:") || markerStates.get(id.slice(7))?.friendHosted ? 2 : 3,
+    (id) => id === `beacon:${selectedActivityId}` || id === `beacon:${selectedPublicBeaconId}` || id === `person:${selectedPersonId}` ? 0 : (markerStates.get(id.slice(7))?.owned || markerStates.get(id.slice(7))?.joined) ? 1 : id.startsWith("person:") || markerStates.get(id.slice(7))?.friendHosted ? 2 : 3,
+    mapLabelObstacles(presentations),
+    presentationMode,
   );
   for (const id of markerLabels) renderedSingletonIds.add(id);
   const [cameraMoving, setCameraMoving] = useState(false);
@@ -1284,7 +1286,7 @@ export default function BeaconMap({
               ? context.suggestion
                 ? "Suggestion"
                 : "In focus"
-              : nativeMapZoom(region.longitudeDelta, mapSize.width) >= 15
+              : presentationMode === "stack" && markerLabels.has(`beacon:${activity.id}`)
                 ? mapTimeChip(activity, now)
                 : undefined;
             return (
@@ -1305,10 +1307,7 @@ export default function BeaconMap({
                 categoryColor={categoryColors[activity.category]}
                 cosmetic={beaconMapLook(identityData.equipped_looks?.[activity.id])}
                 selected={selectedPin}
-                dimmed={
-                  (!!selectedActivityId && !selectedPin) ||
-                  (contextPoints.some((point) => point.activityId) && !context)
-                }
+                dimmed={false}
                 showProjection={presentationMode === "stack"}
                 lightingTier={lightingTier[presentationMode]}
                 compactProjection={presentationMode === "swarm"}

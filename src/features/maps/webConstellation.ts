@@ -294,7 +294,8 @@ export function webConstellation(
     clusterBadge.style.width = `${anchor.width}px`;
     clusterBadge.style.height = `${anchor.height}px`;
     clusterBadge.style.font = `700 ${anchor.fontSize}px/${anchor.height - 2}px system-ui`;
-    renderCount(clusterBadge, anchor.parts, anchor.fontSize);
+    if (anchor.compact) clusterBadge.textContent = String(anchor.total);
+    else renderCount(clusterBadge, anchor.parts, anchor.fontSize);
     clusterBadge.setAttribute(
       "aria-label",
       `${clusterCountAccessibilityLabel(anchor.peopleCount, anchor.beaconTotal, anchor.planningTotal)}. Nearby does not mean attending. ${presentation.group.members.length <= 5 ? "Choose from nearby items" : "Open searchable cluster explorer"}`,
@@ -309,6 +310,7 @@ export function webConstellation(
     clusterBadge.style.boxSizing = "border-box";
     clusterBadge.onclick = (event) => {
       event.stopPropagation();
+      if (!explorer) return items[0]?.click();
       options.open(
         geometry.countBadge?.activation === "friends" ? "Friends" : undefined,
       );

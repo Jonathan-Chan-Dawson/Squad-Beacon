@@ -199,16 +199,10 @@ test("cached camera queries keep both sides of the antimeridian and handle world
   }
 });
 
-test("marker visuals keep the fixed activity and friend sizes", () => {
-  assert.deepEqual(
-    [markerVisualSize("beacon", 12), markerVisualSize("beacon", 17)],
-    [40, 40],
-  );
-  assert.deepEqual(
-    [markerVisualSize("person", 12), markerVisualSize("person", 17)],
-    [34, 34],
-  );
-  assert.ok(markerVisualSize("beacon", 15) > markerVisualSize("person", 15));
+test("marker sizes follow stable tiers and people stay smaller", () => {
+  const tiers = ["far", "medium", "close"] as const;
+  assert.deepEqual(tiers.map(tier => markerVisualSize("beacon", tier)), [30, 32, 36]);
+  assert.deepEqual(tiers.map(tier => markerVisualSize("person", tier)), [17, 20, 24]);
 });
 
 test("Supercluster caps rendered groups while retaining all visible members", () => {

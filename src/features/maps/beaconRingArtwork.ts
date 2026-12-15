@@ -1,6 +1,6 @@
 /** Shared SVG stroke in face coordinates. Petals use their final on-screen size. */
 export function upcomingBeaconRing(size: number, radius: number, renderedSize = size) {
-  const segments = renderedSize >= 36 ? 6 : renderedSize >= 24 ? 4 : 3;
+  const segments = renderedSize >= 32 ? 5 : 3;
   const strokeWidth = size >= 36 ? 3.2 : 2.6;
   const inset = strokeWidth / 2 + 0.3;
   const edge = size - inset;

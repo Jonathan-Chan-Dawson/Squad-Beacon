@@ -41,7 +41,7 @@ test("planning pins share mixed blooms and selected pins remain independent", ()
   assert.ok(groups.some((group) => bloomGeometry(group).countBadge?.planningTotal === 1));
 });
 
-test("mixed pills retain both totals at every zoom, including when peeks fit", () => {
+test("one activity with friends uses avatars nearby and exact counts on regional stars", () => {
   const anchor = { latitude: 41.885, longitude: -87.642 };
   const members: ClusterPoint[] = [
     { ...anchor, id: "beacon:coffee", kind: "beacon", category: "Social" },
@@ -50,15 +50,30 @@ test("mixed pills retain both totals at every zoom, including when peeks fit", (
   for (const mode of ["stack", "swarm", "atmosphere", "micro"] as const) {
     const item = nativePresentation({ ...anchor, id: "mixed", members }, mode, {}, new Set());
     const geometry = bloomGeometry(item);
-    assert.equal(geometry.countBadge?.text, "👥 12 · ✦ 1");
-    assert.equal(geometry.countBadge?.activation, "cluster");
-    assert.equal(geometry.satellites.length, mode === "stack" ? 6 : mode === "swarm" ? 4 : 0);
+    if (mode !== "micro") {
+      assert.equal(geometry.countBadge, undefined);
+    } else {
+      assert.equal(geometry.countBadge?.text, "👥 12 · ✦ 1 · ▤ 0");
+      assert.equal(geometry.countBadge?.activation, "cluster");
+      const badge = geometry.countBadge!;
+      assert.equal(badge.compact, false);
+      assert.equal(badge.total, 13);
+      assert.equal(badge.offset.x, 0);
+      assert.ok(badge.offset.y <= (geometry.signal!.height + badge.height) / 2);
+      const shifted = bloomGeometry({
+        ...item,
+        decorationObstacles: [{ ...badge.offset, width: badge.width, height: badge.height }],
+      });
+      assert.equal(shifted.countBadge?.total, 13);
+      assert.deepEqual(shifted.countBadge!.offset, badge.offset);
+    }
+    assert.equal(geometry.satellites.length, mode === "micro" ? 0 : mode === "atmosphere" ? 1 : 2);
     if (geometry.distant) {
       assert.equal(geometry.primary.length, 0);
       assert.equal(geometry.shadowSize, 0);
     }
     const singleton = nativePresentation({ ...anchor, id: "single", members: members.slice(0, 1) }, mode, {}, new Set());
-    assert.equal(bloomGeometry(singleton).countBadge, undefined);
+    assert.equal(bloomGeometry(singleton).countBadge?.text, mode === "micro" ? "👥 0 · ✦ 1 · ▤ 0" : undefined);
   }
 });
 
@@ -80,7 +95,7 @@ for (const count of [2, 3, 4, 5, 6, 10, 11, 25])
     assert.ok(Math.abs(offsets.reduce((sum, p) => sum + p.x, 0)) < 1e-8);
     assert.ok(Math.abs(offsets.reduce((sum, p) => sum + p.y, 0)) < 1e-8);
     if (count === 2) assert.equal(offsets[0].x, -offsets[1].x);
-    if (count === 3) assert.equal(new Set(offsets.map((p) => p.x)).size, 3);
+    assert.equal(offsets.length, 2);
     assert.equal(layout.shadowTop + layout.shadowSize, layout.size);
     assert.deepEqual(CLUSTER_OWNERSHIP_ANCHOR, { right: 0, top: 0 });
   });
@@ -269,13 +284,37 @@ test("city and regional constellations use stable integrated facet budgets", () 
   })).reverse()), render("micro", members));
 });
 
+test("regional stars merge when fixed three-part counts overlap", () => {
+  const viewport = { centerLatitude: 0, centerLongitude: 0, width: 580, height: 860, zoom: 8 };
+  const unit = 360 / (256 * 2 ** viewport.zoom);
+  const input = Array.from({ length: 25 }, (_, index) =>
+    Array.from({ length: 2 }, (_, n): ClusterPoint => ({
+      id: `beacon:${index}:${n}`, kind: "beacon",
+      longitude: (index % 5 - 2) * 22 * unit,
+      latitude: (Math.floor(index / 5) - 2) * 70 * unit,
+    })),
+  );
+  const render = (points: ClusterPoint[]) => nativeMapPresentations(points, viewport, "micro");
+  assert.equal(render(input.slice(0, 2).flat()).length, 1);
+  assert.equal(render([...input[0], ...input[4]]).length, 2);
+  const stars = render(input.flat());
+  assert.equal(stars.length, 5);
+  assert.equal(stars.reduce((sum, star) => sum + bloomGeometry(star).countBadge!.total, 0), 50);
+  for (const star of stars) {
+    const { countBadge, signal } = bloomGeometry(star);
+    assert.deepEqual(countBadge!.parts.map(part => part.count), [0, star.beacons.length, 0]);
+    assert.deepEqual(countBadge!.offset, { x: 0, y: (signal!.height + countBadge!.height) / 2 });
+  }
+  assert.deepEqual(stars, render(input.flat().reverse()));
+});
+
 test("stellar sizes grow smoothly within the footprint cap", () => {
   const sizes = [2, 5, 15, 30, 100, 500, 1000, 10000].map(stellarDiameter);
   assert.equal(sizes[0], 18);
   assert.equal(sizes.at(-1), 56);
   assert.ok(sizes.every((size, index) => !index || size >= sizes[index - 1]));
 });
-test("crowded clusters retain artwork alongside exact counts at every tier", () => {
+test("crowded clusters keep artwork and yield only obstructed counts at every tier", () => {
   const anchor = { latitude: 0, longitude: 0 };
   const members: ClusterPoint[] = [
     { ...anchor, id: "beacon:1", kind: "beacon" },
@@ -306,7 +345,8 @@ test("crowded clusters retain artwork alongside exact counts at every tier", () 
       decorationObstacles: [{ x: 0, y: 0, width: 200, height: 200 }],
     });
     assert.ok(blocked.signal || blocked.primary.length);
-    assert.equal(blocked.countBadge?.text, petals.countBadge?.text);
+    assert.equal(blocked.countBadge?.total, mode === "micro" ? 3 : undefined);
+    assert.equal(item.group.members.length, 3);
   }
   assert.equal(crowded.countBadge?.text, petals.countBadge?.text);
 
@@ -315,7 +355,7 @@ test("crowded clusters retain artwork alongside exact counts at every tier", () 
     ...Array.from({ length: 12 }, (_, i) => ({ ...anchor, id: `beacon:more-${i}`, kind: "beacon" as const })),
   ] }, "atmosphere", {}, new Set());
   const compact = bloomGeometry({ ...larger, allowCityPetals: true });
-  assert.equal(compact.primary.length, 3);
+  assert.equal(compact.primary.length, 2);
   assert.equal(compact.signal, undefined);
   assert.equal(compact.countBadge?.text, "👥 1 · ✦ 14");
 });

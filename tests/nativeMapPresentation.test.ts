@@ -48,7 +48,7 @@ for (const count of [1, 2, 5, 6, 10, 11, 25]) {
     const snapshot = structuredClone(original);
     const [item] = nativeMapPresentations(original, viewport, "stack");
     assert.equal(item.group.members.length, count);
-    assert.ok(item.visible.length >= Math.min(count, 3) && item.visible.length <= Math.min(count, 4));
+    assert.equal(item.visible.length, Math.min(count, 3));
     assert.equal(item.overflow, count - item.visible.length);
     assert.equal(bloomGeometry(item).countBadge?.beaconTotal, count > 1 ? count : undefined);
     assert.equal(nativeStackOpensExplorer(count), count >= 6);
@@ -88,7 +88,7 @@ test("priority puts selected, owned and joined Beacons before category variety a
   );
   assert.equal(result.owned[0].id, "beacon:011");
   assert.equal(result.overflow, 11);
-  assert.ok(result.satellites.length <= 6);
+  assert.ok(result.satellites.length <= 2);
   assert.deepEqual(
     nativePresentation(
       group([...members].reverse()),
@@ -122,8 +122,8 @@ test("zoom transitions retain modes in both hysteresis buffers", () => {
 
 test("all groups use their requested zoom tier and actual nearby friends never move a Beacon anchor", () => {
   for (const [mode, zoom, visible] of [
-    ["swarm", 14, 3],
-    ["atmosphere", 10, 3],
+    ["swarm", 14, 2],
+    ["atmosphere", 10, 2],
     ["micro", 7, 0],
   ] as const) {
     const camera = { ...viewport, zoom };
@@ -139,10 +139,7 @@ test("all groups use their requested zoom tier and actual nearby friends never m
     );
     assert.equal(mixed.overflow, 5 - visible);
     assert.equal(mixed.people.length, 11);
-    assert.ok(
-      mixed.satellites.length <=
-        (mode === "micro" ? 1 : mode === "atmosphere" ? 3 : 5),
-    );
+    assert.equal(mixed.satellites.length, mode === "micro" ? 0 : mode === "atmosphere" ? 1 : 2);
     assert.equal(mixed.friendOverflow, 11 - mixed.satellites.length);
     assert.equal(mixed.group.latitude, base.group.latitude);
     assert.equal(mixed.group.longitude, base.group.longitude);
@@ -152,19 +149,20 @@ test("all groups use their requested zoom tier and actual nearby friends never m
   }
 });
 
-test("20 Beacons and 11 friends keep three petals, bounded avatar peeks and one combined total", () => {
+test("20 Beacons and 11 friends keep two petals, two avatar peeks and an activity-only count", () => {
   const [item] = nativeMapPresentations(
     [...points(20), ...points(11, "person")],
     { ...viewport, zoom: 14 },
     "swarm",
   );
-  assert.equal(item.overflow, 17);
+  assert.equal(item.overflow, 18);
   assert.equal(item.people.length, 11);
-  assert.ok(item.satellites.length >= 2 && item.satellites.length <= 4);
+  assert.equal(item.satellites.length, 2);
+  assert.equal(bloomGeometry(item).countBadge?.total, 20);
   assert.equal(bloomGeometry(item).countBadge?.text, "👥 11 · ✦ 20");
   assert.equal(item.friendOverflow, 11 - item.satellites.length);
-  assert.equal(item.featureCost, 4 + item.satellites.length);
-  assert.equal(item.visible.filter((p) => p.kind === "beacon").length, 3);
+  assert.equal(item.featureCost, 5);
+  assert.equal(item.visible.filter((p) => p.kind === "beacon").length, 2);
   assert.equal(presentationOpensExplorer(item), true);
 });
 
@@ -203,7 +201,7 @@ test("friends outside collision distance stay separate; Friends filter only chan
   );
 });
 
-test("friend-only groups show up to two authorized avatar previews and the full total", () => {
+test("friend-only groups show two authorized avatars without a number and open the full group", () => {
   for (const count of [2, 3, 4, 5, 11]) {
     const [item] = nativeMapPresentations(
       points(count, "person"),
@@ -215,7 +213,7 @@ test("friend-only groups show up to two authorized avatar previews and the full 
     assert.equal(item.overflow, 0);
     assert.equal(item.friendOverflow, count - 2);
     assert.equal(item.visible.length, 2);
-    assert.equal(bloomGeometry(item).countBadge?.peopleCount, count);
+    assert.equal(bloomGeometry(item).countBadge, undefined);
     assert.equal(presentationOpensExplorer(item), true);
   }
 });
@@ -229,8 +227,8 @@ test("compact far-zoom groups retain all IDs while drawing only their previews",
   );
   assert.equal(beaconItem.group.members.length, 16);
   assert.deepEqual(presentationArtworkPoints(beaconItem), []);
-  assert.equal(bloomGeometry(beaconItem).signal?.width, 30);
-  assert.equal(bloomGeometry(beaconItem).countBadge?.text, "👥 11 · ✦ 5");
+  assert.equal(bloomGeometry(beaconItem).signal?.width, 32);
+  assert.equal(bloomGeometry(beaconItem).countBadge?.text, "👥 11 · ✦ 5 · ▤ 0");
   const friendItem = nativePresentation(
     group(points(4, "person")),
     "micro",
@@ -498,7 +496,7 @@ test("far tiers group loose Beacons, retain every authorized member, and never r
       new Set(),
     );
     const geometry = bloomGeometry(item);
-    assert.equal(geometry.satellites.length, 0);
+    assert.equal(geometry.satellites.length, mode === "micro" ? 0 : 1);
     assert.equal(geometry.countBadge?.peopleCount, 3);
     assert.equal(geometry.countBadge?.beaconTotal, 20);
     const friends = nativePresentation(
@@ -507,8 +505,9 @@ test("far tiers group loose Beacons, retain every authorized member, and never r
       {},
       new Set(),
     );
-    assert.equal(friends.visible.length, 0);
-    assert.equal(presentationArtworkPoints(friends).length, 0);
+    assert.equal(friends.visible.length, mode === "micro" ? 0 : 2);
+    assert.equal(presentationArtworkPoints(friends).length, mode === "micro" ? 0 : 2);
+    if (mode !== "micro") assert.equal(bloomGeometry(friends).countBadge, undefined);
     assert.equal(presentationOpensExplorer(friends), true);
   }
 });
@@ -621,8 +620,8 @@ test("Beacon distances tighten independently of friends at every integer and fra
           camera,
           mode,
         ).length,
-        2,
-        `${mode}@${zoom} Beacon pair outside radius`,
+        mode === "micro" ? 1 : 2,
+        `${mode}@${zoom} Beacon pair outside radius but inside regional label width`,
       );
       assert.equal(
         nativeMapPresentations(
@@ -646,8 +645,8 @@ test("Beacon distances tighten independently of friends at every integer and fra
         point("beacon", String(i), i * 2),
       );
       if (mode === "micro") {
-        const nearbyStars = Array.from({ length: 6 }, (_, i) => point("beacon", String(i), (i - 2.5) * 23));
-        assert.equal(nativeMapPresentations(nearbyStars, camera, mode).length, 6);
+        const spacedStars = Array.from({ length: 3 }, (_, i) => point("beacon", String(i), (i - 1) * 90));
+        assert.equal(nativeMapPresentations(spacedStars, camera, mode).length, 3);
       }
       const result = nativeMapPresentations(dense, camera, mode);
       assert.equal(result.length, 1, `${mode}@${zoom} true dense cluster`);

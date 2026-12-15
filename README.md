@@ -2,6 +2,18 @@
 
 An Expo SDK 57 / TypeScript pilot for friends who want to turn intentions into shared activities.
 
+## Explore the demo
+
+Choose **Explore the demo** on the sign-in screen to try Squad Beacon with fictional friends in Chicago. Select any screenshot to open it at full size.
+
+| Map | Beacons |
+| :---: | :---: |
+| Find activities near you. | See who’s free and what’s coming up. |
+| [![Chicago map with nearby activities and friends](docs/screenshots/demo/map.png)](docs/screenshots/demo/map.png) | [![Friend availability cards and an upcoming pickup basketball game](docs/screenshots/demo/beacons.png)](docs/screenshots/demo/beacons.png) |
+| **Squads** | **Profile** |
+| Coordinate in group chats. | Share your availability and a status note. |
+| [![Squad conversations and a Ping about a boxing session](docs/screenshots/demo/squads.png)](docs/screenshots/demo/squads.png) | [![Alex’s demo profile showing availability, status and upcoming activity](docs/screenshots/demo/profile.png)](docs/screenshots/demo/profile.png) |
+
 ## Run it
 
 Use Node 24 and npm. For the Windows Android emulator, run commands in PowerShell from the Windows checkout so Metro and Android SDK tools run on the same host.

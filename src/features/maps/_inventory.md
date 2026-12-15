@@ -2,7 +2,7 @@ Maps feature
 
 - MyBeaconsSheet.tsx: underlined Hosting/Joined count tabs, category icons and time/location rows inside a scrolling 70% sheet.
 - myBeacons.ts: authorized unexpired Hosting/Joined navigation; explicit Beacon context preserves discovery filters and restores the prior camera on removal.
-- markerIdentity.ts: viewer-authorized relationship, lifecycle, sizing, and fixed badge slots. Native and web share the adaptive badge budget, Hosting and Joined beam eligibility, live pulse metrics, and friend freshness treatment.
+- markerIdentity.ts: viewer-authorized relationship, lifecycle, sizing, and shared mini icons. Native and web share identity, context and lifecycle badges, Hosting and Joined beam eligibility, live pulse metrics, and friend freshness treatment.
 
 - screens/MapScreen.tsx: full-map tab; coordinates search, safe area/context, inline discovery, area/compass, previews, and map options.
 - MapPlaceActions.tsx: shared pin-anchored actions for long-press, place selection and bottom-right Choose a place. MapScreen owns selected-place source/phase, search replacement and query restoration; editor picking retains Use This Location. Search and Close stay in the header; a separate compact Get directions footer identifies Google Maps as its external destination. Place activity reuses PulsePlacePreview details-only confirmation/reporting controls.
@@ -38,8 +38,8 @@ Maps feature
 
 - components/BeaconLocationPreview.native.tsx: shared noninteractive, permission-gated physical-location mini map used by native detail and Overview; caller controls Map focus.
 
-- nativeMapPresentation.ts: shared zoom modes, selected-marker protection, ranked Beacon grouping, neighbor-aware count placement and rendering budget; friend positions never feed Beacon density. Grouping uses tighter 32/44/56/68px screen-space distances across tiers with fractional-zoom compensation; friends group at 68px and mixed attachment uses 46px.
-- clusterLayout.ts, clusterBloom.ts: shared petal geometry, compact shadows, authorized avatar peeks, and exact count badges. Small city groups use petals when they fit, with count badges alone for denser groups. The farthest zoom uses plain stars for activity groups and smaller stars for single Beacons.
+- nativeMapPresentation.ts: shared zoom modes, selected-marker protection, ranked Beacon grouping, neighbor-aware count placement and rendering budget; friend positions never feed Beacon density. Grouping uses tighter 36/44/56/18px screen-space distances across tiers with fractional-zoom compensation; friends group at 68px and mixed attachment uses 46px.
+- clusterLayout.ts and clusterBloom.ts share cluster artwork and count placement. Nearby groups show activity totals and small authorized avatar previews. People-only groups use avatars. Regional stars keep separate people, Beacon and planning counts below them. Overlapping star footprints merge.
 - projector.ts and components/MapProjector.tsx draw grounded projection artwork for individual markers and clusters while retaining their geographic anchors.
 - components/LivingMapMarkers.native.tsx: original-artwork native blooms, shared shadow/count styling and accessible expanded touch targets.
 

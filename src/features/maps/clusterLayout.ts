@@ -1,16 +1,16 @@
 /** Logical pixels shared by native marker bitmaps and web blooms. */
 export const CLUSTER_MARKER_SIZE = 32;
-export const CLUSTER_SHADOW_OPACITY = 0.14;
-export const CLUSTER_FRIEND_SHADOW_OPACITY = 0.07;
+export const CLUSTER_SHADOW_OPACITY = 0.09;
+export const CLUSTER_FRIEND_SHADOW_OPACITY = 0.04;
 export const CLUSTER_OWNERSHIP_ANCHOR = { right: 0, top: 0 } as const;
 export type BloomScale = "close" | "medium" | "far" | "micro";
 
 export function beaconPetalLimit(count: number, scale: BloomScale = "medium") {
-  return Math.min(count, scale === "far" || scale === "micro" ? 0 : 3);
+  return Math.min(count, scale === "micro" ? 0 : scale === "close" ? 3 : 2);
 }
 export function friendSatelliteLimit(petals: number, scale: BloomScale) {
   if (!petals) return 0;
-  return { close: 6, medium: 4, far: 2, micro: 0 }[scale];
+  return scale === "micro" ? 0 : scale === "far" ? 1 : 2;
 }
 /** Count segments always describe totals, independent of hidden preview capacity. */
 export type ClusterCountPart = { kind: "friends" | "beacons" | "planning"; count: number };
@@ -28,15 +28,17 @@ export function clusterCountParts(
   people: number,
   beacons: number,
   planning = 0,
+  includeZeros = false,
 ): ClusterCountPart[] {
-  return [
-    ...(people > 0 ? [{ kind: "friends" as const, count: people }] : []),
-    ...(beacons > 0 ? [{ kind: "beacons" as const, count: beacons }] : []),
-    ...(planning > 0 ? [{ kind: "planning" as const, count: planning }] : []),
+  const parts: ClusterCountPart[] = [
+    { kind: "friends", count: people },
+    { kind: "beacons", count: beacons },
+    { kind: "planning", count: planning },
   ];
+  return includeZeros ? parts : parts.filter(part => part.count > 0);
 }
-export const clusterCountLabel = (people: number, beacons: number, planning = 0) =>
-  clusterCountParts(people, beacons, planning)
+export const clusterCountLabel = (people: number, beacons: number, planning = 0, includeZeros = false) =>
+  clusterCountParts(people, beacons, planning, includeZeros)
     .map((part) => `${part.kind === "friends" ? "👥" : part.kind === "planning" ? "▤" : "✦"} ${part.count}`)
     .join(" · ");
 export const clusterCountAccessibilityLabel = (
@@ -56,8 +58,9 @@ export function clusterCountWidth(
   beacons: number,
   fontSize = 10,
   planning = 0,
+  includeZeros = false,
 ) {
-  const parts = clusterCountParts(people, beacons, planning);
+  const parts = clusterCountParts(people, beacons, planning, includeZeros);
   return (
     10 +
     parts.reduce(
@@ -65,7 +68,7 @@ export function clusterCountWidth(
         width +
         fontSize +
         3 +
-        (fontSize < 10 ? 5 : 6) * String(part.count).length,
+        (fontSize < 10 && !includeZeros ? 5 : 6) * String(part.count).length,
       0,
     ) +
     Math.max(0, parts.length - 1) * 8

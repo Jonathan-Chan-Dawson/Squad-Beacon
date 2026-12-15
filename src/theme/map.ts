@@ -44,12 +44,12 @@ export function googleMapStyles(appearance: ResolvedAppearance) {
     {
       featureType: "road",
       elementType: "geometry",
-      stylers: [{ color: dark ? "#39484C" : "#FFFFFF" }],
+      stylers: [{ color: dark ? "#334044" : "#FFFFFF" }],
     },
     {
       featureType: "road",
       elementType: "geometry.stroke",
-      stylers: [{ color: dark ? "#2B383C" : "#D7DED6" }],
+      stylers: [{ color: dark ? "#263237" : "#D7DED6" }],
     },
     {
       featureType: "road",

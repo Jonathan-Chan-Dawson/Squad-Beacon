@@ -508,7 +508,59 @@ function buildMapPresentations(
           friendsProminent,
         ),
       );
-    return avoidNeighborArtwork(result, viewport, !pressured);
+    if (mode !== "micro") return avoidNeighborArtwork(result, viewport, !pressured);
+
+    // Recalculate footprints after each merge pass: more members can grow both
+    // the star and its digits. Selected pins never participate.
+    let stars = result;
+    while (true) {
+      const footprints = stars.filter(item => item.mode === "micro").map(item => {
+        const { signal, markerSize, countBadge } = bloomGeometry(item);
+        const anchor = screen(item.group);
+        const diameter = signal?.width ?? markerSize;
+        const boxes = [{ ...anchor, width: diameter, height: diameter }];
+        if (countBadge) boxes.push({
+          x: anchor.x + countBadge.offset.x, y: anchor.y + countBadge.offset.y,
+          width: countBadge.width, height: countBadge.height,
+        });
+        return { item, anchor, boxes };
+      });
+      const paired = new Set<NativeMapPresentation>();
+      const merged: NativeMapPresentation[] = [];
+      for (const { item: star, anchor, boxes } of footprints) {
+        if (paired.has(star)) continue;
+        let nearest: NativeMapPresentation | undefined;
+        let distance = Infinity;
+        for (const other of footprints) {
+          if (other.item === star || paired.has(other.item)) continue;
+          if (!boxes.some(a => other.boxes.some(b =>
+            Math.abs(a.x - b.x) < (a.width + b.width) / 2 + 3 &&
+            Math.abs(a.y - b.y) < (a.height + b.height) / 2 + 3
+          ))) continue;
+          const d = Math.hypot(anchor.x - other.anchor.x, anchor.y - other.anchor.y);
+          if (d < distance) {
+            nearest = other.item;
+            distance = d;
+          }
+        }
+        if (!nearest) continue;
+        paired.add(star);
+        paired.add(nearest);
+        const a = star.group, b = nearest.group;
+        const members = [...a.members, ...b.members].sort((l, r) => l.id.localeCompare(r.id));
+        const weight = b.members.length / members.length;
+        const delta = ((b.longitude - a.longitude + 540) % 360) - 180;
+        merged.push(nativePresentation({
+          id: `map-group:${members.map(member => member.id).join("|")}`,
+          latitude: a.latitude + (b.latitude - a.latitude) * weight,
+          longitude: ((a.longitude + delta * weight + 540) % 360) - 180,
+          members,
+        }, mode, priorities, ownedIds, friendsProminent));
+      }
+      if (!merged.length) break;
+      stars = [...stars.filter(item => !paired.has(item)), ...merged];
+    }
+    return avoidNeighborArtwork(stars, viewport);
   };
   let scale = 1;
   let result = build(scale);
