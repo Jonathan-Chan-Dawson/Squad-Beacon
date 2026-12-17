@@ -33,8 +33,12 @@ test("planning pins share mixed blooms and selected pins remain independent", ()
   assert.equal(mixed.group.members.length, 4);
   assert.ok(bloomGeometry(mixed).primary.some((point) => point.planningKind === "time"));
   assert.deepEqual(bloomGeometry(mixed).countBadge?.parts, [
-    { kind: "friends", count: 1 }, { kind: "beacons", count: 1 }, { kind: "planning", count: 2 },
+    { kind: "friends", count: 1 }, { kind: "beacons", count: 1 },
   ]);
+  assert.equal(bloomGeometry(mixed).countBadge?.planningTotal, 2);
+  const city = bloomGeometry(nativePresentation({ ...anchor, id: "city-mixed", members }, "atmosphere", {}, new Set()));
+  assert.deepEqual(city.countBadge?.parts.map(part => part.count), [1, 1, 2]);
+  assert.equal(city.projector?.height, 11);
   const groups = nativeMapPresentations(members, viewport, "swarm", { "time:1": { tier: -3 } });
   const selected = groups.find((group) => group.mode === "stack");
   assert.deepEqual(selected?.group.members.map((point) => point.id), ["time:1"]);
@@ -51,12 +55,11 @@ test("one activity with friends uses avatars nearby and exact counts on regional
     const item = nativePresentation({ ...anchor, id: "mixed", members }, mode, {}, new Set());
     const geometry = bloomGeometry(item);
     if (mode !== "micro") {
-      assert.equal(geometry.countBadge, undefined);
+      assert.equal(geometry.countBadge?.text, "👥 12 · ✦ 1");
     } else {
       assert.equal(geometry.countBadge?.text, "👥 12 · ✦ 1 · ▤ 0");
       assert.equal(geometry.countBadge?.activation, "cluster");
       const badge = geometry.countBadge!;
-      assert.equal(badge.compact, false);
       assert.equal(badge.total, 13);
       assert.equal(badge.offset.x, 0);
       assert.ok(badge.offset.y <= (geometry.signal!.height + badge.height) / 2);
@@ -67,7 +70,7 @@ test("one activity with friends uses avatars nearby and exact counts on regional
       assert.equal(shifted.countBadge?.total, 13);
       assert.deepEqual(shifted.countBadge!.offset, badge.offset);
     }
-    assert.equal(geometry.satellites.length, mode === "micro" ? 0 : mode === "atmosphere" ? 1 : 2);
+    assert.equal(geometry.satellites.length, mode === "micro" ? 0 : mode === "atmosphere" ? 1 : mode === "swarm" ? 2 : 3);
     if (geometry.distant) {
       assert.equal(geometry.primary.length, 0);
       assert.equal(geometry.shadowSize, 0);
@@ -95,7 +98,7 @@ for (const count of [2, 3, 4, 5, 6, 10, 11, 25])
     assert.ok(Math.abs(offsets.reduce((sum, p) => sum + p.x, 0)) < 1e-8);
     assert.ok(Math.abs(offsets.reduce((sum, p) => sum + p.y, 0)) < 1e-8);
     if (count === 2) assert.equal(offsets[0].x, -offsets[1].x);
-    assert.equal(offsets.length, 2);
+    assert.equal(offsets.length, Math.min(count, 3));
     assert.equal(layout.shadowTop + layout.shadowSize, layout.size);
     assert.deepEqual(CLUSTER_OWNERSHIP_ANCHOR, { right: 0, top: 0 });
   });
@@ -355,7 +358,7 @@ test("crowded clusters keep artwork and yield only obstructed counts at every ti
     ...Array.from({ length: 12 }, (_, i) => ({ ...anchor, id: `beacon:more-${i}`, kind: "beacon" as const })),
   ] }, "atmosphere", {}, new Set());
   const compact = bloomGeometry({ ...larger, allowCityPetals: true });
-  assert.equal(compact.primary.length, 2);
+  assert.equal(compact.primary.length, 3);
   assert.equal(compact.signal, undefined);
   assert.equal(compact.countBadge?.text, "👥 1 · ✦ 14");
 });
@@ -444,4 +447,26 @@ test("saved petal decorations yield to crowded artwork without changing the clus
     false,
   );
   assert.deepEqual(geometry, before);
+});
+
+test("zoom 11 centers the leading icon over the projector while retaining three faces", () => {
+  const members: ClusterPoint[] = [1, 2, 3].map(id => ({
+    id: "beacon:" + id, kind: "beacon", latitude: 41.883, longitude: -87.636,
+  }));
+  for (const zoom of [10, 11, 12]) {
+    const [item] = nativeMapPresentations(members, {
+      centerLatitude: 41.883, centerLongitude: -87.636, zoom, width: 412, height: 860,
+    }, "atmosphere");
+    const geometry = bloomGeometry(item);
+    assert.equal(geometry.primary.length, 3);
+    assert.equal(geometry.countBadge?.beaconTotal, 3);
+    if (zoom === 11) {
+      const [lead, left, right] = geometry.offsets;
+      assert.equal(geometry.projector?.x, lead.x);
+      assert.ok(lead.y > left.y && left.y === right.y);
+      assert.ok(right.x - left.x > geometry.markerSize);
+      assert.ok(geometry.projector!.top < lead.y + geometry.markerSize / 2);
+      assert.ok(geometry.countBadge!.offset.y - geometry.countBadge!.height / 2 > geometry.projector!.top + geometry.projector!.height);
+    }
+  }
 });

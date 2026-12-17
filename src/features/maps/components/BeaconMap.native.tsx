@@ -1160,7 +1160,7 @@ export default function BeaconMap({
                   streetTime={point.id === nextStopId && presentationMode === "stack" ? "Next stop" : undefined}
                   showProjection={presentationMode === "stack"}
                   lightingTier={lightingTier[presentationMode]}
-                  compactProjection={presentationMode === "swarm"}
+                  compactProjection={presentationMode === "swarm" || presentationMode === "atmosphere"}
                   selected={selectedActivityId === point.activityId}
                   dimmed={false}
                   appearanceKey={appearanceKey}
@@ -1184,7 +1184,7 @@ export default function BeaconMap({
                   publicMarker
                   badgeCrowded={crowdedBadges.has(`beacon:${point.publicBeaconId}`)}
                   showProjection={presentationMode === "stack"}
-                  compactProjection={presentationMode === "swarm"}
+                  compactProjection={presentationMode === "swarm" || presentationMode === "atmosphere"}
                   lightingTier={lightingTier[presentationMode]}
                   selected={selectedPublicBeaconId === point.publicBeaconId}
                   beaconName={!onPick && markerLabels.has(`beacon:${point.publicBeaconId}`) ? point.title : undefined}
@@ -1310,7 +1310,7 @@ export default function BeaconMap({
                 dimmed={false}
                 showProjection={presentationMode === "stack"}
                 lightingTier={lightingTier[presentationMode]}
-                compactProjection={presentationMode === "swarm"}
+                compactProjection={presentationMode === "swarm" || presentationMode === "atmosphere"}
                 streetTime={streetTime}
                 beaconName={!onPick && (!context || selectedPin) && markerLabels.has(`beacon:${activity.id}`)
                   ? mapBeaconTitle(activity.title, !!activity.plan_id, activity.plan_step_index).title.trim()

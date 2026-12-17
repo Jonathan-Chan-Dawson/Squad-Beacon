@@ -6,11 +6,11 @@ export const CLUSTER_OWNERSHIP_ANCHOR = { right: 0, top: 0 } as const;
 export type BloomScale = "close" | "medium" | "far" | "micro";
 
 export function beaconPetalLimit(count: number, scale: BloomScale = "medium") {
-  return Math.min(count, scale === "micro" ? 0 : scale === "close" ? 3 : 2);
+  return Math.min(count, scale === "micro" ? 0 : 3);
 }
 export function friendSatelliteLimit(petals: number, scale: BloomScale) {
   if (!petals) return 0;
-  return scale === "micro" ? 0 : scale === "far" ? 1 : 2;
+  return scale === "micro" ? 0 : scale === "far" ? 1 : scale === "medium" ? 2 : 3;
 }
 /** Count segments always describe totals, independent of hidden preview capacity. */
 export type ClusterCountPart = { kind: "friends" | "beacons" | "planning"; count: number };
@@ -68,7 +68,7 @@ export function clusterCountWidth(
         width +
         fontSize +
         3 +
-        (fontSize < 10 && !includeZeros ? 5 : 6) * String(part.count).length,
+        (fontSize === 10 ? 7 : 6) * String(part.count).length,
       0,
     ) +
     Math.max(0, parts.length - 1) * 8
@@ -152,6 +152,13 @@ export function bloomPetalOffset(
   count: number,
   markerSize = 32,
 ) {
+  // Leave a clear pixel between neighboring rims at actual marker size.
+  if (count === 2) return { x: (index ? 1 : -1) * (markerSize + 2) / 2, y: 0 };
+  if (count >= 3 && count <= 5) {
+    const radius = (markerSize + 2) / (2 * Math.sin(Math.PI / count));
+    const angle = index * 2 * Math.PI / count - Math.PI / 2 + (count === 4 ? Math.PI / 4 : 0);
+    return { x: Math.cos(angle) * radius, y: Math.sin(angle) * radius };
+  }
   const offset = clusterPetalOffset(index, count);
   return { x: (offset.x * markerSize) / 32, y: (offset.y * markerSize) / 32 };
 }

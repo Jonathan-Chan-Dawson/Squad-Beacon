@@ -883,7 +883,7 @@ export default function BeaconMap(props: MapProps) {
       const tipSize = BEACON_PIN_TIP;
       const tipTop = pinInset + visualSize - tipSize.overlap;
       const tipBottom = tipTop + tipSize.height;
-      const projected = (street || compactProjection) && !dot && !compact && !dimmed && !onPick && !friend && identity?.lifecycle !== "cancelled";
+      const projected = (street || compactProjection || presentationMode.current === "atmosphere") && !dot && !compact && !dimmed && !onPick && !friend && identity?.lifecycle !== "cancelled";
       const projection = projected
         ? beaconProjectionDimensions(street ? "close" : presentationMode.current === "swarm" ? "medium" : "far")
         : undefined;
@@ -1434,6 +1434,7 @@ export default function BeaconMap(props: MapProps) {
       const visualRevision = JSON.stringify([
         presentation.mode,
         presentation.scale,
+        presentation.cityOverview,
         presentation.overflow,
         presentation.people.map((point) => [
           point.id,

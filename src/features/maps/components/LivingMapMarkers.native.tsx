@@ -239,7 +239,7 @@ function LivingMapPinComponent({
   const projectorBeacon = geometry.projector && !explorer
     ? members.find((member) => member.id === geometry.primary[0]?.id)
     : undefined;
-  const starPaint = clusterStarPaint(presentation.beacons.length, presentation.planning.length);
+  const starPaint = clusterStarPaint(presentation.beacons.length, presentation.planning.length, presentation.people.length);
   const projectorColor = projectorAccent ?? (projectorBeacon?.kind === "planning"
       ? planningMarkerArtwork[projectorBeacon.planningKind ?? "ping"].color
       : beaconMarkerColor(projectorBeacon?.kind === "beacon" ? projectorBeacon.markerState : undefined));
@@ -490,11 +490,7 @@ function LivingMapPinComponent({
               zIndex: 40,
             }}
           >
-            {count.compact ? (
-              <Text style={{ color: clusterCountPaint.ink, fontSize: count.fontSize, fontWeight: "700" }}>
-                {count.total}
-              </Text>
-            ) : count.parts.map((part, index) => (
+            {count.parts.map((part, index) => (
               <React.Fragment key={part.kind}>
                 {index > 0 && <Text style={{ color: clusterCountPaint.ink, fontSize: count.fontSize }}>·</Text>}
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 3 }}>

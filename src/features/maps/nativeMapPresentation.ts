@@ -22,6 +22,7 @@ export const NATIVE_EXPLORER_THRESHOLD = 6;
 export const NATIVE_DENSITY_MINIMUM = 6;
 const BUFFER = 0.35;
 const BEACON_RADIUS = { stack: 36, swarm: 44, atmosphere: 56, micro: 18 };
+const isCityOverview = (zoom: number) => Math.round(zoom) === 11;
 const FRIEND_RADIUS = 68;
 const MIXED_RADIUS = 46;
 
@@ -67,6 +68,7 @@ export type NativeMapPresentation = {
   friendsProminent: boolean;
   forceExplorer?: boolean;
   allowCityPetals?: boolean;
+  cityOverview?: boolean;
   decorationObstacles?: {
     x: number;
     y: number;
@@ -270,6 +272,7 @@ function avoidNeighborArtwork(
   const entries = items
     .map((item) => {
       item.decorationObstacles = undefined;
+      item.cityOverview = item.scale === "far" && isCityOverview(viewport.zoom);
       item.allowCityPetals = false;
       const geometry = bloomGeometry(item);
       const rectangles = geometry.primary.map((point, index) => ({
@@ -416,7 +419,8 @@ function buildMapPresentations(
   // markers do not merge at nearly twice the intended visual distance.
   const zoomScale = 2 ** (viewport.zoom - Math.floor(viewport.zoom));
   const build = (scale: number) => {
-    const radius = BEACON_RADIUS[mode] * scale;
+    const baseRadius = mode === "atmosphere" && isCityOverview(viewport.zoom) ? 72 : BEACON_RADIUS[mode];
+    const radius = baseRadius * scale;
     const groups = clusterMapPoints(
       beacons,
       viewport,
@@ -427,7 +431,7 @@ function buildMapPresentations(
       const separated = group.members.every((point, index) =>
         group.members.slice(index + 1).every((other) => {
           const offset = nativePointOffset(point, other, viewport.zoom);
-          return Math.hypot(offset.x, offset.y) >= BEACON_RADIUS[mode];
+          return Math.hypot(offset.x, offset.y) >= baseRadius;
         }),
       );
       return separated

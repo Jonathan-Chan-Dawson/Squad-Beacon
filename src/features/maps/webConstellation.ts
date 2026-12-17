@@ -116,7 +116,7 @@ export function webConstellation(
     if (geometry.friendsOnly) {
       path(STELLAR_PEOPLE, "#B5CCEC", "#293750", 8);
     } else {
-      const paint = clusterStarPaint(presentation.beacons.length, presentation.planning.length);
+      const paint = clusterStarPaint(presentation.beacons.length, presentation.planning.length, presentation.people.length);
       if (glow) path(STELLAR_OUTLINE, "none", paint.glow, width >= 36 ? 8 : 5).setAttribute("opacity", "0.42");
       path(STELLAR_OUTLINE, appendStarGradient(signal, paint.stops), paint.stroke, 3);
     }
@@ -245,7 +245,7 @@ export function webConstellation(
       if (index) {
         const separator = document.createElement("span");
         separator.textContent = " · ";
-        separator.style.cssText = "white-space:pre;margin:0 1px;";
+        separator.style.cssText = "white-space:pre;width:8px;text-align:center;";
         content.append(separator);
       }
       const segment = document.createElement("span");
@@ -294,8 +294,7 @@ export function webConstellation(
     clusterBadge.style.width = `${anchor.width}px`;
     clusterBadge.style.height = `${anchor.height}px`;
     clusterBadge.style.font = `700 ${anchor.fontSize}px/${anchor.height - 2}px system-ui`;
-    if (anchor.compact) clusterBadge.textContent = String(anchor.total);
-    else renderCount(clusterBadge, anchor.parts, anchor.fontSize);
+    renderCount(clusterBadge, anchor.parts, anchor.fontSize);
     clusterBadge.setAttribute(
       "aria-label",
       `${clusterCountAccessibilityLabel(anchor.peopleCount, anchor.beaconTotal, anchor.planningTotal)}. Nearby does not mean attending. ${presentation.group.members.length <= 5 ? "Choose from nearby items" : "Open searchable cluster explorer"}`,

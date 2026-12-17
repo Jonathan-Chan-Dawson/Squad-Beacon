@@ -88,7 +88,7 @@ test("priority puts selected, owned and joined Beacons before category variety a
   );
   assert.equal(result.owned[0].id, "beacon:011");
   assert.equal(result.overflow, 11);
-  assert.ok(result.satellites.length <= 2);
+  assert.ok(result.satellites.length <= 3);
   assert.deepEqual(
     nativePresentation(
       group([...members].reverse()),
@@ -122,8 +122,8 @@ test("zoom transitions retain modes in both hysteresis buffers", () => {
 
 test("all groups use their requested zoom tier and actual nearby friends never move a Beacon anchor", () => {
   for (const [mode, zoom, visible] of [
-    ["swarm", 14, 2],
-    ["atmosphere", 10, 2],
+    ["swarm", 14, 3],
+    ["atmosphere", 10, 3],
     ["micro", 7, 0],
   ] as const) {
     const camera = { ...viewport, zoom };
@@ -149,20 +149,20 @@ test("all groups use their requested zoom tier and actual nearby friends never m
   }
 });
 
-test("20 Beacons and 11 friends keep two petals, two avatar peeks and an activity-only count", () => {
+test("20 Beacons and 11 friends keep three petals, two avatars and separate counts", () => {
   const [item] = nativeMapPresentations(
     [...points(20), ...points(11, "person")],
     { ...viewport, zoom: 14 },
     "swarm",
   );
-  assert.equal(item.overflow, 18);
+  assert.equal(item.overflow, 17);
   assert.equal(item.people.length, 11);
   assert.equal(item.satellites.length, 2);
-  assert.equal(bloomGeometry(item).countBadge?.total, 20);
+  assert.equal(bloomGeometry(item).countBadge?.total, 31);
   assert.equal(bloomGeometry(item).countBadge?.text, "👥 11 · ✦ 20");
   assert.equal(item.friendOverflow, 11 - item.satellites.length);
-  assert.equal(item.featureCost, 5);
-  assert.equal(item.visible.filter((p) => p.kind === "beacon").length, 2);
+  assert.equal(item.featureCost, 6);
+  assert.equal(item.visible.filter((p) => p.kind === "beacon").length, 3);
   assert.equal(presentationOpensExplorer(item), true);
 });
 
@@ -201,7 +201,7 @@ test("friends outside collision distance stay separate; Friends filter only chan
   );
 });
 
-test("friend-only groups show two authorized avatars without a number and open the full group", () => {
+test("friend-only groups show up to three authorized avatars with a people count and open the full group", () => {
   for (const count of [2, 3, 4, 5, 11]) {
     const [item] = nativeMapPresentations(
       points(count, "person"),
@@ -211,9 +211,15 @@ test("friend-only groups show two authorized avatars without a number and open t
     assert.equal(item.beacons.length, 0);
     assert.equal(item.people.length, count);
     assert.equal(item.overflow, 0);
-    assert.equal(item.friendOverflow, count - 2);
-    assert.equal(item.visible.length, 2);
-    assert.equal(bloomGeometry(item).countBadge, undefined);
+    assert.equal(item.friendOverflow, Math.max(0, count - 3));
+    assert.equal(item.visible.length, Math.min(count, 3));
+    const { offsets, markerSize } = bloomGeometry(item);
+    offsets.forEach((point, i) => {
+      for (const other of offsets.slice(i + 1)) {
+        assert.ok(Math.hypot(point.x - other.x, point.y - other.y) >= markerSize + 1);
+      }
+    });
+    assert.equal(bloomGeometry(item).countBadge?.peopleCount, count);
     assert.equal(presentationOpensExplorer(item), true);
   }
 });
@@ -507,7 +513,7 @@ test("far tiers group loose Beacons, retain every authorized member, and never r
     );
     assert.equal(friends.visible.length, mode === "micro" ? 0 : 2);
     assert.equal(presentationArtworkPoints(friends).length, mode === "micro" ? 0 : 2);
-    if (mode !== "micro") assert.equal(bloomGeometry(friends).countBadge, undefined);
+    if (mode !== "micro") assert.equal(bloomGeometry(friends).countBadge?.peopleCount, 3);
     assert.equal(presentationOpensExplorer(friends), true);
   }
 });
@@ -552,11 +558,11 @@ test("Beacon distances tighten independently of friends at every integer and fra
   for (const [mode, zooms] of [
     ["stack", [16, 16.75, 17, 17.95, 19]],
     ["swarm", [12, 12.75, 14, 15.95]],
-    ["atmosphere", [10, 10.5, 11.95]],
+    ["atmosphere", [10, 10.49, 10.5, 11, 11.49, 11.5, 11.95]],
     ["micro", [3, 5.75, 8, 9.95]],
   ] as const) {
     for (const zoom of zooms) {
-      const beaconRadius = { stack: 36, swarm: 44, atmosphere: 56, micro: 18 }[mode];
+      const beaconRadius = { stack: 36, swarm: 44, atmosphere: zoom >= 10.5 && zoom < 11.5 ? 72 : 56, micro: 18 }[mode];
       const camera = {
         ...viewport,
         centerLatitude: 0,

@@ -74,11 +74,11 @@ test("distant Beacon constellations use a pearl signal and retain the exact coun
   await expect(signal).toHaveAttribute("data-signal-kind", "stellar");
   await expect(signal.locator('path[fill^="url("]')).toHaveCount(1);
   await expect(signal.locator('stop[stop-color="#FFFFFF"]')).toHaveCount(2);
-  await expect(signal.locator('stop[stop-color="#ADCDED"]')).toHaveCount(1);
+  await expect(signal.locator('stop[stop-color="#eab879"]')).toHaveCount(1);
   await expect(signal.locator("[data-relationship]")).toHaveCount(0);
   await expect(constellation).toHaveAttribute("data-beacon-count", "25");
   await page.evaluate(() => (window as any).renderConstellation(25, "micro", false, "planning"));
-  await expect(signal.locator('stop[stop-color="#B989E8"]')).toHaveCount(1);
+  await expect(signal.locator('stop[stop-color="#b989e8"]')).toHaveCount(1);
   await page.evaluate(() => (window as any).renderConstellation(25, "micro", false, "mixed"));
   const badge = constellation.getByTestId("map-cluster-count");
   await expect(badge.locator("[data-count-kind]")).toHaveText(["0", "13", "12"]);
@@ -86,7 +86,7 @@ test("distant Beacon constellations use a pearl signal and retain the exact coun
   const countBox = (await badge.boundingBox())!;
   expect(countBox.x + countBox.width / 2).toBeCloseTo(starBox.x + starBox.width / 2);
   expect(countBox.y).toBeCloseTo(starBox.y + starBox.height);
-  await expect(signal.locator('stop[stop-color="#BDAAF2"]')).toHaveCount(1);
+  await expect(signal.locator('stop[stop-color="#d2a1ae"]')).toHaveCount(1);
   await expect(signal.locator("path:not([fill='none'])")).toHaveCount(1);
   await page.evaluate(() => (window as any).renderConstellation(1, "micro", false, "beacon", true));
   const single = page.getByTestId("map-single-stellar-beacon");
