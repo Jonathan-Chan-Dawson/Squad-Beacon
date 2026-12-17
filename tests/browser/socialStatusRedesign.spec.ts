@@ -56,7 +56,7 @@ for (const width of [320, 375, 430]) {
       expect(box!.height).toBeGreaterThanOrEqual(44);
     }
     await expect(
-      explore.getByRole("button", { name: "Explore all →", exact: true }),
+      explore.getByRole("button", { name: "Explore all", exact: true }),
     ).toHaveCount(1);
     await expect(
       explore.getByRole("button", { name: "See all", exact: true }),
@@ -318,7 +318,7 @@ test("Explore Map context is removable and keeps intentional discovery search ch
 }) => {
   await home(page);
   await page
-    .getByRole("button", { name: "Explore all →", exact: true })
+    .getByRole("button", { name: "Explore all", exact: true })
     .click();
   const search = page.getByTestId("browse-beacons-search");
   await search.fill("Coffee");

@@ -15,7 +15,7 @@ export function useForegroundSharing(data:Data,latest:{current:Data},viewer:stri
  let closed=false,busy=false;
  const current=()=>!closed && epoch.current===generation &&
  publishingSession(latest.current,viewer,demo,AppState.currentState==="active")===id;
- async function publish(){
+ const publish=async()=>{
  if(busy||!current())return;
  busy=true;
  try {
@@ -25,7 +25,7 @@ export function useForegroundSharing(data:Data,latest:{current:Data},viewer:stri
  if(current())setFailed(undefined);
  } catch {if(current())setFailed(id)}
  finally{busy=false}
- }
+ };
  void publish();
  const timer=setInterval(()=>void publish(),60000);
  return ()=>{closed=true;clearInterval(timer)};

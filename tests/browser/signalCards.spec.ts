@@ -19,7 +19,7 @@ for (const [width, theme] of [
     await startDemoFromEntry(page);
     await page.getByRole("tab", { name: "Beacons", exact: true }).click();
     await page
-      .getByRole("button", { name: "Explore all →", exact: true })
+      .getByRole("button", { name: "Explore all", exact: true })
       .click();
     const browse = page.getByTestId("browse-beacons-screen");
     const search = browse.getByTestId("browse-beacons-search");

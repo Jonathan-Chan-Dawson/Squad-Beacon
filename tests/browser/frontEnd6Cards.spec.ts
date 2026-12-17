@@ -35,7 +35,7 @@ for (const width of [320, 390, 1024]) {
 
       await page.getByRole("tab", { name: "Beacons", exact: true }).click();
       await capture("your-people", page.getByTestId("friends-right-now"));
-      await page.getByRole("button", { name: "Explore all →", exact: true }).click();
+      await page.getByRole("button", { name: "Explore all", exact: true }).click();
       await page.getByTestId("browse-beacons-search").fill("coffee together");
       const browse = page.getByTestId("browse-beacons-screen");
       await expect(browse.getByRole("button", { name: /^Filters/ })).toBeVisible();

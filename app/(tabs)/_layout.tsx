@@ -81,6 +81,8 @@ export default function TabLayout() {
   return (
     <>
       <Tabs
+        initialRouteName="activities"
+        backBehavior="initialRoute"
         screenLayout={tabScreenLayout}
         screenOptions={{ headerShown: false }}
         tabBar={({ state, navigation, insets }) => (

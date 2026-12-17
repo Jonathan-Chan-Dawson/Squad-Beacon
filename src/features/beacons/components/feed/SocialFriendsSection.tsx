@@ -753,7 +753,7 @@ export function SocialFriendsSection() {
     </View>
   );
   return (
-    <View testID="friends-right-now" style={{ gap: 4, paddingVertical: 6 }}>
+    <View testID="friends-right-now" style={{ gap: 2, paddingVertical: 6 }}>
       <View
         style={{
           flexDirection: "row",
@@ -769,27 +769,28 @@ export function SocialFriendsSection() {
             color: colors.textPrimary,
             fontSize: 18,
             lineHeight: 24,
-            fontWeight: "500",
+            fontWeight: "600",
           }}
         >
           Your People
         </Text>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 5, marginLeft: "auto" }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap", maxWidth: "100%", marginLeft: "auto" }}>
         <HomeAction
-          title="See all →"
+          title="See all"
           label={userId ? "See all " + friends.length + " friends" : "See all friends"}
-          plain
+          header="link"
           onPress={() => router.push("/friends")}
         />
         {userId && (
           <HomeAction title={planning ? "Cancel" : "Plan"}
             label={planning ? "Cancel planning" : "Plan with friends"}
-            icon={planning ? undefined : <CalendarPlus size={15} color={colors.textSecondary} />}
-            plain={planning} outlined={!planning} selected={planning}
+            icon={planning ? undefined : <CalendarPlus size={17} color={colors.textPrimary} />}
+            header="plan" outlined selected={planning}
             onPress={() => setPlanning((active) => !active)} />
         )}
         {userId && (
-          <View style={{ flexDirection: "row", borderRadius: 10, backgroundColor: colors.surfaceRaised }}>
+          <View style={{ flexDirection: "row", alignItems: "center" }}>
+            <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, height: 36, borderRadius: 10, backgroundColor: colors.surfaceRaised }} />
             {([
               { value: "carousel", label: "Horizontal cards", Icon: Columns2 },
               { value: "list", label: "Vertical list", Icon: LayoutList },
@@ -807,11 +808,13 @@ export function SocialFriendsSection() {
                 }}
                 style={({ pressed }) => ({
                   width: 44, height: 44, borderRadius: 10, alignItems: "center", justifyContent: "center",
-                  backgroundColor: peopleLayout === value ? colors.surfaceSelected : undefined,
                   opacity: pressed ? 0.65 : 1,
                 })}
               >
-                <Icon size={17} color={peopleLayout === value ? colors.accent : colors.textSecondary} accessible={false} />
+                <View style={{ width: 38, height: 30, borderRadius: 7, alignItems: "center", justifyContent: "center",
+                  backgroundColor: peopleLayout === value ? colors.surfaceSelected : undefined }}>
+                  <Icon size={18} color={peopleLayout === value ? colors.accent : colors.textSecondary} aria-hidden />
+                </View>
               </Pressable>
             ))}
           </View>
@@ -836,7 +839,7 @@ export function SocialFriendsSection() {
         </View>
       )}
       <ScrollView horizontal showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ gap: 6, alignItems: "center", paddingVertical: 2 }}>
+        contentContainerStyle={{ gap: 6, alignItems: "center" }}>
         {filters.map(({ label, count, scope, filter }) => {
           const selected = browse.scope === scope && browse.filter === filter;
           return (
@@ -849,7 +852,7 @@ export function SocialFriendsSection() {
         })}
       </ScrollView>
       {list ? (
-        <View testID="your-people-list" style={{ gap: 7, paddingVertical: 5 }}>
+        <View testID="your-people-list" style={{ gap: 7, paddingTop: 2, paddingBottom: 5 }}>
           {selfCard}
           {ordered.length ? ordered.slice(0, listExpanded ? 6 : 3).map(renderFriend) : emptyFriends}
           {ordered.length > 3 && (
@@ -882,7 +885,7 @@ export function SocialFriendsSection() {
         initialNumToRender={6}
         maxToRenderPerBatch={6}
         windowSize={3}
-        contentContainerStyle={{ alignItems: "stretch", gap: 8, paddingVertical: 4 }}
+        contentContainerStyle={{ alignItems: "stretch", gap: 8, paddingTop: 2, paddingBottom: 4 }}
         renderItem={({ item }) => renderFriend(item)}
         ListEmptyComponent={emptyFriends}
       />}

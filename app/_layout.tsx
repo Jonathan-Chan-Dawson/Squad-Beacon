@@ -17,7 +17,7 @@ import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";
 import "react-native-reanimated";
 import "@/src/platform/device";
 import { BeaconProvider, useBeacon } from "@/src/shared/store";
-import { AccountGate } from "@/src/features/auth/AccountGate";
+import { AccountGate, LaunchProvider } from "@/src/features/auth/AccountGate";
 import "@/src/features/auth/entryIntentStorage";
 import { accountReadiness } from "@/src/shared/accountReadiness";
 import { SheetIsolation } from "@/src/shared/ui";
@@ -89,7 +89,9 @@ export default function RootLayout() {
           <PreferencesProvider>
             <SystemBarsProvider>
               <BeaconProvider>
-                <AppRuntime />
+                <LaunchProvider>
+                  <AppRuntime />
+                </LaunchProvider>
               </BeaconProvider>
             </SystemBarsProvider>
           </PreferencesProvider>

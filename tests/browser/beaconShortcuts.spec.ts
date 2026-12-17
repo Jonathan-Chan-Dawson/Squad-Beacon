@@ -19,7 +19,7 @@ async function enter(page: Page, route: string, appearance: "light" | "dark") {
   }
   if (route === "/browse-beacons") {
     await page
-      .getByRole("button", { name: "Explore all →", exact: true })
+      .getByRole("button", { name: "Explore all", exact: true })
       .click();
   }
 }

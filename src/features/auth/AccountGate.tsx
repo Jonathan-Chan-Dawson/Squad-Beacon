@@ -1,11 +1,23 @@
 import React from "react";
-import { useGlobalSearchParams, useIsFocused, usePathname } from "expo-router";
+import { Redirect, useGlobalSearchParams, useIsFocused, usePathname } from "expo-router";
 import { useBeacon } from "@/src/shared/store";
 import { accountReadiness } from "@/src/shared/accountReadiness";
 import { Action, Loading, Screen, Txt } from "@/src/shared/ui";
 import { Onboard } from "./Auth";
 import { LoginToUse } from "./LoginToUse";
 import { SectionTutorial, type Tutorial } from "@/src/features/onboarding/SectionTutorial";
+
+const InitialHome = React.createContext(false);
+
+// Keep launch state above account remounts so a later Map tap still opens "/".
+export function LaunchProvider({ children }: React.PropsWithChildren) {
+  const path = usePathname();
+  const params = useGlobalSearchParams();
+  const plainRoot = path === "/" && Object.keys(params).length === 0;
+  const [launching, setLaunching] = React.useState(plainRoot);
+  if (launching && !plainRoot) setLaunching(false);
+  return <InitialHome.Provider value={launching && plainRoot}>{children}</InitialHome.Provider>;
+}
 
 const tutorialByRoute: Partial<Record<string, Tutorial>> = {
   index: "map",
@@ -28,6 +40,8 @@ export function AccountGate({
   const path = usePathname();
   const params = useGlobalSearchParams<Record<string, string | string[]>>();
   const readiness = accountReadiness(account);
+  const launching = React.useContext(InitialHome);
+  if (launching && focused && name === "index") return <Redirect href="/activities" />;
   const publicRoute =
     name.startsWith("auth/") ||
     name === "legal" ||

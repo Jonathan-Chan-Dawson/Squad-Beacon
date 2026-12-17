@@ -1,3 +1,4 @@
+import { ChevronRight } from "lucide-react-native";
 import React from "react";
 import { Pressable, Text, View } from "react-native";
 import { useDesignTheme } from "@/src/shared/design-system";
@@ -16,6 +17,7 @@ export function HomeAction({
   stretch = false,
   outlined = false,
   tone,
+  header,
   prominent = false,
 }: {
   title?: string;
@@ -30,9 +32,12 @@ export function HomeAction({
   stretch?: boolean;
   outlined?: boolean;
   tone?: { color: string; tint: string };
+  header?: "link" | "plan";
   prominent?: boolean;
 }) {
   const { colors } = useDesignTheme();
+  const link = header === "link";
+  const plan = header === "plan";
   return (
     <Pressable
       aria-pressed={selected}
@@ -56,23 +61,23 @@ export function HomeAction({
         testID={testID ? `${testID}-face` : undefined}
         style={{
           width: stretch ? "100%" : undefined,
-          minHeight: prominent ? 44 : outlined ? 34 : 30,
+          minHeight: header ? 36 : prominent ? 44 : outlined ? 34 : 30,
           minWidth: prominent ? 44 : outlined ? 36 : undefined,
-          paddingHorizontal: plain ? 4 : 10,
+          paddingHorizontal: link ? 0 : plan ? 8 : plain ? 4 : 10,
           paddingVertical: 5,
           flexDirection: "row",
           alignItems: "center",
           justifyContent: "center",
-          gap: 5,
+          gap: link ? 2 : plan ? 4 : 5,
           backgroundColor:
             tone?.tint ??
             (primary
               ? colors.accent
-              : plain
+              : plain || link
                 ? "transparent"
                 : colors.surfaceRaised),
-          borderRadius: prominent ? 12 : outlined ? 11 : stretch ? 9 : 15,
-          borderWidth: outlined ? 1 : plain || primary ? 0 : 1,
+          borderRadius: header ? 10 : prominent ? 12 : outlined ? 11 : stretch ? 9 : 15,
+          borderWidth: outlined ? 1 : plain || link || primary ? 0 : 1,
           borderColor: tone?.color ?? colors.border,
         }}
       >
@@ -80,17 +85,18 @@ export function HomeAction({
         {title ? (
           <Text
             style={{
-              color:
+              color: link ? colors.accent : plan ? colors.textPrimary :
                 tone?.color ??
                 (primary ? colors.onAccent : colors.textSecondary),
-              fontSize: prominent ? 14 : 12,
+              fontSize: header ? 13 : prominent ? 14 : 12,
               lineHeight: prominent ? 20 : 18,
-              fontWeight: prominent ? "600" : "500",
+              fontWeight: prominent || header ? "600" : "500",
             }}
           >
             {title}
           </Text>
         ) : null}
+        {link && <ChevronRight size={15} color={colors.accent} aria-hidden />}
       </View>
     </Pressable>
   );

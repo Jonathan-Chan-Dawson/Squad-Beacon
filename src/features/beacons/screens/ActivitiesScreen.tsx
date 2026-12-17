@@ -458,7 +458,7 @@ export default function ActivitiesScreen() {
       >
         {title}
       </Text>
-      <HomeAction title={link} onPress={onPress} plain />
+      <HomeAction title={link} onPress={onPress} header="link" />
     </View>
   );
   const visibleError =
@@ -574,7 +574,7 @@ export default function ActivitiesScreen() {
           </View>
         {(!userId || data.viewer_id === userId) && (
           <View testID="home-personal-timeline" style={{ gap: 8, borderTopWidth: 1, borderTopColor: designColors.border, paddingTop: 12 }}>
-            {hubHeading("Your Activity", "My Activity →", () => router.push("/your-activity" as Href))}
+            {hubHeading("Your Activity", "My Activity", () => router.push("/your-activity" as Href))}
             {!userId ? (
               <LoginToUse destination="/your-activity" detail="Log in to see your current activity and what’s up next." />
             ) : data.is_demo || data.capabilities?.living_activity ? (
@@ -619,9 +619,9 @@ export default function ActivitiesScreen() {
               </Text>
               <View style={{ flexDirection: "row", alignItems: "center" }}>
                 <HomeAction
-                  title="Explore all →"
+                  title="Explore all"
+                  header="link"
                   onPress={() => browse()}
-                  plain
                 />
                 <HomeAction
                   title="Map"

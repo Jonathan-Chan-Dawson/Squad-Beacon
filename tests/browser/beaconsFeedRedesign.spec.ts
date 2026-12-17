@@ -18,7 +18,7 @@ test("home links to compact browsing and personal activity while utilities remai
     page.getByRole("tablist", { name: "Beacon time period" }),
   ).toHaveCount(0);
   await page
-    .getByRole("button", { name: "Explore all →", exact: true })
+    .getByRole("button", { name: "Explore all", exact: true })
     .click();
   await expect(page.getByTestId("browse-beacons-screen")).toBeVisible();
   await expect(page.getByTestId("browse-beacons-now")).toBeVisible();
@@ -40,7 +40,7 @@ test("home links to compact browsing and personal activity while utilities remai
     .getByText("Your Activity", { exact: true })
     .filter({ visible: true })
     .locator("..")
-    .getByRole("button", { name: "My Activity →", exact: true })
+    .getByRole("button", { name: "My Activity", exact: true })
     .click();
   await expect(page.getByTestId("your-activity-screen")).toBeVisible();
   await expect(page.getByTestId("your-activity-header")).toHaveText(

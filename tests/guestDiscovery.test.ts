@@ -56,7 +56,7 @@ test("public Beacon continuation survives reload but expires, clears and never s
   consumeEntryIntent(); // Consume memory, then simulate a fresh email-callback load.
   saved = JSON.stringify({ destination: path, expires: Date.now() + 60000 });
   assert.equal(consumeEntryIntent(), path);
-  assert.equal(consumeEntryIntent(), "/");
+  assert.equal(consumeEntryIntent(), "/activities");
   for (const destination of [
     "https://evil.invalid",
     "//evil.invalid",
@@ -64,7 +64,7 @@ test("public Beacon continuation survives reload but expires, clears and never s
     path + "?token=secret",
   ]) {
     saved = JSON.stringify({ destination, expires: Date.now() + 60000 });
-    assert.equal(consumeEntryIntent(), "/");
+    assert.equal(consumeEntryIntent(), "/activities");
   }
   saved = JSON.stringify({ destination: path, expires: Date.now() - 1 });
   assert.equal(consumeEntryIntent(), "/activities?entryExpired=1");
@@ -81,7 +81,7 @@ test("public Beacon continuation survives reload but expires, clears and never s
   }
   rememberEntryIntent(path, {});
   clearEntryIntent();
-  assert.equal(consumeEntryIntent(), "/");
+  assert.equal(consumeEntryIntent(), "/activities");
   setEntryIntentStorage(undefined);
 });
 

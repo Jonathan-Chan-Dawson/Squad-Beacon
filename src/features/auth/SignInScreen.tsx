@@ -40,7 +40,7 @@ export default function SignInScreen() {
           return;
         }
         router.replace(
-          (destination.startsWith("/discover/") ? destination : "/") as Href,
+          (destination.startsWith("/discover/") ? destination : "/activities") as Href,
         );
       }}
     />

@@ -180,7 +180,7 @@ test("entry intent preserves supported parameters, rejects external paths and cl
   clearEntryIntent();
   rememberEntryIntent("/invite", { username: "friend_name" });
   assert.equal(consumeEntryIntent(), "/invite?username=friend_name");
-  assert.equal(consumeEntryIntent(), "/");
+  assert.equal(consumeEntryIntent(), "/activities");
   for (const path of [
     "https://evil.example",
     "//evil.example",
@@ -189,9 +189,9 @@ test("entry intent preserves supported parameters, rejects external paths and cl
     "/invite\\evil",
   ]) {
     rememberEntryIntent(path, {});
-    assert.equal(consumeEntryIntent(), "/");
+    assert.equal(consumeEntryIntent(), "/activities");
   }
   rememberEntryIntent("/activity/authorized-id", { focus: "chat" });
   clearEntryIntent();
-  assert.equal(consumeEntryIntent(), "/");
+  assert.equal(consumeEntryIntent(), "/activities");
 });

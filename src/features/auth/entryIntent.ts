@@ -72,7 +72,7 @@ export function consumeEntryIntent() {
   } catch {
     /* Invalid or unavailable storage is ignored. */
   }
-  const destination = pending ?? saved ?? "/";
+  const destination = pending ?? saved ?? "/activities";
   pending = null;
   persist(null);
   return destination;

@@ -104,20 +104,20 @@ test.beforeEach(async ({ page }) => {
   );
 });
 
-test("the first visit opens the normal Map and the tours stay replayable", async ({ page }) => {
+test("the first visit opens Beacons and the tours stay replayable", async ({ page }) => {
   await guest(page, { sectionTutorials: true });
   await page.goto("/");
-  await expect(page).toHaveURL(/\/$/);
-  const mapTip = page.getByRole("dialog", { name: "Welcome to the Map!" });
-  await mapTip.getByRole("button", { name: "Got it" }).click();
-  await expect(page.getByTestId("full-map-screen")).toBeVisible();
-  await page.getByRole("tab", { name: "Beacons", exact: true }).click();
   await expect(page).toHaveURL(/\/activities$/);
   const welcome = page.getByRole("dialog", { name: "Welcome to Squad Beacon!" });
   await expect(welcome).toBeVisible();
   await welcome.getByRole("button", { name: "Let’s explore" }).click();
   await expect(page.getByTestId("home-explore-beacons").getByText("Coffee in the neighborhood")).toBeVisible();
   await expect(page.getByTestId("saved-tools-entry")).toBeVisible();
+  await page.getByRole("tab", { name: "Map", exact: true }).click();
+  await expect(page).toHaveURL(/\/$/);
+  const mapTip = page.getByRole("dialog", { name: "Welcome to the Map!" });
+  await mapTip.getByRole("button", { name: "Got it" }).click();
+  await expect(page.getByTestId("full-map-screen")).toBeVisible();
   await page.goto("/activities");
   await expect(page.getByTestId("home-explore-beacons")).toBeVisible();
   await expect(welcome).toHaveCount(0);
@@ -199,7 +199,7 @@ test("the Beacons home and full Browse directory work signed out", async ({
     .click();
   await expect(page).toHaveURL(/\/activities$/);
   await expect(page.getByRole("dialog", { name: "Welcome to Squad Beacon!" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Explore all →", exact: true }).click();
+  await page.getByRole("button", { name: "Explore all", exact: true }).click();
   const directory = page.getByTestId("browse-beacons-screen");
   await expect(directory).toBeVisible();
   await expect(
