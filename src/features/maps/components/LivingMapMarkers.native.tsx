@@ -347,6 +347,7 @@ function LivingMapPinComponent({
             height={geometry.projector.height}
             width={geometry.projector.width}
             opacity={geometry.projector.opacity}
+            baseRadius={geometry.projector.baseRadius}
             color={projectorColor}
           />
         )}

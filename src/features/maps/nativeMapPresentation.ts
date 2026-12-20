@@ -21,8 +21,7 @@ export const NATIVE_STACK_LIMIT = 7;
 export const NATIVE_EXPLORER_THRESHOLD = 6;
 export const NATIVE_DENSITY_MINIMUM = 6;
 const BUFFER = 0.35;
-const BEACON_RADIUS = { stack: 36, swarm: 44, atmosphere: 56, micro: 18 };
-const isCityOverview = (zoom: number) => Math.round(zoom) === 11;
+const BEACON_RADIUS = { stack: 36, swarm: 44, atmosphere: 72, micro: 18 };
 const FRIEND_RADIUS = 68;
 const MIXED_RADIUS = 46;
 
@@ -68,7 +67,6 @@ export type NativeMapPresentation = {
   friendsProminent: boolean;
   forceExplorer?: boolean;
   allowCityPetals?: boolean;
-  cityOverview?: boolean;
   decorationObstacles?: {
     x: number;
     y: number;
@@ -272,7 +270,6 @@ function avoidNeighborArtwork(
   const entries = items
     .map((item) => {
       item.decorationObstacles = undefined;
-      item.cityOverview = item.scale === "far" && isCityOverview(viewport.zoom);
       item.allowCityPetals = false;
       const geometry = bloomGeometry(item);
       const rectangles = geometry.primary.map((point, index) => ({
@@ -349,9 +346,9 @@ function avoidNeighborArtwork(
       }));
       if (geometry.projector) placed.push({
         x: geometry.projector.x + anchor.x,
-        y: geometry.projector.top + (geometry.projector.height + 5) / 2 + anchor.y,
+        y: geometry.projector.top + (geometry.projector.height + geometry.projector.baseRadius) / 2 + anchor.y,
         width: geometry.projector.width,
-        height: geometry.projector.height + 5,
+        height: geometry.projector.height + geometry.projector.baseRadius,
       });
     }
     if (geometry.countBadge)
@@ -419,7 +416,7 @@ function buildMapPresentations(
   // markers do not merge at nearly twice the intended visual distance.
   const zoomScale = 2 ** (viewport.zoom - Math.floor(viewport.zoom));
   const build = (scale: number) => {
-    const baseRadius = mode === "atmosphere" && isCityOverview(viewport.zoom) ? 72 : BEACON_RADIUS[mode];
+    const baseRadius = BEACON_RADIUS[mode];
     const radius = baseRadius * scale;
     const groups = clusterMapPoints(
       beacons,
@@ -512,31 +509,44 @@ function buildMapPresentations(
           friendsProminent,
         ),
       );
-    if (mode !== "micro") return avoidNeighborArtwork(result, viewport, !pressured);
+    if (mode !== "micro" && mode !== "atmosphere") return avoidNeighborArtwork(result, viewport, !pressured);
 
-    // Recalculate footprints after each merge pass: more members can grow both
-    // the star and its digits. Selected pins never participate.
-    let stars = result;
+    // Reserve the artwork and its attached count together. Selected pins stay independent.
+    const city = mode === "atmosphere";
+    let clusters = result;
     while (true) {
-      const footprints = stars.filter(item => item.mode === "micro").map(item => {
-        const { signal, markerSize, countBadge } = bloomGeometry(item);
+      const footprints = clusters.filter(item => item.mode === mode).map(item => {
+        if (city) item.allowCityPetals = !pressured;
+        const { signal, markerSize, countBadge, offsets, projector } = bloomGeometry(item);
         const anchor = screen(item.group);
         const diameter = signal?.width ?? markerSize;
-        const boxes = [{ ...anchor, width: diameter, height: diameter }];
-        if (countBadge) boxes.push({
-          x: anchor.x + countBadge.offset.x, y: anchor.y + countBadge.offset.y,
-          width: countBadge.width, height: countBadge.height,
+        const boxes = city ? offsets.map(offset => ({
+          x: anchor.x + offset.x, y: anchor.y + offset.y, width: markerSize, height: markerSize,
+        })) : [{ ...anchor, width: diameter, height: diameter }];
+        if (city && projector) boxes.push({
+          x: anchor.x, y: anchor.y + projector.top + projector.height / 2,
+          width: projector.width, height: projector.height + 2 * projector.baseRadius,
         });
+        if (countBadge) {
+          // At the edge the label slides inward. Reserve that space before pairing.
+          const limit = Math.max(0, (viewport.width - countBadge.width) / 2 - 6);
+          const x = anchor.x + countBadge.offset.x;
+          boxes.push({
+            x: city ? Math.max(-limit, Math.min(limit, x)) : x,
+            y: anchor.y + countBadge.offset.y,
+            width: countBadge.width, height: countBadge.height,
+          });
+        }
         return { item, anchor, boxes };
       });
       const paired = new Set<NativeMapPresentation>();
       const merged: NativeMapPresentation[] = [];
-      for (const { item: star, anchor, boxes } of footprints) {
-        if (paired.has(star)) continue;
+      for (const { item, anchor, boxes } of footprints) {
+        if (paired.has(item)) continue;
         let nearest: NativeMapPresentation | undefined;
         let distance = Infinity;
         for (const other of footprints) {
-          if (other.item === star || paired.has(other.item)) continue;
+          if (other.item === item || paired.has(other.item)) continue;
           if (!boxes.some(a => other.boxes.some(b =>
             Math.abs(a.x - b.x) < (a.width + b.width) / 2 + 3 &&
             Math.abs(a.y - b.y) < (a.height + b.height) / 2 + 3
@@ -548,11 +558,15 @@ function buildMapPresentations(
           }
         }
         if (!nearest) continue;
-        paired.add(star);
+        paired.add(item);
         paired.add(nearest);
-        const a = star.group, b = nearest.group;
+        const a = item.group, b = nearest.group;
         const members = [...a.members, ...b.members].sort((l, r) => l.id.localeCompare(r.id));
-        const weight = b.members.length / members.length;
+        // Attaching people must not pull a city activity away from its anchor.
+        const aCount = item.beacons.length + item.planning.length;
+        const bCount = nearest.beacons.length + nearest.planning.length;
+        const weight = city && aCount + bCount > 0
+          ? bCount / (aCount + bCount) : b.members.length / members.length;
         const delta = ((b.longitude - a.longitude + 540) % 360) - 180;
         merged.push(nativePresentation({
           id: `map-group:${members.map(member => member.id).join("|")}`,
@@ -562,9 +576,9 @@ function buildMapPresentations(
         }, mode, priorities, ownedIds, friendsProminent));
       }
       if (!merged.length) break;
-      stars = [...stars.filter(item => !paired.has(item)), ...merged];
+      clusters = [...clusters.filter(item => !paired.has(item)), ...merged];
     }
-    return avoidNeighborArtwork(stars, viewport);
+    return avoidNeighborArtwork(clusters, viewport, !pressured);
   };
   let scale = 1;
   let result = build(scale);

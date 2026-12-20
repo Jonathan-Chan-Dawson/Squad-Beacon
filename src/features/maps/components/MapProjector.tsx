@@ -17,7 +17,9 @@ export function MapProjector({
   center,
   opacity,
   kind,
+  baseRadius = 5,
 }: {
+  baseRadius?: number;
   color: string;
   top: number;
   height: number;
@@ -42,7 +44,7 @@ export function MapProjector({
       aria-hidden={true}
       pointerEvents="none"
       width={width}
-      height={height + 5}
+      height={height + baseRadius}
       style={{ position: "absolute", top, left: center - width / 2, opacity }}
     >
       <Defs>
@@ -76,7 +78,7 @@ export function MapProjector({
         cx={width / 2}
         cy={height}
         rx={width / 2}
-        ry={5}
+        ry={baseRadius}
         fill={`url(#${id}base)`}
       />
     </Svg>

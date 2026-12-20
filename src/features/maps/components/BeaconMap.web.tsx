@@ -1434,7 +1434,6 @@ export default function BeaconMap(props: MapProps) {
       const visualRevision = JSON.stringify([
         presentation.mode,
         presentation.scale,
-        presentation.cityOverview,
         presentation.overflow,
         presentation.people.map((point) => [
           point.id,

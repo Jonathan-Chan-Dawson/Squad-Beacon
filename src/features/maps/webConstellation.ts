@@ -91,6 +91,7 @@ export function webConstellation(
       projector.opacity,
       explorer ? "cluster" : "beacon",
       center + projector.x,
+      projector.baseRadius,
     );
   }
   if (geometry.signal) {

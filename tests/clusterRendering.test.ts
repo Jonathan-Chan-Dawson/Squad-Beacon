@@ -38,7 +38,7 @@ test("planning pins share mixed blooms and selected pins remain independent", ()
   assert.equal(bloomGeometry(mixed).countBadge?.planningTotal, 2);
   const city = bloomGeometry(nativePresentation({ ...anchor, id: "city-mixed", members }, "atmosphere", {}, new Set()));
   assert.deepEqual(city.countBadge?.parts.map(part => part.count), [1, 1, 2]);
-  assert.equal(city.projector?.height, 11);
+  assert.equal(city.projector?.height, 10);
   const groups = nativeMapPresentations(members, viewport, "swarm", { "time:1": { tier: -3 } });
   const selected = groups.find((group) => group.mode === "stack");
   assert.deepEqual(selected?.group.members.map((point) => point.id), ["time:1"]);
@@ -70,7 +70,7 @@ test("one activity with friends uses avatars nearby and exact counts on regional
       assert.equal(shifted.countBadge?.total, 13);
       assert.deepEqual(shifted.countBadge!.offset, badge.offset);
     }
-    assert.equal(geometry.satellites.length, mode === "micro" ? 0 : mode === "atmosphere" ? 1 : mode === "swarm" ? 2 : 3);
+    assert.equal(geometry.satellites.length, mode === "micro" ? 0 : mode === "stack" ? 3 : 2);
     if (geometry.distant) {
       assert.equal(geometry.primary.length, 0);
       assert.equal(geometry.shadowSize, 0);
@@ -449,24 +449,60 @@ test("saved petal decorations yield to crowded artwork without changing the clus
   assert.deepEqual(geometry, before);
 });
 
-test("zoom 11 centers the leading icon over the projector while retaining three faces", () => {
+test("city counts stay under their group and slide inward at the edge", () => {
+  const anchor = { latitude: 0, longitude: 0 };
+  const members = Array.from({ length: 6 }, (_, i): ClusterPoint => ({
+    ...anchor, id: String(i), kind: (["beacon", "planning", "person"] as const)[i % 3],
+  }));
+  const item = nativePresentation({ ...anchor, id: "edge", members }, "atmosphere", {}, new Set());
+  const geometry = bloomGeometry({ ...item, allowCityPetals: true,
+    decorationObstacles: [{ x: -80, y: 0, width: 100, height: 300 }] });
+  const count = geometry.countBadge!;
+  assert.ok(count.offset.x > 0 && count.offset.x < count.width / 2);
+  assert.ok(count.offset.y > 0);
+  assert.deepEqual(count.parts.map(part => part.count), [2, 2, 2]);
+  assert.equal(geometry.satellites.length, 2);
+  assert.ok(geometry.satelliteOffsets.every(offset => offset.y < 0));
+});
+
+test("city groups merge when sliding an edge count inward would cover another count", () => {
+  const viewport = { centerLatitude: 0, centerLongitude: 0, zoom: 11, width: 400, height: 800 };
+  const unit = 360 / (256 * 2 ** viewport.zoom);
+  const members = [-175, -88].flatMap(x =>
+    (["beacon", "planning", "person"] as const).map(kind => ({
+      id: kind + x, kind, latitude: 0, longitude: x * unit,
+    })),
+  );
+  const groups = nativeMapPresentations(members, viewport, "atmosphere");
+  assert.equal(groups.length, 1);
+  assert.deepEqual(bloomGeometry(groups[0]).countBadge?.parts.map(part => part.count), [2, 2, 2]);
+  assert.equal(nativeMapPresentations(members, { ...viewport, width: 600 }, "atmosphere").length, 2);
+});
+
+test("the city tier centers the leading icon over the projector while retaining three faces", () => {
   const members: ClusterPoint[] = [1, 2, 3].map(id => ({
     id: "beacon:" + id, kind: "beacon", latitude: 41.883, longitude: -87.636,
   }));
-  for (const zoom of [10, 11, 12]) {
+  for (const zoom of [10, 10.49, 10.5, 11, 11.5, 11.95, 12]) {
     const [item] = nativeMapPresentations(members, {
       centerLatitude: 41.883, centerLongitude: -87.636, zoom, width: 412, height: 860,
     }, "atmosphere");
     const geometry = bloomGeometry(item);
     assert.equal(geometry.primary.length, 3);
     assert.equal(geometry.countBadge?.beaconTotal, 3);
-    if (zoom === 11) {
-      const [lead, left, right] = geometry.offsets;
-      assert.equal(geometry.projector?.x, lead.x);
-      assert.ok(lead.y > left.y && left.y === right.y);
-      assert.ok(right.x - left.x > geometry.markerSize);
-      assert.ok(geometry.projector!.top < lead.y + geometry.markerSize / 2);
-      assert.ok(geometry.countBadge!.offset.y - geometry.countBadge!.height / 2 > geometry.projector!.top + geometry.projector!.height);
-    }
+    const [lead, left, right] = geometry.offsets;
+    assert.equal(geometry.projector?.x, lead.x);
+    assert.ok(lead.y > left.y && left.y === right.y);
+    assert.ok(right.x - left.x > geometry.markerSize);
+    assert.ok(geometry.projector!.top < lead.y + geometry.markerSize / 2);
+    const beam = geometry.projector!;
+    const count = geometry.countBadge!;
+    const ground = beam.top + beam.height + beam.baseRadius;
+    assert.equal(count.offset.x, 0);
+    assert.ok(count.offset.y - count.height / 2 - ground >= 2);
+    assert.ok(count.offset.y - count.height / 2 - ground < 3);
+    assert.equal(left.x, -right.x);
+    const overlap = geometry.markerSize - Math.hypot(left.x, lead.y - left.y);
+    assert.ok(overlap > 3 && overlap < 4);
   }
 });

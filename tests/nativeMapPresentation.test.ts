@@ -139,7 +139,7 @@ test("all groups use their requested zoom tier and actual nearby friends never m
     );
     assert.equal(mixed.overflow, 5 - visible);
     assert.equal(mixed.people.length, 11);
-    assert.equal(mixed.satellites.length, mode === "micro" ? 0 : mode === "atmosphere" ? 1 : 2);
+    assert.equal(mixed.satellites.length, mode === "micro" ? 0 : 2);
     assert.equal(mixed.friendOverflow, 11 - mixed.satellites.length);
     assert.equal(mixed.group.latitude, base.group.latitude);
     assert.equal(mixed.group.longitude, base.group.longitude);
@@ -502,7 +502,7 @@ test("far tiers group loose Beacons, retain every authorized member, and never r
       new Set(),
     );
     const geometry = bloomGeometry(item);
-    assert.equal(geometry.satellites.length, mode === "micro" ? 0 : 1);
+    assert.equal(geometry.satellites.length, mode === "micro" ? 0 : 2);
     assert.equal(geometry.countBadge?.peopleCount, 3);
     assert.equal(geometry.countBadge?.beaconTotal, 20);
     const friends = nativePresentation(
@@ -562,7 +562,7 @@ test("Beacon distances tighten independently of friends at every integer and fra
     ["micro", [3, 5.75, 8, 9.95]],
   ] as const) {
     for (const zoom of zooms) {
-      const beaconRadius = { stack: 36, swarm: 44, atmosphere: zoom >= 10.5 && zoom < 11.5 ? 72 : 56, micro: 18 }[mode];
+      const beaconRadius = { stack: 36, swarm: 44, atmosphere: 72, micro: 18 }[mode];
       const camera = {
         ...viewport,
         centerLatitude: 0,

@@ -65,7 +65,7 @@ function calculateBloomGeometry(item: NativeMapPresentation, allowCity = item.al
     ? markerVisualSize(friendsOnly ? "person" : "beacon", item.scale)
     : distant ? (friendsOnly ? 9 : 11)
     : friendsOnly ? (street ? 22 : 18)
-    : item.cityOverview ? 20 : street ? 23 : item.scale === "medium" ? 24 : cityPetals ? 22 : 18;
+    : street ? 23 : item.scale === "medium" ? 24 : 21;
   const clear = (box: Box) =>
     !item.decorationObstacles?.some((obstacle) => intersects(box, obstacle));
   const baseLimit = friendsOnly ? (street ? 4 : item.scale === "medium" ? 3 : 2) : item.scale === "far" && !cityPetals
@@ -83,12 +83,12 @@ function calculateBloomGeometry(item: NativeMapPresentation, allowCity = item.al
     primary
       .slice(0, count)
       .map((_, index) => {
-        if (item.cityOverview && !friendsOnly) {
-          // Seat the leading icon on the beam, with a one-pixel gap between rims.
-          const half = (markerSize + 1) / 2;
+        if (item.scale === "far" && !friendsOnly) {
+          // Keep a low, symmetrical fan with the leading face on the beam.
+          const half = (markerSize - 3) / 2;
           if (count === 3) return index === 0
-            ? { x: 0, y: 12 }
-            : { x: index === 1 ? -half : half, y: -6.5 };
+            ? { x: 0, y: 4 }
+            : { x: index === 1 ? -16 : 16, y: -2 };
           if (count === 2) return { x: index ? half : -half, y: 0 };
         }
         return bloomPetalOffset(index, count, markerSize);
@@ -116,16 +116,26 @@ function calculateBloomGeometry(item: NativeMapPresentation, allowCity = item.al
   const sharedRadius = item.decorationObstacles?.reduce((radius, box) =>
     Math.abs(box.x) < 2 && Math.abs(box.y) < 2 && box.height <= 72
       ? Math.max(radius, box.height / 2) : radius, 0) ?? 0;
+  const cityBeam = item.scale === "far" && grouped && beaconTotal > 0;
+  const baseRadius = cityBeam ? 3 : 5;
   const countY = () =>
     Math.max(sharedRadius + height / 2 + 3, signal
       ? (signal.height + height) / 2 - 2
       : Math.ceil(
           Math.max(0, ...offsets.map(({ y }) => y + markerSize / 2)) +
             height / 2 +
-            (item.cityOverview && beaconTotal ? 12 : 5),
+            (cityBeam ? 5 + baseRadius + 2 : 5),
         ));
   const countBoxes = () => {
     const y = countY();
+    if (item.scale === "far") {
+      // Keep the count attached below its own artwork, even near screen edges.
+      const limit = Math.max(0, width / 2 - 3);
+      const shifts = [0];
+      for (let dx = 4; dx < limit; dx += 4) shifts.push(-dx, dx);
+      shifts.push(-limit, limit);
+      return shifts.map(x => ({ x, y, width, height }));
+    }
     const side = (width + (signal?.width ?? markerSize)) / 2 + (signal ? -1 : 3);
     if (signal) return [
       { x: 0, y }, { x: 0, y: -y },
@@ -171,14 +181,17 @@ function calculateBloomGeometry(item: NativeMapPresentation, allowCity = item.al
       offsets.reduce((sum, offset) => sum + offset.x, 0) / offsets.length;
     const bottom = Math.max(...offsets.map(({ y }) => y + markerSize / 2));
     const dimensions = beaconProjectionDimensions(street ? "close" : item.scale === "far" ? "far" : "medium");
-    if (!grouped) return { x, top: bottom - 5, ...dimensions };
+    if (!grouped) return { x, top: bottom - 5, ...dimensions, baseRadius };
     // Keep the base close to the cluster and leave room for its total.
-    for (const [width, height, belowFace] of [
+    for (const [width, height, belowFace] of cityBeam ? [
+      [primary.length === 2 ? 24 : 17, 10, 5],
+      [15, 8, 4],
+    ] : [
       [dimensions.width, dimensions.height, 5],
       [street ? 28 : 22, street ? 14 : 10, 3],
     ]) {
       const top = bottom + belowFace - height;
-      const box = { x, y: top + (height + 5) / 2, width, height: height + 5 };
+      const box = { x, y: top + (height + baseRadius) / 2, width, height: height + baseRadius };
       if (!clear(box)) continue;
       if (availableCountBox && intersects(box, countBox)) {
         const lowerCount = { ...countBox, y: countBox.y + belowFace + 2 };
@@ -190,7 +203,7 @@ function calculateBloomGeometry(item: NativeMapPresentation, allowCity = item.al
           continue;
         countBox = lowerCount;
       }
-      return { x, top, width, height, opacity: dimensions.opacity };
+      return { x, top, width, height, baseRadius, opacity: cityBeam ? 0.61 : dimensions.opacity };
     }
     return undefined;
   })();
@@ -212,10 +225,11 @@ function calculateBloomGeometry(item: NativeMapPresentation, allowCity = item.al
     : undefined;
   const satellites: ClusterPoint[] = [];
   const satelliteOffsets: Offset[] = [];
-  const satelliteSize = street ? 15 : 14;
+  const satelliteSize = item.scale === "far" ? 16 : street ? 15 : 14;
   if (!distant && grouped && !friendsOnly && primary.length) {
     const reach = Math.ceil(markerSize / 2 + satelliteSize / 2 + 3);
-    const top = Math.min(...offsets.map(offset => offset.y)) - reach;
+    const top = item.scale === "far" ? -reach + (primary.length === 3 ? 0 : 2)
+      : Math.min(...offsets.map(offset => offset.y)) - reach;
     const previews = item.people.slice(0, friendSatelliteLimit(primary.length, item.scale));
     const slots = [
       ...(previews.length === 2 ? [-0.5, 0.5] : [0, -1, 1]).map(i => ({ x: i * (satelliteSize + 2), y: top })),
@@ -242,8 +256,9 @@ function calculateBloomGeometry(item: NativeMapPresentation, allowCity = item.al
           ]
         : [],
     );
+    const previewSlots = item.scale === "far" ? slots.slice(0, previews.length) : slots;
     for (const point of previews) {
-      const offset = slots.find((slot) => {
+      const offset = previewSlots.find((slot) => {
         const box = { ...slot, width: satelliteSize, height: satelliteSize };
         return (
           clear(box) &&
@@ -284,7 +299,7 @@ function calculateBloomGeometry(item: NativeMapPresentation, allowCity = item.al
             ? Math.max(
                 Math.abs(projector.x) + projector.width / 2,
                 Math.abs(projector.top),
-                Math.abs(projector.top + projector.height + 5),
+                Math.abs(projector.top + projector.height + projector.baseRadius),
               )
             : 0,
           signal ? Math.max(Math.abs(signal.x), Math.abs(signal.y)) + signal.width / 2 : 0,
@@ -292,7 +307,7 @@ function calculateBloomGeometry(item: NativeMapPresentation, allowCity = item.al
       ) + 2
     : Math.max(
         22,
-        projector ? Math.ceil(projector.top + projector.height + 5) : 0,
+        projector ? Math.ceil(projector.top + projector.height + projector.baseRadius) : 0,
       );
   const shadowSize =
     grouped &&
@@ -332,20 +347,18 @@ const geometryCache = new WeakMap<
   {
     obstacles: NativeMapPresentation["decorationObstacles"];
     allowCityPetals: NativeMapPresentation["allowCityPetals"];
-    cityOverview?: boolean;
     value: ReturnType<typeof calculateBloomGeometry>;
   }
 >();
 /** Immutable presentation geometry is reused by rendering, revision keys, and native overlays. */
 export function bloomGeometry(item: NativeMapPresentation) {
   const cached = geometryCache.get(item);
-  if (cached && cached.cityOverview === item.cityOverview && cached.obstacles === item.decorationObstacles && cached.allowCityPetals === item.allowCityPetals)
+  if (cached && cached.obstacles === item.decorationObstacles && cached.allowCityPetals === item.allowCityPetals)
     return cached.value;
   const value = calculateBloomGeometry(item);
   geometryCache.set(item, {
     obstacles: item.decorationObstacles,
     allowCityPetals: item.allowCityPetals,
-    cityOverview: item.cityOverview,
     value,
   });
   return value;

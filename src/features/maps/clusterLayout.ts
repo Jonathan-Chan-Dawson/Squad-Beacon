@@ -10,7 +10,7 @@ export function beaconPetalLimit(count: number, scale: BloomScale = "medium") {
 }
 export function friendSatelliteLimit(petals: number, scale: BloomScale) {
   if (!petals) return 0;
-  return scale === "micro" ? 0 : scale === "far" ? 1 : scale === "medium" ? 2 : 3;
+  return scale === "micro" ? 0 : scale === "close" ? 3 : 2;
 }
 /** Count segments always describe totals, independent of hidden preview capacity. */
 export type ClusterCountPart = { kind: "friends" | "beacons" | "planning"; count: number };

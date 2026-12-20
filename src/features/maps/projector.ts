@@ -86,6 +86,7 @@ export function appendMapProjector(
   opacity: number,
   kind: "beacon" | "person" | "cluster" | "planning",
   center?: number,
+  baseRadius = 5,
 ) {
   const projector = document.createElement("span");
   projector.dataset.testid = `map-${kind}-projector`;
@@ -107,6 +108,8 @@ export function appendMapProjector(
   if (kind === "cluster") {
     base.style.background = `radial-gradient(ellipse, ${clusterPrism.pearl} 10%, ${color}a0 29%, transparent 49%, ${color}b0 60%, transparent 76%)`;
   }
+  base.style.bottom = `-${baseRadius}px`;
+  base.style.height = `${baseRadius * 2}px`;
   projector.append(beam, core, base);
   parent.append(projector);
 }
