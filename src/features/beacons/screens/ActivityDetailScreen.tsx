@@ -1873,16 +1873,17 @@ export default function ActivityDetail() {
                 ? "Remove saved Beacon"
                 : "Save Beacon",
             disabled: saveBusy,
-            icon: <Bookmark size={17} />,
+            icon: <Bookmark size={17} color={colors.ink} />,
             onPress: () => void toggleSavedBeacon(),
           },
           ...((data.is_demo || data.capabilities?.plan_editor) && activity.status!=="cancelled" ? [{
-            label:"Add to Plan",
+            label: "Add to Plan",
+            icon: <CalendarDays size={17} color={colors.ink} />,
             onPress:()=>router.push(("/plan-editor?beaconId="+encodeURIComponent(activity.id)+"&choosePlan=yes") as Href),
           }]:[]),
           {
             label: "Save as a template",
-            icon: <ClipboardCheck size={17} />,
+            icon: <ClipboardCheck size={17} color={colors.ink} />,
             onPress: () =>
               router.push({
                 pathname: "/create",
@@ -1893,6 +1894,7 @@ export default function ActivityDetail() {
             ? [
                 {
                   label: "Do this again",
+                  icon: <Repeat2 size={17} color={colors.ink} />,
                   onPress: () =>
                     router.push({
                       pathname: "/create",
@@ -1905,7 +1907,7 @@ export default function ActivityDetail() {
             ? [
                 {
                   label: "Report this Beacon",
-                  icon: <Flag size={17} />,
+                  icon: <Flag size={17} color={colors.ink} />,
                   onPress: () => {
                     setReason("");
                     setReport(true);

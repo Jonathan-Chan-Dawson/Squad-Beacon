@@ -1,14 +1,16 @@
 import { NotificationMenu } from "@/src/features/messages/NotificationMenu";
 import { CommunityAvatar } from "@/src/features/people/components/CommunityAvatar";
 import React, { useId, useRef, useState } from "react";
-import { Text, View } from "react-native";
+import { CalendarDays, Radio, RadioTower } from "lucide-react-native";
+import { ActionRow } from "@/src/shared/ContextMenu";
+import { View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { GroupChatThread } from "@/src/features/organizations/GroupChatThread";
 import { ChatIdentityHeader } from "@/src/features/people/previews/ChatIdentityHeader";
 import { activeSquadMembership } from "@/src/features/people/squadProfile";
 import { useBeacon } from "@/src/shared/store";
-import { BackButton, Button, Sheet, Txt, useTheme } from "@/src/shared/ui";
+import { BackButton, Sheet, Txt, useTheme } from "@/src/shared/ui";
 
 export default function SquadChatRoute() {
   const { id, ping: requestedPing } = useLocalSearchParams<{
@@ -20,7 +22,7 @@ export default function SquadChatRoute() {
     ? requestedPing[0]
     : requestedPing;
   const router = useRouter();
-  const { styles } = useTheme();
+  const { styles, colors } = useTheme();
   const { data, userId } = useBeacon();
   const [composerActionsOpen, setComposerActionsOpen] = useState(false);
   const pingSeed = useId();
@@ -41,13 +43,13 @@ export default function SquadChatRoute() {
         {squad && squadId ? (
           <>
             <View
-              style={{ flexDirection: "row", alignItems: "center", gap: 8 }}
+              style={{ flexDirection: "row", alignItems: "center", gap: 4 }}
             >
-              <BackButton />
+              <BackButton iconOnly />
               <View style={{ flex: 1, minWidth: 0 }}>
                 <ChatIdentityHeader
                   name={squad.name}
-                  subtitle={`${data.squad_members.filter((member) => member.squad_id === squadId).length} members · Squad info`}
+                  subtitle={`${data.squad_members.filter((member) => member.squad_id === squadId).length} members`}
                   avatar={
                     <CommunityAvatar iconKey={squad.icon_key} size={42} />
                   }
@@ -74,9 +76,9 @@ export default function SquadChatRoute() {
               visible={composerActionsOpen}
               onClose={() => setComposerActionsOpen(false)}
             >
-              <Text style={styles.label}>ACTIVITY</Text>
-              <Button
-                title="Ping"
+              <ActionRow
+                icon={<Radio size={18} color={colors.green} />}
+                label="Ping"
                 onPress={() => {
                   const seed = `${pingSeed}-${++composerIntent.current}`;
                   navigateAfterComposerClose(() =>
@@ -87,9 +89,9 @@ export default function SquadChatRoute() {
                   );
                 }}
               />
-              <Button
-                secondary
-                title="Create Beacon"
+              <ActionRow
+                icon={<RadioTower size={18} color={colors.green} />}
+                label="Create Beacon"
                 onPress={() =>
                   navigateAfterComposerClose(() =>
                     router.push({
@@ -99,9 +101,9 @@ export default function SquadChatRoute() {
                   )
                 }
               />
-              <Button
-                secondary
-                title="Plan"
+              <ActionRow
+                icon={<CalendarDays size={18} color={colors.green} />}
+                label="Plan"
                 onPress={() => {
                   const seed = `${pingSeed}-plan-${++composerIntent.current}`;
                   navigateAfterComposerClose(() =>

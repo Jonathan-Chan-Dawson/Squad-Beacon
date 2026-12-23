@@ -65,7 +65,8 @@ function RoutineManagement() {
   return (
     <Screen
       title="Routines"
-      eyebrow="MAKE TIME FOR YOUR FAVORITES"
+      eyebrow=""
+      compactHeader
       create={false}
     >
       <Txt muted>

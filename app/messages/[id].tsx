@@ -26,8 +26,8 @@ export default function Messages() {
       style={{ flex: 1, backgroundColor: colors.bg }}
     >
       <View style={[styles.content, { flex: 1, minHeight: 0, gap: 8 }]}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-          <BackButton />
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+          <BackButton iconOnly />
           <View style={{ flex: 1, minWidth: 0 }}>
             <ChatIdentityHeader
               name={name}

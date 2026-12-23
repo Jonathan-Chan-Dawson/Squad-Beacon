@@ -307,7 +307,7 @@ function ResponsesContent() {
         </Txt>
       ) : null}
       {completedInvites.map((item) => (
-        <Txt key={item.id}>{item.title} � Updated</Txt>
+        <Txt key={item.id}>{item.title} · Updated</Txt>
       ))}
       {selected ? (
         <View style={{ gap: 12 }}>

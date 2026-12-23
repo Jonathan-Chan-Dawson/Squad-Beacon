@@ -118,9 +118,8 @@ export function OrganizationDirectory({
     <View style={{ gap: 12 }}>
       {showHeader && (
         <View style={styles.between}>
-          <View style={{ flex: 1, gap: 4 }}>
-            <Text style={styles.h2}>Networks</Text>
-            {!compact && <Txt muted>Shared homes for the Squads you bring together.</Txt>}
+          <View style={{ flex: 1 }}>
+            {compact ? <Text style={styles.h2}>Networks</Text> : <Txt muted>Browse your Networks or create one.</Txt>}
           </View>
           <Button
             compact

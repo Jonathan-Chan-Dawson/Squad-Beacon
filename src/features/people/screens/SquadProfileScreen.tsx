@@ -1081,7 +1081,7 @@ export default function SquadProfileScreen() {
       {tab === "Settings" && !settingsCategory ? (
         <>
           <View style={styles.card}>
-            <Text style={styles.h2}>Squad settings</Text>
+            <Text style={styles.h2}>{squad.name}</Text>
             <Txt muted>
               Your role: {isOwner ? "Owner" : (viewerRole ?? "Member")}
             </Txt>

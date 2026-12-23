@@ -316,7 +316,7 @@ export function LibraryScreen() {
   };
 
   return (
-    <Screen title="Your library" eyebrow="PAST" create={false}>
+    <Screen title="Your library" eyebrow="" compactHeader create={false}>
       <JournalReflectionSearch/>
       <View style={styles.card}>
         <Txt>

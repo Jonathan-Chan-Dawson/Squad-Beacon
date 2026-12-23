@@ -1,6 +1,10 @@
 import { randomUUID } from "expo-crypto";
 import React from "react";
-import { View, Text } from "react-native";
+import { RowChevron } from "@/src/shared/RowChevron";
+import { PlanningTypeIcon } from "./PlanningKindSelector";
+import { planningKindLabels } from "./planningLabels";
+import { Inbox } from "lucide-react-native";
+import { Pressable, View, Text } from "react-native";
 import { router } from "expo-router";
 import { useBeacon } from "@/src/shared/store";
 import { useNow } from "@/src/shared/useNow";
@@ -20,10 +24,11 @@ export default function PlanningListScreen() {
       ),
   );
   return (
-    <Screen title="Planning management" eyebrow="" showDemoNotice={false}>
+    <Screen title="Planning management" eyebrow="" compactHeader create={false} showDemoNotice={false}>
       <Button
         compact
         secondary
+        icon={<Inbox size={17} color={colors.ink} />}
         title="Responses & Invitations"
         onPress={() => router.push("/responses")}
       />
@@ -50,29 +55,27 @@ export default function PlanningListScreen() {
         />
       ) : (
         items.map((item) => (
-          <View
+          <Pressable
             key={item.thread.id}
-            style={{
-              gap: 8,
-              paddingVertical: 12,
-              borderBottomWidth: 1,
-              borderBottomColor: colors.line,
-            }}
+            accessibilityRole="button"
+            accessibilityLabel={item.thread.title + (item.manages ? ", Manage decision" : ", View decision")}
+            onPress={() => router.push(planningDestination(item.thread.id, "manage"))}
+            style={({ pressed }) => ({
+              flexDirection: "row", alignItems: "center", gap: 10, minHeight: 56,
+              paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.line,
+              opacity: pressed ? 0.7 : 1,
+            })}
           >
-            <Text style={styles.h2}>{item.thread.title}</Text>
-            <Text style={styles.muted}>
-              {item.thread.kind} � {item.thread.status.replaceAll("_", " ")}
-              {item.actionable ? " � Organizer action needed" : ""}
-            </Text>
-            <Button
-              compact
-              secondary
-              title={item.manages ? "Manage decision" : "View decision"}
-              onPress={() =>
-                router.push(planningDestination(item.thread.id, "manage"))
-              }
-            />
-          </View>
+            <PlanningTypeIcon kind={item.thread.kind} size={32} />
+            <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+              <Text numberOfLines={2} style={[styles.body, { fontWeight: "600" }]}>{item.thread.title}</Text>
+              <Text style={styles.muted}>
+                {planningKindLabels[item.thread.kind]} · {item.thread.status.replaceAll("_", " ")}
+                {item.actionable ? " · Organizer action needed" : ""}
+              </Text>
+            </View>
+            <RowChevron color={colors.muted} />
+          </Pressable>
         ))
       )}
     </Screen>

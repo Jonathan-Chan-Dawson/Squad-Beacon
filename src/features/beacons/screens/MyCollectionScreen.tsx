@@ -94,13 +94,13 @@ export default function MyCollectionScreen() {
     },
     {
       label: "Favorite Friends",
-      detail: `${groups.friends.length} favorites`,
+      detail: `${groups.friends.length} ${groups.friends.length === 1 ? "favorite" : "favorites"}`,
       icon: Star,
       section: "friends",
     },
     {
       label: "Favorite Squads",
-      detail: `${groups.squads.length} favorites`,
+      detail: `${groups.squads.length} ${groups.squads.length === 1 ? "favorite" : "favorites"}`,
       icon: UsersRound,
       section: "squads",
     },

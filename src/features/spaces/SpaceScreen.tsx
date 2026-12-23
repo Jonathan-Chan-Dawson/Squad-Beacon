@@ -370,7 +370,7 @@ export default function SpaceScreen() {
         tab === "settings"
           ? settingsSection
             ? settingsSectionTitles[settingsSection]
-            : "Settings"
+            : "Organization settings"
           : tab === "overview"
             ? "Organization"
             : tab === "activity"
@@ -387,7 +387,7 @@ export default function SpaceScreen() {
         tab === "overview" ||
         tab === "members" ||
         tab === "squads" ||
-        (tab === "settings" && !!settingsSection)
+        tab === "settings"
       }
       headerAction={
         <IconButton
@@ -571,7 +571,7 @@ export default function SpaceScreen() {
       {tab === "settings" && !settingsSection ? (
         <View style={{ gap: 8 }}>
           <View style={styles.card}>
-            <Text style={styles.h2}>Organization settings</Text>
+            <Text style={styles.h2}>{profileSummary.name}</Text>
             <Txt muted>
               {viewerRole
                 ? `Your role: ${viewerRole}`

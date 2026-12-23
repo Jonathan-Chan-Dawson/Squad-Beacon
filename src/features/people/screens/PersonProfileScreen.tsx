@@ -20,6 +20,9 @@ import {
 import { useNow } from "@/src/shared/useNow";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import {
+  Ban,
+  Flag,
+  UserMinus,
   MapPin,
   MessageCircle,
   Settings,
@@ -248,11 +251,13 @@ export default function PersonProfileScreen() {
         items={[
           {
             label: "Your privacy settings",
+            icon: <ShieldCheck size={18} color={colors.ink} />,
             onPress: () => router.push("/settings/privacy"),
           },
-          { label: "Report account", onPress: () => setPanel("report") },
+          { label: "Report account", icon: <Flag size={18} color={colors.ink} />, onPress: () => setPanel("report") },
           {
             label: "Block account",
+            icon: <Ban size={18} color={semanticColors.danger} />,
             destructive: true,
             onPress: () => setPanel("block"),
           },
@@ -266,6 +271,7 @@ export default function PersonProfileScreen() {
         items={[
           {
             label: "Remove friendship",
+            icon: <UserMinus size={18} color={semanticColors.danger} />,
             destructive: true,
             onPress: () => setPanel("remove"),
           },

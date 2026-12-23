@@ -7,7 +7,8 @@ import { livingPlansEnabled } from "./livingPlans";
 import React, { useMemo, useState } from "react";
 import { router, usePathname, useLocalSearchParams } from "expo-router";
 import { Plus, Repeat2, Sparkles } from "lucide-react-native";
-import { PanResponder, Pressable, Text, View } from "react-native";
+import { Chip } from "@/src/shared/design-system";
+import { PanResponder, Pressable, ScrollView, Text, View } from "react-native";
 import { useBeacon } from "@/src/shared/store";
 import {
   buildPlanSchedule,
@@ -221,15 +222,15 @@ function PlanBuilderScreen() {
     );
   const profile = data.profiles.find((p) => p.id === userId);
   const aspirations = profile?.aspiration_goals ?? [];
-  const squadLabel = (squad: (typeof allowedSquads)[number]) =>
-    `${squad.name} · ${squad.id.slice(0, 6)}`;
-  const scopeOptions = ["Personal", ...allowedSquads.map(squadLabel)];
-  const scopeValue =
-    scope === "Personal"
-      ? "Personal"
-      : selectedSquad
-        ? squadLabel(selectedSquad)
-        : "Personal";
+  const scopePicker = (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+      <Chip label="Personal" selected={!scopeId} onPress={() => setScope("Personal")} />
+      {allowedSquads.map((squad) => (
+        <Chip key={squad.id} label={squad.name} selected={scopeId === squad.id}
+          onPress={() => setScope(squad.id)} />
+      ))}
+    </ScrollView>
+  );
   const planInputKey = JSON.stringify({
     title,
     description,
@@ -238,15 +239,6 @@ function PlanBuilderScreen() {
     scopeId,
     steps,
   });
-  function setScopeFromLabel(label: string) {
-    setScope(
-      label === "Personal"
-        ? "Personal"
-        : (allowedSquads.find((s) => squadLabel(s) === label)?.id ??
-            "Personal"),
-    );
-  }
-
   function openBuilder(template?: (typeof data.plan_templates)[number]) {
     setTemplateId(template?.id ?? "");
     setSaveTemplateId("");
@@ -456,13 +448,7 @@ function PlanBuilderScreen() {
         Keep a multi day itinerary together. Each step becomes a scheduled
         beacon in the plan’s timezone.
       </Txt>
-      {allowedSquads.length > 0 && (
-        <Chips
-          options={scopeOptions}
-          value={scopeValue}
-          onChange={setScopeFromLabel}
-        />
-      )}
+      {allowedSquads.length > 0 && scopePicker}
       {scopeId && selectedSquad && (
         <Txt muted>
           Shared with {selectedSquad.name}. Squad plan templates can be saved or
@@ -678,11 +664,7 @@ function PlanBuilderScreen() {
         {!templateEditor && allowedSquads.length > 0 && (
           <>
             <Txt muted>Plan audience</Txt>
-            <Chips
-              options={scopeOptions}
-              value={scopeValue}
-              onChange={setScopeFromLabel}
-            />
+            {scopePicker}
           </>
         )}
         <Txt muted>

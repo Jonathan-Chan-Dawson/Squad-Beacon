@@ -29,6 +29,11 @@ import { FlashList, type FlashListRef } from "@shopify/flash-list";
 import { router } from "expo-router";
 import {
   Bell,
+  Building2,
+  Layers,
+  Send,
+  Users,
+  UserPlus,
   ChevronDown,
   ChevronUp,
   Compass,
@@ -1013,7 +1018,7 @@ export function CommunicationHub({
           ...(section === "Chats"
             ? [
                 {
-                  label: "New message",
+                  label: "New message", icon: <MessageCircle size={18} color={colors.green} />,
                   onPress: () => {
                     changeSection("Chats");
                     onClearList?.();
@@ -1024,24 +1029,24 @@ export function CommunicationHub({
                 },
               ]
             : []),
-          { label: "Create a Squad", onPress: createSquad },
+          { label: "Create a Squad", icon: <Users size={18} color={colors.green} />, onPress: createSquad },
           ...(section === "Chats"
-            ? [{ label: "Add friend", onPress: findFriends }]
+            ? [{ label: "Add friend", icon: <UserPlus size={18} color={colors.green} />, onPress: findFriends }]
             : []),
           ...(section === "Communities"
             ? [
                 {
-                  label: "Create Organization",
+                  label: "Create Organization", icon: <Layers size={18} color={colors.green} />,
                   onPress: () => onCreateSpaceOpenChange(true),
                 },
                 {
-                  label: "Create Network",
+                  label: "Create Network", icon: <Building2 size={18} color={colors.green} />,
                   onPress: () => onCreateOrganizationOpenChange(true),
                 },
               ]
             : [
                 {
-                  label: "Invite friends",
+                  label: "Invite friends", icon: <Send size={18} color={colors.green} />,
                   onPress: () => (inviteFriends ?? findFriends)(),
                 },
               ]),

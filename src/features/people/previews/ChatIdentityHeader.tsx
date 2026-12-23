@@ -31,8 +31,8 @@ export function ChatIdentityHeader({
         minHeight: 56,
         flexDirection: "row",
         alignItems: "center",
-        gap: 11,
-        paddingHorizontal: 8,
+        gap: 7,
+        paddingHorizontal: 3,
         borderRadius: 16,
         opacity: pressed ? 0.78 : 1,
       })}
@@ -52,8 +52,8 @@ export function ChatIdentityHeader({
       </View>
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         <Text
-          numberOfLines={1}
-          style={{ color: colors.ink, fontSize: 17, fontWeight: "700" }}
+          numberOfLines={2}
+          style={{ color: colors.ink, fontSize: 16, fontWeight: "700" }}
         >
           {name}
         </Text>

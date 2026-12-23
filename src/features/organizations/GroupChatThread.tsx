@@ -284,9 +284,7 @@ export function GroupChatThread({
           onMore={onMoreActions}
           busy={chat.busy}
           error={chat.error}
-          placeholder={
-            scope === "squad" ? "Write to the Squad?" : "Write to the group?"
-          }
+          placeholder="Message..."
         />
       ) : (
         <View style={{ paddingVertical: 12 }}>

@@ -1,3 +1,5 @@
+import { CalendarDays, MapPin, Radio, RadioTower } from "lucide-react-native";
+import { ActionRow } from "@/src/shared/ContextMenu";
 import {useSharingActions} from "@/src/features/profile/components/ProfileSonarCard";
 import { useChatNotificationFocus } from "@/src/features/messages/useChatNotificationFocus";
 import React, { useEffect, useId, useRef, useState } from "react";
@@ -211,9 +213,10 @@ export function ChatThread({
         visible={actionsOpen && canWrite}
         onClose={() => setActionsOpen(false)}
       >
-        {personId && !activityId && <Button secondary title="Share location" onPress={()=>navigateAfterClose(()=>{sharing.clear();setConfirmLocation(true)})}/>}
-        <Button
-          title="Ping"
+        {personId && !activityId && <ActionRow icon={<MapPin size={18} color={colors.accent} />} label="Share location" onPress={()=>navigateAfterClose(()=>{sharing.clear();setConfirmLocation(true)})}/>}
+        <ActionRow
+          icon={<Radio size={18} color={colors.accent} />}
+          label="Ping"
           onPress={() => {
             const pingSeed = `${seed}-${++intent.current}`;
             navigateAfterClose(() =>
@@ -226,9 +229,9 @@ export function ChatThread({
             );
           }}
         />
-        <Button
-          secondary
-          title="Create Beacon"
+        <ActionRow
+          icon={<RadioTower size={18} color={colors.accent} />}
+          label="Create Beacon"
           onPress={() =>
             navigateAfterClose(() =>
               squadId
@@ -240,9 +243,9 @@ export function ChatThread({
             )
           }
         />
-        <Button
-          secondary
-          title="Plan"
+        <ActionRow
+          icon={<CalendarDays size={18} color={colors.accent} />}
+          label="Plan"
           onPress={() => {
             const planSeed = `${seed}-plan-${++intent.current}`;
             navigateAfterClose(() =>

@@ -48,7 +48,7 @@ export function SquadBoostLink({
   return (
     <View
       testID="squad-benefits-summary"
-      style={{ gap: 8, paddingVertical: 12 }}
+      style={{ gap: 6, paddingVertical: showSquadName ? 3 : 12 }}
     >
       <PlanChoice
         title={
@@ -93,13 +93,13 @@ export function SquadBoostLink({
           />
         </View>
       )}
-      <Text style={styles.muted}>
+      {!showSquadName && <Text style={styles.muted}>
         {e.tier === "free"
           ? "Pool Boosts to share advanced tools with your Squad."
           : e.tier === "plus"
             ? "Shared Plus tools are included for eligible Squad Beacons."
             : "Shared Pro coordination is included for eligible Squad Beacons."}
-      </Text>
+      </Text>}
       {e.grace_until && (
         <Txt muted>
           Grace period · current {e.tier === "pro" ? "Pro" : "Plus"} benefits
@@ -107,7 +107,7 @@ export function SquadBoostLink({
           {e.progressLabel}.
         </Txt>
       )}
-      {e.simulated && (
+      {!showSquadName && e.simulated && (
         <Txt muted>Demo simulation · no real Boost allocation</Txt>
       )}
     </View>
@@ -128,7 +128,8 @@ export default function SquadBoostScreen() {
   return (
     <Screen
       title={squad ? `Boost ${squad.name}` : "Squad Boosts"}
-      eyebrow="MORE TOGETHER"
+      compactHeader
+      eyebrow=""
       create={false}
     >
       {squad ? (
@@ -141,6 +142,7 @@ export default function SquadBoostScreen() {
             Contribute included Boosts to a Squad you belong to. Your personal
             membership works without allocating Boosts.
           </Txt>
+          {data.is_demo && <Txt muted>Demo simulation · no real Boost allocation</Txt>}
           <Field
             label="Find your Squad"
             value={query}

@@ -6,10 +6,11 @@ export default function OrganizationsRoute() {
   return (
     <Screen
       title="Networks"
-      eyebrow="CONNECTED COMMUNITIES"
+      compactHeader
+      eyebrow=""
       create={false}
     >
-      <OrganizationDirectory compact />
+      <OrganizationDirectory />
     </Screen>
   );
 }

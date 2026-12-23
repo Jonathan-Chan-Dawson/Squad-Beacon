@@ -244,12 +244,12 @@ export function SocialDirectoryResults({
       ) : !current ? (
         <Txt muted>
           {explore
-            ? "Loading discoverable communities�"
-            : "Searching communities�"}
+            ? "Loading discoverable communities…"
+            : "Searching communities…"}
         </Txt>
       ) : current.error ? (
         <Empty
-          title="Couldn�t load communities"
+          title="Couldn’t load communities"
           body="Try the search again in a moment."
         />
       ) : !groups.length ? (
@@ -308,7 +308,7 @@ export function SocialDirectoryResults({
                   parent,
                 ]
                   .filter(Boolean)
-                  .join(" � ");
+                  .join(" · ");
                 return (
                   <View
                     key={`${row.entity_type}:${row.entity_id}`}
@@ -401,14 +401,14 @@ export function SocialDirectoryResults({
       {current?.hasMore && (
         <View style={{ gap: 6 }}>
           {loadMoreErrorFor === key ? (
-            <Txt muted>Couldn�t load more results. You can try again.</Txt>
+            <Txt muted>Couldn’t load more results. You can try again.</Txt>
           ) : null}
           <Button
             compact
             secondary
             title={
               loadingMore
-                ? "Loading�"
+                ? "Loading…"
                 : loadMoreErrorFor === key
                   ? "Try again"
                   : "Load more"
@@ -443,7 +443,7 @@ export function SocialDirectoryResults({
                 {selected.member_count.toLocaleString()}{" "}
                 {selected.member_count === 1 ? "member" : "members"}
                 {selected.child_count > 0
-                  ? ` � ${selected.child_count} ${selected.entity_type === "space" ? "Squads" : "communities"}`
+                  ? ` · ${selected.child_count} ${selected.entity_type === "space" ? "Squads" : "communities"}`
                   : ""}
               </Text>
               {!!selected.parent_name && (

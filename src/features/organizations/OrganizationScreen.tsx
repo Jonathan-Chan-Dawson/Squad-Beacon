@@ -1598,7 +1598,7 @@ export default function OrganizationScreen() {
         ) : (
           <View style={{ gap: 10 }}>
             <View style={styles.card}>
-              <Text style={styles.h2}>Network settings</Text>
+              <Text style={styles.h2}>{organization.name}</Text>
               <Txt muted>
                 {role
                   ? `Your role: ${role === "coowner" ? "Co-owner" : role}`
@@ -1688,7 +1688,7 @@ export default function OrganizationScreen() {
           tab === "manage"
             ? settingsSection
               ? settingsSectionTitles[settingsSection]
-              : "Settings"
+              : "Network settings"
             : tab === "overview"
               ? "Network"
               : tabTitle[tab]
@@ -1702,7 +1702,7 @@ export default function OrganizationScreen() {
           tab === "members" ||
           tab === "squads" ||
           tab === "directSquads" ||
-          (tab === "manage" && !!settingsSection)
+          tab === "manage"
         }
         headerAction={
           <View style={{ flexDirection: "row", alignItems: "center" }}>
@@ -1713,7 +1713,7 @@ export default function OrganizationScreen() {
               >
                 <Settings2 size={20} color={colors.green} />
               </IconButton>
-            ) : canAccessManagement ? (
+            ) : canAccessManagement && tab !== "manage" ? (
               <IconButton
                 label="Network settings"
                 onPress={() => selectTab("manage")}
