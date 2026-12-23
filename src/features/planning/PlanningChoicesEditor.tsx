@@ -1,6 +1,7 @@
+import { RowChevron } from "@/src/shared/RowChevron";
 import React, { useRef, useState } from "react";
 import { TextInput, View } from "react-native";
-import { ArrowDown, ArrowUp, ChevronRight, MapPin, MoreHorizontal, Plus, Trash2 } from "lucide-react-native";
+import { ArrowDown, ArrowUp, MapPin, MoreHorizontal, Plus, Trash2 } from "lucide-react-native";
 import { ActionRow, ContextMenu, MenuGroup } from "@/src/shared/ContextMenu";
 import { Button, IconButton, Txt, useTheme } from "@/src/shared/ui";
 import type { ComposerOption } from "./composerSession";
@@ -117,7 +118,7 @@ function ChoiceRow({
           onClose={() => setOpen(false)}
         >
           <ActionRow label="Edit details or location" detail={option.payload.label || option.payload.category}
-            icon={<MapPin size={17} color={colors.primary} />} trailing={<ChevronRight size={15} color={colors.muted} />}
+            icon={<MapPin size={17} color={colors.primary} />} trailing={<RowChevron color={colors.muted} />}
             onPress={() => select(onDetails)} />
           {onMoveUp && (
             <ActionRow label="Move up" icon={<ArrowUp size={17} color={colors.muted} />} onPress={() => select(onMoveUp)} />

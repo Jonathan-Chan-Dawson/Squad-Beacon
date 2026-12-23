@@ -1,6 +1,6 @@
+import { RowChevron } from "@/src/shared/RowChevron";
 import React, { type ReactNode } from "react";
 import { Keyboard, Text, View } from "react-native";
-import { ChevronRight } from "lucide-react-native";
 import { MotionPressable } from "@/src/shared/MotionPressable";
 import { useTheme } from "@/src/shared/ui";
 
@@ -63,7 +63,7 @@ export function ChatIdentityHeader({
           </Text>
         ) : null}
       </View>
-      <ChevronRight size={18} color={colors.muted} />
+      <RowChevron color={colors.muted} />
     </MotionPressable>
   );
 }

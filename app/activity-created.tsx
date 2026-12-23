@@ -1,3 +1,5 @@
+import { BeaconIcon } from "@/src/features/beacons/components/BeaconIcon";
+import { activityWhen } from "@/src/shared/domain";
 import type { Audience } from "@/src/shared/types";
 import { useNow } from "@/src/shared/useNow";
 import React, { useRef, useState } from "react";
@@ -51,11 +53,29 @@ export default function ActivityCreated() {
     (a) => a.id === id && a.type === type,
   );
   const status = liveOwnedStatuses(data, userId, now)[0];
-  const shareItem = intent !== "feature" && userId && data.viewer_id === userId
-    ? type === "beacon"
-      ? data.activities.find((item) => item.id === id && item.owner_id === userId && item.mode !== "solo")
-      : data.planning_threads.find((item) => item.id === id && item.owner_id === userId)
-    : undefined;
+  const shareItem =
+    intent !== "feature" && userId && data.viewer_id === userId
+      ? type === "beacon"
+        ? data.activities.find(
+            (item) =>
+              item.id === id &&
+              item.owner_id === userId &&
+              item.mode !== "solo",
+          )
+        : data.planning_threads.find(
+            (item) => item.id === id && item.owner_id === userId,
+          )
+      : undefined;
+  const createdBeacon =
+    type === "beacon" && userId && data.viewer_id === userId
+      ? data.activities.find(
+          (item) => item.id === id && item.owner_id === userId,
+        )
+      : undefined;
+  const openLabel =
+    type === "beacon"
+      ? "View Beacon"
+      : "View " + (planningKindLabels[type] ?? "decision");
   const audienceName =
     audience === "private"
       ? "Only me"
@@ -129,15 +149,33 @@ export default function ActivityCreated() {
     <>
       {type === "beacon" ? <ActivityDetail /> : <PlanningDetailScreen />}
       <Dialog
-        title={confirm ? "Replace Featured activity?" : "Created successfully"}
+        title={
+          confirm
+            ? "Replace featured activity?"
+            : intent === "feature"
+              ? "Feature on my status"
+              : type === "beacon"
+                ? "Beacon created"
+                : "Ready to share"
+        }
         visible
         busy={busy}
         onClose={() => (confirm ? setConfirm(false) : open())}
-        initialFocusLabel={confirm ? "Keep Featured activity" : "Not Now"}
+        initialFocusLabel={
+          confirm
+            ? "Keep Featured activity"
+            : intent === "feature"
+              ? "Feature on Status"
+              : openLabel
+        }
         footer={
           <View style={{ gap: 8 }}>
+            {!confirm && intent !== "feature" && (
+              <Button title={openLabel} disabled={busy} onPress={open} />
+            )}
             {(live || eligible) && (
               <Button
+                secondary={!confirm && intent !== "feature"}
                 title={
                   busy
                     ? "Updating…"
@@ -151,23 +189,42 @@ export default function ActivityCreated() {
                 onPress={() => void link(confirm)}
               />
             )}
-            {!confirm && !busy && shareItem && <GuestShareButton
-              target={id}
-              title={shareItem.title}
-              kind={type === "beacon" ? "beacon" : "decision"}
-              readOnly={type === "draw"}
-            />}
-            <Button
-              secondary
-              title={confirm ? "Keep Featured activity" : "Not Now"}
-              disabled={busy}
-              onPress={() => (confirm ? setConfirm(false) : open())}
-            />
+            {!confirm && !busy && shareItem && (
+              <GuestShareButton
+                target={id}
+                title={shareItem.title}
+                kind={type === "beacon" ? "beacon" : "decision"}
+                readOnly={type === "draw"}
+              />
+            )}
+            {!confirm && intent === "feature" && (
+              <Button secondary title="Cancel" disabled={busy} onPress={open} />
+            )}
+            {confirm && (
+              <Button
+                secondary
+                title="Keep Featured activity"
+                disabled={busy}
+                onPress={() => setConfirm(false)}
+              />
+            )}
           </View>
         }
       >
         {confirm ? (
-          <Txt>Replace your existing Featured activity with this one?</Txt>
+          <Txt>Replace your existing featured activity with this one?</Txt>
+        ) : createdBeacon ? (
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+            <BeaconIcon
+              category={createdBeacon.category}
+              mapIcon={createdBeacon.map_icon}
+              size={44}
+            />
+            <View style={{ flex: 1, gap: 4 }}>
+              <Text style={styles.h2}>{createdBeacon.title}</Text>
+              <Txt muted>{activityWhen(createdBeacon, new Date(now))}</Txt>
+            </View>
+          </View>
         ) : (
           <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
             <View
@@ -182,9 +239,12 @@ export default function ActivityCreated() {
             >
               <CheckCircle2 size={21} color={colors.accent} />
             </View>
-            <Text
-              style={[styles.body, { flex: 1 }]}
-            >{`Your ${type === "beacon" ? "Beacon" : planningKindLabels[type] ?? "decision"} is ready.`}</Text>
+            <Text style={[styles.body, { flex: 1 }]}>
+              {shareItem?.title ??
+                (type === "beacon"
+                  ? "Beacon"
+                  : (planningKindLabels[type] ?? "Decision"))}
+            </Text>
           </View>
         )}
         {!confirm && live && (

@@ -161,7 +161,7 @@ export function HubConversationRow({
                   <UsersRound
                     size={10}
                     color={colors.green}
-                    accessible={false}
+                    aria-hidden
                   />
                   <Text
                     maxFontSizeMultiplier={1.3}

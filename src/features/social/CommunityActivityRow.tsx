@@ -1,10 +1,10 @@
+import { RowChevron } from "@/src/shared/RowChevron";
 import { LiveSignal } from "@/src/features/beacons/components/LiveSignal";
 import { BeaconCardArtwork } from "@/src/features/beacons/components/BeaconCardArtwork";
 import { rewardTint } from "@/src/features/beacons/rewardLooks";
 import React from "react";
 import { Pressable, Text, View } from "react-native";
 import { router } from "expo-router";
-import { ChevronRight } from "lucide-react-native";
 import type { Activity } from "@/src/shared/types";
 import { useBeacon } from "@/src/shared/store";
 import { activityWhen } from "@/src/shared/domain";
@@ -53,7 +53,7 @@ export function CommunityActivityRow({
         flexDirection: "row",
         alignItems: "center",
         gap: 12,
-        paddingHorizontal: 10,
+        paddingHorizontal: 12,
         paddingVertical: 8,
         borderRadius: 14,
         backgroundColor: colors.surfaceRaised,
@@ -68,7 +68,7 @@ export function CommunityActivityRow({
       <BeaconIcon
         mapIcon={activity.map_icon} emoji={activity.decoration_emoji}
         category={activity.category}
-        size={36}
+        size={38}
       />
       <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
         <Text style={[styles.body, { fontWeight: "600" }]} numberOfLines={1}>
@@ -93,7 +93,7 @@ export function CommunityActivityRow({
           )}
         </View>
       </View>
-      <ChevronRight size={17} color={colors.textSecondary} />
+      <RowChevron color={colors.textSecondary} />
     </Pressable>
   );
 }

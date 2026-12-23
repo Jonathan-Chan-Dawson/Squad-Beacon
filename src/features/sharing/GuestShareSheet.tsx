@@ -1,9 +1,10 @@
+import { RowChevron } from "@/src/shared/RowChevron";
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ActivityIndicator, Linking, Platform, Pressable, Share, Text, TextInput, View } from "react-native";
 import * as Clipboard from "expo-clipboard";
 import Svg, { Path, Rect } from "react-native-svg";
 import QRCode from "qrcode";
-import { CalendarClock, ChevronRight, Copy, Dices, Eye, Link2, QrCode, Radio, RadioTower, Route, Settings2, Share2, StickyNote, Users, Vote } from "lucide-react-native";
+import { CalendarClock, Copy, Dices, Eye, Link2, QrCode, Radio, RadioTower, Route, Settings2, Share2, StickyNote, Users, Vote } from "lucide-react-native";
 import { planningKindLabels } from "@/src/features/planning/planningLabels";
 import { useBeacon } from "@/src/shared/store";
 import { ActionRow, MenuGroup } from "@/src/shared/ContextMenu";
@@ -206,8 +207,8 @@ function GuestShareSession({ visible, onClose, target, title, kind = "beacon", s
         )}
         {(readyToShare || hasGuestResponses) && (
           <MenuGroup title="Manage invitation">
-            {readyToShare && <ActionRow label="Guest access settings" icon={<Settings2 size={18} color={colors.textSecondary} />} trailing={<ChevronRight size={15} color={colors.muted} />} disabled={busy} onPress={() => void loadSettings()} />}
-            {hasGuestResponses && <ActionRow label="Guest responses" icon={<Users size={18} color={colors.textSecondary} />} trailing={<ChevronRight size={15} color={colors.muted} />} disabled={busy} onPress={() => void loadGuests()} />}
+            {readyToShare && <ActionRow label="Guest access settings" icon={<Settings2 size={18} color={colors.textSecondary} />} trailing={<RowChevron color={colors.muted} />} disabled={busy} onPress={() => void loadSettings()} />}
+            {hasGuestResponses && <ActionRow label="Guest responses" icon={<Users size={18} color={colors.textSecondary} />} trailing={<RowChevron color={colors.muted} />} disabled={busy} onPress={() => void loadGuests()} />}
           </MenuGroup>
         )}
         {link && message.startsWith("Select and copy") ? <TextInput value={link} readOnly selectTextOnFocus accessibilityLabel="Invitation link to copy" style={styles.input} /> : null}

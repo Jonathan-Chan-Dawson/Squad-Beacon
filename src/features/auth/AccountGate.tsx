@@ -7,21 +7,25 @@ import { Onboard } from "./Auth";
 import { LoginToUse } from "./LoginToUse";
 import { SectionTutorial, type Tutorial } from "@/src/features/onboarding/SectionTutorial";
 
-const InitialHome = React.createContext(false);
+const InitialHome = React.createContext<boolean | null>(false);
+const subscribe = () => () => {};
+const client = () => true;
+const server = () => false;
 
 // Keep launch state above account remounts so a later Map tap still opens "/".
 export function LaunchProvider({ children }: React.PropsWithChildren) {
   const path = usePathname();
   const params = useGlobalSearchParams();
+  // Static HTML has no query string. Wait for hydration before choosing a tab.
+  const hydrated = React.useSyncExternalStore(subscribe, client, server);
   const plainRoot = path === "/" && Object.keys(params).length === 0;
   const [launching, setLaunching] = React.useState(plainRoot);
   if (launching && !plainRoot) setLaunching(false);
-  return <InitialHome.Provider value={launching && plainRoot}>{children}</InitialHome.Provider>;
+  return <InitialHome.Provider value={hydrated ? launching && plainRoot : null}>{children}</InitialHome.Provider>;
 }
 
 const tutorialByRoute: Partial<Record<string, Tutorial>> = {
   index: "map",
-  activities: "welcome",
   squads: "squads",
   profile: "profile",
   create: "create",
@@ -41,9 +45,11 @@ export function AccountGate({
   const params = useGlobalSearchParams<Record<string, string | string[]>>();
   const readiness = accountReadiness(account);
   const launching = React.useContext(InitialHome);
+  if (launching === null && focused && name === "index") return null;
   if (launching && focused && name === "index") return <Redirect href="/activities" />;
   const publicRoute =
     name.startsWith("auth/") ||
+    name === "+not-found" ||
     name === "legal" ||
     name === "help" ||
     name.startsWith("g/") ||
@@ -58,7 +64,7 @@ export function AccountGate({
     return (
       <>
         {children}
-        {tutorial && !account.demo && (tutorial !== "welcome" || signedOutBrowsing) && <SectionTutorial item={tutorial} />}
+        {tutorial && !account.demo && <SectionTutorial item={tutorial} />}
       </>
     );
   }

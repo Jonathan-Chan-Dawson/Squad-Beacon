@@ -154,8 +154,8 @@ function ReturningInvitation({ friends }: { friends: boolean }) {
         density="inline"
         alignment="start"
         style={{ flex: 1 }}
-        title={content.title}
-        body={content.quip ?? content.body}
+        title={friends ? "Plan something together" : "Find an activity"}
+        body={friends ? content.body : "Browse public Beacons or start your own."}
         secondaryActions={
           friends
             ? [

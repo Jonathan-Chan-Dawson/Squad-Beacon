@@ -147,7 +147,7 @@ test("approval choices require Save and retain multiple saved choices", async ({
     .getByRole("button", { name: "Start Vote", exact: true })
     .click();
   await expect(page).toHaveURL(/activity-created/);
-  await page.getByRole("button", { name: "Not Now", exact: true }).click();
+  await page.getByRole("button", { name: "View Vote", exact: true }).click();
   await page.getByRole("button", { name: "Manage", exact: true }).click();
   await page
     .getByRole("button", { name: "Approve Bowling", exact: true })

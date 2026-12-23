@@ -146,12 +146,15 @@ export function ActivityDetailInfoContent({
   const crossesMidnightAtDevice =
     hasTime &&
     dayDistance(getDateParts(start, deviceTimezone), getDateParts(end, deviceTimezone)) !== 0;
+  const endDay = (zone: string) => new Intl.DateTimeFormat(undefined, {
+    timeZone: zone, weekday: "short", month: "short", day: "numeric",
+  }).format(end);
   const activityTimeLabel = hasTime
-    ? `${friendlyTime(start, activityTimezone)} - ${crossesMidnight ? `${friendlyDay(end, activityTimezone, start)} ` : ""}${friendlyTime(end, activityTimezone)}${hasDifferentTimezone && timezoneLabel(start, activityTimezone) ? ` ${timezoneLabel(start, activityTimezone)}` : ""}`
+    ? `${friendlyTime(start, activityTimezone)} – ${crossesMidnight ? `${endDay(activityTimezone)} ` : ""}${friendlyTime(end, activityTimezone)}${hasDifferentTimezone && timezoneLabel(start, activityTimezone) ? ` ${timezoneLabel(start, activityTimezone)}` : ""}`
     : "Time to be announced";
   const deviceTimeLabel =
     hasTime && hasDifferentTimezone
-      ? `${friendlyTime(start, deviceTimezone)} - ${crossesMidnightAtDevice ? `${friendlyDay(end, deviceTimezone, start)} ` : ""}${friendlyTime(end, deviceTimezone)}${timezoneLabel(start, deviceTimezone) ? ` ${timezoneLabel(start, deviceTimezone)}` : ""}`
+      ? `${friendlyTime(start, deviceTimezone)} – ${crossesMidnightAtDevice ? `${endDay(deviceTimezone)} ` : ""}${friendlyTime(end, deviceTimezone)}${timezoneLabel(start, deviceTimezone) ? ` ${timezoneLabel(start, deviceTimezone)}` : ""}`
       : null;
   const now = new Date();
   const live = hasTime && start.getTime() <= now.getTime() && end.getTime() > now.getTime();

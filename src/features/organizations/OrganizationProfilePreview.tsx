@@ -1,8 +1,8 @@
+import { RowChevron } from "@/src/shared/RowChevron";
 import React, { useState } from "react";
 import { router } from "expo-router";
 import {
   Building2,
-  ChevronRight,
   Layers3,
   UsersRound,
 } from "lucide-react-native";
@@ -276,7 +276,7 @@ export function OrganizationProfilePreview({
                       >
                         {space.name}
                       </Text>
-                      <ChevronRight size={17} color={colors.muted} />
+                      <RowChevron color={colors.muted} />
                     </MotionPressable>
                   ))}
                   {linkedSquads
@@ -306,7 +306,7 @@ export function OrganizationProfilePreview({
                         >
                           {squad.name}
                         </Text>
-                        <ChevronRight size={17} color={colors.muted} />
+                        <RowChevron color={colors.muted} />
                       </MotionPressable>
                     ))}
                 </View>

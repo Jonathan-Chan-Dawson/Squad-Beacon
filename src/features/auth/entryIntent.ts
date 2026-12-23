@@ -32,7 +32,14 @@ export function rememberEntryIntent(
   params: Record<string, string | string[] | undefined>,
 ) {
   if (path === "/") {
-    pending = params.search === "yes" ? "/?search=yes" : "/";
+    // In-memory only. Map rechecks visibility against the active account.
+    const target = ["beacon", "person", "mapThread", "mapPlan"].find((key) => {
+      const value = params[key];
+      return typeof value === "string" && /^[a-zA-Z0-9_-]{1,128}$/.test(value);
+    });
+    pending = target
+      ? "/?" + target + "=" + params[target]
+      : params.search === "yes" ? "/?search=yes" : "/";
     persist(null);
     return;
   }

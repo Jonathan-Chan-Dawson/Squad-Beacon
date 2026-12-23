@@ -1,3 +1,4 @@
+import { RowChevron } from "@/src/shared/RowChevron";
 import { NavigationFilterChip } from "@/src/shared/NavigationTabs";
 import { SemanticEmpty } from "@/src/features/onboarding/OnboardingUI";
 import { LoginToUse } from "@/src/features/auth/LoginToUse";
@@ -29,7 +30,6 @@ import { router } from "expo-router";
 import {
   Bell,
   ChevronDown,
-  ChevronRight,
   ChevronUp,
   Compass,
   MessageCircle,
@@ -734,7 +734,7 @@ export function CommunicationHub({
             gap: 8,
           }}
         >
-          <Search size={17} color={colors.muted} accessible={false} />
+          <Search size={17} color={colors.muted} aria-hidden />
           <TextInput
             maxLength={pageName === "Communities" ? 80 : undefined}
             accessibilityLabel={
@@ -931,7 +931,7 @@ export function CommunicationHub({
                 <Text style={{ color: colors.green, fontWeight: "700" }}>
                   {communityCount > 99 ? "99+" : communityCount}
                 </Text>
-                <ChevronRight size={18} color={colors.muted} />
+                <RowChevron color={colors.muted} />
               </Pressable>
             ) : null}</View>}
         ListFooterComponent={pageName === "Communities" ? renderDiscovery() : undefined}

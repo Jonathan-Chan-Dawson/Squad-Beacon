@@ -52,6 +52,7 @@ const batchDelay = 150;
 const maxBatch = 12;
 
 type MiniBeaconProps = {
+  onNotice: (message: string, retry?: () => void) => void;
   xp?: number;
   onEasterEgg?: (note: MiniBeaconNote) => void;
 };
@@ -61,7 +62,7 @@ export function MiniBeaconControls(props: MiniBeaconProps) {
   return <OwnerMiniBeacon key={`${userId}:${viewerEpoch}:${demo}`} {...props} />;
 }
 
-function OwnerMiniBeacon({ xp, onEasterEgg }: MiniBeaconProps) {
+function OwnerMiniBeacon({ xp, onEasterEgg, onNotice }: MiniBeaconProps) {
   const { userId, demo, data, act, getViewerEpoch } = useBeacon();
   const { semanticColors: colors, styles, tokens } = useTheme();
   const [wallet, setWallet] = useState<Wallet>();
@@ -157,7 +158,7 @@ function OwnerMiniBeacon({ xp, onEasterEgg }: MiniBeaconProps) {
         }
         const next = response as Wallet;
         if (!next?.clicker || typeof next.balance !== "number") {
-          setNotice("Mini Beacon couldn’t load. Try again.");
+          setNotice("Mini Beacon is unavailable right now.");
           return "rejected";
         }
         const previous = current.current;
@@ -291,6 +292,19 @@ function OwnerMiniBeacon({ xp, onEasterEgg }: MiniBeaconProps) {
     setNeedsRetry(result !== "ok");
     if (result === "ok") await flush();
   }, [flush, send]);
+
+  const lastNotice = useRef("");
+  useEffect(() => {
+    if (notice && !info && lastNotice.current !== notice) {
+      onNotice(notice, needsRetry && !wallet ? () => {
+        if (!active.current) return;
+        lastNotice.current = "";
+        setNotice("");
+        void sync();
+      } : undefined);
+    }
+    lastNotice.current = notice;
+  }, [notice, info, onNotice, needsRetry, sync, wallet]);
 
   useFocusEffect(
     useCallback(() => {
@@ -479,26 +493,6 @@ function OwnerMiniBeacon({ xp, onEasterEgg }: MiniBeaconProps) {
       {earnings.map((entry) => (
         <FloatingCoins key={entry.id} {...entry} amount={priceText(entry.units, coinScale)} onDone={removeEarning} />
       ))}
-      {!!notice && !info && (
-        <View
-          pointerEvents="none"
-          style={{
-            position: "absolute",
-            top: touchSize - 2,
-            right: 0,
-            maxWidth: 214,
-            minWidth: 94,
-            borderRadius: tokens.radius.sm,
-            backgroundColor: colors.surfaceRaised,
-            paddingHorizontal: 8,
-            paddingVertical: 5,
-          }}
-        >
-          <Text accessibilityLiveRegion="polite" style={styles.label}>
-            {notice}
-          </Text>
-        </View>
-      )}
       <Dialog title="Mini Beacon" visible={info} onClose={close}>
         <View style={{ gap: tokens.space.sm }}>
           <Txt muted>Beacon Coins and Shop are in beta.</Txt>

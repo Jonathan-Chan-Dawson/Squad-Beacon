@@ -65,6 +65,7 @@ import {
   canReadSpace,
   visibleSpaceSquads,
 } from "./domain";
+import { HomeAction } from "../beacons/components/HomeAction";
 import { SpaceSquadPreview } from "./SpaceSquadPreview";
 import type { Space, SpaceMemberRole } from "./types";
 
@@ -458,19 +459,12 @@ export default function SpaceScreen() {
       ) : null}
       {tab === "overview" ? (
         <View style={styles.between}>
-          <Text style={styles.h2}>Squads you can open</Text>
+          <Text style={styles.h2}>Squads</Text>
+          <HomeAction header="link" title="See all" label="All Squads" onPress={() => selectTab("squads")} />
         </View>
       ) : null}
       {tab === "overview" && (
-        <>
-          <SpaceSquadPreview spaceId={id} />
-          <Button
-            compact
-            secondary
-            title="All Squads"
-            onPress={() => selectTab("squads")}
-          />
-        </>
+        <SpaceSquadPreview spaceId={id} />
       )}
       {tab === "squads" && (
         <View style={{ flex: 1, minHeight: 0, gap: 8 }}>

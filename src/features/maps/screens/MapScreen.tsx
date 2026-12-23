@@ -1926,6 +1926,16 @@ export default function MapScreen() {
       if (validBeacon || validPerson) {
         setClusterActivityIds(null);
         setClusterPersonIds(null);
+        // A deep link must frame the pin just like a tap on a visible marker.
+        const place = validBeacon ? safePlacesByActivity.get(params.beacon!) : undefined;
+        if (place && validPhysicalPlace(place)) {
+          setControlCommand((previous) => ({
+            kind: "focus",
+            coordinates: [{ latitude: place.latitude!, longitude: place.longitude! }],
+            zoom: 16,
+            revision: (previous?.revision ?? 0) + 1,
+          }));
+        }
         setSelected(validBeacon ? params.beacon! : null);
         setPerson(validPerson ? params.person! : null);
       } else {
@@ -1936,7 +1946,7 @@ export default function MapScreen() {
       }
     });
     return () => cancelAnimationFrame(frame);
-  }, [data, params.beacon, params.person, routeSelectedPersonLocation, userId]);
+  }, [data, params.beacon, params.person, routeSelectedPersonLocation, safePlacesByActivity, userId]);
 
   useFocusEffect(
     useCallback(() => {

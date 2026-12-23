@@ -1,3 +1,4 @@
+import { chooseGuestBirthday } from "./pickerActions";
 import { test, expect, type Page } from "@playwright/test";
 import { Readable } from "node:stream";
 import guestHandler from "../../server/guest/handler.cjs";
@@ -42,11 +43,11 @@ test("new guest verifies, requests approval, returns and changes response", asyn
   await expect(page.getByLabel("Verification code")).toBeFocused();
   await page.getByLabel("Verification code").fill("123456");
   const name = page.getByLabel("Name the organizer will see");
-  const birth = page.getByLabel("Date of birth");
+  const birth = page.locator("#birth");
   await expect(name).toHaveAttribute("autocomplete", "name");
   await expect(name).toHaveAccessibleDescription("Use the name you go by.");
   await name.fill("River");
-  await birth.fill("1990-01-01");
+  await chooseGuestBirthday(page);
   await page.getByLabel("Verification code").fill("000000");
   await page.getByRole("button", { name: "Verify and continue" }).click();
   await expect(page.locator("#feedback")).toHaveAttribute("data-error", "true");

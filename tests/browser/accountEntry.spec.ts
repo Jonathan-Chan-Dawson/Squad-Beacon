@@ -1,3 +1,4 @@
+import { chooseBirthday } from "./pickerActions";
 import { test, expect, type Page } from "@playwright/test";
 import { mockOnboardingAccount } from "./onboardingAccount";
 
@@ -9,9 +10,7 @@ const survey = (page: Page) => page.getByTestId("profile-survey");
 async function basics(page: Page) {
   await page.getByLabel("Your name", { exact: true }).fill("New Person");
   await page.getByLabel("Username", { exact: true }).fill("new_person");
-  await page
-    .getByLabel("Date of birth · YYYY-MM-DD", { exact: true })
-    .fill("2000-01-31");
+  await chooseBirthday(page, "2000-01-31");
 }
 async function signIn(page: Page) {
   await page
@@ -47,11 +46,12 @@ test("new signed-out account signs in, completes only required setup and enters 
     noProfile: true,
   });
   await page.goto("/activities");
-  await page.getByRole("dialog", { name: "Welcome to Squad Beacon!" }).getByRole("button", { name: "Skip introduction" }).click();
-  await page.getByTestId("home-friends-section").getByRole("button", { name: "Sign in to continue", exact: true }).click();
+  const welcome = page.getByTestId("visitor-invitation");
+  await expect(welcome).toContainText("Example Beacon");
+  await welcome.getByRole("button", { name: "Sign in", exact: true }).click();
   await signIn(page);
   await expect(
-    page.getByText("Just the basics, then you’re in."),
+    page.getByText("What should friends call you?"),
   ).toBeVisible();
   expect(account.reads).toBe(0);
   await basics(page);
@@ -59,7 +59,7 @@ test("new signed-out account signs in, completes only required setup and enters 
     .getByRole("button", { name: "Enter Squad Beacon", exact: true })
     .click();
   await expect(page).toHaveURL(/\/activities$/);
-  await expect(page.getByTestId("onboarding-returning")).toBeVisible();
+  await expect(page.locator('[data-testid="onboarding-returning"]:visible')).toBeVisible();
   await expect(page.getByTestId("onboarding-welcome")).toHaveCount(0);
   await expect(survey(page)).toHaveCount(0);
   await expect(
@@ -193,17 +193,13 @@ test("invalid required fields do not submit and rapid duplicate taps create once
   await expect(page.getByRole("alert")).toContainText("3–24");
   expect(account.actions.filter((a) => a.action === "onboard")).toHaveLength(0);
   await page.getByLabel("Username", { exact: true }).fill("new_person");
-  await page
-    .getByLabel("Date of birth · YYYY-MM-DD", { exact: true })
-    .fill("2020-01-01");
+  await chooseBirthday(page, "2020-01-01");
   await page
     .getByRole("button", { name: "Enter Squad Beacon", exact: true })
     .click();
   await expect(page.getByRole("alert")).toContainText("16 and older");
   expect(account.actions.filter((a) => a.action === "onboard")).toHaveLength(0);
-  await page
-    .getByLabel("Date of birth · YYYY-MM-DD", { exact: true })
-    .fill("2000-01-31");
+  await chooseBirthday(page, "2000-01-31");
   await page
     .getByRole("button", { name: "Enter Squad Beacon", exact: true })
     .evaluate((node: HTMLElement) => {
@@ -408,6 +404,7 @@ test("authentication modes clear errors and password reset uses neutral confirma
     .last()
     .click();
   await expect(page.getByRole("alert")).toContainText("10 characters");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await page
     .getByRole("button", { name: "Forgot password?", exact: true })
     .click();
@@ -472,7 +469,7 @@ for (const appearance of ["light", "dark"] as const) {
         if (["about-you", "interests", "aspirations"].includes(name)) {
           await expect(
             page.getByText(
-              "Your profile, your pace. These choices never turn on location sharing.",
+              "Location sharing stays unchanged.",
               { exact: true },
             ),
           ).toBeInViewport({ ratio: 1 });

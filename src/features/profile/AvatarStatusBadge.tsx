@@ -70,7 +70,7 @@ export function AvatarStatusBadge({
         alignItems: "center",
         justifyContent: "center",
       }}
-    ><Svg width={glyphSize} height={glyphSize} viewBox="0 0 24 24" accessible={false}>
+    ><Svg width={glyphSize} height={glyphSize} viewBox="0 0 24 24" aria-hidden>
       <Path d={availabilityBadgePaths[busy ? "busy" : "available"]} fill="none" stroke="#243129" strokeWidth={3.2} strokeLinecap="round" strokeLinejoin="round" />
     </Svg></View>
   );

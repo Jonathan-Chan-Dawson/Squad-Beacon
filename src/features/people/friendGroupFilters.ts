@@ -71,10 +71,12 @@ export function filteredFriendIds(
                   .map((g) => g.owner_id),
               ]
             : [];
-    for (const id of eligible) if (!members.includes(id)) eligible.delete(id);
+    const memberIds = new Set(members);
+    for (const id of eligible) if (!memberIds.has(id)) eligible.delete(id);
   }
-  if (filter.selected)
-    for (const id of eligible)
-      if (!filter.selected.includes(id)) eligible.delete(id);
+  if (filter.selected) {
+    const selection = new Set(filter.selected);
+    for (const id of eligible) if (!selection.has(id)) eligible.delete(id);
+  }
   return eligible;
 }

@@ -1,6 +1,7 @@
 import React from "react";
 import { View } from "react-native";
-import { Field } from "@/src/shared/ui";
+import PickerField from "@/components/PickerField";
+
 export type QuietHoursPickerProps = {
   start: number;
   end: number;
@@ -13,22 +14,19 @@ export default function QuietHoursPicker({
   onStart,
   onEnd,
 }: QuietHoursPickerProps) {
-  const change = (value: string, update: (hour: number) => void) => {
-    if (/^(?:[0-9]|1[0-9]|2[0-3])$/.test(value)) update(Number(value));
-  };
   return (
     <View style={{ gap: 12 }}>
-      <Field
-        label="Quiet hours start (0–23)"
-        keyboardType="numeric"
-        value={String(start)}
-        onChangeText={(value) => change(value, onStart)}
+      <PickerField
+        mode="hour"
+        label="Quiet hours start"
+        value={String(start).padStart(2, "0") + ":00"}
+        onChange={(v) => onStart(Number(v.slice(0, 2)))}
       />
-      <Field
-        label="Quiet hours end (0–23)"
-        keyboardType="numeric"
-        value={String(end)}
-        onChangeText={(value) => change(value, onEnd)}
+      <PickerField
+        mode="hour"
+        label="Quiet hours end"
+        value={String(end).padStart(2, "0") + ":00"}
+        onChange={(v) => onEnd(Number(v.slice(0, 2)))}
       />
     </View>
   );

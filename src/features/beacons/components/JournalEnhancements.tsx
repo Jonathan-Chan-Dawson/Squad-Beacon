@@ -1,3 +1,4 @@
+import PickerField from "@/components/PickerField";
 import { BookOpen, FileText, Link2, Search, Type } from "lucide-react-native";
 import { PlanChoice } from "@/src/features/plans/PlanPresentation";
 import React, { useState } from "react";
@@ -373,11 +374,7 @@ export function JournalReflectionSearch() {
             value={beacon}
             onChangeText={setBeacon}
           />
-          <Field
-            label="Entry date · YYYY-MM-DD"
-            value={date}
-            onChangeText={setDate}
-          />
+          <PickerField label="Entry date" value={date} onChange={setDate} />
           {notes.slice(0, 30).map((n) => (
             <View key={n.id}>
               <Txt muted>{n.section_heading || "Reflection"}</Txt>

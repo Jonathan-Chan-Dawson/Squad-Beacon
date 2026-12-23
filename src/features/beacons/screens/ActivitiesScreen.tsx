@@ -1,9 +1,10 @@
+import { RowChevron } from "@/src/shared/RowChevron";
 import { selectBeaconAttention } from "@/src/features/people/attention";
 import { HubHeader } from "@/src/shared/HubHeader";
 import { UpNextCard, LivingActivitySection } from "../components/feed/LivingActivitySection";
 import { homePresentation } from "@/src/features/onboarding/presentation";
 import { useOnboarding } from "@/src/features/onboarding/runtime";
-import { LoginToUse } from "@/src/features/auth/LoginToUse";
+import { VisitorInvitation } from "@/src/features/onboarding/VisitorInvitation";
 import { PublicBeaconPreview } from "@/src/features/discovery/PublicBeaconPreview";
 import { usePublicBeacons } from "@/src/features/discovery/usePublicBeacons";
 import type { PublicBeaconSummary } from "@/src/features/discovery/types";
@@ -34,8 +35,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   Bookmark,
   CalendarRange,
-  ChevronRight,
   ClipboardList,
+  CloudOff,
   FolderOpen,
   LayoutTemplate,
 } from "lucide-react-native";
@@ -526,7 +527,7 @@ export default function ActivitiesScreen() {
             <ClipboardList size={18} color={designColors.accent} />
             <Text style={{ flex: 1, color: designColors.textPrimary, fontWeight: "700" }}>Responses &amp; Invitations</Text>
             {responseCount ? <Text style={{ color: designColors.accent }}>{responseCount > 99 ? "99+" : responseCount}</Text> : null}
-            <ChevronRight size={16} color={designColors.textSecondary} />
+            <RowChevron color={designColors.textSecondary} />
           </Pressable>
         ) : null}
 
@@ -559,10 +560,11 @@ export default function ActivitiesScreen() {
             Your saved link expired. You can start again from Beacons.
           </Text>
         )}
-        {home.kind === "welcome" && (
+        {!userId && home.kind !== "loading" && <VisitorInvitation />}
+        {userId && home.kind === "welcome" && (
           <HomeInvitation welcome friends={home.friends} />
         )}
-          <View
+          {userId && <View
             testID="home-friends-section"
             style={{
               borderTopWidth: 1,
@@ -571,13 +573,11 @@ export default function ActivitiesScreen() {
             }}
           >
             <SocialFriendsSection key={userId ?? "signed-out"} />
-          </View>
-        {(!userId || data.viewer_id === userId) && (
+          </View>}
+        {userId && data.viewer_id === userId && (
           <View testID="home-personal-timeline" style={{ gap: 8, borderTopWidth: 1, borderTopColor: designColors.border, paddingTop: 12 }}>
             {hubHeading("Your Activity", "My Activity", () => router.push("/your-activity" as Href))}
-            {!userId ? (
-              <LoginToUse destination="/your-activity" detail="Log in to see your current activity and what’s up next." />
-            ) : data.is_demo || data.capabilities?.living_activity ? (
+            {data.is_demo || data.capabilities?.living_activity ? (
               <LivingActivitySection key={userId} personId={userId} compact dashboard suggestIdeas />
             ) : (
               <UpNextCard personId={userId} />
@@ -615,11 +615,12 @@ export default function ActivitiesScreen() {
                   fontWeight: "500",
                 }}
               >
-                Explore Beacons
+                {userId ? "Explore Beacons" : "Public Beacons"}
               </Text>
               <View style={{ flexDirection: "row", alignItems: "center" }}>
                 <HomeAction
-                  title="Explore all"
+                  title="See all"
+                  label="Explore all Beacons"
                   header="link"
                   onPress={() => browse()}
                 />
@@ -637,10 +638,13 @@ export default function ActivitiesScreen() {
               </View>
             </View>
             {!userId && (!supabase || publicBeacons.error) ? (
-              <>
-                <Txt muted>Public Beacons couldn’t load.</Txt>
+              <View style={{flexDirection:"row", gap:12, alignItems:"center", paddingVertical:12,flexWrap:"wrap"}}>
+                <CloudOff size={22} color={designColors.textSecondary} />
+                <View style={{flex:1,minWidth:130}}>
+                  <Txt muted>Public Beacons are temporarily unavailable.</Txt>
+                </View>
                 <Button title="Try again" compact secondary onPress={publicBeacons.refresh} />
-              </>
+              </View>
             ) : (!userId && !publicBeacons.ready) || (loading && !data.activities.length) ? (
               <Skeleton height={110} borderRadius={12} />
             ) : !(userId ? nowPreview.length || upcomingPreview.length : publicNow.length || publicUpcoming.length) ? (
@@ -653,7 +657,7 @@ export default function ActivitiesScreen() {
                     exploration.setFilters(resetDiscoveryFilters());
                   },
                 }} />
-              ) : <Txt muted>No Beacons to explore right now.</Txt>
+              ) : <Txt muted>{userId ? "No Beacons to explore right now." : "No public Beacons here yet. Try another area on the Map."}</Txt>
             ) : null}
             {(userId ? nowPreview.length : publicNow.length) ? (
               <Text

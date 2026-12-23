@@ -237,7 +237,7 @@ for (const preset of ["Grocery Run", "General Hangout"]) {
       .click();
     await expect(page).toHaveURL(/activity-created/);
     const success = page.getByRole("dialog", {
-      name: "Created successfully",
+      name: "Beacon created",
       exact: true,
     });
     await expect(success).toBeVisible();
@@ -264,7 +264,7 @@ for (const preset of ["Grocery Run", "General Hangout"]) {
         .click();
       await expect(audience).toContainText("Only me");
     }
-    await success.getByRole("button", { name: "Not Now", exact: true }).click();
+    await success.getByRole("button", { name: "View Beacon", exact: true }).click();
     await expect(page.getByTestId("activity-detail-hero")).toBeVisible();
     const panel = page;
     await panel.getByRole("tab", { name: "Tools", exact: true }).click();

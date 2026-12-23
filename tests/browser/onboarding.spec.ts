@@ -172,11 +172,11 @@ test("first published Beacon celebrates only after confirmation and does not rep
     .getByRole("dialog")
     .filter({
       has: page.getByRole("heading", {
-        name: "Created successfully",
+        name: "Beacon created",
         exact: true,
       }),
     })
-    .getByRole("button", { name: "Not Now", exact: true })
+    .getByRole("button", { name: "View Beacon", exact: true })
     .click();
   await expect(visibleId(page, "first-success")).toBeVisible();
   await expect(

@@ -1,3 +1,4 @@
+import { RowChevron } from "@/src/shared/RowChevron";
 import {ParticipantSharing} from "../components/activity-detail/ParticipantSharing";
 import { BeaconHosting } from "../components/BeaconHosting";
 import { BeaconAgenda, BeaconPreparation } from "../components/BeaconAgenda";
@@ -90,7 +91,6 @@ import {
   Bookmark,
   CalendarClock,
   CalendarDays,
-  ChevronRight,
   Camera,
   Check,
   ClipboardCheck,
@@ -923,14 +923,18 @@ export default function ActivityDetail() {
   const isPast = Date.parse(activity.ends_at) <= now;
   const startsAt = Date.parse(activity.starts_at);
   const startsInMinutes = Math.max(0, Math.ceil((startsAt - now) / 60_000));
+  const tomorrow = new Date(now);
+  tomorrow.setDate(tomorrow.getDate() + 1);
   const startLabel =
     startsAt <= now
       ? "Happening now"
-      : startsInMinutes < 60
+      : new Date(startsAt).toDateString() === tomorrow.toDateString() && startsInMinutes >= 60
+        ? "Starts tomorrow"
+        : startsInMinutes < 60
         ? "Starts in " + startsInMinutes + " min"
         : startsInMinutes < 24 * 60
           ? "Starts in " + Math.ceil(startsInMinutes / 60) + " hr"
-          : "Starts in " + Math.ceil(startsInMinutes / (60 * 24)) + " days";
+          : startsInMinutes <= 1440 ? "Starts in 1 day" : "Starts in " + Math.ceil(startsInMinutes / 1440) + " days";
   const stateLabel =
     activity.status === "cancelled"
       ? "Cancelled"
@@ -1308,7 +1312,7 @@ export default function ActivityDetail() {
                         <Text style={[styles.label, { color: colors.green }]}>Part of a Plan</Text>
                         <Text style={[styles.body, { fontWeight: "600" }]}>{plan.title}</Text>
                       </View>
-                      <ChevronRight size={17} color={colors.green} />
+                      <RowChevron color={colors.green} />
                     </Pressable>
                   ) : undefined} />
                 ) : null}
@@ -1409,7 +1413,7 @@ export default function ActivityDetail() {
                   {chatEnabled && canAccess && (
                     <Pressable accessibilityRole="button" accessibilityLabel="Enter chat" onPress={() => selectTab("Chat")}
                       style={({ pressed }) => ({ marginLeft: "auto", minHeight: 44, paddingHorizontal: 10, borderRadius: 12, backgroundColor: colors.lime, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, opacity: pressed ? 0.7 : 1 })}>
-                      <MessagesSquare size={17} color={colors.green} accessible={false} />
+                      <MessagesSquare size={17} color={colors.green} aria-hidden />
                       <Text style={[styles.label, { color: colors.green, fontWeight: "700" }]}>Enter chat</Text>
                     </Pressable>
                   )}
@@ -1840,12 +1844,10 @@ export default function ActivityDetail() {
             }
             stateLabel={stateLabel}
             stateTone={stateTone}
-            chips={audienceChips}
+            chips={audienceChips.filter((chip) => !(chip === "Squad" && activity.mode !== "solo" && activity.mode !== "invite"))}
             demo={demo}
             scrollY={scrollY}
-            onChat={
-              canAccess && chatEnabled ? () => selectTab("Chat") : undefined
-            }
+            mapIcon={activity.map_icon}
             backLabel={visibleTab === "Chat" ? "Back to Overview" : "Back"}
             onBack={() => {
               if (visibleTab === "Chat") selectTab("Overview");

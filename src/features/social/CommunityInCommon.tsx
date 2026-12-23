@@ -100,9 +100,10 @@ function InCommonBody({ type, id }: { type: SocialEntityType; id: string }) {
     }))
     .filter((g) => g.items.length);
   return (
-    <View testID="community-in-common" style={{ gap: 14 }}>
+    <View testID="community-in-common" style={{ gap: 16 }}>
       {groups
-        .filter((g) => g.id !== "beacons")
+        // The Organization overview already previews these linked Squads.
+        .filter((g) => g.id !== "beacons" && !(type === "space" && g.id === "squads"))
         .map((g) => (
           <ProfileSection
             key={g.id}
@@ -129,7 +130,7 @@ function InCommonBody({ type, id }: { type: SocialEntityType; id: string }) {
       {beacons && (
         <ProfileLink
           surface
-          title="Shared Beacons in common"
+          title="Shared Beacons"
           detail={`${beacons.items.length} hosted or joined Beacons`}
           icon={
             <BeaconIcon

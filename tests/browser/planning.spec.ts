@@ -140,7 +140,7 @@ test("Ping creation uses the focused composer and preserves conversion managemen
   ).toHaveValue("Trail after work?");
   await page.getByRole("button", { name: "Send Ping", exact: true }).click();
   await expect(page).toHaveURL(/activity-created/);
-  await page.getByRole("button", { name: "Not Now", exact: true }).click();
+  await page.getByRole("button", { name: "View Ping", exact: true }).click();
   await page.getByRole("button", { name: "Manage", exact: true }).click();
   await page
     .getByRole("button", {

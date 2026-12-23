@@ -204,7 +204,7 @@ test("Do with others creates an independent Ping and offers featuring without re
   await expect(
     page.getByRole("button", { name: "Feature on Status", exact: true }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Not Now", exact: true }).click();
+  await page.getByRole("button", { name: "View Ping", exact: true }).click();
   await page.goBack();
   await expect(
     page.getByTestId("activity-note-card").filter({ visible: true }),
@@ -228,7 +228,7 @@ test("featuring a newly created Ping asks before replacing the existing feature"
       .getByRole("button", { name: "Send Ping", exact: true })
       .click();
     await expect(
-      page.getByRole("dialog", { name: "Created successfully", exact: true }),
+      page.getByRole("dialog", { name: "Ready to share", exact: true }),
     ).toBeVisible();
   };
   await createPing();
@@ -242,7 +242,7 @@ test("featuring a newly created Ping asks before replacing the existing feature"
     .getByRole("button", { name: "Feature on Status", exact: true })
     .click();
   const replace = page.getByRole("dialog", {
-    name: "Replace Featured activity?",
+    name: "Replace featured activity?",
     exact: true,
   });
   await expect(replace).toBeVisible();
@@ -251,7 +251,7 @@ test("featuring a newly created Ping asks before replacing the existing feature"
     .getByRole("button", { name: "Keep Featured activity", exact: true })
     .click();
   await expect(
-    page.getByRole("dialog", { name: "Created successfully", exact: true }),
+    page.getByRole("dialog", { name: "Ready to share", exact: true }),
   ).toBeVisible();
   await page
     .getByRole("button", { name: "Feature on Status", exact: true })
@@ -294,7 +294,7 @@ test("Council setup requires two options and retains the Activity Note", async (
   await editor
     .getByRole("button", { name: "Start Vote", exact: true })
     .click();
-  await page.getByRole("button", { name: "Not Now", exact: true }).click();
+  await page.getByRole("button", { name: "View Vote", exact: true }).click();
   await expect(page.getByText("Go for a walk", { exact: true })).toBeVisible();
   await page.goBack();
   await expect(

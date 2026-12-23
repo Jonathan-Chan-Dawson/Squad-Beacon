@@ -1,3 +1,4 @@
+import { BeaconIcon } from "../BeaconIcon";
 import { BeaconCardArtwork } from "@/src/features/beacons/components/BeaconCardArtwork";
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -9,7 +10,7 @@ import {
   useWindowDimensions,
 } from "react-native";
 import Svg, { Defs, LinearGradient, Stop, Circle } from "react-native-svg";
-import { ArrowLeft, Ellipsis, MessagesSquare } from "lucide-react-native";
+import { ArrowLeft, Ellipsis } from "lucide-react-native";
 import type { Category } from "@/src/shared/types";
 import { useDesignTheme, useReducedMotion } from "@/src/shared/design-system";
 import { radius, space, type } from "@/src/theme/data";
@@ -29,7 +30,7 @@ export type ActivityDetailHeroProps = {
   onBack: () => void;
   backLabel?: string;
   onOverflow: () => void;
-  onChat?: () => void;
+  mapIcon?: string | null;
 };
 
 export function ActivityDetailHero({
@@ -46,7 +47,7 @@ export function ActivityDetailHero({
   onBack,
   backLabel = "Back",
   onOverflow,
-  onChat,
+  mapIcon,
 }: ActivityDetailHeroProps) {
   const { height: screenHeight, width: screenWidth } = useWindowDimensions();
   const { categories, availability, tokens, theme, appearance } =
@@ -180,12 +181,12 @@ export function ActivityDetailHero({
           position: "absolute",
           right: 18,
           bottom: -4,
-          opacity: 0.18,
+          opacity: 0.13,
           transform: [{ rotate: "-12deg" }],
         }}
         pointerEvents="none"
       >
-        <CategoryIcon size={142} color={tokens.categories[category].onColor} />
+        <BeaconIcon mapIcon={mapIcon} category={category} size={112} inline />
       </View>
 
       <View
@@ -221,7 +222,7 @@ export function ActivityDetailHero({
             {
               position: "absolute",
               left: 68,
-              right: onChat ? 116 : 68,
+              right: 68,
               textAlign: "center",
               color: heroText,
               ...type.headline,
@@ -233,24 +234,6 @@ export function ActivityDetailHero({
           {title}
         </Animated.Text>
         <View style={{ flexDirection: "row", gap: 6 }}>
-          {onChat && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Open Chatroom"
-              onPress={onChat}
-              style={({ pressed }) => ({
-                width: 44,
-                height: 44,
-                borderRadius: 22,
-                alignItems: "center",
-                justifyContent: "center",
-                backgroundColor: "rgba(255,255,255,0.16)",
-                opacity: pressed ? 0.7 : 1,
-              })}
-            >
-              <MessagesSquare size={20} color={heroText} />
-            </Pressable>
-          )}
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={

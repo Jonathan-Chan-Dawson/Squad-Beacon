@@ -706,7 +706,7 @@ export function AvailabilityControls({
                     <ChoiceIcon
                       size={16}
                       color={selected ? tone : semanticColors.textSecondary}
-                      accessible={false}
+                      aria-hidden
                     />
                     <Text
                       style={[

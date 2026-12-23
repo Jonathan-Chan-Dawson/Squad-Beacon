@@ -1,3 +1,4 @@
+import { RowChevron } from "@/src/shared/RowChevron";
 import { rewardTint } from "@/src/features/beacons/rewardLooks";
 import { LoginToUse } from "@/src/features/auth/LoginToUse";
 import React, {
@@ -22,7 +23,6 @@ import {
   CircleHelp,
   Radio,
   Check,
-  ChevronRight,
   ChevronDown,
   ChevronUp,
   LayoutList,
@@ -117,10 +117,10 @@ export function useSocialFriendsController(includeActivityPreview = false) {
     scope: browse.scope,
   }), [browse.scope, data, friends, userId]);
   const filtered = useMemo(() => {
-    const matches = filterSocialFriends(friends, data, userId, browse);
+    const matches = browse.filter === "All" && !browse.query.trim() ? scoped : filterSocialFriends(friends, data, userId, browse);
     return browse.scope === "friends" && browse.filter === "All" && !browse.query.trim()
       ? prioritizeFreeFriends(matches) : matches;
-  }, [browse, data, friends, userId]);
+  }, [browse, data, friends, scoped, userId]);
   const { available, inBeacons } = useMemo(() => {
     let available = 0;
     let inBeacons = 0;
@@ -547,7 +547,7 @@ function FriendCard({ friend, now, width, list, color, selection, onPress, onOpe
   const tone = tokens.availability[friend.availability === "ending-soon" ? "endingSoon" : friend.availability];
   const availability = label ? (
     <Text testID={"availability-badge-" + friend.id} numberOfLines={1}
-      style={{ ...tokens.type.caption, color: tone.color, flexShrink: 1 }}>
+      style={{ ...tokens.type.compact, color: tone.color, flexShrink: 1 }}>
       {label}
     </Text>
   ) : null;
@@ -556,7 +556,7 @@ function FriendCard({ friend, now, width, list, color, selection, onPress, onOpe
       status={friend.availability === "unknown" ? undefined : friend.availability} />
   ) : null;
   const avatarStyle = { minWidth: 44, minHeight: 44, alignSelf: "center", justifyContent: "center", marginRight: 6 } as const;
-  const infoStyle = { flex: 1, minHeight: 44, justifyContent: list ? "center" : "flex-start", gap: 2 } as const;
+  const infoStyle = { flex: 1, minHeight: 44, justifyContent: list ? "center" : "flex-start", gap: 4 } as const;
   const summary = (
     <>
       {!list && avatar}
@@ -564,14 +564,14 @@ function FriendCard({ friend, now, width, list, color, selection, onPress, onOpe
         <Text numberOfLines={1} style={{ flexShrink: 1, ...tokens.type.secondary, color: colors.textPrimary, fontWeight: "700" }}>
           {friend.name}
         </Text>
-        {friend.starred && <Star size={11} color={personMarkerBadges.favorite.color} fill={personMarkerBadges.favorite.color} accessible={false} />}
+        {friend.starred && <Star size={11} color={personMarkerBadges.favorite.color} fill={personMarkerBadges.favorite.color} aria-hidden />}
         {list && <View style={{ flex: 1, minWidth: 4 }} />}
         {list && availability}
-        {list && !selection && <ChevronRight size={13} color={colors.textSecondary} accessible={false} />}
+        {list && !selection && <RowChevron compact color={colors.textSecondary} />}
       </View>
       {!list && availability}
       <Text numberOfLines={list ? 1 : 2} style={{
-        ...tokens.type.caption, color: colors.textSecondary,
+        ...tokens.type.compact, color: colors.textSecondary,
         backgroundColor: rewardTint(looks?.status), borderRadius: 4,
       }}>
         {friend.statusText || " "}
@@ -603,7 +603,7 @@ function FriendCard({ friend, now, width, list, color, selection, onPress, onOpe
             <PeopleActivityLine activity={friend.activityPreview} now={now} color={color}
               list={list} onPress={selection ? undefined : onOpenActivity} />
           </View>
-        ) : <View style={{ minHeight: 44 }} />}
+         ) : null}
       </View>
       {selection && (
         <View testID="people-selection-indicator" pointerEvents="none" style={{
@@ -614,17 +614,17 @@ function FriendCard({ friend, now, width, list, color, selection, onPress, onOpe
           opacity: selection.disabled ? 0.4 : 1,
           ...(list ? { alignSelf: "center", marginLeft: 7 } : { position: "absolute", top: 9, right: 9 }),
         }}>
-          {selection.checked && <Check size={13} color={colors.onAccent} strokeWidth={2.5} accessible={false} />}
+          {selection.checked && <Check size={13} color={colors.onAccent} strokeWidth={2.5} aria-hidden />}
         </View>
       )}
     </>
   );
   const cardStyle = {
-    width, minHeight: list ? 88 : 184, flexGrow: 1, borderRadius: 14,
+    width, minHeight: list ? 72 : 152, flexGrow: 1, borderRadius: 14,
     borderWidth: 1, borderColor: selection?.checked ? colors.accent : colors.border,
     backgroundColor: selection?.checked ? colors.surfaceSelected : rewardTint(looks?.profile_card) ?? colors.surfaceRaised,
-    flexDirection: list ? "row" : "column", paddingHorizontal: 9,
-    paddingTop: list ? 0 : selection && !showAvatars ? 30 : 8,
+    flexDirection: list ? "row" : "column", paddingHorizontal: 12, paddingBottom: list ? 0 : 8,
+    paddingTop: list ? 0 : selection && !showAvatars ? 30 : 12,
   } as const;
   return selection ? (
     <Pressable testID="your-people-card" accessibilityRole="checkbox" accessibilityLabel={friend.name}
@@ -645,7 +645,7 @@ export function SocialFriendsSection() {
   const { peopleLayout, setPeopleLayout, ready: preferencesReady } = usePreferences();
   const list = peopleLayout === "list";
   const { width } = useWindowDimensions();
-  const cardWidth = width <= 360 ? 136 : 152;
+  const cardWidth = Math.max(156, Math.min(172, Math.round(width * 0.425)));
   const controller = useSocialFriendsController(true);
   const { friends, scoped, loading, userId, browse, updateBrowse, now } = controller;
   const markerIdentity = useMemo(() => prepareMapIdentity(data, userId), [data, userId]);
@@ -673,7 +673,7 @@ export function SocialFriendsSection() {
     key: orderKey,
     ids: scoped.map((friend) => friend.id),
   }));
-  const current = new Map(scoped.map((friend) => [friend.id, friend]));
+  const current = useMemo(() => new Map(scoped.map((friend) => [friend.id, friend])), [scoped]);
   const retained =
     order.key === orderKey ? order.ids.filter((id) => current.has(id)) : [];
   const retainedSet = new Set(retained);
@@ -690,11 +690,13 @@ export function SocialFriendsSection() {
   ) {
     setOrder({ key: orderKey, ids: orderedIds });
   }
-  const allowed = new Set(filterSocialFriends(friends, data, userId, { ...browse, query: "" }).map((friend) => friend.id));
+  const allowed = useMemo(() => new Set(
+    (browse.filter === "All" ? scoped : filterSocialFriends(friends, data, userId, { ...browse, query: "" })).map((friend) => friend.id),
+  ), [browse, data, friends, scoped, userId]);
   const ordered = prioritizeFreeFriends(orderedIds.filter((id) => allowed.has(id)).map((id) => current.get(id)!));
   const selfCard = userId && data.viewer_id === userId ? (
     <View testID="your-people-self" style={{
-      width: list ? undefined : cardWidth, minHeight: list ? 88 : 184,
+      width: list || !ordered.length ? undefined : cardWidth, minHeight: list ? 72 : 152,
       flexGrow: 1, borderRadius: 14, borderWidth: 1, borderColor: colors.border,
       backgroundColor: colors.surfaceSelected,
     }}>
@@ -781,14 +783,14 @@ export function SocialFriendsSection() {
           header="link"
           onPress={() => router.push("/friends")}
         />
-        {userId && (
+        {userId && (!!friends.length || planning) && (
           <HomeAction title={planning ? "Cancel" : "Plan"}
             label={planning ? "Cancel planning" : "Plan with friends"}
             icon={planning ? undefined : <CalendarPlus size={17} color={colors.textPrimary} />}
             header="plan" outlined selected={planning}
             onPress={() => setPlanning((active) => !active)} />
         )}
-        {userId && (
+        {userId && !!friends.length && (
           <View style={{ flexDirection: "row", alignItems: "center" }}>
             <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, height: 36, borderRadius: 10, backgroundColor: colors.surfaceRaised }} />
             {([
@@ -838,8 +840,8 @@ export function SocialFriendsSection() {
           <HomeAction title="Beacon" primary disabled={!selected.size} onPress={() => controller.plan([...selected])} />
         </View>
       )}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ gap: 6, alignItems: "center" }}>
+      {!!friends.length && <ScrollView horizontal showsHorizontalScrollIndicator={false}
+        contentContainerStyle={{ gap: 8, alignItems: "center" }}>
         {filters.map(({ label, count, scope, filter }) => {
           const selected = browse.scope === scope && browse.filter === filter;
           return (
@@ -850,9 +852,9 @@ export function SocialFriendsSection() {
               }} />
           );
         })}
-      </ScrollView>
-      {list ? (
-        <View testID="your-people-list" style={{ gap: 7, paddingTop: 2, paddingBottom: 5 }}>
+      </ScrollView>}
+      {list || !ordered.length ? (
+        <View testID="your-people-list" style={{ gap: 8, paddingTop: 2, paddingBottom: 4 }}>
           {selfCard}
           {ordered.length ? ordered.slice(0, listExpanded ? 6 : 3).map(renderFriend) : emptyFriends}
           {ordered.length > 3 && (
@@ -869,8 +871,8 @@ export function SocialFriendsSection() {
                 {listExpanded ? "Show fewer" : "Show more"}
               </Text>
               {listExpanded
-                ? <ChevronUp size={15} color={colors.accent} accessible={false} />
-                : <ChevronDown size={15} color={colors.accent} accessible={false} />}
+                ? <ChevronUp size={15} color={colors.accent} aria-hidden />
+                : <ChevronDown size={15} color={colors.accent} aria-hidden />}
             </Pressable>
           )}
         </View>
@@ -887,7 +889,6 @@ export function SocialFriendsSection() {
         windowSize={3}
         contentContainerStyle={{ alignItems: "stretch", gap: 8, paddingTop: 2, paddingBottom: 4 }}
         renderItem={({ item }) => renderFriend(item)}
-        ListEmptyComponent={emptyFriends}
       />}
       {!!controller.error && (
         <Text accessibilityRole="alert" style={{ color: colors.danger }}>

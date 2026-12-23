@@ -1,3 +1,4 @@
+import PickerField from "@/components/PickerField";
 import { usePathname } from "expo-router";
 import { PremiumPreview } from "@/src/features/profile/settings/PremiumUI";
 import { ContextTip } from "@/src/features/onboarding/OnboardingUI";
@@ -368,12 +369,7 @@ export function LegacyRoutineScheduleSheet({
                 keyboardType="number-pad"
                 placeholder="1"
               />
-              <Field
-                label="End date (optional) · YYYY-MM-DD"
-                value={endsOn}
-                onChangeText={setEndsOn}
-                placeholder="Leave blank to keep repeating"
-              />
+              <PickerField label="End date (optional)" value={endsOn} onChange={setEndsOn} clearLabel="Remove end date" />
               <View style={{ gap: 8 }}>
                 <Txt muted>Reminder timing</Txt>
                 <Chips

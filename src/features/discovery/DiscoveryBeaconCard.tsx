@@ -1,9 +1,9 @@
+import { RowChevron } from "@/src/shared/RowChevron";
 import { LiveSignal } from "@/src/features/beacons/components/LiveSignal";
 import React from "react";
 import { Pressable, Text, View, useWindowDimensions } from "react-native";
 import {
   ChevronDown,
-  ChevronRight,
   Clock3,
   MapPin,
   Maximize2,
@@ -119,7 +119,7 @@ export function DiscoveryBeaconCard({
   const accent = relationshipColor ?? colors.accent;
   const iconSize = mini ? 32 : compact ? 38 : 42;
   const glyphSize = mini ? 19 : compact ? 22 : 25;
-  const metadata = { ...tokens.type.caption, color: colors.textSecondary };
+  const metadata = { ...(mini || compact ? tokens.type.compact : tokens.type.secondary), color: colors.textSecondary };
   const when = isLive ? whenLabel?.replace(/^live\s*[·-]\s*/i, "") : whenLabel;
   const status = statusLabel?.trim();
   const stop = planContext?.stop;
@@ -138,7 +138,7 @@ export function DiscoveryBeaconCard({
     capacity?.full || fill >= 1
       ? colors.textSecondary
       : fill >= 0.8
-        ? "#F5B952"
+        ? colors.warning
         : colors.success;
   const heading = (
     <Text
@@ -146,7 +146,8 @@ export function DiscoveryBeaconCard({
       numberOfLines={fontScale > 1.25 ? undefined : 2}
       style={{
         ...tokens.type.titleSmall,
-        fontSize: mini ? 15 : 18,
+        fontSize: mini ? 15 : compact ? 17 : 18,
+        lineHeight: mini ? 20 : compact ? 22 : 24,
         color: colors.textPrimary,
         fontWeight: "700",
       }}
@@ -242,7 +243,8 @@ export function DiscoveryBeaconCard({
       gap: 8,
       minHeight: mini ? 60 : 68,
       borderRadius: 12,
-      padding: 8,
+      paddingHorizontal: mini ? 16 : 12,
+      paddingVertical: 8,
       backgroundColor: colors.surfaceRaised,
     };
     const content = (
@@ -262,7 +264,7 @@ export function DiscoveryBeaconCard({
           (expanded ? (
             <ChevronDown size={16} color={colors.textSecondary} />
           ) : (
-            <ChevronRight size={16} color={colors.textSecondary} />
+            <RowChevron color={colors.textSecondary} />
           ))}
       </>
     );

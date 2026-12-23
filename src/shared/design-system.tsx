@@ -1,3 +1,4 @@
+import { BeaconPinGlyph } from "@/src/features/maps/components/BeaconPinGlyph";
 import React, {
   useEffect,
   useState,
@@ -739,7 +740,6 @@ export function CategoryBadge({
   const { colors, tokens: themeTokens } = useDesignTheme();
   const token = themeTokens.categories[category];
   const badgeSize = size ?? themeTokens.layout.categoryBadgeSize;
-  const Icon = token.icon;
   return (
     <View
       accessible
@@ -765,7 +765,7 @@ export function CategoryBadge({
           backgroundColor: token.tint,
         }}
       >
-        <Icon size={iconSize ?? badgeSize * 0.5} color={token.color} />
+        <BeaconPinGlyph category={category} size={iconSize ?? badgeSize * 0.56} color={token.color} />
       </View>
       {showLabel && (
         <Text

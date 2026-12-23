@@ -1,3 +1,4 @@
+import { RowChevron } from "@/src/shared/RowChevron";
 import { currentActivity } from "@/src/features/beacons/livingActivity";
 import { StatusReactionPicker } from "@/src/features/beacons/components/feed/StatusReactionPicker";
 import React from "react";
@@ -5,7 +6,6 @@ import { Pressable, Text, View } from "react-native";
 import { router } from "expo-router";
 import {
   CheckCircle2,
-  ChevronRight,
   CircleHelp,
   MinusCircle,
 } from "lucide-react-native";
@@ -286,7 +286,7 @@ export function MapPersonPreview({
               {beaconPreviewWhen(linkedBeacon, now)}
             </Text>
           </View>
-          <ChevronRight size={17} color={colors.green} />
+          <RowChevron color={colors.green} />
         </Pressable>
       )}
       <View style={{ flexDirection: "row", gap: card.rowGap }}>

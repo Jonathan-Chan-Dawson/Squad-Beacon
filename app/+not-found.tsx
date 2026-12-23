@@ -8,13 +8,13 @@ export default function NotFoundScreen() {
   const { colors } = useDesignTheme();
   return (
     <>
-      <Stack.Screen options={{ title: "Oops!" }} />
+      <Stack.Screen options={{ title: "Page unavailable" }} />
       <View style={styles.container}>
-        <Text style={styles.title}>This screen does not exist.</Text>
+        <Text style={styles.title}>Page unavailable</Text>
 
-        <Link href="/" style={styles.link}>
+        <Link href="/activities" replace style={styles.link}>
           <Text style={[styles.linkText, { color: colors.primary }]}>
-            Go to home screen!
+            Go to Beacons
           </Text>
         </Link>
       </View>

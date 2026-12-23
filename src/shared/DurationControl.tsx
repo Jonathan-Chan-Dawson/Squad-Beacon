@@ -1,7 +1,8 @@
+import { Dialog } from "./Dialogs";
 import React, { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { Clock3 } from "lucide-react-native";
-import { Field, useTheme } from "./ui";
+import { Button, useTheme } from "./ui";
 
 export function durationSummary(minutes: number) {
   if (!Number.isFinite(minutes) || minutes < 0) return "Choose duration";
@@ -32,17 +33,16 @@ export function DurationControl({
 }) {
   const { styles, semanticColors: colors } = useTheme();
   const [custom, setCustom] = useState(!presets.includes(value));
-  const [hours, setHours] = useState(String(Math.floor(value / 60)));
-  const [minutes, setMinutes] = useState(String(value % 60));
-  const update = (h: string, m: string) => {
-    setHours(h);
-    setMinutes(m);
-    onChange(
-      /^\d+$/.test(h) && /^\d+$/.test(m) && Number(m) < 60
-        ? Number(h) * 60 + Number(m)
-        : NaN,
-    );
-  };
+  const [unit, setUnit] = useState<"Hours" | "Minutes" | null>(null);
+  const [offset, setOffset] = useState(0);
+  const hours = Number.isFinite(value) ? Math.floor(value / 60) : 0;
+  const minutes = Number.isFinite(value) ? value % 60 : 0;
+  const limit =
+    unit === "Minutes"
+      ? 59
+      : maximum == null
+        ? Infinity
+        : Math.floor(maximum / 60);
   const invalid =
     !Number.isInteger(value) ||
     value < minimum ||
@@ -72,10 +72,6 @@ export function DurationControl({
               onPress={() => {
                 setCustom(amount === -1);
                 if (amount !== -1) onChange(amount);
-                else {
-                  setHours(String(Math.floor(value / 60)));
-                  setMinutes(String(value % 60));
-                }
               }}
               style={{
                 minHeight: 44,
@@ -96,22 +92,103 @@ export function DurationControl({
       </View>
       {custom && (
         <View style={{ flexDirection: "row", gap: 10 }}>
-          <View style={{ flex: 1 }}>
-            <Field
-              label="Hours"
-              keyboardType="number-pad"
-              value={hours}
-              onChangeText={(next) => update(next, minutes)}
-            />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Field
-              label="Minutes"
-              keyboardType="number-pad"
-              value={minutes}
-              onChangeText={(next) => update(hours, next)}
-            />
-          </View>
+          {(["Hours", "Minutes"] as const).map((which) => (
+            <View key={which} style={{ flex: 1, gap: 4 }}>
+              <Text style={styles.muted}>{which}</Text>
+              <Button
+                secondary
+                accessibilityLabel={which}
+                title={String(which === "Hours" ? hours : minutes)}
+                onPress={() => {
+                  setUnit(which);
+                  setOffset(
+                    which === "Hours" ? Math.floor(hours / 24) * 24 : 0,
+                  );
+                }}
+              />
+            </View>
+          ))}
+          <Dialog
+            visible={!!unit}
+            title={unit || "Duration"}
+            footer={
+              <Button secondary title="Cancel" onPress={() => setUnit(null)} />
+            }
+            onClose={() => setUnit(null)}
+          >
+            {unit && (
+              <View style={{ gap: 8 }}>
+                {unit === "Hours" && limit >= 24 && (
+                  <View style={{ flexDirection: "row", gap: 8 }}>
+                    <Button
+                      compact
+                      secondary
+                      title="Earlier"
+                      disabled={offset === 0}
+                      onPress={() => setOffset(offset - 24)}
+                    />
+                    <Button
+                      compact
+                      secondary
+                      title="More"
+                      disabled={offset + 24 > limit}
+                      onPress={() => setOffset(offset + 24)}
+                    />
+                  </View>
+                )}
+                <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
+                  {Array.from(
+                    {
+                      length: Math.min(
+                        unit === "Hours" ? 24 : 60,
+                        limit - offset + 1,
+                      ),
+                    },
+                    (_, i) => i + offset,
+                  ).map((n) => {
+                    const selected = n === (unit === "Hours" ? hours : minutes);
+                    return (
+                      <Pressable
+                        key={n}
+                        accessibilityRole="button"
+                        accessibilityLabel={String(n)}
+                        accessibilityState={{ selected }}
+                        style={{
+                          width: unit === "Hours" ? "25%" : "20%",
+                          minHeight: 44,
+                          alignItems: "center",
+                          justifyContent: "center",
+                          borderRadius: 10,
+                          backgroundColor: selected
+                            ? colors.primary
+                            : colors.surface,
+                        }}
+                        onPress={() => {
+                          onChange(
+                            unit === "Hours"
+                              ? n * 60 + minutes
+                              : hours * 60 + n,
+                          );
+                          setUnit(null);
+                        }}
+                      >
+                        <Text
+                          style={{
+                            color: selected
+                              ? colors.onPrimary
+                              : colors.textPrimary,
+                            fontWeight: "600",
+                          }}
+                        >
+                          {n}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+            )}
+          </Dialog>
         </View>
       )}
       {invalid && (

@@ -1,3 +1,4 @@
+import { RowChevron } from "@/src/shared/RowChevron";
 import { DiscoveryBeaconCard } from "@/src/features/discovery/DiscoveryBeaconCard";
 import { PeopleActivityLine } from "./PeopleActivityLine";
 import { ownPeopleActivity } from "../../socialFriends";
@@ -33,7 +34,6 @@ import {
   CalendarDays,
   Check,
   ChevronDown,
-  ChevronRight,
   EyeOff,
   CalendarRange,
   MoreHorizontal,
@@ -440,10 +440,12 @@ export function LivingStatusHeader({
           alignItems: "center",
           gap: 6,
           justifyContent: "center",
+          ...(variant === "card" && !cardList ? { flexDirection: "column", alignItems: "flex-start", gap: 4 } : {}),
         }}
       >
+        {variant === "card" && !cardList && <Text style={{ ...tokens.type.secondary, color: colors.ink, fontWeight: "700" }}>You</Text>}
         {variant === "card" ? (
-          <Text numberOfLines={1} style={{ ...tokens.type.caption, color: availability ? availabilityTone.color : colors.muted, flexShrink: 1 }}>
+          <Text numberOfLines={1} style={{ ...tokens.type.compact, color: availability ? availabilityTone.color : colors.muted, flexShrink: 1 }}>
             {availabilityDetail?.label ?? (availability === "available" ? "Free" : availability === "busy" ? "Busy" : "Set availability")}
           </Text>
         ) : <View
@@ -536,17 +538,17 @@ export function LivingStatusHeader({
           ? "home-identity-status"
           : "profile-identity-status"
       }
-      style={{ gap: 4 }}
+      style={{ gap: 4, flexGrow: variant === "card" ? 1 : undefined }}
     >
       {variant === "card" ? (
-        <View style={{ paddingHorizontal: 9, paddingTop: cardList ? 0 : 8, flexDirection: cardList ? "row" : "column", gap: cardList ? 6 : 0 }}>
+        <View style={{ paddingHorizontal: 12, paddingTop: cardList ? 0 : 12, paddingBottom: cardList ? 0 : 8, flexGrow: 1, flexDirection: cardList ? "row" : "column", gap: cardList ? 6 : 0 }}>
           {cardList && showAvatars && (
             <Pressable accessibilityRole="button" accessibilityLabel="Open your profile" onPress={() => router.push("/(tabs)/profile")}
               style={{ minWidth: 44, minHeight: 44, alignSelf: "center", justifyContent: "center" }}>
               <ProfileAvatar profile={profile} size={38} status={availability === "busy" ? "unavailable" : availability ?? undefined} />
             </Pressable>
           )}
-          <View style={{ flex: cardList ? 1 : undefined, minWidth: 0 }}>
+          <View style={{ flexGrow: 1, flexBasis: cardList ? 0 : undefined, minWidth: 0 }}>
             {!cardList && (
               <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 4 }}>
                 <Pressable accessibilityRole="button" accessibilityLabel="Open your profile" onPress={() => router.push("/(tabs)/profile")}
@@ -557,33 +559,26 @@ export function LivingStatusHeader({
               </View>
             )}
             {!cardList && (
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                <Text style={{ ...tokens.type.secondary, color: colors.ink, fontWeight: "700" }}>You</Text>
+              <View style={{ marginTop: 4 }}>
                 {availabilityControl}
               </View>
             )}
             <View style={{ flexDirection: cardList ? "row" : "column", alignItems: cardList ? "center" : "stretch", minHeight: 44, gap: cardList ? 6 : 0 }}>
               <Pressable testID="living-status-message" accessibilityRole="button" accessibilityLabel="Edit Status Note" onPress={onEditStatus}
-                style={{ minHeight: 44, minWidth: 44, flex: cardList ? 1 : undefined, justifyContent: "center" }}>
+                accessibilityHint={text || "Add a note"} style={{ minHeight: 44, minWidth: 44, flex: cardList ? 1 : undefined, justifyContent: cardList ? "center" : "flex-start", paddingVertical: 4 }}>
                 {cardList && (
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
                     <Text style={{ ...tokens.type.secondary, color: colors.ink, fontWeight: "700" }}>You</Text>
-                    <Text style={{ ...tokens.type.caption, color: colors.accent }}>Edit</Text>
                   </View>
                 )}
-                {!cardList && text && (
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-                    <Pencil size={11} color={colors.accent} accessible={false} />
-                    <Text style={{ ...tokens.type.caption, color: colors.accent }}>Edit note</Text>
-                  </View>
-                )}
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
-                  <Text numberOfLines={cardList ? 1 : 2} style={{ ...tokens.type.caption, color: colors.muted, flex: 1 }}>{text || "Add a status note"}</Text>
+                <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 4 }}>
+                  <Text numberOfLines={cardList ? 1 : 2} style={{ ...tokens.type.compact, color: text ? colors.ink : colors.accent, flexShrink: 1 }}>{text || "Add a note"}</Text>
+                  {text ? <Pencil size={16} color={colors.accent} aria-hidden /> : <Plus size={16} color={colors.accent} aria-hidden />}
                 </View>
               </Pressable>
               {cardList && availabilityControl}
             </View>
-            <View style={{ flexDirection: "row", justifyContent: "space-between", minHeight: 44, gap: 8, borderTopWidth: cardActivity ? 1 : 0, borderTopColor: colors.border }}>
+            {(cardActivity || cardList) && <View style={{ marginTop: "auto", flexDirection: "row", justifyContent: "space-between", minHeight: 44, gap: 8, borderTopWidth: cardActivity ? 1 : 0, borderTopColor: colors.border }}>
               {cardActivity && (
                 <PeopleActivityLine activity={cardActivity} now={now} color={cardActivityColor} list={cardList}
                   onPress={() => {
@@ -599,7 +594,7 @@ export function LivingStatusHeader({
                 />
               )}
               {cardList && <ProfileSonarCard compact inline />}
-            </View>
+            </View>}
           </View>
         </View>
       ) : variant === "compact" ? (
@@ -1037,8 +1032,8 @@ export function LivingActivitySection({
           ) : !current && own && dashboard ? (
             <PersonalActivityLink
               accessibilityLabel="Add activity"
-              title="Share what you’re up to"
-              detail={canFeature ? "Add a note or feature an activity" : "Add an activity note"}
+              title="Add an activity"
+              detail={canFeature ? "Write an update or feature a Beacon" : "Add an activity note"}
               Icon={Plus}
               onPress={() => setManage("home")}
             />
@@ -1089,7 +1084,7 @@ export function LivingActivitySection({
                   <Text style={{ fontSize: 12, color: colors.muted }}>
                     Choose live Beacon
                   </Text>
-                  <ChevronRight size={13} color={colors.muted} />
+                  <RowChevron compact color={colors.muted} />
                 </Pressable>
               )}
             </View>
@@ -1241,7 +1236,7 @@ export function LivingActivitySection({
                   >
                     Do with others
                   </Text>
-                  <ChevronRight size={16} color={colors.green} />
+                  <RowChevron color={colors.green} />
                 </Pressable>
               )}
             </View>
@@ -1401,8 +1396,8 @@ function PersonalActivityLink({ title, detail, Icon, accessibilityLabel, onPress
       accessibilityHint={detail}
       onPress={onPress}
       style={({ pressed }) => ({
-        minHeight: 58, flexDirection: "row", alignItems: "center", gap: 10,
-        paddingHorizontal: 11, paddingVertical: 8, borderRadius: 13,
+        minHeight: 60, flexDirection: "row", alignItems: "center", gap: 12,
+        paddingHorizontal: 16, paddingVertical: 10, borderRadius: 16,
         backgroundColor: pressed ? colors.lime : colors.surfaceRaised,
       })}
     >
@@ -1410,13 +1405,13 @@ function PersonalActivityLink({ title, detail, Icon, accessibilityLabel, onPress
         width: 34, height: 34, borderRadius: 10, backgroundColor: colors.accent + "20",
         alignItems: "center", justifyContent: "center",
       }}>
-        <Icon size={17} color={colors.accent} accessible={false} />
+        <Icon size={17} color={colors.accent} aria-hidden />
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={styles.label}>{title}</Text>
-        <Text style={[styles.muted, { fontSize: 12 }]}>{detail}</Text>
+        <Text style={[styles.body, { fontWeight: "600" }]}>{title}</Text>
+        <Text style={styles.muted}>{detail}</Text>
       </View>
-      <ChevronRight size={16} color={colors.muted} accessible={false} />
+      <RowChevron color={colors.muted} />
     </Pressable>
   );
 }

@@ -5,7 +5,7 @@ import {
   CircleHelp,
   CircleX,
   Clock3,
-  Coffee,
+  MessageCircleMore,
   Dumbbell,
   Gamepad2,
   Palette,
@@ -52,7 +52,7 @@ const categoryIcons: Record<CategoryIconName, DesignIcon> = {
   BookOpen,
   Gamepad2,
   Palette,
-  Coffee,
+  MessageCircleMore,
   Sparkles,
 };
 const availabilityIcons: Record<AvailabilityIconName, DesignIcon> = {

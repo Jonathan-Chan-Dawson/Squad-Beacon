@@ -80,7 +80,7 @@ export function AttendanceControls({
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
           <View style={{ flex: 1, minWidth: 0, gap: 5 }}>
             <View style={[styles.row, { gap: 7 }]}>
-              <StatusIcon size={18} color={colors.green} accessible={false} />
+              <StatusIcon size={18} color={colors.green} aria-hidden />
               <Text style={[styles.body, { fontWeight: "600", flexShrink: 1 }]}>
                 Your arrival
               </Text>
@@ -127,7 +127,7 @@ export function AttendanceControls({
                       <Icon
                         size={16}
                         color={selected ? colors.green : colors.muted}
-                        accessible={false}
+                        aria-hidden
                       />
                       <Text
                         style={[
@@ -159,7 +159,7 @@ export function AttendanceControls({
                   <RotateCcw
                     size={13}
                     color={colors.muted}
-                    accessible={false}
+                    aria-hidden
                   />
                   <Text style={styles.label}>Reset arrival</Text>
                 </Pressable>

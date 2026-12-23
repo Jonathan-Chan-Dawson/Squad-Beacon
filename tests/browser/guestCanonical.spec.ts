@@ -1,3 +1,4 @@
+import { chooseGuestBirthday } from "./pickerActions";
 import { test, expect, type BrowserContext } from "@playwright/test";
 import { Readable } from "node:stream";
 import guestHandler from "../../server/guest/handler.cjs";
@@ -51,7 +52,7 @@ test("real canonical database: verified outsider, approval, returning access and
     await page.getByRole("button",{name:"Email a verification code"}).click();
     await page.getByLabel("Verification code").fill("123456");
     await page.getByLabel("Name the organizer will see").fill("River");
-    await page.getByLabel("Date of birth").fill("1990-01-01");
+    await chooseGuestBirthday(page);
     await page.getByRole("button",{name:"Verify and continue"}).click();
     await page.getByRole("button",{name:"Going",exact:true}).click();
     await expect(page.getByText("Your response: Pending organizer approval")).toBeVisible();

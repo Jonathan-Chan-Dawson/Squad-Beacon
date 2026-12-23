@@ -1,5 +1,6 @@
+import { RowChevron } from "@/src/shared/RowChevron";
 import React from "react";
-import { ChevronRight, Route } from "lucide-react-native";
+import { Route } from "lucide-react-native";
 import { router } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 import { useBeacon } from "@/src/shared/store";
@@ -123,7 +124,7 @@ export function MapRelationshipActions({
                   >
                     {expanded ? "Show Plan on Map" : "Show Plan"}
                   </Text>
-                  <ChevronRight size={14} color={colors.green} />
+                  <RowChevron compact color={colors.green} />
                 </Pressable>
                 {expanded && next && (
                   <Text
@@ -166,7 +167,7 @@ export function MapRelationshipActions({
                 <Text numberOfLines={1} style={styles.muted}>{thread.title}</Text>
               </View>
               <Text style={[styles.label, { color: colors.green }]}>Show on Map</Text>
-              <ChevronRight size={14} color={colors.green} />
+              <RowChevron compact color={colors.green} />
             </Pressable>
           );
         })(),

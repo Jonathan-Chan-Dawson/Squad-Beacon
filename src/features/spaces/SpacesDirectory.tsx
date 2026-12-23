@@ -1,7 +1,8 @@
+import { RowChevron } from "@/src/shared/RowChevron";
 import React, { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { router } from "expo-router";
-import { Check, ChevronRight, Layers3, UsersRound } from "lucide-react-native";
+import { Check, Layers3, UsersRound } from "lucide-react-native";
 import { useBeacon } from "@/src/shared/store";
 import { matchesSearch } from "@/src/shared/search";
 import { canOpenSquadProfile } from "@/src/features/people/squadProfile";
@@ -201,7 +202,7 @@ export function SpacesDirectory({
                 {squads.length === 1 ? "Squad" : "Squads"} you can open
               </Text>
             </View>
-            <ChevronRight size={17} color={colors.muted} />
+            <RowChevron color={colors.muted} />
           </Pressable>
         );
       })}

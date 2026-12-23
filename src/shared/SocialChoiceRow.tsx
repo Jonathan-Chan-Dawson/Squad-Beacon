@@ -1,3 +1,4 @@
+import { RowChevron } from "./RowChevron";
 import React, { useEffect, useState } from "react";
 import {
   Animated,
@@ -7,7 +8,7 @@ import {
   View,
   ScrollView,
 } from "react-native";
-import { Check, ChevronRight, Plus } from "lucide-react-native";
+import { Check, Plus } from "lucide-react-native";
 import { useDesignTheme } from "@/src/theme";
 import { useReducedMotion } from "@/src/shared/design-system";
 
@@ -113,7 +114,7 @@ export function SocialChoiceRow({
             ],
           }}
         >
-          <ChevronRight size={18} color={colors.textSecondary} />
+          <RowChevron color={colors.textSecondary} />
         </Animated.View>
       ) : (
         <View

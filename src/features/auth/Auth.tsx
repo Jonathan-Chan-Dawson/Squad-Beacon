@@ -1,3 +1,5 @@
+import { BeaconMark } from "@/src/shared/BeaconMark";
+import PickerField from "@/components/PickerField";
 import React, { useEffect, useRef, useState } from "react";
 import {
   Pressable,
@@ -7,13 +9,12 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
-import { Compass, Eye, EyeOff, Radio } from "lucide-react-native";
+import { Compass, Eye, EyeOff } from "lucide-react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useBeacon } from "@/src/shared/store";
 import { supabase } from "@/src/shared/supabase";
 import {
   Action,
-  Button,
   Field,
   IconButton,
   Screen,
@@ -28,8 +29,6 @@ import {
   accountEmail,
 } from "./accountEntry";
 import { ResendAuthEmail } from "./ResendAuthEmail";
-
-const entryModes = ["Sign in", "Create account"] as const;
 
 export function Auth({
   onExplore,
@@ -114,16 +113,7 @@ export function Auth({
   }
   const resetting = mode === "Reset password";
   const registering = mode === "Create account";
-  const heading = resetting
-    ? "Reset your password"
-    : registering
-      ? "Join Squad Beacon"
-      : "Welcome back";
-  const description = resetting
-    ? "Enter your email and we’ll send you a reset link."
-    : registering
-      ? "Start making plans with your people."
-      : "Sign in to get back to your people and plans.";
+  const heading = resetting ? "Reset your password" : mode;
 
   return (
     <ChatKeyboardFrame>
@@ -161,23 +151,14 @@ export function Auth({
                 ))}
               </View>
               <View style={entryStyles.brand}>
-                <View
-                  style={[
-                    entryStyles.brandIcon,
-                    { backgroundColor: semanticColors.primary },
-                  ]}
-                >
-                  <Radio size={22} color={semanticColors.onPrimary} />
-                </View>
+                <BeaconMark size={44} />
                 <Text style={[styles.body, entryStyles.brandName]}>
                   Squad Beacon
                 </Text>
               </View>
-              <Text
-                style={[wide ? styles.title : styles.h2, entryStyles.tagline]}
-              >
-                Make plans. Show up together.
-              </Text>
+              {wide && (
+                <Text style={styles.title}>See who’s free. Make a plan.</Text>
+              )}
               {wide && (
                 <Txt muted>
                   Find your people and turn the group chat into real plans.
@@ -193,49 +174,17 @@ export function Auth({
                     wide && entryStyles.wideForm,
                   ]}
                 >
-                  {!resetting && (
-                    <View
-                      style={[
-                        entryStyles.switcher,
-                        { backgroundColor: semanticColors.bg },
-                      ]}
-                    >
-                      {entryModes.map((option) => {
-                        const selected = mode === option;
-                        return (
-                          <Pressable
-                            key={option}
-                            accessibilityRole="button"
-                            accessibilityState={{ selected, disabled: busy }}
-                            disabled={busy}
-                            onPress={() => changeMode(option)}
-                            style={({ pressed }) => [
-                              entryStyles.mode,
-                              selected && {
-                                backgroundColor: semanticColors.surface,
-                                borderColor: semanticColors.border,
-                              },
-                              pressed && entryStyles.pressed,
-                            ]}
-                          >
-                            <Text
-                              style={[
-                                selected ? styles.body : styles.muted,
-                                entryStyles.modeText,
-                              ]}
-                            >
-                              {option}
-                            </Text>
-                          </Pressable>
-                        );
-                      })}
-                    </View>
-                  )}
                   <View style={entryStyles.heading}>
                     <Text accessibilityRole="header" style={styles.h2}>
                       {heading}
                     </Text>
-                    <Txt muted>{!resetting && reason ? reason : description}</Txt>
+                    {resetting ? (
+                      <Txt muted>
+                        Enter your email and we’ll send you a reset link.
+                      </Txt>
+                    ) : reason ? (
+                      <Txt muted>{reason}</Txt>
+                    ) : null}
                   </View>
                   <View style={entryStyles.fields}>
                     <Field
@@ -315,27 +264,58 @@ export function Auth({
                   {needsConfirmation && registering && (
                     <ResendAuthEmail email={email} />
                   )}
-                  <Pressable
-                    accessibilityRole="button"
-                    disabled={busy}
-                    onPress={() =>
-                      changeMode(resetting ? "Sign in" : "Reset password")
-                    }
-                    style={({ pressed }) => [
-                      entryStyles.textAction,
-                      pressed && entryStyles.pressed,
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.body,
-                        entryStyles.modeText,
-                        { color: colors.green },
+                  {!registering && (
+                    <Pressable
+                      accessibilityRole="button"
+                      disabled={busy}
+                      onPress={() =>
+                        changeMode(resetting ? "Sign in" : "Reset password")
+                      }
+                      style={({ pressed }) => [
+                        entryStyles.textAction,
+                        pressed && entryStyles.pressed,
                       ]}
                     >
-                      {resetting ? "Back to sign in" : "Forgot password?"}
-                    </Text>
-                  </Pressable>
+                      <Text
+                        style={[
+                          styles.body,
+                          entryStyles.modeText,
+                          { color: colors.green },
+                        ]}
+                      >
+                        {resetting ? "Back to sign in" : "Forgot password?"}
+                      </Text>
+                    </Pressable>
+                  )}
+                  {!resetting && (
+                    <Pressable
+                      accessibilityRole="button"
+                      disabled={busy}
+                      accessibilityLabel={
+                        registering ? "Sign in" : "Create account"
+                      }
+                      onPress={() =>
+                        changeMode(registering ? "Sign in" : "Create account")
+                      }
+                      style={[
+                        entryStyles.textAction,
+                        {
+                          borderTopWidth: 1,
+                          borderTopColor: semanticColors.border,
+                          paddingTop: 10,
+                        },
+                      ]}
+                    >
+                      <Text style={[styles.muted, entryStyles.center]}>
+                        {registering ? "Already a member? " : "New here? "}
+                        <Text
+                          style={{ color: colors.green, fontWeight: "600" }}
+                        >
+                          {registering ? "Sign in" : "Create account"}
+                        </Text>
+                      </Text>
+                    </Pressable>
+                  )}
                 </View>
               ) : (
                 <View style={styles.card}>
@@ -347,18 +327,39 @@ export function Auth({
                 </View>
               )}
               <View style={entryStyles.footer}>
-                {onExplore ? (
-                  <Button title="Keep exploring" secondary compact onPress={onExplore} />
-                ) : null}
-                <Button
-                  secondary
-                  compact
-                  title="Explore the demo →"
-                  icon={<Compass size={17} color={colors.ink} />}
-                  disabled={busy}
-                  onPress={startDemo}
-                />
-                <Text style={[styles.label, entryStyles.center]}>
+                <View
+                  style={{
+                    flexDirection: "row",
+                    flexWrap: "wrap",
+                    justifyContent: "center",
+                  }}
+                >
+                  {onExplore && (
+                    <Pressable
+                      accessibilityRole="button"
+                      disabled={busy}
+                      onPress={onExplore}
+                      style={entryStyles.textAction}
+                    >
+                      <Text style={[styles.muted, { color: colors.green }]}>
+                        Keep exploring
+                      </Text>
+                    </Pressable>
+                  )}
+                  <Pressable
+                    accessibilityRole="button"
+                    disabled={busy}
+                    onPress={startDemo}
+                    style={[
+                      entryStyles.textAction,
+                      { flexDirection: "row", alignItems: "center", gap: 6 },
+                    ]}
+                  >
+                    <Compass size={16} color={colors.muted} />
+                    <Text style={styles.muted}>Explore the demo</Text>
+                  </Pressable>
+                </View>
+                <Text style={[styles.muted, entryStyles.center]}>
                   For ages 16+. Location sharing is always your choice.
                 </Text>
               </View>
@@ -404,30 +405,10 @@ const entryStyles = StyleSheet.create({
   },
   ring: { position: "absolute", borderWidth: 1 },
   brand: { flexDirection: "row", alignItems: "center", gap: 10 },
-  brandIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   brandName: { flexShrink: 1, fontWeight: "700" },
-  tagline: { maxWidth: 340 },
   main: { flex: 1, minWidth: 0, gap: 12 },
-  form: { padding: 16, gap: 14 },
+  form: { padding: 20, gap: 12 },
   wideForm: { padding: 24, gap: 18 },
-  switcher: { flexDirection: "row", borderRadius: 14, gap: 4, padding: 4 },
-  mode: {
-    flex: 1,
-    minHeight: 44,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: "transparent",
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 4,
-    paddingVertical: 6,
-  },
   modeText: { fontWeight: "700", textAlign: "center" },
   pressed: { opacity: 0.72 },
   heading: { gap: 5 },
@@ -441,7 +422,7 @@ const entryStyles = StyleSheet.create({
     justifyContent: "center",
     minHeight: 44,
     paddingHorizontal: 12,
-    marginVertical: -5,
+    marginVertical: 0,
   },
   footer: { gap: 9 },
   center: { textAlign: "center" },
@@ -484,12 +465,13 @@ export function Onboard() {
   return (
     <ChatKeyboardFrame>
       <Screen
-        title="Almost there."
-        eyebrow="YOUR PROFILE"
+        title="Your profile"
+        headerAction={false}
+        eyebrow=""
         compactHeader
         create={false}
       >
-        <Txt>Just the basics, then you’re in.</Txt>
+        <Text style={styles.h2}>What should friends call you?</Text>
         <View style={styles.card}>
           <Field
             label="Your name"
@@ -510,16 +492,7 @@ export function Onboard() {
             editable={!busy}
           />
           <Txt muted>3–24 letters, numbers, or underscores.</Txt>
-          <Field
-            label="Date of birth · YYYY-MM-DD"
-            placeholder="2000-01-31"
-            value={birth}
-            onChangeText={setBirth}
-            autoCapitalize="none"
-            autoCorrect={false}
-            maxLength={10}
-            editable={!busy}
-          />
+          <PickerField label="Date of birth" mode="birth" value={birth} onChange={setBirth} disabled={busy} />
           <Txt muted>
             For ages 16+. Your birth date stays private, and location sharing
             starts off.

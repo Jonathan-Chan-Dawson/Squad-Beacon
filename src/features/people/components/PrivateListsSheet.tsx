@@ -1,3 +1,4 @@
+import { RowChevron } from "@/src/shared/RowChevron";
 import { ProfileAvatar } from "@/src/features/profile/ProfileAvatar";
 import { canViewProfile } from "@/src/features/profile/privacy";
 import { ConfirmDialog } from "@/src/shared/Dialogs";
@@ -11,7 +12,7 @@ import {
   Txt,
   useTheme,
 } from "@/src/shared/ui";
-import { ChevronRight, MoreVertical, Star, Users } from "lucide-react-native";
+import { MoreVertical, Star, Users } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import {
@@ -103,7 +104,7 @@ export function PrivateListsSheet({
               {automatic ? " · Automatic" : ""}
             </Text>
           </View>
-          <ChevronRight size={17} color={colors.muted} />
+          <RowChevron color={colors.muted} />
         </Pressable>
         {!automatic ? (
           <IconButton

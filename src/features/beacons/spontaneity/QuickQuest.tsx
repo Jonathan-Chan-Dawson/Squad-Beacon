@@ -2,6 +2,7 @@ import { Dices, RotateCw } from "lucide-react-native";
 import { useState } from "react";
 import { Text, View } from "react-native";
 import { Button, useTheme } from "@/src/shared/ui";
+import { BeaconCardArtwork } from "../components/BeaconCardArtwork";
 import { QuestPreview } from "./QuestPreview";
 import { questBeaconFields, rollQuest, sideQuests, type SideQuest } from "./quests";
 
@@ -35,14 +36,15 @@ export function QuickQuest({
       gap: tokens.space.sm, padding: tokens.space.md, borderRadius: tokens.radius.md,
       backgroundColor: colors.surfaceRaised, borderColor: colors.border, borderWidth: 1,
     }}>
+      <BeaconCardArtwork category={quest.category} integrated quiet radius={tokens.radius.md} />
       <QuestPreview quest={quest} compact />
       {replacesText && <Text style={styles.label}>Applying this idea replaces the title and description in your draft.</Text>}
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: tokens.space.xs }}>
-        <Button title="Use This Idea" compact onPress={() => {
+        <Button title="Use this idea" compact onPress={() => {
           onApply(questBeaconFields(quest));
           setQuest(undefined);
         }} />
-        <Button title="Reroll" compact secondary onPress={roll}
+        <Button title="Try another" compact secondary onPress={roll}
           icon={<RotateCw size={15} color={colors.accent} />} />
         <Button title="Cancel" compact secondary onPress={() => setQuest(undefined)} />
       </View>

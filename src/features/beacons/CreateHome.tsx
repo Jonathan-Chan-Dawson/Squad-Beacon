@@ -1,3 +1,4 @@
+import { RowChevron } from "@/src/shared/RowChevron";
 import { PremiumPreview } from "@/src/features/profile/settings/PremiumUI";
 import { SemanticEmpty } from "@/src/features/onboarding/OnboardingUI";
 import { randomUUID } from "expo-crypto";
@@ -11,7 +12,6 @@ import {
   Eye,
   Radio,
   Pencil,
-  ChevronRight,
   Sparkles,
   Coffee,
   UsersRound,
@@ -356,7 +356,7 @@ export function CreateHome({
           {detail}
         </Text>
       </View>
-      <ChevronRight size={17} color={colors.muted} />
+      <RowChevron color={colors.muted} />
     </Pressable>
   );
   const recipeCard = (item: BeaconTemplate) => (
@@ -760,7 +760,7 @@ export function CreateHome({
               <Text
                 style={{ color: colors.green, fontSize: 12, fontWeight: "600" }}
               >
-                See All Templates →
+                See all templates
               </Text>
             </Pressable>
           </View>

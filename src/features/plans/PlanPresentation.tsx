@@ -1,3 +1,4 @@
+import { RowChevron } from "@/src/shared/RowChevron";
 import React from "react";
 import { Text, View } from "react-native";
 import {
@@ -177,7 +178,7 @@ export function TimelineHeading({
       {expanded ? (
         <ChevronDown size={17} color={c.textSecondary} />
       ) : (
-        <ChevronRight size={17} color={c.textSecondary} />
+        <RowChevron color={c.textSecondary} />
       )}
     </MotionPressable>
   );

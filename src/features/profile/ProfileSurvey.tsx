@@ -1,6 +1,31 @@
+import { BeaconCardArtwork } from "../beacons/components/BeaconCardArtwork";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
-import { Check, Trash2, UserRound, Heart, Target } from "lucide-react-native";
+import {
+  Check,
+  Trash2,
+  UserRound,
+  Heart,
+  Target,
+  Trophy,
+  Dumbbell,
+  Trees,
+  Gamepad2,
+  Music,
+  Palette,
+  Monitor,
+  BookOpen,
+  Utensils,
+  MessageCircleMore,
+  Plane,
+  Briefcase,
+  Car,
+  Shirt,
+  PawPrint,
+  Languages,
+  Users,
+  Sparkles,
+} from "lucide-react-native";
 import { Action, Button, Field, Screen, Txt, useTheme } from "@/src/shared/ui";
 import { useBeacon } from "@/src/shared/store";
 import type { Activity, AspirationGoal, Profile } from "@/src/shared/types";
@@ -45,6 +70,27 @@ function tagKey(group: string, tag: string) {
   return `${group}: ${tag}`;
 }
 
+const categoryArt: Record<string, typeof Trophy> = {
+  Sports: Trophy,
+  Fitness: Dumbbell,
+  Outdoors: Trees,
+  Gaming: Gamepad2,
+  Music,
+  Arts: Palette,
+  Technology: Monitor,
+  Education: BookOpen,
+  Food: Utensils,
+  Social: MessageCircleMore,
+  Travel: Plane,
+  Business: Briefcase,
+  "Cars / Motorsports": Car,
+  Fashion: Shirt,
+  Animals: PawPrint,
+  "Culture / Languages": Languages,
+  Community: Users,
+  Other: Sparkles,
+};
+
 function SurveyChip({
   label,
   selected,
@@ -60,7 +106,11 @@ function SurveyChip({
   disabled?: boolean;
   single?: boolean;
 }) {
-  const { styles, colors } = useTheme();
+  const { styles, colors, semanticColors } = useTheme();
+  const Art =
+    single && Object.hasOwn(categoryArt, label)
+      ? categoryArt[label]
+      : undefined;
   return (
     <Pressable
       accessibilityRole={single ? "radio" : "button"}
@@ -89,21 +139,28 @@ function SurveyChip({
             flexDirection: "row",
             alignItems: "center",
             gap: 6,
-            backgroundColor: selected ? colors.ink : colors.white,
-            borderColor: selected ? colors.ink : colors.line,
+            backgroundColor: selected
+              ? semanticColors.surfaceSelected
+              : colors.white,
+            borderColor: selected ? semanticColors.accent : colors.line,
             paddingVertical: 4,
           },
         ]}
       >
-        {selected ? (
-          <Check size={14} color={colors.white} />
+        {Art ? (
+          <Art size={16} color={semanticColors.accent} />
+        ) : selected ? (
+          <Check size={14} color={semanticColors.accent} />
         ) : remove ? (
           <Trash2 size={14} color={colors.muted} />
         ) : null}
         <Text
           style={[
             styles.chipText,
-            { color: selected ? colors.white : colors.ink, flexShrink: 1 },
+            {
+              color: selected ? semanticColors.textPrimary : colors.ink,
+              flexShrink: 1,
+            },
           ]}
         >
           {label}
@@ -143,14 +200,13 @@ function SurveyOptions<T extends string>({
 function ProfileSurveyBody({
   profile,
   activities = [],
-  mode = "onboarding",
   onComplete,
   onSkip,
   onSavingChange,
   onProfileSaved,
   onStepChange,
 }: SurveyProps) {
-  const { styles, colors } = useTheme();
+  const { styles, colors, semanticColors } = useTheme();
   const { act, userId, getCurrentProfile, getViewerEpoch } = useBeacon();
   const [epoch] = useState(getViewerEpoch);
   const [baseline] = useState(() => ({
@@ -177,6 +233,7 @@ function ProfileSurveyBody({
   );
   const [identityCustom, setIdentityCustom] = useState("");
   const [interests, setInterests] = useState<string[]>(profile.interests ?? []);
+  const [customOpen, setCustomOpen] = useState(false);
   const [interestCategory, setInterestCategory] = useState(
     INTEREST_CATALOG[0]?.name ?? "Sports",
   );
@@ -283,18 +340,18 @@ function ProfileSurveyBody({
   const stepCopy = [
     {
       label: "You",
-      title: "A little about you.",
-      body: "Your profile, your pace. Add a bio or identity badges if you like; everything here can be changed later.",
+      title: "Your profile",
+      body: "Add a name and a few words about yourself.",
     },
     {
       label: "Interests",
       title: "What are you into?",
-      body: "Show people what you enjoy. Explore the catalog or add your own interests. There’s no minimum.",
+      body: "Pick what you’d love to do with friends.",
     },
     {
       label: "Aspirations",
       title: "What would you like to make time for?",
-      body: "Optional weekly goals for things you enjoy. You can link Beacons to them later, or leave this section empty.",
+      body: "Link a Beacon to a goal to track your week.",
     },
   ][step];
 
@@ -304,19 +361,19 @@ function ProfileSurveyBody({
       pointerEvents={savingProfile ? "none" : "auto"}
       style={{ gap: 14 }}
     >
-      <View style={[styles.card, { gap: 12 }]}>
-        {step === 0 ? (
-          <UserRound size={24} color={colors.green} />
-        ) : step === 1 ? (
-          <Heart size={24} color={colors.green} />
-        ) : (
-          <Target size={24} color={colors.green} />
-        )}
-        <Text style={styles.label}>
-          PART {step + 1} OF 3 · {stepCopy.label.toUpperCase()}
-        </Text>
-        <Text style={styles.h2}>{stepCopy.title}</Text>
-        <Txt muted>{stepCopy.body}</Txt>
+      <View style={{ gap: 12 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          {step === 0 ? (
+            <UserRound size={18} color={semanticColors.accent} />
+          ) : step === 1 ? (
+            <Heart size={18} color={semanticColors.accent} />
+          ) : (
+            <Target size={18} color={semanticColors.accent} />
+          )}
+          <Text style={[styles.label, { color: semanticColors.accent }]}>
+            {stepCopy.label} · {step + 1} of 3
+          </Text>
+        </View>
         <View
           accessibilityRole="progressbar"
           accessibilityLabel="Profile survey progress"
@@ -332,21 +389,53 @@ function ProfileSurveyBody({
             <View
               key={number}
               style={{
-                height: 5,
+                height: 4,
                 flex: 1,
                 borderRadius: 4,
-                backgroundColor: number <= step ? colors.green : colors.line,
+                backgroundColor:
+                  number <= step ? semanticColors.accent : colors.line,
               }}
             />
           ))}
         </View>
+        {step === 0 ? (
+          <View
+            style={{
+              overflow: "hidden",
+              borderRadius: 20,
+              padding: 16,
+              backgroundColor: semanticColors.surfaceRaised,
+              flexDirection: "row",
+              gap: 12,
+              alignItems: "center",
+            }}
+          >
+            <BeaconCardArtwork
+              category="Creative"
+              variant="Orbit"
+              integrated
+              quiet
+            />
+            <ProfileAvatar profile={profile} size={60} />
+            <View style={{ flex: 1, gap: 4 }}>
+              <Text style={styles.h2} numberOfLines={2}>
+                {name.trim() || "Your name"}
+              </Text>
+              <Text style={styles.muted} numberOfLines={2}>
+                {bio.trim() || "What’s your idea of a great day?"}
+              </Text>
+            </View>
+          </View>
+        ) : (
+          <View style={{ gap: 6 }}>
+            <Text style={styles.h2}>{stepCopy.title}</Text>
+            <Txt muted>{stepCopy.body}</Txt>
+          </View>
+        )}
       </View>
 
       {step === 0 && (
-        <View style={styles.card}>
-          <View style={{ alignItems: "center" }}>
-            <ProfileAvatar profile={profile} size={64} />
-          </View>
+        <View style={{ gap: 12 }}>
           <Field
             editable={!savingProfile}
             label="Name"
@@ -459,9 +548,9 @@ function ProfileSurveyBody({
               gap: 8,
             }}
           >
-            <Text style={styles.h2}>Interest badges</Text>
+            <Text style={styles.h2}>Interests</Text>
             <Text style={[styles.label, { alignSelf: "center" }]}>
-              {interests.length} SELECTED
+              {interests.length} selected
             </Text>
           </View>
           {identityTags.length >= 50 && (
@@ -477,7 +566,6 @@ function ProfileSurveyBody({
           />
           {!interestSearch.trim() && (
             <>
-              <Text style={styles.label}>CATEGORY</Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false}>
                 <SurveyOptions
                   options={categories}
@@ -491,7 +579,7 @@ function ProfileSurveyBody({
                   }}
                 />
               </ScrollView>
-              <Text style={styles.label}>EXPLORE</Text>
+
               <ScrollView horizontal showsHorizontalScrollIndicator={false}>
                 <SurveyOptions
                   options={currentSubcategories.map(
@@ -521,27 +609,40 @@ function ProfileSurveyBody({
           {matchingInterests.length > 80 && (
             <Txt muted>Keep typing to narrow these results.</Txt>
           )}
-          <Field
-            editable={!savingProfile}
-            label="Add an interest that is not listed"
-            value={interestCustom}
-            onChangeText={setInterestCustom}
-            placeholder="Your own interest"
-            maxLength={80}
-            returnKeyType="done"
-          />
           <Button
             compact
             secondary
-            title="Add custom interest"
-            disabled={!interestCustom.trim() || interests.length >= 500}
-            onPress={() => {
-              const value = interestCustom.trim();
-              if (!interests.includes(value))
-                setInterests([...interests, value]);
-              setInterestCustom("");
-            }}
+            title={
+              customOpen ? "Hide custom interest" : "Add your own interest"
+            }
+            onPress={() => setCustomOpen(!customOpen)}
           />
+          {customOpen && (
+            <>
+              <Field
+                editable={!savingProfile}
+                label="Add an interest that is not listed"
+                value={interestCustom}
+                onChangeText={setInterestCustom}
+                placeholder="Your own interest"
+                maxLength={80}
+                returnKeyType="done"
+              />
+              <Button
+                compact
+                secondary
+                title="Add custom interest"
+                disabled={!interestCustom.trim() || interests.length >= 500}
+                onPress={() => {
+                  const value = interestCustom.trim();
+                  if (!interests.includes(value))
+                    setInterests([...interests, value]);
+                  setInterestCustom("");
+                  setCustomOpen(false);
+                }}
+              />
+            </>
+          )}
           {interests.length > 0 && (
             <View style={{ gap: 8 }}>
               <Text style={styles.label}>SELECTED · TAP TO REMOVE</Text>
@@ -586,11 +687,6 @@ function ProfileSurveyBody({
 
       {step === 2 && (
         <View style={styles.card}>
-          <Text style={styles.h2}>Aspirations</Text>
-          <Txt muted>
-            Choose a goal and a pace that feels doable. Beacons linked to these
-            goals count toward your weekly progress.
-          </Txt>
           {!!profile.aspirations?.trim() && (
             <View
               style={{
@@ -772,12 +868,6 @@ function ProfileSurveyBody({
           onPress={() => onSkip?.()}
         />
       }
-      {step === 0 && mode === "retake" && (
-        <Txt muted>
-          You can update these choices again whenever you like from your
-          profile.
-        </Txt>
-      )}
     </View>
   );
 }
@@ -788,15 +878,7 @@ export function ProfileSurveyContent(props: SurveyProps) {
 
 export function ProfileSurvey(props: SurveyProps) {
   return (
-    <Screen
-      title="Get started with your profile"
-      eyebrow="OPTIONAL PROFILE SETUP"
-      create={false}
-    >
-      <Txt muted>
-        Help your people find shared interests and make plans together. Your
-        profile survey is optional and never changes location sharing.
-      </Txt>
+    <Screen title="Personalize profile" eyebrow="Profile" create={false}>
       <ProfileSurveyBody {...props} />
     </Screen>
   );

@@ -1,3 +1,4 @@
+import { RowChevron } from "@/src/shared/RowChevron";
 import { BeaconCardArtwork } from "@/src/features/beacons/components/BeaconCardArtwork";
 import { NotificationMenu } from "@/src/features/messages/NotificationMenu";
 import { rewardsHref, rewardTint } from "@/src/features/beacons/rewardLooks";
@@ -53,7 +54,6 @@ import { usePreventRemove } from "expo-router/react-navigation";
 import {
   CalendarClock,
   Check,
-  ChevronRight,
   CircleHelp,
   Layers3,
   MessageCircle,
@@ -631,7 +631,7 @@ export default function SquadProfileScreen() {
           }
         >
           {tab === "Settings" && settingsCategory ? (
-            <ChevronRight size={19} color={colors.green} />
+            <RowChevron color={colors.green} />
           ) : (
             <Settings2 size={19} color={colors.green} />
           )}

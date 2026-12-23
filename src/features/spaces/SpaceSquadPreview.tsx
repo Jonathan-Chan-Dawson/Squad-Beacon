@@ -205,7 +205,7 @@ export function SpaceSquadPreview({ spaceId }: { spaceId: string }) {
     );
 
   return (
-    <View style={{ gap: 7 }}>
+    <View style={{ gap: 8 }}>
       {actionError ? (
         <Text accessibilityRole="alert">{actionError}</Text>
       ) : null}
@@ -251,7 +251,7 @@ export function SpaceSquadPreview({ spaceId }: { spaceId: string }) {
             <Text
               style={styles.muted}
               numberOfLines={1}
-            >{`Squad · ${row.member_count} ${row.member_count === 1 ? "member" : "members"}`}</Text>
+            >{[row.action === "joined" ? "Your Squad" : "Squad", row.member_count ? row.member_count + (row.member_count === 1 ? " member" : " members") : null].filter(Boolean).join(" · ")}</Text>
           </Pressable>
           {row.action === "joined" ? (
             <Pressable

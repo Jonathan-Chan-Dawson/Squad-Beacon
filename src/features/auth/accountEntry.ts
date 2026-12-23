@@ -15,13 +15,13 @@ export function basicProfilePayload(
       "Use 3–24 letters, numbers, or underscores for your username.",
     );
   if (!/^\d{4}-\d{2}-\d{2}$/.test(birth))
-    throw new Error("Enter your birth date as YYYY-MM-DD.");
+    throw new Error("Choose your birth date.");
   const date = new Date(`${birth}T12:00:00Z`);
   if (
     !Number.isFinite(date.getTime()) ||
     date.toISOString().slice(0, 10) !== birth
   )
-    throw new Error("Enter a valid calendar date as YYYY-MM-DD.");
+    throw new Error("Choose a valid birth date.");
   const anniversary = Number(birth.slice(5, 7)) * 100 + Number(birth.slice(8));
   const current = (today.getMonth() + 1) * 100 + today.getDate();
   const age =

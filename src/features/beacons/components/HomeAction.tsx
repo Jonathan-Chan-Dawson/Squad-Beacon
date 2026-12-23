@@ -68,7 +68,7 @@ export function HomeAction({
           flexDirection: "row",
           alignItems: "center",
           justifyContent: "center",
-          gap: link ? 2 : plan ? 4 : 5,
+          gap: link || plan ? 4 : 6,
           backgroundColor:
             tone?.tint ??
             (primary
@@ -88,7 +88,7 @@ export function HomeAction({
               color: link ? colors.accent : plan ? colors.textPrimary :
                 tone?.color ??
                 (primary ? colors.onAccent : colors.textSecondary),
-              fontSize: header ? 13 : prominent ? 14 : 12,
+              fontSize: prominent ? 14 : 13,
               lineHeight: prominent ? 20 : 18,
               fontWeight: prominent || header ? "600" : "500",
             }}
@@ -96,7 +96,7 @@ export function HomeAction({
             {title}
           </Text>
         ) : null}
-        {link && <ChevronRight size={15} color={colors.accent} aria-hidden />}
+        {link && <ChevronRight size={16} color={colors.accent} aria-hidden />}
       </View>
     </Pressable>
   );

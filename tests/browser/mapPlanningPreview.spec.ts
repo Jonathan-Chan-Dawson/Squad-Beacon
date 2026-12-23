@@ -195,7 +195,8 @@ test("a mixed cluster lists planning separately and opens its projected pin", as
       });
     },
   });
-  await page.goto("/");
+  await page.goto("/activities");
+  await page.getByRole("tab", { name: "Map", exact: true }).click();
   const cluster = page.locator('[data-beacon-count="1"][data-planning-count="1"]').first();
   await expect(cluster.locator('[data-count-kind="planning"]')).toContainText("1");
   await cluster.getByTestId("map-cluster-count").click();

@@ -23,7 +23,7 @@ export function DiscoveryContextNote({
             : Compass;
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 6, minWidth: 0 }}>
-      <Icon size={14} color={colors.accent} accessible={false} />
+      <Icon size={14} color={colors.accent} aria-hidden />
       <Text
         numberOfLines={1}
         accessibilityLabel={description}

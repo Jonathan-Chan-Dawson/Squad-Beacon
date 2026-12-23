@@ -1,7 +1,7 @@
+import { RowChevron } from "@/src/shared/RowChevron";
 import React, { useId } from "react";
 import { Pressable, Text, View } from "react-native";
 import {
-  ChevronRight,
   Building2,
   ArrowRight,
   Layers3,
@@ -199,7 +199,7 @@ export function CommunityCardDetails({
             {name}
           </Text>
         </View>
-        <ChevronRight size={18} color={colors.muted} accessible={false} />
+        <RowChevron color={colors.muted} />
       </View>
       {!!description?.trim() && description.trim() !== name.trim() && (
         <Text style={styles.muted} numberOfLines={2}>
@@ -207,7 +207,7 @@ export function CommunityCardDetails({
         </Text>
       )}
       <View style={[styles.row, { flexWrap: "wrap", gap: 6 }]}>
-        <UsersRound size={15} color={colors.muted} accessible={false} />
+        <UsersRound size={15} color={colors.muted} aria-hidden />
         <Text style={styles.label}>
           {memberCount.toLocaleString()}{" "}
           {memberCount === 1 ? "member" : "members"}

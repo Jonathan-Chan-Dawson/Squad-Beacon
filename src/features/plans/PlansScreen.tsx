@@ -1,3 +1,4 @@
+import PickerField from "@/components/PickerField";
 import { PremiumPreview } from "@/src/features/profile/settings/PremiumUI";
 import { ActivityFrame } from "@/src/features/activity/ActivityFrame";
 import { ActivityActionBar } from "@/src/features/activity/ActivityActionBar";
@@ -319,7 +320,7 @@ function PlanBuilderScreen() {
       !/^\d{4}-\d{2}-\d{2}$/.test(startDate) ||
       Number.isNaN(Date.parse(`${startDate}T12:00:00Z`))
     )
-      throw new Error("Use a start date in YYYY-MM-DD format.");
+      throw new Error("Choose a start date.");
     if (!timezone.trim())
       throw new Error("Choose the timezone for this itinerary.");
     if (
@@ -665,12 +666,7 @@ function PlanBuilderScreen() {
           multiline
         />
         {!templateEditor && (
-          <Field
-            label="Start date · YYYY-MM-DD"
-            value={startDate}
-            onChangeText={setStartDate}
-            placeholder={safeToday(timezone)}
-          />
+          <PickerField label="Start date" value={startDate} onChange={setStartDate} />
         )}
         <Field
           label="Timezone"
@@ -794,16 +790,7 @@ function PlanBuilderScreen() {
                     }
                   />
                   {step.start_mode !== "after_previous" && (
-                    <Field
-                      label={
-                        step.start_mode === "manual"
-                          ? "Estimated time · HH:mm"
-                          : "Start time · HH:mm"
-                      }
-                      value={step.start_time}
-                      onChangeText={(v) => updateStep(index, { start_time: v })}
-                      placeholder="18:30"
-                    />
+                    <PickerField mode="time" label={step.start_mode === "manual" ? "Estimated time" : "Start time"} value={step.start_time} onChange={(v) => updateStep(index, { start_time: v })} />
                   )}
                   <Txt muted>End</Txt>
                   <Chips
@@ -830,11 +817,7 @@ function PlanBuilderScreen() {
                     }
                   />
                   {step.end_mode === "specific" ? (
-                    <Field
-                      label="End time · HH:mm"
-                      value={step.end_time ?? ""}
-                      onChangeText={(v) => updateStep(index, { end_time: v })}
-                    />
+                    <PickerField mode="time" label="End time" value={step.end_time ?? ""} onChange={(v) => updateStep(index, { end_time: v })} />
                   ) : (
                     <Field
                       label={

@@ -1,8 +1,8 @@
+import { RowChevron } from "@/src/shared/RowChevron";
 import React, { useEffect, useState } from "react";
 import { BackHandler, Platform, Text, View } from "react-native";
 import {
   CalendarPlus,
-  ChevronRight,
   ExternalLink,
   MapPin,
   Navigation,
@@ -245,7 +245,7 @@ export function MapContextMenu({
                 {subtitle}
               </Text>
             </View>
-            <ChevronRight size={17} color={colors.muted} />
+            <RowChevron color={colors.muted} />
           </MotionPressable>
         </React.Fragment>
       ))}

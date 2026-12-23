@@ -136,9 +136,10 @@ test("Quick Activity has compact categories, custom duration and recoverable can
 }) => {
   await mockOnboardingAccount(page, { eligible: false });
   await page.goto("/profile");
-  await page.getByTestId("add-activity-note").click();
+  await page.getByRole("button",{ name:"Add activity",exact:true }).click();
+  await page.getByRole("button",{name:"Write a quick update",exact:true}).click();
   const editor = page.getByRole("dialog", {
-    name: "What are you doing?",
+    name: "What are you up to?",
     exact: true,
   });
   await editor
@@ -154,18 +155,21 @@ test("Quick Activity has compact categories, custom duration and recoverable can
   await editor
     .getByRole("radio", { name: "Custom duration", exact: true })
     .click();
-  await editor.getByLabel("Hours", { exact: true }).fill("1");
-  await editor.getByLabel("Minutes", { exact: true }).fill("30");
+  await editor.getByRole("button", { name:"Hours",exact:true }).click();
+  await page.getByRole("dialog",{name:"Hours"}).getByRole("button",{name:"1",exact:true}).click();
+  await editor.getByRole("button", { name:"Minutes",exact:true }).click();
+  await page.getByRole("dialog",{name:"Minutes"}).getByRole("button",{name:"30",exact:true}).click();
   await page.screenshot({
     path: test.info().outputPath("activity-custom.png"),
   });
   await editor.getByRole("button", { name: "Cancel", exact: true }).click();
-  await page.getByTestId("add-activity-note").click();
+  await page.getByRole("button",{ name:"Add activity",exact:true }).click();
+  await page.getByRole("button",{name:"Write a quick update",exact:true}).click();
   await expect(
     editor.getByRole("textbox", { name: "What are you up to?", exact: true }),
   ).toHaveValue("A short walk");
-  await expect(editor.getByLabel("Hours", { exact: true })).toHaveValue("1");
-  await expect(editor.getByLabel("Minutes", { exact: true })).toHaveValue("30");
+  await expect(editor.getByRole("button",{ name:"Hours",exact:true })).toHaveText("1");
+  await expect(editor.getByRole("button",{ name:"Minutes",exact:true })).toHaveText("30");
 });
 
 test("inline Beacon timing fixes quick starts and keeps a valid date across edits", async ({ page }) => {
@@ -177,28 +181,37 @@ test("inline Beacon timing fixes quick starts and keeps a valid date across edit
   await timing.getByRole("button", { name: "Start time: In 30 min", exact: true }).click();
   await page.clock.setFixedTime(new Date("2026-11-22T23:12:00Z"));
   await timing.getByRole("button", { name: "Start time: Choose date", exact: true }).click();
-  const start = timing.getByLabel("Starts", { exact: true });
-  const end = timing.getByLabel("Ends", { exact: true });
-  await expect(start).toHaveValue("2026-11-22T17:30");
+  const start = timing.getByRole("button", {name:"Start time",exact:true});
+  const end = timing.getByRole("button", {name:"End time",exact:true});
+  async function pick(label:string, choices:string[]) {
+    await timing.getByRole("button",{name:label,exact:true}).click();
+    const dialog=page.getByRole("dialog",{name:label});
+    for(const name of choices) await dialog.getByRole("button",{name,exact:true}).click();
+  }
+  await expect(start).toContainText(/5:30.*PM/);
   await timing.getByRole("radio", { name: "2 hours", exact: true }).click();
-  await expect(start).toHaveValue("2026-11-22T17:30");
-  await expect(end).toHaveValue("2026-11-22T19:30");
+  await expect(start).toContainText(/5:30.*PM/);
+  await expect(end).toContainText(/7:30.*PM/);
   await timing.getByRole("radio", { name: "Custom duration" }).click();
-  await timing.getByLabel("Hours", { exact: true }).fill("1");
-  await timing.getByLabel("Minutes", { exact: true }).fill("15");
-  await expect(start).toHaveValue("2026-11-22T17:30");
-  await expect(end).toHaveValue("2026-11-22T18:45");
-  await start.fill("2027-03-14T02:30");
+  await timing.getByRole("button", { name:"Hours",exact:true }).click();
+  await page.getByRole("dialog",{name:"Hours"}).getByRole("button",{name:"1",exact:true}).click();
+  await timing.getByRole("button", { name:"Minutes",exact:true }).click();
+  await page.getByRole("dialog",{name:"Minutes"}).getByRole("button",{name:"15",exact:true}).click();
+  await expect(start).toContainText(/5:30.*PM/);
+  await expect(end).toContainText(/6:45.*PM/);
+  await pick("Start date",["Choose year","2027","Mar","2027-03-14"]);
+  await pick("Start time",["AM","hour 2","minute 30","Done"]);
   await expect(timing.getByRole("alert").first()).toBeVisible();
   await page.getByRole("button", { name: "Preview", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Review your Beacon" })).toHaveCount(0);
-  await start.fill("2026-11-23T18:30");
+  await pick("Start date",["Choose year","2026","Nov","2026-11-23"]);
+  await pick("Start time",["PM","hour 6","minute 30","Done"]);
   await timing.getByRole("radio", { name: "30 min", exact: true }).click();
-  await expect(end).toHaveValue("2026-11-23T19:00");
-  await end.fill("2026-11-23T20:15");
-  await expect(start).toHaveValue("2026-11-23T18:30");
-  await expect(end).toHaveValue("2026-11-23T20:15");
-  await expect(timing.getByLabel("Minutes", { exact: true })).toHaveValue("45");
+  await expect(end).toContainText(/7:00.*PM/);
+  await pick("End time",["PM","hour 8","minute 15","Done"]);
+  await expect(start).toContainText(/6:30.*PM/);
+  await expect(end).toContainText(/8:15.*PM/);
+  await expect(timing.getByRole("button",{ name:"Minutes",exact:true })).toHaveText("45");
   await page.screenshot({ path: test.info().outputPath("beacon-timing.png") });
   await page.getByRole("button", { name: "Preview", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Review your Beacon" })).toBeVisible();
@@ -384,7 +397,8 @@ for (const width of [320, 375, 390, 430])
       );
       await mockOnboardingAccount(page, { eligible: false });
       await page.goto("/profile");
-      await page.getByTestId("add-activity-note").click();
+      await page.getByRole("button",{ name:"Add activity",exact:true }).click();
+  await page.getByRole("button",{name:"Write a quick update",exact:true}).click();
       const note = page.getByRole("dialog", {
         name: "What are you doing?",
         exact: true,
@@ -422,7 +436,8 @@ test("lightweight activity choices map to supported categories without replacing
 }) => {
   await mockOnboardingAccount(page, { eligible: false });
   await page.goto("/profile");
-  await page.getByTestId("add-activity-note").click();
+  await page.getByRole("button",{ name:"Add activity",exact:true }).click();
+  await page.getByRole("button",{name:"Write a quick update",exact:true}).click();
   const note = page.getByRole("dialog", {
     name: "What are you doing?",
     exact: true,
@@ -571,7 +586,8 @@ test("the composer keeps completion reachable with enlarged text and keyboard di
   await page.setViewportSize({ width: 320, height: 844 });
   await mockOnboardingAccount(page, { eligible: false });
   await page.goto("/profile");
-  await page.getByTestId("add-activity-note").click();
+  await page.getByRole("button",{ name:"Add activity",exact:true }).click();
+  await page.getByRole("button",{name:"Write a quick update",exact:true}).click();
   const note = page.getByRole("dialog", { name: "What are you doing?", exact: true });
   await note.evaluate(element => {
     for (const node of element.querySelectorAll<HTMLElement>("*")) {

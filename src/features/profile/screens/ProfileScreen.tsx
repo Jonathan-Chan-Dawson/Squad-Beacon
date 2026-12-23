@@ -49,8 +49,9 @@ function ProfileScreenBody() {
   const [shareOpen, setShareOpen] = useState(false);
   const score = useBeaconScore(userId, demo);
   const { index: stageIndex } = beaconScoreTier(score.points);
-  const [dotToast, setDotToast] = useState<{ message: string; egg?: MiniBeaconNote } | null>(null);
+  const [dotToast, setDotToast] = useState<{ message: string; egg?: MiniBeaconNote; notice?: boolean; retry?: () => void } | null>(null);
   const [toastOpacity] = useState(() => new Animated.Value(1));
+  const showMiniNotice = useCallback((message: string, retry?: () => void) => setDotToast({ message, notice: true, retry }), []);
   const dismissDotToast = useCallback(() => setDotToast(null), []);
   const openSpontaneity = useSpontaneityEntry();
   useFocusEffect(useCallback(() => dismissDotToast, [dismissDotToast]));
@@ -61,7 +62,7 @@ function ProfileScreenBody() {
     const timeout = setTimeout(() => {
       if (reducedMotion) dismissDotToast();
       else fade.start(({ finished }) => { if (finished) dismissDotToast(); });
-    }, dotToast.egg?.idea ? 8000 : dotToast.egg ? 5500 : 2800);
+    }, dotToast.retry || dotToast.egg?.idea ? 8000 : dotToast.egg ? 5500 : 2800);
     return () => {
       clearTimeout(timeout);
       fade.stop();
@@ -166,7 +167,7 @@ function ProfileScreenBody() {
           tab={displayedTab}
           onTabChange={setTab}
           onAspirationPosition={focusAspirations}
-          progression={profile && <MiniBeaconControls xp={score.synced ? score.points : undefined} onEasterEgg={(egg) => setDotToast({ message: egg.message, egg })} />}
+          progression={profile && <MiniBeaconControls onNotice={showMiniNotice} xp={score.synced ? score.points : undefined} onEasterEgg={(egg) => setDotToast({ message: egg.message, egg })} />}
           overviewAccessory={profile ? <View testID="profile-membership-section"><PersonalMembershipSummary /></View> : undefined}
           actions={profile ? (
             <>
@@ -245,8 +246,7 @@ function ProfileScreenBody() {
             }
           >
             <Txt muted>
-              Your profile, your pace. These choices never turn on location
-              sharing.
+              Location sharing stays unchanged.
             </Txt>
             {surveyOpen && profile && (
               <ProfileSurveyContent
@@ -303,15 +303,19 @@ function ProfileScreenBody() {
               <Text accessibilityLiveRegion="polite" style={{ color: colors.textPrimary, fontSize: 13 }}>
                 {dotToast.message}
               </Text>
-              {(!dotToast.egg || dotToast.egg.idea) && (
+              {!dotToast.notice && (!dotToast.egg || dotToast.egg.idea) && (
                 <Pressable accessibilityRole="button" onPress={openToastQuest}
                   style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}>
                   <Text style={{ color: colors.accent, fontSize: 13, fontWeight: "600" }}>
-                    {dotToast.egg ? "Try this Beacon idea →" : "Open Spontaneity Machine"}
+                    {dotToast.egg ? "Try this Beacon idea" : "Open Spontaneity Machine"}
                   </Text>
                 </Pressable>
               )}
             </View>
+            {dotToast.retry && <Pressable accessibilityRole="button" onPress={() => { dismissDotToast(); dotToast.retry?.(); }}
+              style={{ minHeight:44, paddingHorizontal:8, justifyContent:"center" }}>
+              <Text style={{color:colors.accent,fontWeight:"700"}}>Retry</Text>
+            </Pressable>}
             <IconButton label="Dismiss Mini Beacon note" onPress={dismissDotToast}>
               <X size={16} color={colors.textSecondary} />
             </IconButton>

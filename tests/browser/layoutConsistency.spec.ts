@@ -201,8 +201,8 @@ for (const viewport of [
     await expect(save).toBeVisible();
     await save.scrollIntoViewIfNeeded();
     await expectInViewport(save, viewport.width, viewport.height);
-    const start = quiet.getByRole("textbox", {
-      name: "Quiet hours start (0–23)",
+    const start = quiet.getByRole("button", {
+      name: "Quiet hours start",
       exact: true,
     });
     const box = await start.boundingBox();

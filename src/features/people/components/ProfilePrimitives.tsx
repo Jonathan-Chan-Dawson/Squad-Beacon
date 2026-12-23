@@ -1,7 +1,7 @@
+import { RowChevron } from "@/src/shared/RowChevron";
 import React from "react";
 import { ScrollView, Text, useWindowDimensions, View } from "react-native";
 import {
-  ChevronRight,
   FileText,
   Palette,
   Users,
@@ -86,7 +86,7 @@ export function ProfileLink({
           </Text>
         ) : null}
       </View>
-      <ChevronRight size={18} color={colors.muted} />
+      <RowChevron color={colors.muted} />
     </MotionPressable>
   );
 }

@@ -1,3 +1,4 @@
+import { RowChevron } from "@/src/shared/RowChevron";
 import { DiscoveryBeaconCard } from "@/src/features/discovery/DiscoveryBeaconCard";
 import { PremiumPreview } from "@/src/features/profile/settings/PremiumUI";
 import { PlanChoice } from "@/src/features/plans/PlanPresentation";
@@ -222,7 +223,6 @@ export default function CalendarScreen() {
     >
       <Txt muted>Times shown in {timezone}</Txt>
       {data.plan_routines.some(r => r.premium_pause_reason) && <Txt muted>Multi-Beacon repeats paused for BEACON+. Existing dates remain on your Calendar.</Txt>}
-      <PremiumPreview />
       <View style={[styles.row, { justifyContent: "space-between" }]}>
         <IconButton
           label={monthOpen ? "Previous month" : "Previous week"}
@@ -477,7 +477,7 @@ export default function CalendarScreen() {
                 {isExpanded && hasItinerary ? (
                   <ChevronDown size={17} color={colors.textSecondary} />
                 ) : (
-                  <ChevronRight size={17} color={colors.textSecondary} />
+                  <RowChevron color={colors.textSecondary} />
                 )}
               </Pressable>
               {isExpanded && item.activities && (
@@ -540,6 +540,7 @@ export default function CalendarScreen() {
           );
         })}
       </View>
+      <PremiumPreview />
       <Pressable
         accessibilityRole="link"
         accessibilityLabel="Aspirations in Profile"
@@ -547,7 +548,7 @@ export default function CalendarScreen() {
         style={{ minHeight: 44, justifyContent: "center" }}
       >
         <Text style={{ color: colors.textSecondary, ...tokens.type.secondary }}>
-          Aspirations in Profile →
+          View aspirations in Profile
         </Text>
       </Pressable>
       <View style={[styles.row, { flexWrap: "wrap" }]}>

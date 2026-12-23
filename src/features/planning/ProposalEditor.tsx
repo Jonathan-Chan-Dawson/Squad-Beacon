@@ -1,3 +1,4 @@
+import { RowChevron } from "@/src/shared/RowChevron";
 import { PlanningEditor } from "./PlanningEditor";
 import React, { useMemo, useState } from "react";
 import { Text, View } from "react-native";
@@ -12,7 +13,7 @@ import {
 import type { Category } from "@/src/shared/types";
 import { makeCouncilProposalDraft, validateCouncilProposal } from "./domain";
 import type { BeaconDraft, PlanningThread } from "./types";
-import { ArrowLeft, ChevronRight, Pencil } from "lucide-react-native";
+import { ArrowLeft, Pencil } from "lucide-react-native";
 import { ActionRow, MenuGroup } from "@/src/shared/ContextMenu";
 import { BeaconIcon } from "@/src/features/beacons/components/BeaconIcon";
 
@@ -107,7 +108,7 @@ export function ProposalEditor({
           <ActionRow
             label="Use Beacon editor"
             icon={<Pencil size={17} color={colors.muted} />}
-            trailing={<ChevronRight size={15} color={colors.muted} />}
+            trailing={<RowChevron color={colors.muted} />}
             onPress={() => {
               close();
               onOpenBeaconEditor();
@@ -146,7 +147,7 @@ export function ProposalEditor({
               accessibilityLabel={`Select ${recipe.title}, ${recipe.minutes} minutes, ${recipe.category}`}
               detail={`${recipe.category} · ${recipe.minutes} min`}
               icon={<BeaconIcon category={recipe.category} size={22} />}
-              trailing={<ChevronRight size={15} color={colors.muted} />}
+              trailing={<RowChevron color={colors.muted} />}
               onPress={() => selectRecipe(recipe)}
             />
           ))}
@@ -173,7 +174,7 @@ export function ProposalEditor({
             <ActionRow
               label="Advanced details"
               icon={<Pencil size={17} color={colors.muted} />}
-              trailing={<ChevronRight size={15} color={colors.muted} />}
+              trailing={<RowChevron color={colors.muted} />}
               onPress={() => setAdvancedVisible(true)}
             />
             <Action title="Add selected option" run={saveSelected} />

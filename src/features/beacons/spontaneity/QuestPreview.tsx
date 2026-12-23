@@ -1,7 +1,6 @@
 import { Clock3 } from "lucide-react-native";
 import { Text, View } from "react-native";
 import { useTheme } from "@/src/shared/ui";
-import { ActivityBadge } from "../ActivityBadge";
 import { formatDurationLabel } from "../createTiming";
 import type { SideQuest } from "./quests";
 
@@ -17,7 +16,6 @@ export function QuestPreview({
   compact?: boolean;
 }) {
   const { semanticColors: colors, styles, tokens } = useTheme();
-  const tone = tokens.categories[quest.category];
   const labels =
     quest.id === "detour"
       ? ["Detour", quest.category]
@@ -33,34 +31,37 @@ export function QuestPreview({
           gap: tokens.space.sm,
         }}
       >
-        {compact ? (
-          <ActivityBadge category={quest.category} size={38} />
-        ) : (
-          <View
-            style={{
-              width: 54,
-              height: 54,
-              borderRadius: tokens.radius.md,
-              borderWidth: 2,
-              borderStyle: "dashed",
-              borderColor: colors.accent,
-              transform: [{ rotate: "-6deg" }],
-              backgroundColor: tone.tint,
-              alignItems: "center",
-              justifyContent: "center",
-            }}
+        <View
+          accessible={false}
+          style={{
+            width: compact ? 42 : 54,
+            height: compact ? 42 : 54,
+            alignItems: "center",
+            justifyContent: "center",
+            borderRadius: compact ? 14 : 18,
+            borderStyle: "dashed",
+            borderWidth: 2,
+            borderColor: tokens.categories[quest.category].color,
+            backgroundColor: tokens.categories[quest.category].tint,
+            transform: [{ rotate: "-5deg" }],
+          }}
+        >
+          <Text
+            aria-hidden
+            maxFontSizeMultiplier={1}
+            style={{ fontSize: compact ? 22 : 28 }}
           >
-            <Text accessible={false} style={{ fontSize: 24 }}>
-              {quest.icon}
-            </Text>
-          </View>
-        )}
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text style={styles.label}>{labels.join(" · ")}</Text>
+            {quest.icon}
+          </Text>
+        </View>
+        <View style={{ flex: 1, gap: 4 }}>
+          <Text style={[styles.muted, tokens.type.compact]}>
+            {labels.join(" · ")}
+          </Text>
           <Text
             testID="side-quest-title"
             accessibilityRole="header"
-            style={styles.h2}
+            style={compact ? styles.h2 : [styles.h2, tokens.type.title]}
           >
             {title}
           </Text>
@@ -72,10 +73,8 @@ export function QuestPreview({
         </Text>
       )}
       <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-        <Clock3 size={14} color={colors.textSecondary} />
-        <Text style={styles.label}>
-          {formatDurationLabel(quest.minutes)} suggested
-        </Text>
+        <Clock3 size={16} color={colors.textSecondary} />
+        <Text style={styles.muted}>{formatDurationLabel(quest.minutes)}</Text>
       </View>
     </View>
   );

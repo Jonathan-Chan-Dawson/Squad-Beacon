@@ -1,3 +1,4 @@
+import { chooseBirthday } from "./pickerActions";
 import { test, expect } from "@playwright/test";
 import { mockOnboardingAccount } from "./onboardingAccount";
 
@@ -124,9 +125,7 @@ test("a fresh browser without a verifier can confirm and complete only the requi
     .click();
   await page.getByLabel("Your name", { exact: true }).fill("Email Arrival");
   await page.getByLabel("Username", { exact: true }).fill("email_arrival");
-  await page
-    .getByLabel("Date of birth · YYYY-MM-DD", { exact: true })
-    .fill("2000-01-31");
+  await chooseBirthday(page, "2000-01-31");
   await page
     .getByRole("button", { name: "Enter Squad Beacon", exact: true })
     .click();

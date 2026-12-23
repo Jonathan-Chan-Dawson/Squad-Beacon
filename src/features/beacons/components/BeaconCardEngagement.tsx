@@ -1,3 +1,4 @@
+import { RowChevron } from "@/src/shared/RowChevron";
 import React, { useEffect, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { router } from "expo-router";
@@ -12,7 +13,6 @@ import {
   Trophy,
   CalendarDays,
   ChevronDown,
-  ChevronRight,
 } from "lucide-react-native";
 import { useBeacon } from "@/src/shared/store";
 import { useDesignTheme } from "@/src/shared/design-system";
@@ -362,7 +362,7 @@ function BeaconToolMenuRows({
                   label={cardToolLabels[tool]!}
                   icon={<Icon size={18} color={colors.textSecondary} />}
                   trailing={
-                    <ChevronRight size={15} color={colors.textSecondary} />
+                    <RowChevron color={colors.textSecondary} />
                   }
                   onPress={() =>
                     afterMenu(() => {

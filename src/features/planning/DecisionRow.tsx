@@ -1,3 +1,4 @@
+import { RowChevron } from "@/src/shared/RowChevron";
 import { connectedPlanningEnabled } from "./connected";
 import { PlanningDisclosure, PlanningLink } from "./PlanningControls";
 import { CouncilProposalReview } from "./CouncilChoices";
@@ -11,7 +12,6 @@ import { Animated, Pressable, Text, View } from "react-native";
 import { useReducedMotion } from "@/src/shared/design-system";
 import {
   ChevronDown,
-  ChevronRight,
   SlidersHorizontal,
 } from "lucide-react-native";
 import { router } from "expo-router";
@@ -125,7 +125,7 @@ export function DecisionRow({
           {expanded ? (
             <ChevronDown size={18} color={colors.muted} />
           ) : (
-            <ChevronRight size={18} color={colors.muted} />
+            <RowChevron color={colors.muted} />
           )}
         </Pressable>
         {expanded && phase !== "materialized" && <NotificationMenu scope="planning" target={thread.id} compact />}

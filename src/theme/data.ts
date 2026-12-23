@@ -12,6 +12,7 @@ export const space = {
   xxs: 4,
   xs: 4,
   sm: 8,
+  row: 12,
   md: 16,
   lg: 20,
   xl: 24,
@@ -24,7 +25,7 @@ export const radius = {
   xs: 8,
   sm: 12,
   md: 16,
-  card: 20,
+  card: 16,
   button: 14,
   sheet: 28,
   pill: 999,
@@ -39,8 +40,9 @@ export const type = {
   headline: { fontSize: 17, lineHeight: 22, fontWeight: "600" },
   body: { fontSize: 16, lineHeight: 22 },
   secondary: { fontSize: 14, lineHeight: 20 },
+  compact: { fontSize: 13, lineHeight: 18 },
   caption: { fontSize: 12, lineHeight: 16 },
-  denseMaxMultiplier: 1.3,
+  denseMaxMultiplier: 2,
   weight: { regular: "400", medium: "500", semibold: "600", bold: "700" },
 } as const;
 
@@ -133,7 +135,7 @@ export type SemanticColors = {
 };
 
 export type CategoryIconName =
-  "Dumbbell" | "BookOpen" | "Gamepad2" | "Palette" | "Coffee" | "Sparkles";
+  "Dumbbell" | "BookOpen" | "Gamepad2" | "Palette" | "MessageCircleMore" | "Sparkles";
 export type Availability =
   "available" | "endingSoon" | "unavailable" | "unknown";
 export type AvailabilityIconName =
@@ -174,7 +176,7 @@ const categoryIcons: Record<Category, CategoryIconName> = {
   Study: "BookOpen",
   Gaming: "Gamepad2",
   Creative: "Palette",
-  Social: "Coffee",
+  Social: "MessageCircleMore",
   Other: "Sparkles",
 };
 

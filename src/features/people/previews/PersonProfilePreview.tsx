@@ -1,7 +1,8 @@
+import { RowChevron } from "@/src/shared/RowChevron";
 import React, { useState } from "react";
 import { Text, View } from "react-native";
 import { router } from "expo-router";
-import { ChevronRight, Star } from "lucide-react-native";
+import { Star } from "lucide-react-native";
 import { BeaconIcon } from "@/src/features/beacons/components/BeaconIcon";
 import { ProfileAvatar } from "@/src/features/profile/ProfileAvatar";
 import {
@@ -291,7 +292,7 @@ export function PersonProfilePreview({
                         {activityWhen(selection.beacon, new Date(now))}
                       </Text>
                     </View>
-                    <ChevronRight size={18} color={colors.muted} />
+                    <RowChevron color={colors.muted} />
                   </MotionPressable>
                 </View>
               </View>

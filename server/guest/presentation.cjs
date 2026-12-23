@@ -85,7 +85,9 @@ function planningReadOnly(data,base) {
 function planningForm(data) {
   const saved = data.saved || {};
   let fields = '';
-  if(data.kind === 'ping') fields = `<label for="ping-response">Your response</label><select id="ping-response" name="response">${['interested','maybe','pass'].map(value=>`<option value="${value}" ${saved.response === value ? 'selected' : ''}>${value[0].toUpperCase()+value.slice(1)}</option>`).join('')}</select><label for="available-after">Available after (optional, your local time)</label><input id="available-after" name="available_after" type="datetime-local" data-saved="${escape(saved.available_after || '')}"><p class="muted">Availability preferences apply only to Interested. This does not automatically RSVP to a Beacon.</p>`;
+  if(data.kind === 'ping') fields = `<label for="ping-response">Your response</label><select id="ping-response" name="response">${['interested','maybe','pass'].map(value=>`<option value="${value}" ${saved.response === value ? 'selected' : ''}>${value[0].toUpperCase()+value.slice(1)}</option>`).join('')}</select><fieldset class="date-parts" id="availability"><legend>Available after · optional, local time</legend><div>
+  <select id="after-year" aria-label="Available year"></select><select id="after-month" aria-label="Available month"></select><select id="after-day" aria-label="Available day"></select>
+  <select id="after-hour" aria-label="Available hour"></select><select id="after-minute" aria-label="Available minute"></select></div><button type="button" class="quiet" id="clear-availability">Clear time</button></fieldset><input id="available-after" name="available_after" type="hidden" data-saved="${escape(saved.available_after || '')}"><p class="muted">Availability preferences apply only to Interested. This does not automatically RSVP to a Beacon.</p>`;
   if(data.kind === 'vote') fields = `<fieldset><legend>${data.vote_method === 'approval' ? 'Choose all options that work' : 'Choose one approved option'}</legend>${(data.options || []).map(option=>`<label class="choice"><input type="${data.vote_method === 'approval' ? 'checkbox' : 'radio'}" name="${data.vote_method === 'approval' ? 'proposal_ids' : 'proposal_id'}" value="${escape(option.id)}" ${(saved.proposal_ids || [saved.proposal_id]).includes(option.id) ? 'checked' : ''}>${escape(option.title)}<span class="muted">${escape(dateRange(option))}</span></label>`).join('')}${data.vote_method === 'approval' ? `<label class="choice"><input type="checkbox" name="none_work" ${saved.none_work ? 'checked' : ''}>None work</label>` : ''}</fieldset>`;
   if(data.kind === 'time') fields = `${saved.slots_revision && saved.slots_revision !== data.slots_revision ? '<p class="confirmation">Proposed times changed. Review the current slots before saving.</p>' : ''}${(data.slots || []).map(slot=>`<fieldset class="time-choices"><legend>${escape(dateRange(slot))}</legend>${['yes','maybe','no'].map(answer=>`<label class="choice"><input type="radio" name="slot:${escape(slot.id)}" value="${answer}" ${saved.slots_revision === data.slots_revision && saved.answers?.[slot.id] === answer ? 'checked' : ''}>${answer[0].toUpperCase()+answer.slice(1)}</label>`).join('')}</fieldset>`).join('')}<label class="choice"><input type="checkbox" name="none_work" ${saved.none_work && saved.slots_revision === data.slots_revision ? 'checked' : ''}>None of these times work</label><p class="muted">Unanswered slots remain unanswered.</p>`;
   return `<form id="planning-form" data-kind="${escape(data.kind)}" data-method="${escape(data.vote_method)}" data-revision="${escape(data.slots_revision)}">${fields}<button type="submit">Save ${data.kind === 'vote' ? 'vote' : data.kind === 'time' ? 'availability' : 'response'}</button></form>`;
@@ -113,8 +115,11 @@ function verificationForm() {
   <label for="name">Name the organizer will see</label>
   <input id="name" name="name" autocomplete="name" aria-describedby="guest-name-hint" maxlength="80" required>
   <p class="muted form-note" id="guest-name-hint">Use the name you go by.</p>
-  <label for="birth">Date of birth</label>
-  <input id="birth" name="birth" type="date" autocomplete="bday" aria-describedby="guest-birth-hint" required>
+  <fieldset class="date-parts"><legend>Date of birth</legend>
+  <div><select id="birth-year" aria-label="Birth year" autocomplete="bday-year" aria-describedby="guest-birth-hint" required></select>
+  <select id="birth-month" aria-label="Birth month" autocomplete="bday-month" required></select>
+  <select id="birth-day" aria-label="Birth day" autocomplete="bday-day" required></select></div>
+  <input id="birth" name="birth" type="hidden"></fieldset>
   <p class="muted form-note" id="guest-birth-hint">We use your birth date to check that you’re 16 or older. It stays private.</p>
 </fieldset><button type="submit">Verify and continue</button><button class="quiet" type="button" id="change-email">Use another email</button></form>`;
 }
@@ -152,6 +157,7 @@ const styles = `
   .privacy{padding:0 12px}
   section{border-top:1px solid var(--line);margin-top:28px;padding-top:12px}
   label{display:block;font-weight:600;font-size:.875rem;margin:16px 0 6px}
+  .date-parts{border:0;margin:12px 0 0;padding:0;min-width:0}.date-parts div{display:flex;gap:6px;flex-wrap:wrap}.date-parts legend{padding:0 0 6px}.date-parts select{flex:1 1 27%;min-width:70px;padding:6px}
   input,select{width:100%;min-height:48px;border:1px solid var(--border-strong);border-radius:12px;padding:10px 12px;font:inherit;background:var(--surface);color:var(--ink)}
   button,.secondary{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:12px 18px;border-radius:14px;font:600 .9375rem/1.4 system-ui;cursor:pointer;text-decoration:none;border:1px solid var(--primary);background:var(--primary);color:var(--on-primary)}
   form>button{margin-top:18px;width:100%}

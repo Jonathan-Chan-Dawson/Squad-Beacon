@@ -10,12 +10,13 @@ export function LiveSignal({ pulse = true }: { pulse?: boolean }) {
   const color = tokens.availability.available.color;
   useEffect(() => {
     if (!pulse || reduced) return;
-    const animation = Animated.loop(Animated.timing(progress, {
+    progress.setValue(0);
+    const animation = Animated.timing(progress, {
       toValue: 1,
-      duration: 1850,
+      duration: 1100,
       isInteraction: false,
       useNativeDriver: Platform.OS !== "web",
-    }));
+    });
     animation.start();
     return () => animation.stop();
   }, [progress, pulse, reduced]);

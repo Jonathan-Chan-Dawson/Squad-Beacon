@@ -1,5 +1,6 @@
+import { RowChevron } from "@/src/shared/RowChevron";
 import { router, useFocusEffect, type Href } from "expo-router";
-import { ChevronRight, Dices } from "lucide-react-native";
+import { Dices } from "lucide-react-native";
 import { useCallback, useRef } from "react";
 import { Pressable, Text, View } from "react-native";
 import { useTheme } from "@/src/shared/ui";
@@ -53,9 +54,9 @@ export function SpontaneityEntry({ compact = false }: { compact?: boolean }) {
       </View>
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={styles.h2}>I’m Bored</Text>
-        <Text style={styles.label}>Roll a side quest</Text>
+        <Text style={styles.label}>Find something to do</Text>
       </View>
-      <ChevronRight size={18} color={colors.textSecondary} />
+      <RowChevron color={colors.textSecondary} />
     </Pressable>
   );
 }

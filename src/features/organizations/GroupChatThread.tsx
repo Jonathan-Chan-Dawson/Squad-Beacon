@@ -1,3 +1,4 @@
+import { RowChevron } from "@/src/shared/RowChevron";
 import { NotificationMenu } from "@/src/features/messages/NotificationMenu";
 import { useChatNotificationFocus } from "@/src/features/messages/useChatNotificationFocus";
 import { PlanChatPreview } from "@/src/features/plans/PlanChatPreview";
@@ -179,8 +180,8 @@ export function GroupChatThread({
               {thread.title}
             </Text>
           </View>
-          <Text style={{ color: colors.accent, fontSize: 12 }}>
-            {canReply ? "Respond" : "Open"} ›
+          <Text style={{ color: colors.accent, fontSize: 13, fontWeight: "600" }}>
+            {canReply ? "Respond" : "Open"}
           </Text>
         </Pressable>
         {phase === "materialized" && <LinkedPlanningBeacon thread={thread} compact />}
@@ -231,13 +232,13 @@ export function GroupChatThread({
         >
           <Text
             numberOfLines={1}
-            style={{ flex: 1, color: colors.textSecondary, fontSize: 12 }}
+            style={{ flex: 1, color: colors.textPrimary, fontSize: 14, fontWeight: "600" }}
           >
             {activeItems.length === 1
-              ? `${planningKindLabels[activeItems[0].kind]} · ${activeItems[0].title}`
-              : `${activeItems.length} active Pings, Votes & Draws`}
+              ? `Open active ${planningKindLabels[activeItems[0].kind]}`
+              : `${activeItems.length} active decisions`}
           </Text>
-          <Text style={{ color: colors.accent }}>View ›</Text>
+          <RowChevron color={colors.textSecondary} />
         </Pressable>
       ) : null}
       {canWrite && scope === "organization" && scopeId ? <NotificationMenu scope="organization_chat" target={scopeId} /> : null}

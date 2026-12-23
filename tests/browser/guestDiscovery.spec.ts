@@ -1,3 +1,4 @@
+import { chooseBirthday } from "./pickerActions";
 import { test, expect, type Page } from "@playwright/test";
 import { mockOnboardingAccount } from "./onboardingAccount";
 
@@ -108,9 +109,9 @@ test("the first visit opens Beacons and the tours stay replayable", async ({ pag
   await guest(page, { sectionTutorials: true });
   await page.goto("/");
   await expect(page).toHaveURL(/\/activities$/);
-  const welcome = page.getByRole("dialog", { name: "Welcome to Squad Beacon!" });
+  const welcome = page.getByTestId("visitor-invitation");
   await expect(welcome).toBeVisible();
-  await welcome.getByRole("button", { name: "Let’s explore" }).click();
+  await welcome.getByRole("button", { name: "Dismiss introduction" }).click();
   await expect(page.getByTestId("home-explore-beacons").getByText("Coffee in the neighborhood")).toBeVisible();
   await expect(page.getByTestId("saved-tools-entry")).toBeVisible();
   await page.getByRole("tab", { name: "Map", exact: true }).click();
@@ -130,10 +131,9 @@ test("the first visit opens Beacons and the tours stay replayable", async ({ pag
 test("signing in from the visitor welcome does not show a second welcome", async ({ page }) => {
   const { account } = await guest(page);
   await page.goto("/activities");
-  await page.getByRole("dialog", { name: "Welcome to Squad Beacon!" }).getByRole("button", { name: "Skip introduction" }).click();
-  const friends = page.getByTestId("home-friends-section");
-  await expect(friends.getByTestId("guest-feature-preview")).toContainText("Saturday coffee walk");
-  await friends.getByRole("button", { name: "Sign in to continue", exact: true }).click();
+  const welcome = page.getByTestId("visitor-invitation");
+  await expect(welcome).toContainText("Saturday lakefront walk");
+  await welcome.getByRole("button", { name: "Sign in", exact: true }).click();
   await enterAccount(page);
   await expect(page).toHaveURL(/\/activities$/);
   await expect(page.locator('[data-testid="saved-tools-entry"]:visible')).toBeVisible();
@@ -195,11 +195,11 @@ test("the Beacons home and full Browse directory work signed out", async ({
   await page.goto("/activities");
   await expect(page.getByTestId("beacons-home-scroll")).toBeVisible();
   await page
-    .getByRole("button", { name: "Let’s explore", exact: true })
+    .getByRole("button", { name: "Dismiss introduction", exact: true })
     .click();
   await expect(page).toHaveURL(/\/activities$/);
   await expect(page.getByRole("dialog", { name: "Welcome to Squad Beacon!" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Explore all", exact: true }).click();
+  await page.getByRole("button", { name: "Explore all Beacons", exact: true }).click();
   const directory = page.getByTestId("browse-beacons-screen");
   await expect(directory).toBeVisible();
   await expect(
@@ -235,9 +235,7 @@ test("joining uses existing login and returns to the existing Browse preview for
   await enterAccount(page);
   await page.getByLabel("Your name", { exact: true }).fill("Guest Explorer");
   await page.getByLabel("Username", { exact: true }).fill("guest_explorer");
-  await page
-    .getByLabel("Date of birth · YYYY-MM-DD", { exact: true })
-    .fill("2000-01-31");
+  await chooseBirthday(page, "2000-01-31");
   await page
     .getByRole("button", { name: "Enter Squad Beacon", exact: true })
     .click();
@@ -272,7 +270,7 @@ test("protected direct links show existing authentication without reading privat
 test("guest Squads retains the Communities tab when sign-in is cancelled", async ({ page }, info) => {
   const runtime = await guest(page);
   await page.goto("/squads");
-  await expect(page.getByText("Log in to see your chats and connect with friends.")).toBeVisible();
+  await expect(page.getByText("Sign in to message friends and coordinate with your group.")).toBeVisible();
   const communities = page.getByRole("button", { name: "Communities", exact: true });
   await communities.click();
   await expect(page.getByRole("heading", { name: "Your Communities" })).toBeVisible();
@@ -290,6 +288,8 @@ test("demo is already signed in and its Create and Profile work without real log
   await guest(page);
   await page.goto("/auth/sign-in");
   await page.getByRole("button", { name: /Explore the demo/ }).click();
+  await expect(page.getByTestId("friends-right-now")).toBeVisible();
+  await page.getByRole("tab", { name: "Map", exact: true }).click();
   await expect(page.getByTestId("full-map-screen")).toBeVisible();
   await page.getByRole("tab", { name: "Profile", exact: true }).click();
   await expect(

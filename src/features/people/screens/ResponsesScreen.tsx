@@ -1,3 +1,4 @@
+import { RowChevron } from "@/src/shared/RowChevron";
 import { planningIsMuted } from "@/src/features/messages/notificationPreferences";
 import { PlanningModeMenu } from "@/src/features/planning/PlanningKindSelector";
 import { SemanticEmpty } from "@/src/features/onboarding/OnboardingUI";
@@ -8,7 +9,6 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 import {
   Bell,
   ChevronDown,
-  ChevronRight,
   Plus,
   RefreshCw,
 } from "lucide-react-native";
@@ -198,7 +198,7 @@ function ResponsesContent() {
           ) : null}
           <Text style={styles.label}>{status}</Text>
         </View>
-        <ChevronRight size={18} color={colors.muted} />
+        <RowChevron color={colors.muted} />
       </Pressable>
     );
   }
@@ -470,7 +470,7 @@ function ResponsesContent() {
                       {sectionOpen[section] ? (
                         <ChevronDown size={16} color={colors.muted} />
                       ) : (
-                        <ChevronRight size={16} color={colors.muted} />
+                        <RowChevron color={colors.muted} />
                       )}
                     </Pressable>
                     {items.map((item) => (

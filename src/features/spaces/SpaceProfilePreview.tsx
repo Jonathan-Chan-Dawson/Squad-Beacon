@@ -1,6 +1,7 @@
+import { RowChevron } from "@/src/shared/RowChevron";
 import React, { useState } from "react";
 import { router } from "expo-router";
-import { ChevronRight, Layers3, UsersRound } from "lucide-react-native";
+import { Layers3, UsersRound } from "lucide-react-native";
 import { Text, View } from "react-native";
 import { canReadBeaconActivity } from "@/src/features/beacons/beaconModules";
 import {
@@ -259,7 +260,7 @@ export function SpaceProfilePreview({
                       >
                         {squad.name}
                       </Text>
-                      <ChevronRight size={17} color={colors.muted} />
+                      <RowChevron color={colors.muted} />
                     </MotionPressable>
                   ))}
                 </View>

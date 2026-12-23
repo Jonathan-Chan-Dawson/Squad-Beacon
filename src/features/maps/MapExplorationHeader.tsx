@@ -15,7 +15,7 @@ import {
   Dumbbell,
   Gamepad2,
   Palette,
-  Coffee,
+  MessageCircleMore,
   Sparkles,
   Users,
   Star,
@@ -127,7 +127,7 @@ export function MapExplorationHeader({
     Fitness: Dumbbell,
     Gaming: Gamepad2,
     Creative: Palette,
-    Social: Coffee,
+    Social: MessageCircleMore,
     Other: Sparkles,
   };
   const size = useWindowDimensions();
@@ -164,8 +164,12 @@ export function MapExplorationHeader({
       onMenuChange(next);
     });
   }
-  const chipStyle = (_selected: boolean) => ({
+  const chipStyle = (selected: boolean) => ({
     minHeight: 44,
+    minWidth: 44,
+    alignItems: "center" as const,
+    borderRadius: 22,
+    backgroundColor: selected ? colors.primaryContainer : "transparent",
     flexShrink: 0 as const,
     paddingHorizontal: 8,
     justifyContent: "center" as const,
@@ -266,7 +270,7 @@ export function MapExplorationHeader({
           horizontal
           accessibilityLabel="Map quick filters"
           showsHorizontalScrollIndicator={size.width < 420}
-          style={{ flex: 1, minWidth: 0, borderRightWidth: 1, borderRightColor: colors.outline }}
+          style={{ flex: 1, minWidth: 0, backgroundColor: colors.surface, borderRadius: 22, overflow: "hidden" }}
           contentContainerStyle={{
             gap: 4,
             alignItems: "center",
@@ -289,7 +293,7 @@ export function MapExplorationHeader({
             <Text
               style={{
                 color:
-                  !filters.friendScope && !categories.length
+                  !filters.friendScope && !categories.length && !focusInterests && !focusFree
                     ? colors.primary
                     : colors.ink,
                 fontWeight: "700",

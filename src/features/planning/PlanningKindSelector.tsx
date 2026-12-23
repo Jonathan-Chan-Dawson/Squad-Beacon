@@ -1,6 +1,7 @@
+import { RowChevron } from "@/src/shared/RowChevron";
 import React from "react";
 import { Pressable, Text, View } from "react-native";
-import { CalendarClock, ChevronRight, Dices, Radio, Vote } from "lucide-react-native";
+import { CalendarClock, Dices, Radio, Vote } from "lucide-react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { randomUUID } from "expo-crypto";
 import { useBeacon } from "@/src/shared/store";
@@ -90,7 +91,7 @@ export function PlanningModeMenu({
               <Text style={[styles.body, list && { fontWeight: "600" }]}>{label}</Text>
               <Text style={styles.muted}>{description}</Text>
             </View>
-            {list && <ChevronRight size={15} color={colors.muted} aria-hidden />}
+            {list && <RowChevron color={colors.muted} />}
           </Pressable>
         ))}
     </View>

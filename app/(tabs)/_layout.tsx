@@ -11,6 +11,7 @@ import {
 import { useTheme } from "@/src/shared/ui";
 import { GlassBar } from "@/src/shared/design-system";
 import { MotionPressable } from "@/src/shared/MotionPressable";
+import { accountReadiness } from "@/src/shared/accountReadiness";
 import { useBeacon } from "@/src/shared/store";
 import { useNow } from "@/src/shared/useNow";
 import { selectAttention } from "@/src/features/people/attention";
@@ -85,7 +86,7 @@ export default function TabLayout() {
         backBehavior="initialRoute"
         screenLayout={tabScreenLayout}
         screenOptions={{ headerShown: false }}
-        tabBar={({ state, navigation, insets }) => (
+        tabBar={({ state, navigation, insets }) => accountReadiness(account).state === "needs-profile" ? null : (
           <View style={{ position: "relative" }}>
             <GlassBar
               style={{

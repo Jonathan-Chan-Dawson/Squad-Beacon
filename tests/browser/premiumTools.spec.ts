@@ -164,9 +164,9 @@ test("checklist advanced details unlock inline and stay readable after switching
     .getByRole("button", { name: "Demo tier: Plus", exact: true })
     .click();
   await page.goBack();
-  await page
-    .getByLabel("Due date · optional", { exact: true })
-    .fill("2028-01-31");
+  await page.getByRole("button",{name:"Due date · optional",exact:true}).click();
+  const calendar=page.getByRole("dialog",{name:"Due date · optional"});
+  for(const name of ["Choose year","2028","Jan","2028-01-31"]) await calendar.getByRole("button",{name,exact:true}).click();
   await page
     .getByLabel("Remind minutes before · optional", { exact: true })
     .fill("30");

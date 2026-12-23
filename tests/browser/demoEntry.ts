@@ -7,7 +7,7 @@ export async function startDemoFromEntry(page: Page) {
   const signIn = page.getByRole("button", { name: "Sign in", exact: true }).first();
   const login = page.getByRole("button", { name: "Sign in to continue", exact: true }).filter({ visible: true }).first();
   const profile = page.getByRole("tab", { name: "Profile", exact: true });
-  const dismissIntro = page.getByRole("button", { name: "Skip introduction", exact: true });
+  const dismissIntro = page.getByRole("button", { name: "Dismiss introduction", exact: true });
   await expect(demo.or(signIn).or(login).or(profile).first()).toBeVisible();
   const throughSignIn = !(await demo.isVisible());
   if (throughSignIn) {

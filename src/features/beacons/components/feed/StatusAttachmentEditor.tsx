@@ -1,3 +1,4 @@
+import { RowChevron } from "@/src/shared/RowChevron";
 import React, { useRef, useState } from "react";
 import { Platform, Pressable, Text, View } from "react-native";
 import {
@@ -6,7 +7,6 @@ import {
   Vote,
   Dices,
   X,
-  ChevronRight,
 } from "lucide-react-native";
 import { useBeacon } from "@/src/shared/store";
 import { useNow } from "@/src/shared/useNow";
@@ -159,7 +159,7 @@ export function StatusAttachmentPreview({
         )}
       </View>
       {(embedded || compact) && onPress && (
-        <ChevronRight size={16} color={colors.muted} />
+        <RowChevron color={colors.muted} />
       )}
     </Pressable>
   );

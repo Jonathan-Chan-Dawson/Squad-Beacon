@@ -130,9 +130,9 @@ export function peopleActivityLabel(preview: PeopleActivityPreview, now: number)
     return preview.role === "hosting" ? "Hosting now" : preview.role === "cohosting" ? "Co-hosting now" : "Now";
   const day = start.toDateString() === new Date(now).toDateString() ? "" : start.toLocaleDateString([], { weekday: "short" }) + " ";
   const time = day + start.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-  if (preview.role === "hosting") return "Hosting at " + time;
-  if (preview.role === "cohosting") return "Co-hosting at " + time;
-  if (preview.role === "going") return "Going at " + time;
+  if (preview.role === "hosting") return "Hosting · " + time;
+  if (preview.role === "cohosting") return "Co-hosting · " + time;
+  if (preview.role === "going") return "Going · " + time;
   return start.valueOf() - now <= 3600000 ? "Starting soon" : time;
 }
 

@@ -1,6 +1,7 @@
+import { RowChevron } from "@/src/shared/RowChevron";
 import React from "react";
 import { Pressable, Text, View } from "react-native";
-import { ChevronRight, type LucideIcon } from "lucide-react-native";
+import { type LucideIcon } from "lucide-react-native";
 import { useTheme } from "@/src/shared/ui";
 
 export function SettingsGroup({
@@ -17,9 +18,9 @@ export function SettingsGroup({
         accessibilityRole="header"
         style={{
           color: colors.muted,
-          fontSize: 13,
+          fontSize: 14, lineHeight: 20,
           fontWeight: "700",
-          paddingHorizontal: 12,
+          paddingHorizontal: 16,
           textTransform: "uppercase",
         }}
       >
@@ -90,7 +91,7 @@ export function SettingsRow({
       </View>
       {trailing ??
         (onPress ? (
-          <ChevronRight size={18} color={danger ? colors.red : colors.muted} />
+          <RowChevron color={danger ? colors.red : colors.muted} />
         ) : null)}
     </>
   );
@@ -100,7 +101,7 @@ export function SettingsRow({
     paddingVertical: 10,
     flexDirection: "row" as const,
     alignItems: "center" as const,
-    gap: 10,
+    gap: 12,
     borderBottomColor: colors.line,
     borderBottomWidth: last ? 0 : 0.5,
   };

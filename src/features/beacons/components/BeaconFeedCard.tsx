@@ -1,3 +1,4 @@
+import { RowChevron } from "@/src/shared/RowChevron";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   Pressable,
@@ -9,7 +10,6 @@ import {
 import {
   Bookmark,
   Check,
-  ChevronRight,
   CircleHelp,
   Flag,
   ListChecks,
@@ -538,7 +538,7 @@ function BeaconFeedCardBody({
                 {tool.label.replace(/^Checklist\s*/, "")} complete
               </Text>
             </View>
-            <ChevronRight size={16} color={colors.textSecondary} />
+            <RowChevron color={colors.textSecondary} />
           </Pressable>
         ) : null
       }

@@ -1,3 +1,4 @@
+import { RowChevron } from "@/src/shared/RowChevron";
 import { DiscoveryBeaconCard } from "@/src/features/discovery/DiscoveryBeaconCard";
 import { SemanticEmpty } from "@/src/features/onboarding/OnboardingUI";
 import { LoginToUse } from "@/src/features/auth/LoginToUse";
@@ -17,7 +18,6 @@ import Animated, {
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { router } from "expo-router";
 import {
-  ChevronRight,
   Library,
   MapPin,
   Settings,
@@ -614,7 +614,7 @@ export function ProfileExperience({
                     LIVE
                   </Text>
                 )}
-                <ChevronRight size={17} color={colors.textSecondary} />
+                <RowChevron color={colors.textSecondary} />
               </View>
               <View style={{ flexDirection: "row", gap: 12, alignItems: "center" }}>
                 <BeaconIcon mapIcon={featured.map_icon} emoji={featured.decoration_emoji} category={featured.category} size={52} />
@@ -693,7 +693,7 @@ export function ProfileExperience({
                         Shared {communityTypeLabel(context.entityType)}
                       </Txt>
                     </View>
-                    <ChevronRight size={18} color={colors.textSecondary} />
+                    <RowChevron color={colors.textSecondary} />
                   </MotionPressable>
                 ))}
                 {contexts.length > 2 && (

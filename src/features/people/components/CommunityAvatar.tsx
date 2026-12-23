@@ -75,7 +75,7 @@ export function CommunityAvatar({
       <Icon
         size={Math.round(size * 0.52)}
         color={colors.green}
-        accessible={false}
+        aria-hidden
       />
     </View>
   );

@@ -527,7 +527,7 @@ function Rewards({
         )}
         {tab === "Shop" && shopLocked ? (
           <View style={{ gap: 8 }}>
-            <Txt>Tap Mini Beacon 20 times to unlock Shop.</Txt>
+            <Txt>Open Profile and tap your Mini Beacon 20 times to unlock the Shop.</Txt>
             <Button
               compact
               title="Open Profile"

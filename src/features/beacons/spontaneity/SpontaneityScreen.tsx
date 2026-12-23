@@ -3,8 +3,11 @@ import { randomUUID } from "expo-crypto";
 import { router, useLocalSearchParams, useFocusEffect } from "expo-router";
 import {
   BookOpen,
-  ChevronDown,
-  ChevronUp,
+  SlidersHorizontal,
+  ExternalLink,
+  Share2,
+  Ellipsis,
+  Undo2,
   Coffee,
   Dices,
   Flag,
@@ -25,7 +28,10 @@ import {
 } from "@/src/features/planning/composerSession";
 import { Chip } from "@/src/shared/design-system";
 import { useBeacon } from "@/src/shared/store";
-import { Button, Field, Screen, useTheme } from "@/src/shared/ui";
+import { ActionRow } from "@/src/shared/ContextMenu";
+import { HomeAction } from "../components/HomeAction";
+import { BeaconCardArtwork } from "../components/BeaconCardArtwork";
+import { Button, Field, Screen, Sheet, useTheme } from "@/src/shared/ui";
 import {
   setCreationDraftField,
   startCreationDraft,
@@ -102,6 +108,7 @@ function Machine({
   const [vibe, setVibe] = useState<Vibe>("Random");
   const [filter, setFilter] = useState<ActivityFilter>("Any Activity");
   const [more, setMore] = useState(false);
+  const [options, setOptions] = useState(false);
   const [recent, setRecent] = useState<string[]>([initialQuest.id]);
   const [quest, setQuest] = useState<SideQuest>(initialQuest);
   const [title, setTitle] = useState(initialQuest.title);
@@ -119,20 +126,36 @@ function Machine({
   const choices = matchingQuests(vibe, filter);
   const changed =
     quest && (title !== quest.title || description !== quest.description);
-  const filteredOut = quest && (quest.id === "detour"
-    ? vibe !== "Random" || filter !== "Any Activity"
-    : !choices.includes(quest));
-  const FilterToggle = more ? ChevronUp : ChevronDown;
+  const filteredOut =
+    quest &&
+    (quest.id === "detour"
+      ? vibe !== "Random" || filter !== "Any Activity"
+      : !choices.includes(quest));
+  const [draftVibe, setDraftVibe] = useState<Vibe>(vibe);
+  const [draftFilter, setDraftFilter] = useState<ActivityFilter>(filter);
+  const [previous, setPrevious] = useState<{
+    quest: SideQuest;
+    title: string;
+    description: string;
+    twist: string;
+    recent: string[];
+    editing: boolean;
+  }>();
+  const activeFilters = [
+    vibe === "Random" ? "" : vibe,
+    filter === "Any Activity" ? "" : filter,
+  ].filter(Boolean);
   const wrap = {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: tokens.space.xs,
+    gap: tokens.space.sm,
   } as const;
   const onlyCurrentMatch = choices.length === 1 && !filteredOut && !!quest;
 
   function roll() {
     const next = rollQuest(choices, recent);
     if (!next) return;
+    setPrevious({ quest, title, description, twist, recent, editing });
     setRecent([next.id, ...recent].slice(0, 5));
     setQuest(next);
     setTwist("");
@@ -147,6 +170,19 @@ function Machine({
     .filter(Boolean)
     .join("\n\n");
   const tooLong = fullDescription.length > 500;
+  function restoreIdea() {
+    if (!previous) return;
+    setQuest(previous.quest);
+    setTitle(previous.title);
+    setDescription(previous.description);
+    setTwist(previous.twist);
+    setRecent(previous.recent);
+    setEditing(previous.editing);
+    setPrevious(undefined);
+    setConfirmReroll(false);
+    setError("");
+  }
+
   async function openDetour() {
     if (!quest || tooLong || !title.trim()) return;
     try {
@@ -161,7 +197,9 @@ function Machine({
         }),
       );
     } catch {
-      setError("Detour could not open. Install it or share this idea instead.");
+      setError(
+        "Detour could not open. Choose Share idea in Idea options instead.",
+      );
     }
   }
   function openEditor(kind: "beacon" | "ping") {
@@ -185,7 +223,11 @@ function Machine({
         const id = randomUUID();
         storeComposerSession(viewer, id, {
           ...(quest.id === "detour"
-            ? { title: title.trim(), body: fullDescription, category: quest.category }
+            ? {
+                title: title.trim(),
+                body: fullDescription,
+                category: quest.category,
+              }
             : questPing(quest, title, fullDescription)),
           ...composerTiming(Date.now()),
           audience: "friends",
@@ -221,7 +263,7 @@ function Machine({
             width: "100%",
             maxWidth: 480,
             alignSelf: "center",
-            gap: tokens.space.sm,
+            gap: tokens.space.row,
           }}
         >
           <View style={{ gap: tokens.space.xxs }}>
@@ -231,7 +273,7 @@ function Machine({
             <Text style={styles.muted}>
               {quest?.id === "detour"
                 ? `From Detour · Review before creating a ${incoming?.kind === "ping" ? "Ping" : "Beacon"}.`
-                : "Find your next little adventure."}
+                : "Pick an idea, then invite your people."}
             </Text>
           </View>
           {invalid && (
@@ -239,72 +281,156 @@ function Machine({
               This Detour link is invalid. Showing a fresh idea.
             </Text>
           )}
-          <View accessibilityLabel="Vibes" testID="quest-vibes" style={wrap}>
-            {vibes.map((choice) => {
-              const Icon = vibeIcons[choice];
-              return (
-                <Chip
-                  key={choice}
-                  label={choice === "Random" ? "Surprise me" : choice}
-                  selected={choice === vibe}
-                  icon={
-                    <Icon
-                      size={15}
-                      color={
-                        choice === vibe ? colors.accent : colors.textSecondary
-                      }
-                    />
-                  }
-                  onPress={() => {
-                    setVibe(choice);
-                    setConfirmReroll(false);
-                  }}
-                />
-              );
-            })}
-          </View>
-          <View style={{ alignSelf: "flex-start" }}>
+          <View
+            style={[
+              wrap,
+              { alignItems: "center", justifyContent: "space-between" },
+            ]}
+          >
             <Chip
-              label={filter === "Any Activity" ? "More options" : filter}
-              accessibilityLabel="More options"
+              label={
+                activeFilters.length
+                  ? activeFilters.join(" · ")
+                  : "Mood & activity"
+              }
+              icon={<SlidersHorizontal size={16} color={colors.accent} />}
+              selected={!!activeFilters.length}
+              accessibilityLabel="Mood and activity filters"
               accessibilityState={{ expanded: more }}
-              icon={<FilterToggle size={15} color={colors.textSecondary} />}
-              onPress={() => setMore(!more)}
+              onPress={() => {
+                setDraftVibe(vibe);
+                setDraftFilter(filter);
+                setMore(true);
+              }}
+            />
+            <HomeAction
+              plain
+              label="Idea options"
+              icon={<Ellipsis size={20} color={colors.textPrimary} />}
+              onPress={() => setOptions(true)}
             />
           </View>
-          {more && (
-            <View
-              accessibilityLabel="Activity filters"
-              testID="quest-activity-filters"
-              style={wrap}
-            >
-              {activityFilters.map((choice) => (
-                <Chip
-                  key={choice}
-                  label={choice}
-                  accessibilityLabel={`Activity filter: ${choice}`}
-                  selected={filter === choice}
-                  onPress={() => {
-                    setFilter(choice);
-                    setConfirmReroll(false);
-                  }}
-                />
-              ))}
+          <Sheet
+            title="Idea options"
+            visible={options}
+            onClose={() => setOptions(false)}
+          >
+            <ActionRow
+              label="Open in Detour"
+              detail="Continue in the Detour app"
+              icon={<ExternalLink size={20} color={colors.accent} />}
+              disabled={!title.trim() || tooLong}
+              onPress={() => {
+                setOptions(false);
+                void openDetour();
+              }}
+            />
+            <ActionRow
+              label="Share idea"
+              icon={<Share2 size={20} color={colors.accent} />}
+              disabled={!title.trim() || tooLong}
+              onPress={() => {
+                setOptions(false);
+                void Share.share({
+                  message: title.trim() + "\n" + fullDescription,
+                }).catch(() => setError("Sharing unavailable."));
+              }}
+            />
+          </Sheet>
+          <Sheet
+            visible={more}
+            title="Mood & activity"
+            onClose={() => setMore(false)}
+          >
+            <View style={{ gap: tokens.space.md }}>
+              <Text style={styles.h2}>What’s the mood?</Text>
+              <View
+                accessibilityLabel="Vibes"
+                testID="quest-vibes"
+                style={wrap}
+              >
+                {vibes.map((choice) => {
+                  const Icon = vibeIcons[choice];
+                  return (
+                    <Chip
+                      key={choice}
+                      label={choice === "Random" ? "Surprise me" : choice}
+                      selected={choice === draftVibe}
+                      icon={
+                        <Icon
+                          size={15}
+                          color={
+                            choice === draftVibe
+                              ? colors.accent
+                              : colors.textSecondary
+                          }
+                        />
+                      }
+                      onPress={() => {
+                        setDraftVibe(choice);
+                      }}
+                    />
+                  );
+                })}
+              </View>
+              <Text style={styles.h2}>Activity</Text>
+              <View
+                accessibilityLabel="Activity filters"
+                testID="quest-activity-filters"
+                style={wrap}
+              >
+                {activityFilters.map((choice) => (
+                  <Chip
+                    key={choice}
+                    label={choice}
+                    accessibilityLabel={`Activity filter: ${choice}`}
+                    selected={draftFilter === choice}
+                    onPress={() => {
+                      setDraftFilter(choice);
+                    }}
+                  />
+                ))}
+              </View>
+              <Button
+                title="Apply filters"
+                onPress={() => {
+                  setVibe(draftVibe);
+                  setFilter(draftFilter);
+                  setMore(false);
+                  setConfirmReroll(false);
+                }}
+              />
+              <Button
+                title="Reset filters"
+                secondary
+                compact
+                onPress={() => {
+                  setDraftVibe("Random");
+                  setDraftFilter("Any Activity");
+                }}
+              />
             </View>
-          )}
+          </Sheet>
           {quest && (
             <View
               testID="machine-quest"
               style={[
                 styles.card,
                 {
-                  gap: tokens.space.sm,
-                  borderColor: colors.border,
-                  backgroundColor: tokens.categories[quest.category].tint,
+                  gap: tokens.space.md,
+                  borderColor: editing ? colors.accent : colors.border,
+                  backgroundColor: colors.surface,
+                  overflow: "hidden",
                   padding: tokens.space.md,
                 },
               ]}
             >
+              <BeaconCardArtwork
+                category={quest.category}
+                variant={editing ? "Orbit" : "Constellation"}
+                integrated
+                quiet
+              />
               <Animated.View key={quest.id} entering={reveal}>
                 <QuestPreview
                   quest={quest}
@@ -319,9 +445,8 @@ function Machine({
                 </Text>
               )}
               <View style={wrap}>
-                <Button
-                  compact
-                  secondary
+                <HomeAction
+                  plain
                   title={twist ? "New twist" : "Add a twist"}
                   icon={<Dices size={15} color={colors.accent} />}
                   onPress={() =>
@@ -338,28 +463,13 @@ function Machine({
                     onPress={() => setTwist("")}
                   />
                 )}
-                <Button
-                  compact
-                  secondary
-                  title="Open in Detour"
-                  disabled={!title.trim() || tooLong}
-                  onPress={openDetour}
-                />
-                {!!error && (
-                  <Button
-                    compact
-                    secondary
-                    title="Share idea"
-                    onPress={() => {
-                      void Share.share({
-                        message: title + "\n" + fullDescription,
-                      }).catch(() => setError("Sharing unavailable."));
-                    }}
-                  />
-                )}
               </View>
               {editing && (
                 <View style={{ gap: tokens.space.sm }}>
+                  <View style={{flexDirection:"row",gap:8,alignItems:"center",borderTopWidth:1,borderColor:colors.border,paddingTop:12}}>
+                    <Dices size={18} color={colors.accent} />
+                    <Text style={styles.h2}>Make it yours</Text>
+                  </View>
                   <Field
                     label="Quest title"
                     value={title}
@@ -407,21 +517,37 @@ function Machine({
               </View>
             </View>
           ) : (
-            <View style={{ alignItems: "flex-start", gap: tokens.space.xs }}>
-              {filteredOut && (
-                <Text style={styles.label}>
-                  Your next roll will use the new filters.
-                </Text>
-              )}
-              <Button
-                compact
-                secondary
-                title={quest ? "Try another" : "Generate idea"}
-                onPress={() => (changed ? setConfirmReroll(true) : roll())}
+            filteredOut && (
+              <Text style={styles.muted}>
+                Your next idea will use the new filters.
+              </Text>
+            )
+          )}
+          <View
+            style={[
+              wrap,
+              { alignItems: "center", justifyContent: "space-between" },
+            ]}
+          >
+            {!!choices.length && !onlyCurrentMatch && !confirmReroll && (
+              <HomeAction
+                plain
+                title="Try another"
+                onPress={() =>
+                  changed || twist ? setConfirmReroll(true) : roll()
+                }
                 icon={<RotateCw size={16} color={colors.accent} />}
               />
-            </View>
-          )}
+            )}
+            {previous && !changed && !twist && !editing && (
+              <HomeAction
+                plain
+                title="Undo"
+                icon={<Undo2 size={16} color={colors.accent} />}
+                onPress={restoreIdea}
+              />
+            )}
+          </View>
           {quest && (
             <>
               {!editing && (
@@ -435,7 +561,8 @@ function Machine({
               <View style={wrap}>
                 {!editing && (
                   <Button
-                    title="Ask friends (Ping)"
+                    title="Ask friends"
+                    accessibilityLabel="Ask friends (Ping)"
                     compact
                     secondary
                     disabled={!viewer || !title.trim() || tooLong}

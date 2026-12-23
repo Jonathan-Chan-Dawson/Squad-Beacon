@@ -1,3 +1,4 @@
+import { RowChevron } from "@/src/shared/RowChevron";
 import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -89,9 +90,12 @@ export function ActivityDetailProgress({
             onPress={onOpenPeople}
             style={{ minHeight: 44, justifyContent: "center" }}
           >
-            <Text style={{ color: colors.textPrimary, ...(embedded ? type.secondary : type.headline), fontWeight: type.weight.semibold }}>
-              {safeCount} going{onOpenPeople ? " →" : ""}
-            </Text>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+              <Text style={{ color: colors.textPrimary, ...(embedded ? type.secondary : type.headline), fontWeight: type.weight.semibold }}>
+                {safeCount} going
+              </Text>
+              {onOpenPeople && <RowChevron compact color={colors.textSecondary} />}
+            </View>
             {embedded && safeCapacity != null && safeTarget == null && (
               <Text style={{ color: colors.textSecondary, ...type.caption }}>
                 {Math.max(0, safeCapacity - safeCount)} spots left

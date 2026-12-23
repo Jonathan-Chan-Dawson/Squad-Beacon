@@ -1,7 +1,8 @@
+import { RowChevron } from "@/src/shared/RowChevron";
 import React, { useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import * as Crypto from "expo-crypto";
-import { ChevronDown, ChevronRight, Package, Pencil, Trash2 } from "lucide-react-native";
+import { ChevronDown, Package, Pencil, Trash2 } from "lucide-react-native";
 import { useBeacon } from "@/src/shared/store";
 import { Button, Chips, Field, Sheet, Txt, useTheme } from "@/src/shared/ui";
 import type { Activity } from "@/src/shared/types";
@@ -11,7 +12,7 @@ import { beaconReadiness, canContribute, supplyRows, type SupplyRequest } from "
 export function BeaconReadiness({ activity, onNavigate }: { activity: Activity; onNavigate(tab: "People" | "Activity"): void }) {
   const { data, userId } = useBeacon(); const { colors, styles } = useTheme(); const [expanded,setExpanded] = useState(false);
   const rows = beaconReadiness(data, activity,userId); if (!rows.length) return null;
-  return <View style={[styles.card,{padding:12,gap:6}]}><Pressable accessibilityRole="button" accessibilityState={{expanded}} onPress={()=>setExpanded(!expanded)} style={{minHeight:44,flexDirection:"row",gap:9,alignItems:"center"}}><Package size={18} color={colors.green}/><Text style={[styles.label,{flex:1}]}>Preparation</Text><ChevronDown size={18} color={colors.muted}/></Pressable>{expanded ? rows.map(row=><Pressable key={row.id} accessibilityRole="button" onPress={()=>onNavigate(row.destination)} style={{minHeight:44,flexDirection:"row",alignItems:"center",gap:8}}><Text style={[styles.body,{flex:1}]}>{row.label}</Text><ChevronRight size={16} color={colors.green}/></Pressable>) : <Txt muted>{rows[0].label}{rows.length>1 ? ` · ${rows.length-1} more` : ""}</Txt>}</View>;
+  return <View style={[styles.card,{padding:12,gap:6}]}><Pressable accessibilityRole="button" accessibilityState={{expanded}} onPress={()=>setExpanded(!expanded)} style={{minHeight:44,flexDirection:"row",gap:9,alignItems:"center"}}><Package size={18} color={colors.green}/><Text style={[styles.label,{flex:1}]}>Preparation</Text><ChevronDown size={18} color={colors.muted}/></Pressable>{expanded ? rows.map(row=><Pressable key={row.id} accessibilityRole="button" onPress={()=>onNavigate(row.destination)} style={{minHeight:44,flexDirection:"row",alignItems:"center",gap:8}}><Text style={[styles.body,{flex:1}]}>{row.label}</Text><RowChevron color={colors.green} /></Pressable>) : <Txt muted>{rows[0].label}{rows.length>1 ? ` · ${rows.length-1} more` : ""}</Txt>}</View>;
 }
 export function BeaconSupplies({ activity }: { activity: Activity }) {
   const {data,userId,act}=useBeacon(); const {colors,styles}=useTheme(); const [editor,setEditor]=useState(false); const [editing,setEditing]=useState<SupplyRequest|null>(null); const [label,setLabel]=useState(""); const [kind,setKind]=useState<"group"|"personal">("group"); const [quantity,setQuantity]=useState("1"); const [claim,setClaim]=useState<string|null>(null); const [busy,setBusy]=useState(false); const lock=useRef(false); const [error,setError]=useState("");

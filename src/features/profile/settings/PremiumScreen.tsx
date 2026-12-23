@@ -182,17 +182,17 @@ export default function PremiumScreen() {
     justifyContent: "center" as const,
   };
   return (
-    <Screen title="Premium" eyebrow="" compactHeader create={false}>
+    <Screen title="Membership" eyebrow="" compactHeader create={false}>
       <View style={[styles.card, { gap: 12, padding: 16 }]}>
         <Text accessibilityRole="header" style={styles.label}>Your membership</Text>
         <PersonalMembershipSummary management />
-        <Txt muted>Unlock more ways to plan together.</Txt>
+        <Txt muted>Compare planning tools and limits.</Txt>
         <View style={{ gap: 8, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 10 }}>
           {([
             ["Beacon templates", usage.beacon_templates, entitlement.beaconTemplates],
             ["Plan templates", usage.plan_templates, entitlement.planTemplates],
           ] as const).map(([label, used, limit]) => (
-            <View key={label} style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: 6 }}>
+            <View key={label} style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: 8 }}>
               <Text style={styles.muted}>{label}</Text>
               <Text testID={`premium-usage-${label}`} style={styles.label}>
                 {used} / {limit ?? "Unlimited"}

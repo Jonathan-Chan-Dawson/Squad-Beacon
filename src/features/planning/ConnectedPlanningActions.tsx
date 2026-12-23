@@ -1,5 +1,7 @@
+import { BeaconCardArtwork } from "@/src/features/beacons/components/BeaconCardArtwork";
+import { RowChevron } from "@/src/shared/RowChevron";
 import {
-  CalendarCheck, CalendarDays, CheckCircle2, ChevronRight, ListChecks, MapPin, Radio, Sparkles,
+  CalendarCheck, CalendarDays, CheckCircle2, ListChecks, MapPin, Radio, Sparkles,
   SlidersHorizontal,
   MessageSquare, Users,
 } from "lucide-react-native";
@@ -82,15 +84,15 @@ export function LinkedPlanningBeacon({
   const open = () => router.push({ pathname: "/activity/[id]", params: { id: activity.id } });
   if (compact) return (
     <Pressable accessibilityRole="button" accessibilityLabel="View Beacon" accessibilityHint={activity.title}
-      onPress={open} style={{ flexDirection: "row", alignItems: "center", gap: 10, padding: 10, minHeight: 58,
+      onPress={open} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, minHeight: 68,
         borderRadius: 12, backgroundColor: c.surfaceRaised, borderWidth: 1, borderColor: c.border }}>
-      <BeaconIcon category={activity.category} mapIcon={activity.map_icon} emoji={activity.decoration_emoji} size={33} />
+      <BeaconIcon category={activity.category} mapIcon={activity.map_icon} emoji={activity.decoration_emoji} size={38} />
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         <Text style={[styles.label, { color: c.success }]}>Beacon created</Text>
         <Text style={[styles.body, { fontWeight: "700" }]}>{activity.title}</Text>
         <Txt muted>{role ? `${role} · ${when}` : when}</Txt>
       </View>
-      <ChevronRight size={16} color={c.accent} />
+      <RowChevron color={c.accent} />
     </Pressable>
   );
   return (
@@ -101,11 +103,12 @@ export function LinkedPlanningBeacon({
           {reviewConflict ? "Beacon created while you were reviewing" : "Beacon created"}
         </Text>
       </View>
-      <View style={{ backgroundColor: c.surfaceRaised, borderColor: c.border, borderWidth: 1, borderRadius: 18, padding: 16, gap: 15 }}>
+      <View style={{ backgroundColor: c.surfaceRaised, borderColor: c.border, borderWidth: 1, borderRadius: 16, padding: 16, gap: 16 }}>
+        <BeaconCardArtwork category={activity.category} accent={activity.decoration_accent} integrated quiet radius={16} />
         <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
           <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 160, minWidth: 0, gap: 5 }}>
             <Text style={[styles.label, { color: c.textSecondary }]}>{[activity.category, role].filter(Boolean).join(" · ")}</Text>
-            <Text accessibilityRole="header" style={[styles.h2, { color: c.textPrimary, fontSize: 25, lineHeight: 30 }]}>{activity.title}</Text>
+            <Text accessibilityRole="header" style={[styles.h2, { color: c.textPrimary, fontSize: 22, lineHeight: 28 }]}>{activity.title}</Text>
           </View>
           <View pointerEvents="none" aria-hidden importantForAccessibility="no-hide-descendants"
             style={{ width: 66, height: 75, alignItems: "center", paddingTop: 2 }}>

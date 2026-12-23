@@ -1,3 +1,4 @@
+import { RowChevron } from "@/src/shared/RowChevron";
 import { useConfirmation } from "@/src/shared/Dialogs";
 import React, { useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
@@ -5,7 +6,6 @@ import { router, useLocalSearchParams, type Href } from "expo-router";
 import {
   Bookmark,
   CalendarDays,
-  ChevronRight,
   FolderOpen,
   LayoutTemplate,
   Star,
@@ -216,7 +216,7 @@ export default function MyCollectionScreen() {
                           {detail}
                         </Text>
                       </View>
-                      <ChevronRight size={18} color={colors.textSecondary} />
+                      <RowChevron color={colors.textSecondary} />
                     </Pressable>
                   ),
                 )}

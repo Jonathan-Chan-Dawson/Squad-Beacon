@@ -51,7 +51,7 @@ export function BeaconMessagePreview({ body }: { body: string }) {
       </Text>
       <Text
         numberOfLines={1}
-        style={{ color: colors.textSecondary, fontSize: 12 }}
+        style={{ color: colors.textSecondary, fontSize: 13 }}
       >
         {new Date(beacon.starts_at).toLocaleString([], {
           month: "short",
@@ -59,7 +59,7 @@ export function BeaconMessagePreview({ body }: { body: string }) {
           hour: "numeric",
           minute: "2-digit",
         })}{" "}
-        · View Beacon ›
+        · View Beacon
       </Text>
     </MotionPressable>
   );

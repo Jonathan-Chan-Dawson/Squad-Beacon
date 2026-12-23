@@ -1,3 +1,4 @@
+import PickerField from "@/components/PickerField";
 import React, { useState } from "react";
 import { Text, View } from "react-native";
 import { useTheme } from "@/src/shared/ui";
@@ -15,7 +16,7 @@ export default function DateField({
   showTimezone = true,
   onValidityChange,
 }: DateTimeFieldProps) {
-  const { semanticColors: colors, styles, resolvedAppearance } = useTheme();
+  const { styles } = useTheme();
   const source = value + ":" + timezone;
   const [edit, setEdit] = useState(() => ({
     source,
@@ -25,49 +26,59 @@ export default function DateField({
   if (edit.source !== source)
     setEdit({ source, local: localDateTimeField(value, timezone), error: "" });
   const { local, error } = edit;
+  const fieldLabel =
+    label === "Starts" ? "Start" : label === "Ends" ? "End" : label;
+  const [day, time] = local.split("T");
+  function change(next: string) {
+    try {
+      const instant =
+        next === localDateTimeField(value, timezone) && next
+          ? value
+          : parseLocalDateTimeField(next, timezone);
+      setEdit({ source, local: next, error: "" });
+      onChange(instant);
+      onValidityChange?.(true);
+    } catch (failure) {
+      setEdit({
+        source,
+        local: next,
+        error:
+          failure instanceof Error
+            ? failure.message
+            : "Choose a valid date and time.",
+      });
+      onValidityChange?.(false);
+    }
+  }
   return (
-    <View style={{ gap: 4 }}>
+    <View style={{ gap: 6 }}>
       <Text style={styles.label}>{label}</Text>
-      {showTimezone && <Text style={styles.muted}>{timezone}</Text>}
-      <input
-        aria-label={label}
-        aria-invalid={!!error}
-        type="datetime-local"
-        value={local}
-        onChange={(event) => {
-          setEdit({ source, local: event.target.value, error: "" });
-          try {
-            const instant = parseLocalDateTimeField(
-              event.target.value,
-              timezone,
-            );
-            onChange(instant);
-            onValidityChange?.(true);
-          } catch (failure) {
-            setEdit({
-              source,
-              local: event.target.value,
-              error:
-                failure instanceof Error
-                  ? failure.message
-                  : "Choose a valid date and time.",
-            });
-            onValidityChange?.(false);
+      <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
+        <PickerField
+          compact
+          label={fieldLabel + " date"}
+          value={day}
+          onChange={(v) => change(v + "T" + (time || "12:00"))}
+        />
+        <PickerField
+          compact
+          label={fieldLabel + " time"}
+          mode="time"
+          value={time || ""}
+          onChange={(v) =>
+            change(
+              (day ||
+                localDateTimeField(new Date().toISOString(), timezone).slice(
+                  0,
+                  10,
+                )) +
+                "T" +
+                v,
+            )
           }
-        }}
-        style={{
-          minHeight: 44,
-          width: "100%",
-          boxSizing: "border-box",
-          borderRadius: 10,
-          border: "1px solid " + (error ? colors.danger : colors.border),
-          background: colors.surface,
-          color: colors.textPrimary,
-          padding: "10px 12px",
-          font: "inherit",
-          colorScheme: resolvedAppearance,
-        }}
-      />
+        />
+      </View>
+      {showTimezone && <Text style={styles.muted}>{timezone}</Text>}
       {!!error && (
         <Text accessibilityRole="alert" style={styles.error}>
           {error}

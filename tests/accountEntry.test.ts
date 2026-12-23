@@ -195,3 +195,13 @@ test("entry intent preserves supported parameters, rejects external paths and cl
   clearEntryIntent();
   assert.equal(consumeEntryIntent(), "/activities");
 });
+
+test("Map handoff keeps one explicit destination once and drops unrelated parameters", () => {
+  for (const key of ["beacon", "person", "mapPlan", "mapThread"]) {
+    rememberEntryIntent("/", { [key]: "sample-id", token: "ignore" });
+    assert.equal(consumeEntryIntent(), "/?" + key + "=sample-id");
+    assert.equal(consumeEntryIntent(), "/activities");
+  }
+  rememberEntryIntent("/", { beacon: "bad&person=someone", search: "yes" });
+  assert.equal(consumeEntryIntent(), "/?search=yes");
+});

@@ -11,7 +11,7 @@ import {
   Check,
   ChevronDown,
   ChevronUp,
-  Coffee,
+  MessageCircleMore,
   Dumbbell,
   Gamepad2,
   Palette,
@@ -45,7 +45,7 @@ const categoryIcons = {
   Study: BookOpen,
   Gaming: Gamepad2,
   Creative: Palette,
-  Social: Coffee,
+  Social: MessageCircleMore,
   Other: Sparkles,
 };
 

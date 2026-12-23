@@ -1,8 +1,8 @@
+import { RowChevron } from "@/src/shared/RowChevron";
 import { CommunityAvatar } from "../components/CommunityAvatar";
 import React, { useState } from "react";
 import {
   Building2,
-  ChevronRight,
   Layers3,
   UsersRound,
 } from "lucide-react-native";
@@ -280,7 +280,7 @@ export function SocialCommunityInlinePreview({
               {parentOrganization?.name ?? parentSpace?.name}
             </Text>
           </View>
-          <ChevronRight size={17} color={colors.muted} />
+          <RowChevron color={colors.muted} />
         </Pressable>
       ) : null}
       {linkedSpaces.length + linkedSquads.length > 0 ? (
@@ -310,7 +310,7 @@ export function SocialCommunityInlinePreview({
               <Text style={[styles.body, { flex: 1 }]} numberOfLines={1}>
                 {row.name}
               </Text>
-              <ChevronRight size={17} color={colors.muted} />
+              <RowChevron color={colors.muted} />
             </Pressable>
           ))}
           {linkedSquads
@@ -335,7 +335,7 @@ export function SocialCommunityInlinePreview({
                 <Text style={[styles.body, { flex: 1 }]} numberOfLines={1}>
                   {row.name}
                 </Text>
-                <ChevronRight size={17} color={colors.muted} />
+                <RowChevron color={colors.muted} />
               </Pressable>
             ))}
         </View>
@@ -367,7 +367,7 @@ export function SocialCommunityInlinePreview({
                   {new Date(activity.starts_at).toLocaleString()}
                 </Text>
               </View>
-              <ChevronRight size={17} color={colors.muted} />
+              <RowChevron color={colors.muted} />
             </Pressable>
           ))}
         </View>

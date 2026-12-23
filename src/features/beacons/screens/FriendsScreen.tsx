@@ -105,6 +105,10 @@ export default function FriendsScreen() {
     ), [category, data, userId]);
   const query = browse.query.trim();
   const needsGroupDetails = showGroups || (category === "All" && !!query);
+  // Only snapshot changes can change eligibility. Search edits reuse these memberships.
+  const eligibleGroups = useMemo(() => needsGroupDetails
+    ? allowedGroups.map((group) => ({ group, eligible: filteredFriendIds(data, userId, { group }) }))
+    : [], [allowedGroups, data, needsGroupDetails, userId]);
   const groups = useMemo(() => {
     if (!needsGroupDetails) return [];
     const baseFriends = filterSocialFriends(friends, data, userId, {
@@ -121,8 +125,7 @@ export default function FriendsScreen() {
         friend.currentBeacon?.activity.title ?? friend.beacon?.title ?? "",
       ),
     ).map((friend) => friend.id)) : null;
-    return allowedGroups.map((group) => {
-      const eligible = filteredFriendIds(data, userId, { group });
+    return eligibleGroups.map(({ group, eligible }) => {
       const nameMatches = !query || matchesSearch(query, group.name);
       const members = baseFriends.filter((friend) =>
         eligible.has(friend.id) && (nameMatches || matchingFriends?.has(friend.id)),
@@ -130,7 +133,7 @@ export default function FriendsScreen() {
       return { ...group, members, nameMatches };
     })
     .filter((group) => group.nameMatches || group.members.length > 0);
-  }, [allowedGroups, browse.filter, browse.scope, data, friends, needsGroupDetails, query, userId]);
+  }, [eligibleGroups, browse.filter, browse.scope, data, friends, needsGroupDetails, query, userId]);
   const groupCount = needsGroupDetails ? groups.length : allowedGroups.length;
   const listName = data.lists.find(
     (item) => item.id === browse.scope.slice(7) && item.owner_id === userId,
@@ -317,12 +320,11 @@ export default function FriendsScreen() {
                 {available} available
               </Text>
               {" · "}
-              {inBeacons} in Beacons{" · "}
-              {controller.scoped.length} friends
+              {inBeacons} in Beacons
             </Text>
           </View>
           <HomeAction
-            title="Add Friends"
+            title="Add friends"
             onPress={() => router.push("/find-friends")}
           />
         </View>
@@ -390,7 +392,7 @@ export default function FriendsScreen() {
                 <Search
                   size={17}
                   color={colors.textSecondary}
-                  accessible={false}
+                  aria-hidden
                 />
                 <TextInput
                   accessibilityLabel="Search people and groups"
@@ -472,7 +474,7 @@ export default function FriendsScreen() {
                   onPress={() => setFriendsOpen(!friendsOpen)}
                 />
               )}
-              {friendControls}
+              {showFriends && friendsOpen && friendControls}
             </View>
           }
           ListEmptyComponent={

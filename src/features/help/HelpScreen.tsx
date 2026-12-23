@@ -1,7 +1,8 @@
+import { RowChevron } from "@/src/shared/RowChevron";
 import React, { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { router, useLocalSearchParams, type Href } from "expo-router";
-import { ChevronDown, ChevronRight } from "lucide-react-native";
+import { ChevronDown, ChevronUp } from "lucide-react-native";
 import { Button, Field, Screen, Txt, useTheme } from "@/src/shared/ui";
 import { matchesSearch } from "@/src/shared/search";
 import { tipCopy, SemanticEmpty } from "@/src/features/onboarding/OnboardingUI";
@@ -105,7 +106,7 @@ export default function HelpScreen() {
             onPress={() => setTourOpen(!tourOpen)}
           >
             <Text style={[styles.h2, { flex: 1 }]}>Quick Tour</Text>
-            {tourOpen ? <ChevronDown size={18} color={colors.muted} /> : <ChevronRight size={18} color={colors.muted} />}
+            {tourOpen ? <ChevronUp size={18} color={colors.muted} /> : <ChevronDown size={18} color={colors.muted} />}
           </Pressable>
           {tourOpen && (Object.keys(tutorials) as Tutorial[]).map((item) => (
             <Button key={item} compact secondary title={`Replay ${tutorials[item].label} tutorial`} onPress={() => setTutorial(item)} />
@@ -128,7 +129,7 @@ export default function HelpScreen() {
                 <Text style={[styles.h2, { fontSize: 16 }]}>{label}</Text>
                 <Txt muted>{body}</Txt>
               </View>
-              <ChevronRight size={18} color={colors.muted} />
+              <RowChevron color={colors.muted} />
             </Pressable>
           ))}
         </View>
@@ -173,7 +174,7 @@ export default function HelpScreen() {
               {open ? (
                 <ChevronDown size={18} color={colors.muted} />
               ) : (
-                <ChevronRight size={18} color={colors.muted} />
+                <RowChevron color={colors.muted} />
               )}
             </Pressable>
             {open ? (
