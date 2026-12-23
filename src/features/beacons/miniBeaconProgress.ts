@@ -30,12 +30,3 @@ export function miniBeaconBatchTenths(lifetimeTaps: number, count: number, stage
     tenths += Math.round(10 * miniBeaconRateUnits(lifetimeTaps + tap, stage));
   return tenths;
 }
-
-export function miniBeaconTapUnits(lifetimeTaps: number, count: number, stage: number, remainder: number) {
-  return Array.from({ length: count }, (_, index) => {
-    remainder += Math.round(10 * miniBeaconRateUnits(lifetimeTaps + index, stage));
-    const units = Math.floor(remainder / 10);
-    remainder %= 10;
-    return units;
-  });
-}

@@ -430,6 +430,12 @@ export function BeaconProvider({ children }: { children: React.ReactNode }) {
           throw failure;
         }
         setData(next);
+        if (action === "demo_rewards_tap" && next.demo_rewards) {
+          return {
+            coin_units: next.demo_rewards.balance - (baseData.demo_rewards?.balance ?? 0),
+            unlocked: !baseData.demo_rewards?.stage && !!next.demo_rewards.stage,
+          };
+        }
         reportActionFeedback(baseData, next, DEMO_ID, action, payload);
         if (atomic) {
           const created=next.activities.find((item)=>!baseData.activities.some((previous)=>previous.id===item.id));

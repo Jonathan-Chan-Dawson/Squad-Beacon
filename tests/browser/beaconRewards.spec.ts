@@ -101,11 +101,11 @@ for (const appearance of ["light", "dark"] as const) {
       await tap.evaluate((button) => {
         for (let press = 0; press < 10; press++) button.click();
       });
+      await expect(page.getByTestId("mini-beacon-tap-count")).toHaveText("×10");
       await expect(page.getByTestId("mini-beacon-tap-feedback")).toHaveCount(0);
       await expect(shop).toHaveCount(0);
       tapResponse.resolve();
-      await expect(page.getByTestId("mini-beacon-tap-feedback").first()).toHaveText("+0.001");
-      await expect(page.getByTestId("mini-beacon-tap-feedback").nth(1)).toHaveText("+0.001");
+      await expect(page.getByTestId("mini-beacon-tap-feedback")).toHaveText("+0.01");
       await expect(page.getByTestId("mini-beacon-tap-feedback").first()).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
       await expect(shop).toHaveCount(0);
       await tap.evaluate((button) => {

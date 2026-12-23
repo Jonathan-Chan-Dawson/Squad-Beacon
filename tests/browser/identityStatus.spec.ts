@@ -38,7 +38,10 @@ test("Profile keeps the Mini Beacon interaction beside Shop and Score lives in R
   const shop = identity.getByRole("button", { name: "Open Shop" });
   await expect(tap).toBeVisible();
   await expect(identity.getByTestId("profile-shop-locked")).toBeVisible();
-  for (let count = 0; count < 20; count++) await tap.click();
+  await tap.evaluate((button) => {
+    for (let count = 0; count < 20; count++) button.click();
+  });
+  await expect(identity.getByTestId("mini-beacon-tap-count")).toHaveText("×20");
   await expect(shop).toBeVisible();
   await expect(identity.getByTestId("profile-beacon-xp")).toHaveText(/1,?500 XP/);
   const noteBox = (await identity.getByTestId("living-status-message").boundingBox())!;
@@ -50,7 +53,7 @@ test("Profile keeps the Mini Beacon interaction beside Shop and Score lives in R
   expect((await tap.boundingBox())!.width).toBeGreaterThanOrEqual(44);
   expect((await shop.boundingBox())!.width).toBeGreaterThanOrEqual(44);
   await tap.click();
-  await expect(identity.getByText(/^\+[\d.]+$/).last()).toBeVisible();
+  await expect(identity.getByTestId("mini-beacon-tap-feedback")).toHaveText(/^\s*\+[\d.]+$/);
   await expect(page).toHaveURL(/\/profile$/);
   await tap.click({ delay: 650 });
   const info = page.getByRole("dialog", { name: "Mini Beacon" });
