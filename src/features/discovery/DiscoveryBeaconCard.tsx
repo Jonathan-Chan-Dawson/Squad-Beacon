@@ -6,7 +6,7 @@ import {
   ChevronDown,
   Clock3,
   MapPin,
-  Maximize2,
+  Expand,
   Route,
 } from "lucide-react-native";
 import { Card, useDesignTheme } from "@/src/shared/design-system";
@@ -23,7 +23,7 @@ import {
   type DiscoveryCardCapacity,
 } from "./discoveryCardPresentation";
 
-export type BeaconCardDensity = "standard" | "compact" | "mini";
+export type BeaconCardDensity = "standard" | "compact" | "mini" | "nearby";
 
 export type CardPlanContext = {
   title: string;
@@ -109,6 +109,7 @@ export function DiscoveryBeaconCard({
 }: DiscoveryBeaconCardProps) {
   const { colors, tokens } = useDesignTheme();
   const { fontScale } = useWindowDimensions();
+  const nearby = density === "nearby";
   const mini = density === "mini";
   const compact = density === "compact";
   const titleText = mapBeaconTitle(
@@ -117,9 +118,9 @@ export function DiscoveryBeaconCard({
     planContext?.stepIndex,
   ).title;
   const accent = relationshipColor ?? colors.accent;
-  const iconSize = mini ? 32 : compact ? 38 : 42;
-  const glyphSize = mini ? 19 : compact ? 22 : 25;
-  const metadata = { ...(mini || compact ? tokens.type.compact : tokens.type.secondary), color: colors.textSecondary };
+  const iconSize = mini || nearby ? 32 : compact ? 38 : 42;
+  const glyphSize = mini || nearby ? 19 : compact ? 22 : 25;
+  const metadata = { ...(mini || nearby || compact ? tokens.type.compact : tokens.type.secondary), color: colors.textSecondary };
   const when = isLive ? whenLabel?.replace(/^live\s*[·-]\s*/i, "") : whenLabel;
   const status = statusLabel?.trim();
   const stop = planContext?.stop;
@@ -143,11 +144,11 @@ export function DiscoveryBeaconCard({
   const heading = (
     <Text
       accessibilityRole="header"
-      numberOfLines={fontScale > 1.25 ? undefined : 2}
+      numberOfLines={fontScale > 1.25 ? undefined : nearby ? 1 : 2}
       style={{
         ...tokens.type.titleSmall,
-        fontSize: mini ? 15 : compact ? 17 : 18,
-        lineHeight: mini ? 20 : compact ? 22 : 24,
+        fontSize: mini || nearby ? 15 : compact ? 17 : 18,
+        lineHeight: mini || nearby ? 20 : compact ? 22 : 24,
         color: colors.textPrimary,
         fontWeight: "700",
       }}
@@ -213,6 +214,7 @@ export function DiscoveryBeaconCard({
             )}
             <Text
               testID="discovery-timing"
+              numberOfLines={nearby && fontScale <= 1.25 ? 1 : undefined}
               style={[metadata, { flexShrink: 1 }]}
             >
               {when}
@@ -236,28 +238,31 @@ export function DiscoveryBeaconCard({
       </View>
     ) : null;
 
-  if (mini || (compact && !mapPreview && !primaryAction && !actionShortcuts && !headerAccessory && !context && !socialAvatars && !planContext && !menu && !smartFeature && !communityContext && !feedback && !shortcutActions)) {
+  if (nearby || mini || (compact && !mapPreview && !primaryAction && !actionShortcuts && !headerAccessory && !context && !socialAvatars && !planContext && !menu && !smartFeature && !communityContext && !feedback && !shortcutActions)) {
     const row = {
       flexDirection: "row" as const,
       alignItems: "center" as const,
       gap: 8,
-      minHeight: mini ? 60 : 68,
+      minHeight: nearby ? 52 : mini ? 60 : 68,
       borderRadius: 12,
-      paddingHorizontal: mini ? 16 : 12,
-      paddingVertical: 8,
+      paddingHorizontal: nearby ? 8 : mini ? 16 : 12,
+      paddingVertical: nearby ? 5 : 8,
       backgroundColor: colors.surfaceRaised,
     };
     const content = (
       <>
         <BeaconCardArtwork category={category} accent={decorationAccent} tint={cosmeticTint} variant={artworkVariant} integrated quiet radius={12} />
         {identityIcon}
-        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+        <View style={{ flex: 1, minWidth: 0, gap: nearby ? 0 : 2 }}>
           {heading}
           {timeAndStatus}
           {!mini && locationLabel ? (
-            <Text numberOfLines={1} style={metadata}>
-              {locationLabel}
-            </Text>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+              {nearby && <MapPin size={13} color={colors.textSecondary} />}
+              <Text numberOfLines={1} style={[metadata, { flexShrink: 1 }]}>
+                {locationLabel}
+              </Text>
+            </View>
           ) : null}
         </View>
         {onDetails &&
@@ -389,7 +394,7 @@ export function DiscoveryBeaconCard({
                   opacity: pressed ? 0.7 : 1,
                 })}
               >
-                <Maximize2 size={18} color={colors.textSecondary} />
+                <Expand size={18} color={colors.textSecondary} />
               </Pressable>
             )}
             {menu}

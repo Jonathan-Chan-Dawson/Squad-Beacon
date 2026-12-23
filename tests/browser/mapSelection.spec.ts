@@ -41,6 +41,7 @@ async function enter(page: Page, dark: boolean) {
     )
     .toBe(true);
   await demo.click();
+  await page.getByRole("tab", { name: "Map", exact: true }).click();
   await expect(page.locator(".leaflet-container")).toBeVisible();
   let previous = "",
     stable = 0;
@@ -310,7 +311,7 @@ test("public selection stays coarse and anchored without changing the area", asy
   await stayedStill(page, before);
 });
 
-test("cluster Info preserves selection and explicit Zoom to Fit still moves the camera", async ({
+test("cluster opens in place and Zoom to Fit moves the camera in one tap", async ({
   page,
 }, info) => {
   await page.setViewportSize({ width: 720, height: 900 });
@@ -325,11 +326,14 @@ test("cluster Info preserves selection and explicit Zoom to Fit still moves the 
   await cluster.click();
   const explorer = page.getByTestId("map-nearby-panel");
   await expect(explorer).toBeVisible();
-  await explorer
-    .getByRole("button", { name: "Cluster info & actions", exact: true })
-    .click();
+  const results = explorer.locator("div").filter({ visible: true });
+  expect(await results.evaluateAll((nodes) => nodes.some((node) => {
+    const style = getComputedStyle(node);
+    return style.overflowY === "auto" && style.scrollbarWidth === "thin" &&
+      style.scrollbarColor !== "auto";
+  }))).toBe(true);
   await stayedStill(page, before);
-  await page.getByRole("button", { name: "Zoom to fit", exact: true }).click();
+  await explorer.getByRole("button", { name: "Zoom to fit", exact: true }).click();
   await expect.poll(() => camera(page)).not.toBe(before);
   await expect(explorer).toBeVisible();
   await explorer.getByRole("button", { name: "Close Nearby", exact: true }).click();

@@ -1,8 +1,8 @@
 import { followedBeaconIds } from "@/src/features/discovery/beaconTopics";
 import type { PublicBeaconSummary } from "@/src/features/discovery/types";
-import React, { useRef, useState } from "react";
+import React, { useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View, type ViewStyle } from "react-native";
-import { Info, Maximize2, Search } from "lucide-react-native";
+import { Expand, Search } from "lucide-react-native";
 import { cardPresentation as card } from "@/src/theme/cardPresentation";
 import { useBeacon } from "@/src/shared/store";
 import { useNow } from "@/src/shared/useNow";
@@ -25,7 +25,6 @@ import {
   MapTooltipControl,
   MapTooltipClose,
 } from "./MapTooltipShell";
-import { ActionRow, ContextMenu } from "@/src/shared/ContextMenu";
 import { matchesSearch } from "@/src/shared/search";
 import { PlanningPinFace } from "./components/PlanningPinFace";
 import type { MapContextPoint } from "./contextFilters";
@@ -62,8 +61,6 @@ export function MapNearbyPanel({
   const mapNow = useNow();
   const authorizedAvailability = userId && data.viewer_id === userId ? data.presence : undefined;
   const now = Math.max(mapNow, useAvailabilityNow(nextAvailabilityExpiry(authorizedAvailability, mapNow)));
-  const [infoOpen, setInfoOpen] = useState(false);
-  const infoAnchor = useRef<View>(null);
   const [expanded, setExpanded] = useState(false);
   const [query, setQuery] = useState("");
   const [selectedTab, setTab] = useState<"Beacons" | "Friends" | "Planning">(
@@ -123,14 +120,11 @@ export function MapNearbyPanel({
         <MapTooltipHeader
           controls={
             <>
-              <View ref={infoAnchor} collapsable={false}>
-                <MapTooltipControl
-                  label="Cluster info & actions"
-                  onPress={() => setInfoOpen(true)}
-                  icon={<Info size={18} color={colors.ink} />}
-                  expanded={infoOpen}
-                />
-              </View>
+              <MapTooltipControl
+                label="Zoom to fit"
+                onPress={onFit}
+                icon={<Expand size={18} color={colors.ink} />}
+              />
               <MapTooltipClose label="Close Nearby" onClose={onClose} />
             </>
           }
@@ -151,7 +145,7 @@ export function MapNearbyPanel({
               onChangeText={setQuery}
               placeholder="Search this cluster"
               placeholderTextColor={colors.muted}
-              style={{ flex: 1, minWidth: 0, minHeight: card.touchTarget, color: colors.ink, ...tokens.type.secondary }}
+              style={{ flex: 1, minWidth: 0, minHeight: 38, color: colors.ink, ...tokens.type.secondary }}
             />
           </View>
         )}
@@ -159,7 +153,7 @@ export function MapNearbyPanel({
           <View
             accessibilityRole="tablist"
             accessibilityLabel="Nearby sections"
-            style={{ flexDirection: "row", gap: card.rowGap, borderBottomWidth: 1, borderColor: colors.line }}
+            style={{ flexDirection: "row", gap: 2, borderBottomWidth: 1, borderColor: colors.line }}
           >
             {sections.map((value) => (
               <Pressable
@@ -170,8 +164,9 @@ export function MapNearbyPanel({
                 accessibilityState={{ selected: tab === value }}
                 onPress={() => setTab(value)}
                 style={({ pressed }) => ({
-                  paddingHorizontal: card.rowGap,
-                  minHeight: card.touchTarget,
+                  flex: 1,
+                  minWidth: 0,
+                  minHeight: 40,
                   alignItems: "center",
                   justifyContent: "center",
                   borderBottomWidth: 2,
@@ -179,7 +174,7 @@ export function MapNearbyPanel({
                   opacity: pressed ? 0.7 : 1,
                 })}
               >
-                <Text style={[tokens.type.secondary, { color: tab === value ? colors.primary : colors.muted, fontWeight: "600" }]}>
+                <Text numberOfLines={1} style={[tokens.type.compact, { color: tab === value ? colors.primary : colors.muted, fontWeight: "600" }]}>
                   {value} {counts[value]}
                 </Text>
               </Pressable>
@@ -210,7 +205,7 @@ export function MapNearbyPanel({
                   <DiscoveryBeaconCard
                     key={activity.id}
                     activityId={activity.id}
-                    density="compact"
+                    density="nearby"
                     title={activity.title}
                     category={activity.category}
                     mapIcon={activity.map_icon}
@@ -234,7 +229,7 @@ export function MapNearbyPanel({
                 <DiscoveryBeaconCard
                   key={row.activity_id}
                   activityId={row.activity_id}
-                  density="compact"
+                  density="nearby"
                   title={row.title}
                   category={row.category}
                   mapIcon={row.map_icon}
@@ -296,25 +291,6 @@ export function MapNearbyPanel({
           )}
         </ScrollView>
       </MapTooltipShell>
-      <ContextMenu
-        title="Nearby"
-        visible={infoOpen}
-        anchorRef={infoAnchor}
-        onClose={() => setInfoOpen(false)}
-      >
-        <Text style={styles.muted}>
-          {beacons.length + publicBeacons.length} Beacons · {people.length}{" "}
-          friends nearby{planningPoints.length ? ` · ${planningPoints.length} planning` : ""}. Proximity does not indicate attendance.
-        </Text>
-        <ActionRow
-          label="Zoom to fit"
-          icon={<Maximize2 size={18} color={colors.ink} />}
-          onPress={() => {
-            setInfoOpen(false);
-            onFit();
-          }}
-        />
-      </ContextMenu>
     </View>
   );
 }
