@@ -135,7 +135,7 @@ export function MapTooltipButton({
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={{
+      style={({ pressed }) => ({
         minHeight: mapTooltip.actionHeight,
         paddingHorizontal: mapTooltip.actionPadding,
         flexDirection: "row",
@@ -146,8 +146,8 @@ export function MapTooltipButton({
         borderWidth: 1,
         borderColor: secondary ? colors.line : colors.green,
         backgroundColor: secondary ? colors.bg : colors.green,
-        opacity: disabled ? 0.5 : 1,
-      }}
+        opacity: disabled ? 0.5 : pressed ? 0.75 : 1,
+      })}
     >
       {icon}
       <Text

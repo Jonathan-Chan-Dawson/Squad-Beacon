@@ -8,6 +8,8 @@ import {
   CheckCircle2,
   CircleHelp,
   MinusCircle,
+  MessageCircle,
+  UserRound,
 } from "lucide-react-native";
 import { ProfileAvatar } from "@/src/features/profile/ProfileAvatar";
 import {
@@ -40,7 +42,7 @@ export function MapPersonPreview({
   onBeacon(id: string): void;
 }) {
   const { data, userId, act } = useBeacon();
-  const { styles, colors, tokens } = useTheme();
+  const { styles, colors, tokens, semanticColors } = useTheme();
   const mapNow = useNow();
   const presence = data.viewer_id === userId ? data.presence?.find((row) => row.owner_id === personId) : undefined;
   const now = Math.max(mapNow, useAvailabilityNow(Date.parse(presence?.availability_until ?? ""), !!presence));
@@ -112,7 +114,7 @@ export function MapPersonPreview({
     ? Math.max(0, Math.floor((now - Date.parse(location.updated_at)) / 60000))
     : null;
   return (
-    <MapTooltipShell testID="map-person-preview" gap={card.inlineGap}>
+    <MapTooltipShell testID="map-person-preview" gap={4} paddingTop={6}>
       <MapTooltipHeader
         controls={
           <MapTooltipClose label="Close person preview" onClose={onClose} />
@@ -124,12 +126,12 @@ export function MapPersonPreview({
               padding: 2,
               borderRadius: 24,
               borderWidth: 1,
-              borderColor: selection.canMessage ? "#77B9FA" : colors.line,
+              borderColor: selection.canMessage ? semanticColors.accent : colors.line,
             }}
           >
             <ProfileAvatar profile={profile} size={mapTooltip.avatarSize} status={selection.availability} />
           </View>
-          <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+          <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
             <Text
               accessibilityRole="header"
               numberOfLines={solo ? 2 : 1}
@@ -177,7 +179,7 @@ export function MapPersonPreview({
           gap: 5,
           backgroundColor: availabilityToken.tint,
           paddingHorizontal: 8,
-          paddingVertical: 4,
+          paddingVertical: 2,
           borderRadius: 12,
           maxWidth: "100%",
         }}
@@ -225,7 +227,7 @@ export function MapPersonPreview({
         </Text>
       )}
       {solo && (
-        <View testID="map-solo-activity" style={{ gap: card.inlineGap, padding: card.rowGap, borderRadius: card.insetRadius, backgroundColor: colors.surfaceRaised }}>
+        <View testID="map-solo-activity" style={{ gap: card.inlineGap, padding: 6, borderRadius: card.insetRadius, backgroundColor: colors.surfaceRaised }}>
           <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
             <BeaconIcon mapIcon={solo.map_icon} emoji={solo.decoration_emoji} category={solo.category} size={26} />
             <Text
@@ -263,7 +265,7 @@ export function MapPersonPreview({
             flexDirection: "row",
             alignItems: "center",
             gap: card.rowGap,
-            padding: card.rowGap,
+            padding: 6,
             minHeight: 48,
             borderWidth: 1,
             borderColor: colors.line,
@@ -294,6 +296,7 @@ export function MapPersonPreview({
           <View style={{ flex: 1 }}>
             <MapTooltipButton
               title="Message"
+              icon={<MessageCircle size={15} color={colors.ink} />}
               accessibilityLabel={`Message ${profile.name}`}
               secondary
               compact
@@ -328,7 +331,9 @@ export function MapPersonPreview({
         ) : null}
         <View style={{ flex: 1 }}>
           <MapTooltipButton
-            title="View profile"
+            title="Profile"
+            accessibilityLabel="View profile"
+            icon={<UserRound size={15} color={semanticColors.onAccent} />}
             compact
             onPress={() =>
               router.push({

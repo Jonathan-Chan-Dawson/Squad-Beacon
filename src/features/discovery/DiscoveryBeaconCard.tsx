@@ -118,8 +118,8 @@ export function DiscoveryBeaconCard({
     planContext?.stepIndex,
   ).title;
   const accent = relationshipColor ?? colors.accent;
-  const iconSize = mini || nearby ? 32 : compact ? 38 : 42;
-  const glyphSize = mini || nearby ? 19 : compact ? 22 : 25;
+  const iconSize = mini || nearby || mapPreview ? 32 : compact ? 38 : 42;
+  const glyphSize = mini || nearby || mapPreview ? 19 : compact ? 22 : 25;
   const metadata = { ...(mini || nearby || compact ? tokens.type.compact : tokens.type.secondary), color: colors.textSecondary };
   const when = isLive ? whenLabel?.replace(/^live\s*[·-]\s*/i, "") : whenLabel;
   const status = statusLabel?.trim();
@@ -147,8 +147,8 @@ export function DiscoveryBeaconCard({
       numberOfLines={fontScale > 1.25 ? undefined : nearby ? 1 : 2}
       style={{
         ...tokens.type.titleSmall,
-        fontSize: mini || nearby ? 15 : compact ? 17 : 18,
-        lineHeight: mini || nearby ? 20 : compact ? 22 : 24,
+        fontSize: mini || nearby ? 15 : mapPreview ? 16 : compact ? 17 : 18,
+        lineHeight: mini || nearby || mapPreview ? 20 : compact ? 22 : 24,
         color: colors.textPrimary,
         fontWeight: "700",
       }}
@@ -304,7 +304,7 @@ export function DiscoveryBeaconCard({
       />
       <View
         testID={mapPreview ? "map-beacon-identity" : undefined}
-        style={{ gap: 4 }}
+        style={{ gap: mapPreview ? 2 : 4 }}
       >
         <View
           style={{
@@ -408,12 +408,20 @@ export function DiscoveryBeaconCard({
             onPress={onDetails}
             style={{ justifyContent: "center", minHeight: 44 }}
           >
-            {heading}
+            {mapPreview ? (
+              <>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+                  <View style={{ flex: 1, minWidth: 0 }}>{heading}</View>
+                  <RowChevron color={colors.textSecondary} />
+                </View>
+                {timeAndStatus}
+              </>
+            ) : heading}
           </Pressable>
         ) : (
           heading
         )}
-        {timeAndStatus}
+        {!(mapPreview && onDetails) && timeAndStatus}
         {locationLabel || hostLabel ? (
           <View
             style={{
@@ -506,7 +514,7 @@ export function DiscoveryBeaconCard({
             flexDirection: "row",
             flexWrap: "wrap",
             alignItems: "center",
-            gap: 8,
+            gap: mapPreview ? 4 : 8,
           }}
         >
           {primaryAction ? (
@@ -519,7 +527,7 @@ export function DiscoveryBeaconCard({
     </>
   );
   return mapPreview ? (
-    <MapTooltipShell testID={testID} gap={8} paddingTop={8}>
+    <MapTooltipShell testID={testID} gap={5} paddingTop={5}>
       {body}
     </MapTooltipShell>
   ) : (

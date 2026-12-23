@@ -1,7 +1,7 @@
 import React, { useContext } from "react";
 import { ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { router } from "expo-router";
-import { CheckCircle2, Clock3, ListChecks, MapPin, Users } from "lucide-react-native";
+import { ArrowRight, CheckCircle2, Clock3, ListChecks, MapPin, Users } from "lucide-react-native";
 import { BeaconIcon } from "@/src/features/beacons/components/BeaconIcon";
 import { cardSocialPreview } from "@/src/features/beacons/cardSocialPreview";
 import { PlanningOptionIcon } from "@/src/features/planning/PlanningControls";
@@ -175,22 +175,22 @@ function PlanningPreviewContent({
     >
       <View
         onLayout={(event) => setHeaderHeight(event.nativeEvent.layout.height)}
-        style={{ paddingLeft: 14, paddingRight: 6, paddingTop: 8, paddingBottom: 9, flexShrink: 0 }}
+        style={{ paddingLeft: 10, paddingRight: 4, paddingTop: 5, paddingBottom: 5, flexShrink: 0 }}
       >
         <View
           style={{
             flexDirection: "row",
             alignItems: "flex-start",
-            gap: 9,
+            gap: 7,
           }}
         >
-          <View style={{ marginTop: 5 }}><PlanningTypeIcon kind={thread.kind} size={33} /></View>
+          <View style={{ marginTop: 5 }}><PlanningTypeIcon kind={thread.kind} size={29} /></View>
           <View style={{ flex: 1, minWidth: 0, gap: 2, paddingTop: 3 }}>
             {!titleStartsWithKind && (
               <Text style={[styles.label, { color: ink.textSecondary }]}>{mode.label}</Text>
             )}
             <Text accessibilityRole="header" numberOfLines={2}
-              style={[styles.h2, { fontSize: 19, lineHeight: 24, color: ink.textPrimary }]}>
+              style={[styles.h2, { fontSize: 16, lineHeight: 20, color: ink.textPrimary }]}>
               {thread.title}
             </Text>
           </View>
@@ -205,7 +205,7 @@ function PlanningPreviewContent({
               flexDirection: "row",
               alignItems: "center",
               gap: 6,
-              marginTop: 6,
+              marginTop: 3,
             }}
           >
             <MapPin size={13} color={colors.muted} />
@@ -219,8 +219,8 @@ function PlanningPreviewContent({
         style={{ flexShrink: 1 }}
         onContentSizeChange={(_, height) => setBodyHeight(height)}
         contentContainerStyle={{
-          gap: 7,
-          paddingHorizontal: 14,
+          gap: 5,
+          paddingHorizontal: 10,
           paddingBottom: 5,
         }}
       >
@@ -348,8 +348,8 @@ function PlanningPreviewContent({
       <View
         onLayout={(event) => setFooterHeight(event.nativeEvent.layout.height)}
         style={{
-          paddingHorizontal: 12,
-          paddingTop: 4,
+          paddingHorizontal: 10,
+          paddingTop: 2,
           paddingBottom: 8,
           gap: 5,
           flexShrink: 0,
@@ -366,6 +366,7 @@ function PlanningPreviewContent({
         <Button
           compact
           title={actionTitle}
+          icon={<ArrowRight size={16} color={quickPing ? ink.textPrimary : ink.onAccent} />}
           secondary={quickPing}
           onPress={open}
         />
