@@ -58,6 +58,8 @@ test("Profile keeps the Mini Beacon interaction beside Shop and Score lives in R
   await tap.click({ delay: 650 });
   const info = page.getByRole("dialog", { name: "Mini Beacon" });
   await expect(info.getByText(/Coins per tap .* rewarded taps left today/)).toBeVisible();
+  await expect(info.getByRole("progressbar", { name: "Tap earnings progress" })).toBeVisible();
+  await info.screenshot({ path: test.info().outputPath("mini-beacon.png") });
   await page.keyboard.press("Escape");
   await shop.click();
   await expect(page.getByText("Shop and Beacon Coins · Beta")).toBeVisible();

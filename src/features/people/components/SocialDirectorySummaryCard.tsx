@@ -6,11 +6,11 @@ import { Pressable, Text, View } from "react-native";
 import { Action, Empty, Sheet, useTheme } from "@/src/shared/ui";
 import type { SocialDirectorySummary } from "@/src/features/social/types";
 import {
-  CommunityArtwork,
   CommunityCardDetails,
   CommunityCover,
   communityTypeLabel,
 } from "./CommunityCard";
+import { Check, ChevronRight } from "lucide-react-native";
 import { CommunityAvatar } from "./CommunityAvatar";
 
 export function directoryActionLabel(action: SocialDirectorySummary["action"]) {
@@ -117,17 +117,11 @@ export function SocialDirectorySummaryCard(
           borderColor: c.border,
         }}
       >
-        <CommunityArtwork type={summary.entity_type} compact />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`${props.previewLabel ?? "Preview"} ${summary.name}`}
           onPress={props.onPreview}
-          style={{
-            flex: 1,
-            minWidth: 0,
-            minHeight: 44,
-            justifyContent: "center",
-          }}
+          style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: 44, justifyContent: "center", opacity: pressed ? 0.7 : 1 })}
         >
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
             <CommunityAvatar
@@ -148,11 +142,16 @@ export function SocialDirectorySummaryCard(
                 {summary.member_count === 1 ? "member" : "members"}
               </Text>
             </View>
+            {summary.action === "joined" && props.showJoinedStatus && (
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 3, borderRadius: 10, backgroundColor: c.surfaceSelected, paddingHorizontal: 6, paddingVertical: 3 }}>
+                <Check size={12} color={c.accent} />
+                <Text style={{ color: c.accent, fontSize: 12, fontWeight: "600" }}>Joined</Text>
+              </View>
+            )}
+            {summary.action === "joined" && <ChevronRight size={15} color={c.textSecondary} />}
           </View>
         </Pressable>
-        {summary.action === "joined" && props.showJoinedStatus ? (
-          <Text style={[styles.muted, { flexShrink: 0 }]}>Joined</Text>
-        ) : summary.action !== "joined" ? (
+        {summary.action !== "joined" ? (
           <View style={{ width: 100, maxWidth: "40%", flexShrink: 0 }}>
             <Action
               compact

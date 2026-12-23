@@ -24,6 +24,7 @@ export type MapControlCommand = {
   revision: number;
   camera?: MapViewport;
   zoom?: number;
+  fitPadding?: number;
   animate?: boolean;
   durationMs?: number;
   notifySettled?: boolean;

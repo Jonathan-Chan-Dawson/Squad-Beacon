@@ -295,6 +295,7 @@ export default function SpaceScreen() {
         canReadBeaconActivity(data, activity, userId),
     )
     .sort((first, second) => first.starts_at.localeCompare(second.starts_at));
+  const upcoming = spaceActivities.filter((activity) => activity.status === "scheduled" && Date.parse(activity.ends_at) > now);
   const connectable = data.squads.filter((squad) => {
     const membership = activeSquadMembership(data, squad.id, userId);
     return (
@@ -513,11 +514,7 @@ export default function SpaceScreen() {
         />
       ) : null}
       {tab === "overview" &&
-        spaceActivities.some(
-          (activity) =>
-            activity.status === "scheduled" &&
-            Date.parse(activity.ends_at) > now,
-        ) && (
+        upcoming.length > 0 && (
           <View style={{ gap: 8 }}>
             <View style={styles.between}>
               <View style={{ flex: 1, gap: 3 }}>
@@ -526,32 +523,20 @@ export default function SpaceScreen() {
                   {spaceActivities.length} shared Beacons visible
                 </Text>
               </View>
-              <Button
-                compact
-                secondary
+              <HomeAction
+                header="link"
+                label="All Beacons"
                 title="See all"
                 onPress={() => selectTab("activity")}
               />
             </View>
-            {spaceActivities
-              .filter(
-                (activity) =>
-                  activity.status === "scheduled" &&
-                  Date.parse(activity.ends_at) > now,
-              )
-              .slice(0, 2)
+            {upcoming.slice(0, 2)
               .map((activity) => (
                 <CommunityActivityRow
                   key={activity.id}
                   activity={activity}
                 />
               ))}
-            {!spaceActivities.length && (
-              <Empty
-                title="No shared Beacons yet"
-                body="Beacons associated with this Organization appear here when you can access them."
-              />
-            )}
           </View>
         )}
       {tab === "overview" ? (
@@ -566,10 +551,9 @@ export default function SpaceScreen() {
       ) : null}
       {tab === "overview" ? (
         <View style={{ gap: 4 }}>
-          <ProfileLink
-            title="All Beacons"
-            onPress={() => selectTab("activity")}
-          />
+          {!upcoming.length && (
+            <ProfileLink title="All Beacons" onPress={() => selectTab("activity")} />
+          )}
           {viewerRole ? (
             <ProfileLink
               title="Members"

@@ -16,6 +16,19 @@ function error(message: string): never {
   throw new Error(message);
 }
 
+/** Saving a Beacon changes only the viewer's favorites, not the rest of the snapshot. */
+export function saveDemoBeacon(data: Data, userId: string, payload: Payload): Data {
+  const id = String(payload.activity_id || payload.id || "");
+  if (typeof payload.saved !== "boolean" || !id) error("Choose a Beacon to save.");
+  const favorites = data.beacon_favorites.filter((item) => item.owner_id !== userId || item.activity_id !== id);
+  if (payload.saved) {
+    const activity = data.activities.find((item) => item.id === id);
+    if (!activity || !canReadBeaconActivityForDemo(data, activity, userId)) error("Beacon unavailable.");
+    favorites.push({ owner_id: userId, activity_id: id, created_at: new Date().toISOString() });
+  }
+  return { ...data, beacon_favorites: favorites };
+}
+
 /** Demo mirror of 002's private notes, checklist sections, saved Lists, and folders. */
 export function applyDemoModuleCollectionAction(
   data: Data,
@@ -41,16 +54,6 @@ export function applyDemoModuleCollectionAction(
     const source = data.activities.find((entry) => entry.id === item.activity_id);
     return !!source && canReadBeaconModuleEntry(data, source, item.author_id, userId);
   };
-
-  if (action === "save_beacon") {
-    const targetId = activityId || id,
-      saved = payload.saved === true;
-    if (typeof payload.saved !== "boolean" || !targetId) error("Choose a Beacon to save.");
-    if (saved && (!activity || !canReadBeaconActivityForDemo(data, activity, userId))) error("Beacon unavailable.");
-    data.beacon_favorites = data.beacon_favorites.filter((item) => !(item.owner_id === userId && item.activity_id === targetId));
-    if (saved) data.beacon_favorites.push({ owner_id: userId, activity_id: targetId, created_at: now() });
-    return true;
-  }
 
   if (action === "set_checklist_edit_policy") {
     const target = data.activities.find((item) => item.id === activityId || item.id === id),

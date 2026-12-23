@@ -272,6 +272,7 @@ function BeaconFeedCardBody({
   const menuAnchor = useRef<View>(null);
   const continuation = useRef<(() => void) | null>(null);
   const lock = useRef(false);
+  const [pendingSave, setPendingSave] = useState<boolean>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const swipeable = useRef<SwipeableMethods | null>(null);
@@ -445,20 +446,28 @@ function BeaconFeedCardBody({
     });
   };
 
+  const showSaved = pendingSave ?? saved;
   const bookmark = (
     <HomeAction
-      label={saved ? "Unsave Beacon" : "Save Beacon"}
-      selected={saved}
+      label={showSaved ? "Unsave Beacon" : "Save Beacon"}
+      selected={showSaved}
       plain
       disabled={busy}
       icon={
         <Bookmark
           size={19}
-          color={saved ? colors.accent : colors.textSecondary}
-          fill={saved ? colors.accent : "none"}
+          color={showSaved ? colors.accent : colors.textSecondary}
+          fill={showSaved ? colors.accent : "none"}
         />
       }
-      onPress={() => void runAction(onSave, "Could not update saved Beacons.")}
+      onPress={() => void runAction(async () => {
+        setPendingSave(!saved);
+        try {
+          await onSave();
+        } finally {
+          setPendingSave(undefined);
+        }
+      }, "Could not update saved Beacons.")}
     />
   );
   const card = (

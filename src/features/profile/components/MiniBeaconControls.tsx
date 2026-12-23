@@ -2,7 +2,7 @@ import { miniBeaconBoostPrices, miniBeaconDailyLimit, miniBeaconDay, miniBeaconG
 import { useCallback, useEffect, useRef, useState } from "react";
 import { router, useFocusEffect, type Href } from "expo-router";
 import { randomUUID } from "expo-crypto";
-import { LockKeyhole, RadioTower, Store } from "lucide-react-native";
+import { Coins, LockKeyhole, RadioTower, Store, Zap } from "lucide-react-native";
 import {
   Platform,
   Pressable,
@@ -476,56 +476,62 @@ function OwnerMiniBeacon({ xp, onEasterEgg, onNotice }: MiniBeaconProps) {
         </View>
       </Pressable>
       {(tapCount > 0 || earned > 0) && (
-        <Text
-          pointerEvents="none"
-          aria-hidden
-          style={{ position: "absolute", right: 4, top: -12, color: colors.accent, fontSize: 12, fontWeight: "700" }}
-        >
-          {tapCount > 0 && <Text testID="mini-beacon-tap-count">×{tapCount}</Text>}
-          {earned > 0 && <Text testID="mini-beacon-tap-feedback">{tapCount ? " " : ""}+{priceText(earned, coinScale)}</Text>}
-        </Text>
+        <View pointerEvents="none" aria-hidden style={{
+          position: "absolute", right: 4, bottom: touchSize - 5,
+          flexDirection: "row", alignItems: "center", gap: 5,
+          paddingVertical: 3, paddingHorizontal: 8, borderRadius: 14,
+          backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1,
+        }}>
+          {tapCount > 0 && <Text testID="mini-beacon-tap-count" style={{ ...tokens.type.caption, color: colors.textSecondary, fontWeight: "600" }}>×{tapCount}</Text>}
+          {earned > 0 && <>
+            <Coins size={13} color={colors.accent} />
+            <Text testID="mini-beacon-tap-feedback" style={{ ...tokens.type.compact, color: colors.accent, fontWeight: "700" }}>+{priceText(earned, coinScale)}</Text>
+          </>}
+        </View>
       )}
       {info && <Dialog title="Mini Beacon" visible={info} onClose={close}>
         <View style={{ gap: tokens.space.sm }}>
-          <Txt muted>Beacon Coins and Shop are in beta.</Txt>
-          <Txt>Tap to earn Coins. Your rate grows automatically.</Txt>
+          {(clicker || demo) && (
+            <View style={{ borderRadius: 16, padding: 14, gap: 10, backgroundColor: colors.surfaceRaised }}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+                <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.surfaceSelected, alignItems: "center", justifyContent: "center" }}>
+                  <Coins size={22} color={colors.accent} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.muted, tokens.type.caption]}>Beacon Coins · Beta</Text>
+                  <Text style={[styles.h2, { fontSize: 23, lineHeight: 29, fontVariant: ["tabular-nums"] }]}>{priceText(balance, coinScale)}</Text>
+                </View>
+              </View>
+              <View style={{ flexDirection: "row", gap: 6, alignItems: "center" }}>
+                <Zap size={15} color={colors.accent} />
+                <Text style={[styles.body, tokens.type.compact, { flex: 1 }]}>
+                  {priceText(rate, coinScale)} Coins per tap · {remaining} rewarded taps left {demo || clicker?.tap_period === "day" ? "today" : "this week"}
+                </Text>
+              </View>
+            </View>
+          )}
           {stage === 0 && lifetimeTaps == null && (
             <Txt muted>
               {lifetimeTaps ?? clicker?.starter_taps ?? 0} /
               20 rewarded taps to open Shop
             </Txt>
           )}
-          {(clicker || demo) && (
-            <>
-              <Txt muted>
-                {priceText(rate, coinScale)} Coins per tap · {remaining}{" "}
-                rewarded taps left {demo || clicker?.tap_period === "day" ? "today" : "this week"}
-              </Txt>
-              {lifetimeTaps != null && (
-                <View style={{ gap: tokens.space.xs }}>
-                  <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: tokens.space.xs }}>
-                    <Text style={styles.label}>{growth.maxed ? "Base rate maxed" : !shopUnlocked ? "Shop unlock" : "Next base rate"}</Text>
-                    {!growth.maxed && <Text style={styles.muted}>{growth.progress.toLocaleString()} / {growth.target.toLocaleString()} taps</Text>}
-                  </View>
-                  <View
-                    accessibilityRole="progressbar"
-                    accessibilityLabel="Tap earnings progress"
-                    accessibilityValue={{ min: 0, max: growth.target, now: growth.progress, text: growth.maxed ? "Base rate maxed" : undefined }}
-                    style={{ height: 4, borderRadius: 2, backgroundColor: colors.border, overflow: "hidden" }}
-                  >
-                    <View style={{ width: `${(growth.progress / growth.target) * 100}%`, height: "100%", backgroundColor: colors.accent }} />
-                  </View>
-                  {!growth.maxed && <Text style={styles.muted}>{priceText(nextGrowthRate, coinScale)} Coins per tap before boosts at the next milestone</Text>}
-                </View>
-              )}
-              <Txt muted>
-                {priceText(
-                  demo ? (demoWallet?.balance ?? 0) : (wallet?.balance ?? 0),
-                  wallet?.coin_scale ?? demoCoinScale,
-                )}{" "}
-                Coins
-              </Txt>
-            </>
+          {lifetimeTaps != null && (
+            <View style={{ gap: tokens.space.xs }}>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: tokens.space.xs }}>
+                <Text style={styles.label}>{growth.maxed ? "Base rate maxed" : !shopUnlocked ? "Shop unlock" : "Next base rate"}</Text>
+                {!growth.maxed && <Text style={styles.muted}>{growth.progress.toLocaleString()} / {growth.target.toLocaleString()} taps</Text>}
+              </View>
+              <View
+                accessibilityRole="progressbar"
+                accessibilityLabel="Tap earnings progress"
+                accessibilityValue={{ min: 0, max: growth.target, now: growth.progress, text: growth.maxed ? "Base rate maxed" : undefined }}
+                style={{ height: 8, borderRadius: 4, backgroundColor: colors.border, overflow: "hidden" }}
+              >
+                <View style={{ width: `${(growth.progress / growth.target) * 100}%`, height: "100%", backgroundColor: colors.accent }} />
+              </View>
+              {!growth.maxed && <Text style={styles.muted}>{priceText(nextGrowthRate, coinScale)} Coins per tap at the next milestone, before boosts</Text>}
+            </View>
           )}
           {look && <Txt muted>Equipped ring · {look.name}</Txt>}
           {(!clicker || needsRetry) && !demo && (
@@ -543,7 +549,7 @@ function OwnerMiniBeacon({ xp, onEasterEgg, onNotice }: MiniBeaconProps) {
           {shopUnlocked && (
             <Button
               compact
-              secondary
+              icon={<Store size={16} color={colors.onAccent} />}
               title="Browse looks in Shop"
               onPress={() => {
                 close();

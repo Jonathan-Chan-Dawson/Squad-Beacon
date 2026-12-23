@@ -20,6 +20,10 @@ test("a shared Beacon opens directly from its own Your People action", async ({ 
   const beacon = rail.getByTestId("your-people-card").getByRole("button", { name: /^Open Beacon:/ }).first();
   await expect(beacon).toBeVisible();
   const tiles = rail.getByTestId("your-people-card");
+  await expect(rail.getByTestId("your-people-self")).toBeInViewport({ ratio: 0.99 });
+  await expect(tiles.nth(1)).toBeInViewport({ ratio: 0.99 });
+  await expect(tiles.nth(2)).not.toBeInViewport();
+  await expect(tiles.first().getByRole("button", { name: /^Open (Beacon|activity|Ping|Vote|Draw|Find a Time):/i })).toBeVisible();
   await expect.poll(async () => {
     const heights = await tiles.evaluateAll((nodes) => nodes.slice(0, 4).map((node) => node.getBoundingClientRect().height));
     return Math.max(...heights) - Math.min(...heights);

@@ -1,3 +1,4 @@
+import { HomeAction } from "@/src/features/beacons/components/HomeAction";
 import { CommunityArtwork } from "@/src/features/people/components/CommunityCard";
 import { BeaconCardArtwork } from "@/src/features/beacons/components/BeaconCardArtwork";
 import { rewardTint } from "@/src/features/beacons/rewardLooks";
@@ -110,11 +111,10 @@ function InCommonBody({ type, id }: { type: SocialEntityType; id: string }) {
             title={`${g.title} · ${g.items.length}`}
             action={
               g.items.length > 3 ? (
-                <Button
-                  compact
-                  secondary
+                <HomeAction
+                  header="link"
                   title="See all"
-                  accessibilityLabel={`See all · ${g.title}`}
+                  label={`See all · ${g.title}`}
                   onPress={() => {
                     setSelected(g.id);
                     setQuery("");

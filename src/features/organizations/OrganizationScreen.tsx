@@ -52,7 +52,8 @@ import {
   usePreventRemove,
   type NavigationAction,
 } from "expo-router/react-navigation";
-import { Building2, Settings2 } from "lucide-react-native";
+import { HomeAction } from "@/src/features/beacons/components/HomeAction";
+import { Building2, Layers, MessageCircle, RadioTower, Users, Settings2 } from "lucide-react-native";
 import { useRef, useState } from "react";
 import {
   KeyboardAvoidingView,
@@ -928,8 +929,8 @@ export default function OrganizationScreen() {
   const sharedContent = (
     <>
       {tab === "overview" && (
-        <View style={{ gap: 18 }}>
-          <View style={{ gap: 12 }}>
+        <View style={{ gap: 12 }}>
+          <View style={{ gap: 9 }}>
             <View style={[styles.row, { gap: 12 }]}>
               <View
                 style={{
@@ -958,7 +959,7 @@ export default function OrganizationScreen() {
               </View>
             </View>
             {profileSummary.description.trim() ? (
-              <Text style={styles.muted} numberOfLines={2}>
+              <Text style={styles.muted}>
                 {profileSummary.description}
               </Text>
             ) : null}
@@ -966,6 +967,7 @@ export default function OrganizationScreen() {
               <Button
                 compact
                 title="Browse Organizations"
+                icon={<Layers size={16} color={c.onAccent} />}
                 onPress={() => selectTab("squads")}
               />
               {role ? (
@@ -973,59 +975,43 @@ export default function OrganizationScreen() {
                   compact
                   secondary
                   title="Chat"
+                  icon={<MessageCircle size={16} color={c.textPrimary} />}
                   onPress={() => selectTab("chat")}
                 />
               ) : null}
             </ProfileActions>
           </View>
-          <ProfileSection title="Organizations in this Network">
+          <ProfileSection title="Organizations">
             <OrganizationRelatedPreview
               organizationId={organization.id}
               entityType="space"
             />
           </ProfileSection>
           {directSquadIds.length > 0 || canManageSquads ? (
-            <ProfileSection title="Squads directly linked to this Network">
-              <Txt muted>
-                Linking a Squad keeps its membership and chat separate.
-              </Txt>
+            <ProfileSection title="Linked Squads" action={directSquadIds.length ? (
+              <HomeAction header="link" title="See all" label="View direct Squads" onPress={() => selectTab("directSquads")} />
+            ) : undefined}>
               <OrganizationRelatedPreview
                 organizationId={organization.id}
                 entityType="squad"
               />
-              {directSquadIds.length ? (
-                <ProfileLink
-                  title="View direct Squads"
-                  onPress={() => selectTab("directSquads")}
-                />
-              ) : null}
             </ProfileSection>
           ) : null}
-          {organizationActivities.some(
-            (activity) =>
-              activity.status === "scheduled" &&
-              Date.parse(activity.ends_at) > now,
-          ) ? (
+          {organizationActivities.length ? (
             <ProfileSection
               title="Upcoming Beacons"
               action={
                 organizationActivities.length > 2 ? (
-                  <Button
-                    compact
-                    secondary
-                    title="All Beacons"
+                  <HomeAction
+                    header="link"
+                    title="See all"
+                    label="All Beacons"
                     onPress={() => selectTab("activity")}
                   />
                 ) : undefined
               }
             >
-              {organizationActivities
-                .filter(
-                  (activity) =>
-                    activity.status === "scheduled" &&
-                    Date.parse(activity.ends_at) > now,
-                )
-                .slice(0, 2)
+              {organizationActivities.slice(0, 2)
                 .map((activity) => (
                   <CommunityActivityRow
                     key={activity.id}
@@ -1047,20 +1033,17 @@ export default function OrganizationScreen() {
             />
           ) : null}
           <CommunityInCommon type="organization" id={organization.id} />
-          <ProfileLink
+          {organizationActivities.length <= 2 && <ProfileLink
             title="Beacons & Pings"
+            icon={<RadioTower size={18} color={c.accent} />}
             onPress={() => selectTab("activity")}
-          />
+          />}
           <ProfileLink
             title="Members"
+            icon={<Users size={18} color={c.accent} />}
             detail={`${count.toLocaleString()} members`}
             onPress={() => selectTab("members")}
           />
-          {profileSummary.description.trim() ? (
-            <ProfileSection title="About">
-              <Txt>{profileSummary.description}</Txt>
-            </ProfileSection>
-          ) : null}
         </View>
       )}
       {tab === "overview" ? (

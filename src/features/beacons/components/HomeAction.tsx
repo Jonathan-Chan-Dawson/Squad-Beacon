@@ -61,22 +61,20 @@ export function HomeAction({
         testID={testID ? `${testID}-face` : undefined}
         style={{
           width: stretch ? "100%" : undefined,
-          minHeight: header ? 36 : prominent ? 44 : outlined ? 34 : 30,
+          minHeight: link ? 30 : header ? 36 : prominent ? 44 : outlined ? 34 : 30,
           minWidth: prominent ? 44 : outlined ? 36 : undefined,
-          paddingHorizontal: link ? 0 : plan ? 8 : plain ? 4 : 10,
+          paddingHorizontal: link ? 7 : plan ? 8 : plain ? 4 : 10,
           paddingVertical: 5,
           flexDirection: "row",
           alignItems: "center",
           justifyContent: "center",
-          gap: link || plan ? 4 : 6,
+          gap: link ? 2 : plan ? 4 : 6,
           backgroundColor:
             tone?.tint ??
             (primary
               ? colors.accent
-              : plain || link
-                ? "transparent"
-                : colors.surfaceRaised),
-          borderRadius: header ? 10 : prominent ? 12 : outlined ? 11 : stretch ? 9 : 15,
+              : link ? colors.surfaceSelected : plain ? "transparent" : colors.surfaceRaised),
+          borderRadius: link ? 15 : header ? 10 : prominent ? 12 : outlined ? 11 : stretch ? 9 : 15,
           borderWidth: outlined ? 1 : plain || link || primary ? 0 : 1,
           borderColor: tone?.color ?? colors.border,
         }}

@@ -1898,20 +1898,21 @@ export default function BeaconMap(props: MapProps) {
       );
     } else if (command.kind === "zoom-in") currentMap.zoomIn();
     else if (command.kind === "zoom-out") currentMap.zoomOut();
-    else if (command.coordinates?.length)
+    else if (command.coordinates?.length) {
+      const padding = command.fitPadding ?? 24;
       currentMap.fitBounds(
         command.coordinates.map(
           (point) => [point.latitude, point.longitude] as Leaflet.LatLngTuple,
         ),
         {
-          paddingTopLeft: [mapInsets.left + 24, mapInsets.top + 24],
-          paddingBottomRight: [mapInsets.right + 24, mapInsets.bottom + 24],
-          maxZoom: 16,
+          paddingTopLeft: [mapInsets.left + padding, mapInsets.top + padding],
+          paddingBottomRight: [mapInsets.right + padding, mapInsets.bottom + padding],
+          maxZoom: command.zoom ?? 16,
           // Apply explicit relationship fits atomically during initial map layout.
           animate: false,
         },
       );
-    else fit();
+    } else fit();
   }, [
     controlCommand,
     fit,

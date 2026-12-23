@@ -541,7 +541,7 @@ export function LivingStatusHeader({
       style={{ gap: 4, flexGrow: variant === "card" ? 1 : undefined }}
     >
       {variant === "card" ? (
-        <View style={{ paddingHorizontal: 12, paddingTop: cardList ? 0 : 12, paddingBottom: cardList ? 0 : 8, flexGrow: 1, flexDirection: cardList ? "row" : "column", gap: cardList ? 6 : 0 }}>
+        <View style={{ paddingHorizontal: cardList ? 12 : 6, paddingTop: cardList ? 0 : 12, paddingBottom: cardList ? 0 : 8, flexGrow: 1, flexDirection: cardList ? "row" : "column", gap: cardList ? 6 : 0 }}>
           {cardList && showAvatars && (
             <Pressable accessibilityRole="button" accessibilityLabel="Open your profile" onPress={() => router.push("/(tabs)/profile")}
               style={{ minWidth: 44, minHeight: 44, alignSelf: "center", justifyContent: "center" }}>
@@ -550,12 +550,12 @@ export function LivingStatusHeader({
           )}
           <View style={{ flexGrow: 1, flexBasis: cardList ? 0 : undefined, minWidth: 0 }}>
             {!cardList && (
-              <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 4 }}>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center" }}>
                 <Pressable accessibilityRole="button" accessibilityLabel="Open your profile" onPress={() => router.push("/(tabs)/profile")}
                   style={{ minWidth: 44, minHeight: 44, justifyContent: "center" }}>
                   {showAvatars ? <ProfileAvatar profile={profile} size={44} status={availability === "busy" ? "unavailable" : availability ?? undefined} /> : <Text style={styles.label}>Profile</Text>}
                 </Pressable>
-                <ProfileSonarCard compact inline />
+                <ProfileSonarCard compact inline iconOnly />
               </View>
             )}
             {!cardList && (

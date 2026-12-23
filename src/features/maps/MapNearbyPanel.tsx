@@ -2,7 +2,7 @@ import { followedBeaconIds } from "@/src/features/discovery/beaconTopics";
 import type { PublicBeaconSummary } from "@/src/features/discovery/types";
 import React, { useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View, type ViewStyle } from "react-native";
-import { Expand, Search } from "lucide-react-native";
+import { ChevronDown, ChevronUp, Expand, Search } from "lucide-react-native";
 import { cardPresentation as card } from "@/src/theme/cardPresentation";
 import { useBeacon } from "@/src/shared/store";
 import { useNow } from "@/src/shared/useNow";
@@ -280,6 +280,7 @@ export function MapNearbyPanel({
               <View style={{ alignSelf: "flex-start" }}>
                 <Button
                   title={expanded ? "Show fewer" : "View all"}
+                  icon={expanded ? <ChevronUp size={16} color={colors.ink} /> : <ChevronDown size={16} color={colors.ink} />}
                   secondary
                   compact
                   onPress={() => setExpanded(!expanded)}

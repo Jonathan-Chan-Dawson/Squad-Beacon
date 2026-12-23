@@ -463,16 +463,16 @@ function DesignButton({
           minHeight: compact
             ? themeTokens.layout.minTapTarget
             : themeTokens.layout.primaryButtonHeight,
-          paddingHorizontal: compact ? space.md : space.lg,
+          paddingHorizontal: compact ? 12 : space.lg,
           paddingVertical: compact ? space.xs : space.sm,
-          borderRadius: radius.button,
+          borderRadius: compact ? 12 : radius.button,
           borderWidth: primary ? 0 : 1,
           borderColor: colors.border,
-          backgroundColor: primary ? colors.accent : colors.surfaceRaised,
+          backgroundColor: primary ? colors.accent : pressed ? colors.surfaceSelected : colors.surfaceRaised,
           flexDirection: "row",
           alignItems: "center",
           justifyContent: "center",
-          gap: space.sm,
+          gap: compact ? 6 : space.sm,
           opacity:
             isDisabled || busy
               ? motion.disabledOpacity

@@ -14,7 +14,6 @@ import {
   ScrollView,
   Text,
   View,
-  useWindowDimensions,
 } from "react-native";
 import { router, useFocusEffect, useIsFocused } from "expo-router";
 import {
@@ -570,12 +569,12 @@ function FriendCard({ friend, now, width, list, color, selection, onPress, onOpe
         {list && !selection && <RowChevron compact color={colors.textSecondary} />}
       </View>
       {!list && availability}
-      <Text numberOfLines={list ? 1 : 2} style={{
+      {!!friend.statusText && <Text numberOfLines={list ? 1 : 2} style={{
         ...tokens.type.compact, color: colors.textSecondary,
         backgroundColor: rewardTint(looks?.status), borderRadius: 4,
       }}>
-        {friend.statusText || " "}
-      </Text>
+        {friend.statusText}
+      </Text>}
     </>
   );
   const hint = [label, friend.statusText, friend.starred ? "Favorite" : null,
@@ -623,7 +622,7 @@ function FriendCard({ friend, now, width, list, color, selection, onPress, onOpe
     width, minHeight: list ? 72 : 152, flexGrow: 1, borderRadius: 14,
     borderWidth: 1, borderColor: selection?.checked ? colors.accent : colors.border,
     backgroundColor: selection?.checked ? colors.surfaceSelected : rewardTint(looks?.profile_card) ?? colors.surfaceRaised,
-    flexDirection: list ? "row" : "column", paddingHorizontal: 12, paddingBottom: list ? 0 : 8,
+    flexDirection: list ? "row" : "column", paddingHorizontal: list ? 12 : 7, paddingBottom: list ? 0 : 8,
     paddingTop: list ? 0 : selection && !showAvatars ? 30 : 12,
   } as const;
   return selection ? (
@@ -644,8 +643,9 @@ export function SocialFriendsSection() {
   const { data, getCurrentData } = useBeacon();
   const { peopleLayout, setPeopleLayout, ready: preferencesReady } = usePreferences();
   const list = peopleLayout === "list";
-  const { width } = useWindowDimensions();
-  const cardWidth = Math.max(156, Math.min(172, Math.round(width * 0.425)));
+  const [railWidth, setRailWidth] = useState(0);
+  const selfWidth = Math.max(104, Math.floor((railWidth - 16) / 3));
+  const cardWidth = Math.max(76, Math.floor((railWidth - selfWidth - 16) / 2));
   const controller = useSocialFriendsController(true);
   const { friends, scoped, loading, userId, browse, updateBrowse, now } = controller;
   const markerIdentity = useMemo(() => prepareMapIdentity(data, userId), [data, userId]);
@@ -694,9 +694,10 @@ export function SocialFriendsSection() {
     (browse.filter === "All" ? scoped : filterSocialFriends(friends, data, userId, { ...browse, query: "" })).map((friend) => friend.id),
   ), [browse, data, friends, scoped, userId]);
   const ordered = prioritizeFreeFriends(orderedIds.filter((id) => allowed.has(id)).map((id) => current.get(id)!));
+  if (!list) ordered.sort((a, b) => Number(!!b.activityPreview) - Number(!!a.activityPreview));
   const selfCard = userId && data.viewer_id === userId ? (
     <View testID="your-people-self" style={{
-      width: list || !ordered.length ? undefined : cardWidth, minHeight: list ? 72 : 152,
+      width: list || !ordered.length ? undefined : selfWidth, minHeight: list ? 72 : 152,
       flexGrow: 1, borderRadius: 14, borderWidth: 1, borderColor: colors.border,
       backgroundColor: colors.surfaceSelected,
     }}>
@@ -761,7 +762,7 @@ export function SocialFriendsSection() {
           flexDirection: "row",
           flexWrap: "wrap",
           alignItems: "center",
-          columnGap: 8,
+          columnGap: 5,
         }}
       >
         <Text
@@ -769,14 +770,14 @@ export function SocialFriendsSection() {
           style={{
             flexGrow: 1,
             color: colors.textPrimary,
-            fontSize: 18,
+            fontSize: 17,
             lineHeight: 24,
             fontWeight: "600",
           }}
         >
           Your People
         </Text>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap", maxWidth: "100%", marginLeft: "auto" }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 5, flexWrap: "wrap", maxWidth: "100%", marginLeft: "auto" }}>
         <HomeAction
           title="See all"
           label={userId ? "See all " + friends.length + " friends" : "See all friends"}
@@ -879,12 +880,13 @@ export function SocialFriendsSection() {
       ) : <FlatList
         key={userId + ":" + browse.scope + ":" + browse.filter}
         testID="your-people-carousel"
+        onLayout={(event) => setRailWidth(event.nativeEvent.layout.width)}
         horizontal
         data={ordered}
         ListHeaderComponent={selfCard}
         keyExtractor={(friend) => friend.id}
         showsHorizontalScrollIndicator={false}
-        initialNumToRender={6}
+        initialNumToRender={2}
         maxToRenderPerBatch={6}
         windowSize={3}
         contentContainerStyle={{ alignItems: "stretch", gap: 8, paddingTop: 2, paddingBottom: 4 }}

@@ -545,15 +545,16 @@ export default function BeaconMap({
     }
     if (controlCommand.kind === "fit") {
       didInitialFit.current = true;
+      const padding = controlCommand.fitPadding ?? 24;
       const visibleCoordinates =
         controlCommand.coordinates ?? JSON.parse(coordinates);
       if (visibleCoordinates.length)
         currentMap.fitToCoordinates(visibleCoordinates, {
           edgePadding: {
-            top: mapPadding.top + 24,
-            right: mapPadding.right + 24,
-            bottom: mapPadding.bottom + 24,
-            left: mapPadding.left + 24,
+            top: mapPadding.top + padding,
+            right: mapPadding.right + padding,
+            bottom: mapPadding.bottom + padding,
+            left: mapPadding.left + padding,
           },
           animated: !controlCommand.coordinates?.length,
         });

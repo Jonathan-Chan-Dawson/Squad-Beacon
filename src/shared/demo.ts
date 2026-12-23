@@ -50,7 +50,7 @@ import {
   validateBeaconControlValues,
   type BeaconControlValues,
 } from "@/src/features/beacons/controls";
-import { applyDemoModuleCollectionAction } from "@/src/features/beacons/moduleCollections";
+import { applyDemoModuleCollectionAction, saveDemoBeacon } from "@/src/features/beacons/moduleCollections";
 import { applyDemoBeaconMediaTeamAction } from "@/src/features/beacons/models";
 import {
   makeRoutineDemo,
@@ -3770,6 +3770,7 @@ function demoBaseAction(previous: Data, action: string, payload: Payload): Data 
 }
 export function demoAction(previous: Data, action: string, payload: Payload): Data {
  if (payload.expected_actor_id && payload.expected_actor_id !== DEMO_ID) throw new Error("Your account changed.");
+ if (action === "save_beacon") return saveDemoBeacon(previous, DEMO_ID, payload);
  const rewards = applyDemoRewards(previous, DEMO_ID, action, payload);
  if (rewards) return rewards;
  const topicChange = demoBeaconTopics(previous, DEMO_ID, action, payload);

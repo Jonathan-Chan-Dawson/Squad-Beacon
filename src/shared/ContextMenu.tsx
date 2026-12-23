@@ -14,7 +14,7 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
-import { X } from "lucide-react-native";
+import { Check, X } from "lucide-react-native";
 import { DialogPortal } from "./DialogPortal";
 import { useOverlayKeyboardFocus } from "./overlayFocus";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -61,17 +61,17 @@ export function ActionRow({
         minHeight: 44,
         flexDirection: "row",
         alignItems: "center",
-        gap: 12,
-        paddingHorizontal: 10,
-        paddingVertical: 10,
+        gap: 9,
+        paddingHorizontal: 9,
+        paddingVertical: 7,
         borderRadius: 10,
         backgroundColor:
-          pressed || selected ? colors.surfaceRaised : "transparent",
+          pressed ? colors.surfaceRaised : selected ? colors.surfaceSelected : "transparent",
         opacity: disabled ? 0.5 : 1,
       })}
     >
       {icon ? (
-        <View style={{ width: 20, alignItems: "center" }}>{icon}</View>
+        <View style={{ width: 30, height: 30, borderRadius: 9, alignItems: "center", justifyContent: "center", backgroundColor: colors.surfaceRaised }}>{icon}</View>
       ) : null}
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         <Text
@@ -79,7 +79,7 @@ export function ActionRow({
             color: danger ? colors.danger : colors.textPrimary,
             fontSize: 14,
             lineHeight: 20,
-            fontWeight: "500",
+            fontWeight: selected ? "700" : "500",
           }}
         >
           {label}
@@ -97,11 +97,11 @@ export function ActionRow({
         ) : null}
       </View>
       {count != null && count > 0 ? (
-        <Text style={{ color: colors.textSecondary, fontSize: 12 }}>
+        <Text style={{ color: colors.accent, backgroundColor: colors.surfaceSelected, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 10, fontSize: 12, fontWeight: "600" }}>
           {count}
         </Text>
       ) : null}
-      {trailing}
+      {trailing ?? (selected ? <Check size={16} color={colors.accent} aria-hidden /> : null)}
     </Pressable>
   );
 }
@@ -425,7 +425,8 @@ export function ContextMenu({
               style={{
                 flex: 1,
                 color: colors.textSecondary,
-                fontSize: 12,
+                fontSize: 13,
+                fontWeight: "600",
                 lineHeight: 18,
                 padding: 10,
               }}

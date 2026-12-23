@@ -115,6 +115,72 @@ export default function PersonProfileScreen() {
   }
   const name =
     person?.name ?? (selection.canMessage ? "Friend" : "Private profile");
+  const profileActions = (
+    <>
+      {isSelf ? (
+        <Button
+          compact
+          title="Edit profile"
+          onPress={() => router.push("/profile/edit")}
+        />
+      ) : selection.canMessage ? (
+        <>
+          <Button
+            compact
+            title="Message"
+            icon={
+              <MessageCircle
+                size={17}
+                color={semanticColors.onAccent}
+              />
+            }
+            onPress={() =>
+              router.push({
+                pathname: "/messages/[id]",
+                params: { id },
+              })
+            }
+          />
+          <Button
+            compact
+            secondary
+            title="Friends"
+            onPress={() => setPanel("friend")}
+          />
+        </>
+      ) : connectable ? (
+        <Action
+          compact
+          title={
+            request
+              ? request.sender_id === userId
+                ? "Requested"
+                : "Accept friend"
+              : "Add friend"
+          }
+          disabled={request?.sender_id === userId}
+          run={() =>
+            request
+              ? act("accept_friend", { id: request.id })
+              : act("friend_request", {
+                  username: connectable.username,
+                })
+          }
+        />
+      ) : null}
+      {selection.canViewMap ? (
+        <Button
+          compact
+          secondary
+          title="Map"
+          icon={<MapPin size={16} color={colors.green} />}
+          onPress={() =>
+            router.push({ pathname: "/(tabs)", params: { person: id } })
+          }
+        />
+      ) : null}
+    </>
+  );
   return (
     <Screen
       title="Profile"
@@ -144,72 +210,7 @@ export default function PersonProfileScreen() {
           profile={person}
           tab={tab}
           onTabChange={setTab}
-          actions={
-            <>
-              {isSelf ? (
-                <Button
-                  compact
-                  title="Edit profile"
-                  onPress={() => router.push("/profile/edit")}
-                />
-              ) : selection.canMessage ? (
-                <>
-                  <Button
-                    compact
-                    title="Message"
-                    icon={
-                      <MessageCircle
-                        size={17}
-                        color={semanticColors.onAccent}
-                      />
-                    }
-                    onPress={() =>
-                      router.push({
-                        pathname: "/messages/[id]",
-                        params: { id },
-                      })
-                    }
-                  />
-                  <Button
-                    compact
-                    secondary
-                    title="Friends"
-                    onPress={() => setPanel("friend")}
-                  />
-                </>
-              ) : connectable ? (
-                <Action
-                  compact
-                  title={
-                    request
-                      ? request.sender_id === userId
-                        ? "Requested"
-                        : "Accept friend"
-                      : "Add friend"
-                  }
-                  disabled={request?.sender_id === userId}
-                  run={() =>
-                    request
-                      ? act("accept_friend", { id: request.id })
-                      : act("friend_request", {
-                          username: connectable.username,
-                        })
-                  }
-                />
-              ) : null}
-              {selection.canViewMap ? (
-                <Button
-                  compact
-                  secondary
-                  title="Map"
-                  icon={<MapPin size={16} color={colors.green} />}
-                  onPress={() =>
-                    router.push({ pathname: "/(tabs)", params: { person: id } })
-                  }
-                />
-              ) : null}
-            </>
-          }
+          actions={profileActions}
           accessory={
             selection.canMessage ? (
               <IconButton
@@ -231,72 +232,7 @@ export default function PersonProfileScreen() {
         <View style={{ gap: 12 }}>
           <Text style={styles.title}>{name}</Text>
           <Txt muted>Profile details are private.</Txt>
-          {
-            <>
-              {isSelf ? (
-                <Button
-                  compact
-                  title="Edit profile"
-                  onPress={() => router.push("/profile/edit")}
-                />
-              ) : selection.canMessage ? (
-                <>
-                  <Button
-                    compact
-                    title="Message"
-                    icon={
-                      <MessageCircle
-                        size={17}
-                        color={semanticColors.onAccent}
-                      />
-                    }
-                    onPress={() =>
-                      router.push({
-                        pathname: "/messages/[id]",
-                        params: { id },
-                      })
-                    }
-                  />
-                  <Button
-                    compact
-                    secondary
-                    title="Friends"
-                    onPress={() => setPanel("friend")}
-                  />
-                </>
-              ) : connectable ? (
-                <Action
-                  compact
-                  title={
-                    request
-                      ? request.sender_id === userId
-                        ? "Requested"
-                        : "Accept friend"
-                      : "Add friend"
-                  }
-                  disabled={request?.sender_id === userId}
-                  run={() =>
-                    request
-                      ? act("accept_friend", { id: request.id })
-                      : act("friend_request", {
-                          username: connectable.username,
-                        })
-                  }
-                />
-              ) : null}
-              {selection.canViewMap ? (
-                <Button
-                  compact
-                  secondary
-                  title="Map"
-                  icon={<MapPin size={16} color={colors.green} />}
-                  onPress={() =>
-                    router.push({ pathname: "/(tabs)", params: { person: id } })
-                  }
-                />
-              ) : null}
-            </>
-          }
+          {profileActions}
         </View>
       )}
       {starError ? (

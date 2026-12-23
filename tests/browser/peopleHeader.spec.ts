@@ -1,12 +1,15 @@
 import { expect, test } from "@playwright/test";
 import { mockOnboardingAccount } from "./onboardingAccount";
+import { startDemoFromEntry } from "./demoEntry";
 
 for (const mode of ["light", "dark"]) {
   test(`Your People header in ${mode}`, async ({ page }, info) => {
     test.setTimeout(120000);
     await page.addInitScript(theme => localStorage.setItem("beacon.appearance", theme), mode);
-    await mockOnboardingAccount(page, {});
-    await page.goto("/activities");
+    await mockOnboardingAccount(page, { signedOut: true });
+    await page.goto("/auth/sign-in");
+    await startDemoFromEntry(page);
+    await page.getByRole("tab", { name: "Beacons", exact: true }).click();
     const section = page.getByTestId("friends-right-now");
     const heading = section.getByText("Your People", { exact: true });
     const button = (name: string | RegExp) => section.getByRole("button", { name, exact: true });

@@ -1,3 +1,4 @@
+import { HomeAction } from "@/src/features/beacons/components/HomeAction";
 import { RowChevron } from "@/src/shared/RowChevron";
 import { BeaconCardArtwork } from "@/src/features/beacons/components/BeaconCardArtwork";
 import { NotificationMenu } from "@/src/features/messages/NotificationMenu";
@@ -687,9 +688,8 @@ export default function SquadProfileScreen() {
             <ProfileSection
               title="What's happening"
               action={
-                <Button
-                  compact
-                  secondary
+                <HomeAction
+                  header="link"
                   title="See all"
                   onPress={() => selectTab("Activity")}
                 />

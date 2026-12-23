@@ -22,7 +22,7 @@ export function PeopleActivityLine({ activity, now, color, onPress, list }: {
   const state = peopleActivityLabel(activity, now);
   const metadata = [label, state].filter(Boolean).join(" · ");
   const title = activity.title.replace(/^Plan stop \d+\s*:\s*(?=\S)/i, "");
-  const rowStyle = { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 4, flex: 1, minWidth: 0, paddingVertical: 4 } as const;
+  const rowStyle = { minHeight: list ? 44 : 64, flexDirection: "row", alignItems: "center", gap: 4, flex: 1, minWidth: 0, paddingVertical: 4 } as const;
   const content = (
     <>
       <View style={{ width: 22, height: 22, borderRadius: 6, backgroundColor: accent + "28", alignItems: "center", justifyContent: "center" }}>
@@ -34,7 +34,7 @@ export function PeopleActivityLine({ activity, now, color, onPress, list }: {
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
         <View style={list ? { flexDirection: "row", alignItems: "baseline", gap: 4, minWidth: 0 } : undefined}>
-          <Text numberOfLines={1} style={{ ...tokens.type.caption, color: colors.textPrimary, fontWeight: "600", flexShrink: 1 }}>{title}</Text>
+          <Text numberOfLines={list ? 1 : 2} style={{ ...tokens.type.caption, color: colors.textPrimary, fontWeight: "600", flexShrink: 1 }}>{title}</Text>
           {metadata ? (
             <Text numberOfLines={list ? 1 : 2} style={{ ...tokens.type.caption, color: colors.textSecondary, maxWidth: list ? "58%" : undefined }}>
               {list ? "· " : ""}{metadata}
@@ -54,7 +54,7 @@ export function PeopleActivityLine({ activity, now, color, onPress, list }: {
       style={({ pressed }) => [rowStyle, pressed && { opacity: 0.65 }]}
     >
       {content}
-      <RowChevron compact color={colors.textSecondary} />
+      {list && <RowChevron compact color={colors.textSecondary} />}
     </Pressable>
   );
 }

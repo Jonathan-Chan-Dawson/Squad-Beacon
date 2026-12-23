@@ -4311,9 +4311,13 @@ export default function MapScreen() {
               onFit={() => {
                 if (discoveryRestore.current)
                   discoveryRestore.current.cameraChanged = true;
+                setClusterActivityIds(null);
+                setClusterPersonIds(null);
                 setControlCommand((previous) => ({
                   kind: "fit",
                   coordinates: clusterCoordinates,
+                  zoom: 20,
+                  fitPadding: 8,
                   revision: (previous?.revision ?? 0) + 1,
                 }));
               }}

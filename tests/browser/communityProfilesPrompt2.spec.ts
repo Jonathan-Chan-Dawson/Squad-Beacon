@@ -107,6 +107,7 @@ test("Organization and Network keep distinct focused directories", async ({
   await expect(
     page.getByText("Network", { exact: true }).first(),
   ).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath("network-overview.png") });
   await page
     .getByRole("button", {
       name: /^(Browse Organizations|View All Organizations)$/i,

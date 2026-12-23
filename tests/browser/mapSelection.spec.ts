@@ -333,10 +333,12 @@ test("cluster opens in place and Zoom to Fit moves the camera in one tap", async
       style.scrollbarColor !== "auto";
   }))).toBe(true);
   await stayedStill(page, before);
+  const scale = () => page.locator(".leaflet-proxy").evaluate(
+    (node) => new DOMMatrix(getComputedStyle(node).transform).a,
+  );
+  const previousScale = await scale();
   await explorer.getByRole("button", { name: "Zoom to fit", exact: true }).click();
-  await expect.poll(() => camera(page)).not.toBe(before);
-  await expect(explorer).toBeVisible();
-  await explorer.getByRole("button", { name: "Close Nearby", exact: true }).click();
+  await expect.poll(scale).toBeGreaterThan(previousScale);
   await expect(explorer).toHaveCount(0);
 });
 
@@ -353,10 +355,9 @@ test("saving a Map Beacon refreshes its Bookmark without moving the camera", asy
     ),
   );
   const initial = await marker.evaluate((node) => (node.getAttribute("aria-label") ?? node.querySelector("button[aria-label]")?.getAttribute("aria-label"))!);
-  const base = initial.replace(/, (?:Saved|Matches your interests|Friend-hosted|Your Squad|Live|Going)(?=,|$)/g, "");
+  const base = initial.split(/, (?:Saved|Matches your interests|Friend-hosted|Your Squad|Live|Going|upcoming|Starting soon)(?=,|$)/)[0];
   const stableMarker = page
     .locator('.leaflet-container button[aria-label^="Map:"]')
-    .filter({ has: page.locator("[data-cluster-face]") })
     .and(
       page.getByRole("button", {
         name: new RegExp(
@@ -367,15 +368,16 @@ test("saving a Map Beacon refreshes its Bookmark without moving the camera", asy
       }),
     )
     .first();
-  const before = await camera(page);
   await marker.click();
   const card = page.getByTestId("map-tooltip-card");
   await expect(card).toBeVisible();
+  const before = await camera(page);
   const unsave = card.getByRole("button", {
     name: "Unsave Beacon",
     exact: true,
   });
   if (await unsave.count()) await unsave.click();
+  await expect(stableMarker).toBeVisible();
   await expect(stableMarker.getByTestId("beacon-saved-bookmark")).toHaveCount(
     0,
   );

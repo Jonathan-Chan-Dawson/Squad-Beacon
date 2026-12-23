@@ -19,6 +19,7 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ActionRow } from "./ContextMenu";
 import { DialogPortal } from "./DialogPortal";
 import { useReducedMotion } from "./design-system";
 import { focusOverlay, useOverlayKeyboardFocus } from "./overlayFocus";
@@ -428,46 +429,20 @@ export function QuickChoiceDialog({
       ) : null}
       {props.children}
       {items.map((item) => (
-        <Pressable
+        <ActionRow
           key={item.label}
-          accessibilityRole="button"
-          accessibilityLabel={item.label}
+          label={item.label}
+          detail={item.description}
+          icon={item.icon}
           disabled={item.disabled}
-          accessibilityState={{ disabled: !!item.disabled }}
+          danger={item.destructive}
           onPress={() => {
             if (selecting.current) return;
             selecting.current = true;
             continuation.current = item.onPress;
             props.onClose();
           }}
-          style={({ pressed }) => ({
-            minHeight: 44,
-            flexDirection: "row",
-            alignItems: "center",
-            gap: 12,
-            padding: 12,
-            borderRadius: 10,
-            opacity: item.disabled ? 0.5 : 1,
-            backgroundColor: pressed ? colors.surfaceRaised : "transparent",
-          })}
-        >
-          {item.icon}
-          <View style={{ flex: 1, gap: 4 }}>
-            <Text
-              style={{
-                color: item.destructive ? colors.danger : colors.textPrimary,
-                fontSize: 16,
-              }}
-            >
-              {item.label}
-            </Text>
-            {item.description ? (
-              <Text style={{ color: colors.textSecondary }}>
-                {item.description}
-              </Text>
-            ) : null}
-          </View>
-        </Pressable>
+        />
       ))}
     </Dialog>
   );

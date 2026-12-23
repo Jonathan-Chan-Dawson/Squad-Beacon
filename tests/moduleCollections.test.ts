@@ -5,6 +5,24 @@ import {
 } from "@/src/features/beacons/beaconModules";
 import { demoAction, DEMO_ID, makeDemo } from "@/src/shared/demo";
 
+test("bookmark taps replace only favorites and reject unavailable Beacons", () => {
+  const initial = makeDemo();
+  const item = { activity_id: "demo-tools", saved: true };
+  const before = initial.beacon_favorites.slice();
+  const saved = demoAction(initial, "save_beacon", item);
+  assert.equal(saved.activities, initial.activities);
+  assert.equal(saved.profiles, initial.profiles);
+  assert.deepEqual(initial.beacon_favorites, before);
+  const matches = (row: typeof before[number]) =>
+    row.owner_id === DEMO_ID && row.activity_id === item.activity_id;
+  const removed = demoAction(saved, "save_beacon", { ...item, saved: false });
+  assert.equal(saved.beacon_favorites.filter(matches).length, 1);
+  assert.equal(removed.beacon_favorites.some(matches), false);
+  assert.throws(() => demoAction(initial, "save_beacon", {
+    activity_id: "unavailable", saved: true,
+  }), /Beacon unavailable/);
+});
+
 test("Beacon Journal defaults private; shared entries require current authorized viewer", () => {
   const initial = makeDemo(),
     activity = initial.activities.find((item) => item.id === "demo-tools");

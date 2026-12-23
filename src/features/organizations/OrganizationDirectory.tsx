@@ -1,7 +1,8 @@
 import React, { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { router } from "expo-router";
-import { ArrowUpRight, Building2 } from "lucide-react-native";
+import { HomeAction } from "@/src/features/beacons/components/HomeAction";
+import { ArrowUpRight, Building2, Plus } from "lucide-react-native";
 import { useBeacon } from "@/src/shared/store";
 import { matchesSearch } from "@/src/shared/search";
 import {
@@ -115,25 +116,17 @@ export function OrganizationDirectory({
 
   return (
     <View style={{ gap: 12 }}>
-      {showHeader && !compact && (
+      {showHeader && (
         <View style={styles.between}>
           <View style={{ flex: 1, gap: 4 }}>
             <Text style={styles.h2}>Networks</Text>
-            <Txt muted>Shared homes for the Squads you bring together.</Txt>
+            {!compact && <Txt muted>Shared homes for the Squads you bring together.</Txt>}
           </View>
           <Button
             compact
-            title="+ Create"
-            onPress={() => setCreateOpen(true)}
-          />
-        </View>
-      )}
-      {showHeader && compact && (
-        <View style={styles.between}>
-          <Text style={styles.h2}>Networks</Text>
-          <Button
-            compact
-            title="+ Create"
+            title="Create"
+            accessibilityLabel="+ Create"
+            icon={<Plus size={16} color={colors.ink} />}
             onPress={() => setCreateOpen(true)}
           />
         </View>
@@ -280,8 +273,8 @@ export function OrganizationDirectory({
         />
       ) : null}
       {compact && visibleOrganizations.length > 0 && (
-        <Button
-          secondary
+        <HomeAction
+          header="link"
           title="See all networks"
           onPress={() => router.push("/organizations")}
         />
