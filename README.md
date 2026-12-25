@@ -194,7 +194,15 @@ Recruit 5–10 existing friend groups (30–100 people) through your own approve
 
 Budget a small pilot at roughly $25–$75/month, excluding labor, store accounts, domains, taxes and overages. Start with Supabase Pro around $25/month and Expo free allowances; upgrade based on measured usage. Prices must be rechecked before purchase.
 
-Keep the core free. After validation, test premium at $3.99/month or $29.99/year for deeper insights, themes, advanced reminders and planning templates. Add RevenueCat and native store billing at that stage, including purchase restoration and server-verified entitlements. Privacy and blocking remain free.
+Keep making plans, chat, location controls, privacy and blocking free. Start with earned Coins. Once squads repeatedly organize plans, test BEACON+ at $3.99/month or $29.99/year for premium looks, advanced templates and host tools. Treat these prices as hypotheses. Add paid Coin packs only after store purchase verification, duplicate delivery protection, refund handling and balance recovery work on both platforms. Follow [Apple's purchase rules](https://developer.apple.com/app-store/review/guidelines/#in-app-purchase) and [Google Play's payments policy](https://support.google.com/googleplay/android-developer/answer/9858738).
+
+### Shop and store checklist
+
+1. Verify migration `20261225010000_cosmetic_collections` is present. It adds 20 themes across eight slots. The server flag `private.beacon_coin_policy.purchases_enabled` controls earned-Coin spending and Mini Beacon upgrades. It does not enable card payments. The shop opens after 20 rewarded taps.
+2. Run `node --import tsx --test tests/beaconRewards.database.test.ts` and the mobile Shop test in `tests/browser/beaconRewards.spec.ts` against a fresh web export. Verify a purchase, equip, relaunch and account switch on real devices before release.
+3. Replace the draft support page, publish privacy and [account deletion](https://support.google.com/googleplay/android-developer/answer/13327111) links, test reporting and blocking, and prepare reviewer access. Confirm production credentials, links, push, maps, and the app identifier in both stores.
+4. Build using `eas build --platform all --profile production`. Send iOS to [TestFlight](https://docs.expo.dev/submit/ios/) and Android to [Play internal testing](https://docs.expo.dev/submit/android/). Check [closed testing requirements](https://support.google.com/googleplay/android-developer/answer/14151465) for the Play account.
+5. Complete store listings, screenshots, age ratings and privacy disclosures. Review feedback and crash reports before requesting production review.
 
 Map workspace migration: apply `supabase/migrations/202609290002_map_workspace.sql` before using real-account templates, favorites, chat, availability, and extra profile fields. It is covered by local database acceptance tests; this change does not deploy the remote database.
 

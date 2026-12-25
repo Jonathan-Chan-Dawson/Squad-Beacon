@@ -1,6 +1,61 @@
+import { prepareCollectionWallet } from "../collectionWallet";
+import { rewardLooks } from "../../src/features/beacons/rewardLooks";
 import { expect, test } from "@playwright/test";
 import { guestDatabase, guestIds } from "../guestDatabase";
 import { mockOnboardingAccount } from "./onboardingAccount";
+
+test("mobile Shop lists all collections and equips a purchased set on a People card", async ({ page }, info) => {
+  test.setTimeout(120000);
+  await page.setViewportSize({ width: 320, height: 740 });
+  const { db, role } = await guestDatabase();
+  const viewer = guestIds.host;
+  try {
+    const account = await mockOnboardingAccount(page, { viewer, eligible: false });
+    account.snapshot.profiles[0].viewer_can_view_full_profile = true;
+    const rewards = async (action: string, args = {}) =>
+      (await db.query<{ result: { clicker: { week: string }; equipped: Record<string, string> } }>(
+        "select public.beacon_rewards($1,$2,$3) result", [viewer, action, JSON.stringify(args)]
+      )).rows[0].result;
+    account.snapshot.profiles.push({ ...account.snapshot.profiles[0], id: guestIds.member, name: "Jo", username: "jo" });
+    account.snapshot.friendships.push({
+      id: crypto.randomUUID(), sender_id: viewer, recipient_id: guestIds.member, status: "accepted",
+    });
+    await prepareCollectionWallet({ db, role }, 100);
+    await page.route("**/rest/v1/rpc/beacon_rewards", async (route) => {
+      const { p_action, p_args } = route.request().postDataJSON();
+      const result = await rewards(p_action, p_args);
+      if (p_action === "equip") account.snapshot.equipped_looks = { [viewer]: result.equipped };
+      await route.fulfill({ json: result });
+    });
+    await page.goto("/beacon-shop");
+    const more = page.getByRole("button", { name: /^More looks/ });
+    await expect(more).toBeVisible();
+    for (let i = 0; i < 16 && await more.isVisible(); i++) await more.click();
+    await expect(more).toHaveCount(0);
+    const labels = await page.getByRole("button", { name: /^Preview / })
+      .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("aria-label")));
+    for (const [id, look] of Object.entries(rewardLooks)) {
+      if (id.includes("-series-")) expect(labels).toContain("Preview " + look.name);
+    }
+    await page.getByRole("button", { name: "Filter looks: Cards" }).click();
+    await page.getByRole("button", { name: "Preview Lagoon Set" }).click();
+    const preview = page.getByRole("dialog", { name: "Lagoon Set" });
+    await expect(preview.getByTestId("collection-art")).toBeVisible();
+    await preview.getByRole("button", { name: "Buy", exact: true }).click();
+    await preview.getByRole("button", { name: "Confirm", exact: true }).click();
+    await preview.getByRole("button", { name: "Equip · Profile card" }).click();
+    await expect(preview.getByRole("button", { name: "Equipped · Profile card" })).toBeVisible();
+    await page.goto("/activities");
+    const card = page.getByTestId("your-people-self");
+    await expect(card.getByTestId("collection-art")).toBeVisible();
+    await page.screenshot({ path: info.outputPath("worn-card.png") });
+    await expect(page.getByRole("button", { name: "Vertical list" })).toBeVisible();
+    await page.getByRole("button", { name: "Vertical list" }).click();
+    await expect(page.getByTestId("your-people-list").getByTestId("collection-art")).toBeVisible();
+  } finally {
+    await db.close();
+  }
+});
 
 for (const appearance of ["light", "dark"] as const) {
   test(`Rewards earns, unlocks and equips via a local database in ${appearance}`, async ({
