@@ -2,7 +2,9 @@ import { CardAppearancePreview } from "./components/CreationAppearance";
 import { BeaconDiscoverySettings } from "@/src/features/discovery/BeaconDiscoverySettings";
 import React, { useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { ChevronDown, ChevronUp } from "lucide-react-native";
+import { CreationDisclosure } from "./components/CreationDisclosure";
+import { CreationRowIcon } from "./components/CreationControls";
+import { ChevronDown, ChevronUp, SlidersHorizontal } from "lucide-react-native";
 import type { Activity } from "@/src/shared/types";
 import {
   beaconControlValuesFromActivity,
@@ -12,7 +14,7 @@ import {
   validateBeaconControlValues,
   type BeaconControlValues,
 } from "@/src/features/beacons/controls";
-import { Action, Button, Chips, Field, Txt, useTheme } from "@/src/shared/ui";
+import { Action, Chips, Field, Txt, useTheme } from "@/src/shared/ui";
 
 type Props = {
   activity?: Activity;
@@ -231,19 +233,14 @@ export function BeaconSettings({
 
   return (
     <View style={{ gap: 8 }}>
-      <Button
-        secondary
-        title={
-          expanded
-            ? "Hide advanced options"
-            : templateMode
-              ? "Template module defaults"
-              : "Advanced options"
-        }
-        onPress={() => setExpanded((open) => !open)}
-      />
-      {expanded && (
-        <View style={[styles.card, { gap: 12, padding: 13 }]}>
+      <CreationDisclosure
+        title={templateMode ? "Template module defaults" : "Advanced options"}
+        icon={<CreationRowIcon icon={SlidersHorizontal} />}
+        summary={templateMode ? "Tools and appearance" : "Capacity, access, tools and appearance"}
+        open={expanded}
+        onToggle={() => setExpanded((open) => !open)}
+      >
+        <View style={{ gap: 12 }}>
           {description && <Txt muted>{description}</Txt>}
           {!templateMode && (
             <>
@@ -321,7 +318,7 @@ export function BeaconSettings({
           )}
           {onSave && <Action title="Save beacon settings" run={save} />}
         </View>
-      )}
+      </CreationDisclosure>
     </View>
   );
 }

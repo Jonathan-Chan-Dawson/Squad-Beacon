@@ -32,7 +32,7 @@ export function HubHeader({ title, showActions, testID }: {
         </Text>
         {showActions ? (
           <View style={{ flexDirection: "row", alignItems: "center", gap: tokens.space.xs }}>
-            <PremiumHeaderButton />
+            <PremiumHeaderButton compact={width < 380 * fontScale} />
             <IconButton label="Open calendar" onPress={() => router.push("/calendar")}>
               <CalendarDays size={tokens.iconSize.md} color={colors.textPrimary} />
             </IconButton>

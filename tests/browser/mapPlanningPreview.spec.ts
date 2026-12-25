@@ -89,6 +89,13 @@ for (const [kind, label] of [
       await expect(preview.getByText("Option 4", { exact: true })).toHaveCount(0);
       await expect(preview.getByRole("radio")).toHaveCount(0);
     }
+    if (kind !== "ping") {
+      const more = preview.getByRole("button", { name: /more (time|choice)/ });
+      await more.click();
+      if (kind !== "time") await expect(preview.getByText("Option 4", { exact: true })).toBeVisible();
+      await preview.getByRole("button", { name: "Show fewer" }).click();
+      await expect(more).toBeVisible();
+    }
     const action = { ping: "View Ping", time: "Choose your times", vote: "Open vote", draw: "View draw" }[kind];
     await expect(preview.getByRole("button", { name: action, exact: true })).toBeInViewport({ ratio: 1 });
     await preview.getByRole("button", { name: action, exact: true }).click();

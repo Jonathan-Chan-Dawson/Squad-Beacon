@@ -335,7 +335,7 @@ test("Map public preview stays safe and scrollable at phone width", async ({
   const preview = page.getByTestId("map-public-preview");
   await expect(preview).toContainText("Lakefront Summer Lights concert");
   await expect(preview).toContainText(/approximate area/i);
-  await expect(preview).toContainText("Hosted by Lakefront Collective");
+  await expect(preview.getByTestId("beacon-community-row").getByRole("button", { name: "View Network Lakefront Collective" })).toBeVisible();
   await expect(preview.getByRole("button", { name: /^Beacon tools/ })).toHaveCount(0);
   await expect(
     preview.getByRole("button", { name: "Close map preview", exact: true }),

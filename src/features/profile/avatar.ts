@@ -1,7 +1,7 @@
 import * as ImagePicker from "expo-image-picker";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import { supabase } from "@/src/shared/supabase";
-export async function uploadAvatar(userId: string) {
+export async function prepareAvatar() {
   if (!supabase)
     throw new Error("Connect an account to upload a profile photo.");
   const picked = await ImagePicker.launchImageLibraryAsync({
@@ -11,7 +11,7 @@ export async function uploadAvatar(userId: string) {
     quality: 1,
     exif: false,
   });
-  if (picked.canceled) return false;
+  if (picked.canceled) return null;
   const asset = picked.assets[0],
     side = Math.min(asset.width, asset.height);
   const context = ImageManipulator.manipulate(asset.uri);
@@ -34,13 +34,17 @@ export async function uploadAvatar(userId: string) {
     char.charCodeAt(0),
   );
   if (bytes.length > 262144) throw new Error("Choose a smaller photo.");
+  return { bytes, uri: saved.uri };
+}
+
+export async function uploadAvatar(userId: string, bytes: Uint8Array) {
+  if (!supabase) throw new Error("Connect an account to upload a profile photo.");
   const { error } = await supabase.storage
     .from("avatars")
-    .upload(userId + "/avatar.jpg", bytes.buffer, {
+    .upload(userId + "/avatar.jpg", bytes, {
       contentType: "image/jpeg",
       upsert: true,
       cacheControl: "0",
     });
   if (error) throw error;
-  return true;
 }

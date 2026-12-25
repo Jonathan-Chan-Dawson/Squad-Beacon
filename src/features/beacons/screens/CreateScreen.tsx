@@ -40,7 +40,7 @@ import { runFrozenPublication, type FrozenPublication } from "../draftSnapshot";
 import { activityNoteSeed } from "../livingActivity";
 import { CreationLocationInput } from "../components/CreationLocationInput";
 import { ChatKeyboardFrame } from "@/src/features/messages/ChatKeyboard";
-import { Ellipsis, Globe2, ListPlus, Sparkles, Target, Vote } from "lucide-react-native";
+import { Ellipsis, Eye, Save, Send, AlignLeft, CalendarClock, Globe2, ListPlus, Sparkles, Target, Vote } from "lucide-react-native";
 import { randomUUID } from "expo-crypto";
 import { usesSharedStatusEditor } from "../statusRouteSeed";
 import { LegacyStatusScreen } from "./LegacyStatusScreen";
@@ -1906,7 +1906,9 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
         <Button
           compact
           secondary
-          title={savingDraft ? "Saving…" : "Save Draft"}
+          accessibilityLabel={savingDraft ? "Saving…" : "Save Draft"}
+          title={savingDraft ? "Saving…" : "Draft"}
+          icon={<Save size={15} color={colors.green} />}
           disabled={savingDraft}
           onPress={() => void saveDraft()}
         />
@@ -1924,12 +1926,16 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
           <View style={{ flex: 1 }}>
             <Button
               secondary
+              compact
+              icon={<Eye size={16} color={colors.ink} />}
               title="Preview"
               onPress={() => { if (checkTiming()) setPreviewOpen(true); }}
             />
           </View>
           <View style={{ flex: 1.4 }}>
             <Action
+              compact
+              icon={templateEditor ? undefined : <Send size={16} />}
               title={primaryAction}
               run={templateEditor ? saveTemplate : submit}
             />
@@ -1994,7 +2000,7 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
             label="Activity title"
             style={{ minHeight: 56, borderRadius: 12, paddingVertical: 16 }}
             inputRef={titleInput}
-            placeholder="e.g. Pizza after practice"
+            placeholder="e.g. Pizza night"
             value={title}
             onChangeText={(value) => {
               textEdited.current.title = true;
@@ -2020,7 +2026,7 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
           maxLength={templateEditor ? 1000 : 2000}
         />
       ) : (
-        <Button compact secondary title="Add a description" onPress={() => {
+        <Button compact secondary title="Add a description" icon={<AlignLeft size={16} color={colors.green} />} onPress={() => {
           setDescriptionOpen(true);
           requestAnimationFrame(() => descriptionInput.current?.focus());
         }} />
@@ -2205,7 +2211,7 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
         {errorFor("location")}
       </View>
         {(data.is_demo === true || data.capabilities?.connected_planning === true) && !params.sourcePlanningId && !params.planningOptionId && !templateEditor && kind !== "Status" && (
-          <Action compact secondary title="Let friends choose a time" run={async () => {
+          <Action compact secondary title="Let friends choose a time" icon={<CalendarClock size={17} color={colors.green} />} run={async () => {
             await checkpoint();
             router.push({ pathname: "/planning/create", params: { kind: "time", sessionId: randomUUID(), beaconDraftToken: draftToken, timezone: creationTimezone } });
           }} />
@@ -2316,12 +2322,12 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
             detail={moduleNames.length > 2 ? moduleNames.slice(0, 2).join(" · ") + " +" + (moduleNames.length - 2) : moduleNames.join(" · ") || "Add tools"}
             onPress={() => setToolsOpen(true)}
           />
-          <CreationRow
+          {(aspirations.length > 0 || aspirationIds.length > 0) && <CreationRow
             title="Connect an aspiration"
             icon={<CreationRowIcon icon={Target} />}
             detail={aspirationIds.length ? aspirationIds.length + " selected" : "Optional"}
             onPress={() => { setAspirationQuery(""); setAllAspirations(true); }}
-          />
+          />}
         </CreationRowGroup>
         {!!aspirationIds.length && (
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>

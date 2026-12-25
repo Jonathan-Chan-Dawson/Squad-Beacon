@@ -1,5 +1,5 @@
 import { BeaconIcon } from "../BeaconIcon";
-import { BeaconCardArtwork } from "@/src/features/beacons/components/BeaconCardArtwork";
+import { BeaconCardArtwork, beaconMotif } from "@/src/features/beacons/components/BeaconCardArtwork";
 import React, { useEffect, useRef, useState } from "react";
 import {
   Animated,
@@ -19,6 +19,7 @@ import { themeVariants } from "@/src/theme/palettes";
 export type ActivityDetailHeroProps = {
   decorationAccent?: string | null;
   premiumStyle?: "standard" | "sunrise" | "ocean";
+  activityId: string;
   title: string;
   category: Category;
   modeLabel: string;
@@ -34,6 +35,7 @@ export type ActivityDetailHeroProps = {
 };
 
 export function ActivityDetailHero({
+  activityId,
   decorationAccent,
   premiumStyle,
   title,
@@ -50,7 +52,7 @@ export function ActivityDetailHero({
   mapIcon,
 }: ActivityDetailHeroProps) {
   const { height: screenHeight, width: screenWidth } = useWindowDimensions();
-  const { categories, availability, tokens, theme, appearance } =
+  const { categories, colors, theme, appearance } =
     useDesignTheme();
   const reducedMotion = useReducedMotion();
   const [collapsedForAccessibility, setCollapsedForAccessibility] =
@@ -100,21 +102,11 @@ export function ActivityDetailHero({
       extrapolate: "clamp" as const,
     }),
   };
-  const stateToken =
-    availability[
-      stateTone === "open"
-        ? "available"
-        : stateTone === "pending"
-          ? "endingSoon"
-          : "unknown"
-    ];
-  const stateStyle = {
-    background: stateToken.tint,
-    foreground: stateToken.color,
-  };
+  const custom = premiumStyle === "sunrise" || premiumStyle === "ocean";
   const palette = themeVariants[theme][appearance];
-  const heroBackground = palette.heroBg;
-  const heroText = palette.heroText;
+  const heroBackground = custom ? palette.heroBg : colors.surface;
+  const heroText = custom ? palette.heroText : colors.textPrimary;
+  const detailColor = custom ? palette.heroText : colors.textSecondary;
 
   return (
     <Animated.View
@@ -173,7 +165,7 @@ export function ActivityDetailHero({
           />
         </Svg>
       ) : (
-        <BeaconCardArtwork category={category} accent={decorationAccent} />
+        <BeaconCardArtwork category={category} accent={decorationAccent} variant={beaconMotif(activityId)} integrated />
       )}
 
       <View
@@ -209,7 +201,7 @@ export function ActivityDetailHero({
             borderRadius: 22,
             alignItems: "center",
             justifyContent: "center",
-            backgroundColor: "rgba(255,255,255,0.16)",
+            backgroundColor: custom ? "rgba(255,255,255,0.16)" : colors.surfaceRaised,
             opacity: pressed ? 0.72 : 1,
           })}
         >
@@ -246,7 +238,7 @@ export function ActivityDetailHero({
               borderRadius: 22,
               alignItems: "center",
               justifyContent: "center",
-              backgroundColor: "rgba(255,255,255,0.16)",
+              backgroundColor: custom ? "rgba(255,255,255,0.16)" : colors.surfaceRaised,
               opacity: pressed ? 0.72 : 1,
             })}
           >
@@ -268,81 +260,11 @@ export function ActivityDetailHero({
           expandedContentStyle,
         ]}
       >
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-          <View
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              gap: 6,
-              borderRadius: radius.pill,
-              backgroundColor: categoryToken.tint,
-              paddingHorizontal: 10,
-              minHeight: 28,
-            }}
-          >
-            <CategoryIcon size={14} color={categoryToken.color} />
-            <Text
-              maxFontSizeMultiplier={tokens.type.denseMaxMultiplier}
-              style={{
-                color: categoryToken.color,
-                ...type.caption,
-                fontWeight: type.weight.bold,
-              }}
-            >
-              {category}
-            </Text>
-          </View>
-          <Text
-            numberOfLines={1}
-            style={{
-              color: heroText,
-              ...type.caption,
-              fontWeight: type.weight.semibold,
-            }}
-          >
-            {"\u00b7"} {modeLabel}
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+          <CategoryIcon size={16} color={custom ? heroText : colors.accent} />
+          <Text numberOfLines={1} style={{ flexShrink: 1, ...type.caption, color: detailColor }}>
+            {[category, modeLabel, demo ? "Demo" : ""].filter(Boolean).join(" · ")}
           </Text>
-          <View
-            style={{
-              minHeight: 28,
-              justifyContent: "center",
-              borderRadius: radius.pill,
-              backgroundColor: stateStyle.background,
-              paddingHorizontal: 10,
-            }}
-          >
-            <Text
-              maxFontSizeMultiplier={tokens.type.denseMaxMultiplier}
-              style={{
-                color: stateStyle.foreground,
-                ...type.caption,
-                fontWeight: type.weight.bold,
-              }}
-            >
-              {stateLabel}
-            </Text>
-          </View>
-          {demo && (
-            <View
-              style={{
-                minHeight: 28,
-                justifyContent: "center",
-                borderRadius: radius.pill,
-                backgroundColor: "rgba(255,255,255,0.18)",
-                paddingHorizontal: 10,
-              }}
-            >
-              <Text
-                style={{
-                  color: heroText,
-                  ...type.caption,
-                  fontWeight: type.weight.bold,
-                }}
-              >
-                Demo
-              </Text>
-            </View>
-          )}
         </View>
         <Text
           accessibilityRole="header"
@@ -358,33 +280,17 @@ export function ActivityDetailHero({
         >
           {title}
         </Text>
-        <View
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            gap: 8,
-            flexWrap: "wrap",
-          }}
-        >
-          {chips.slice(0, 3).map((chip) => (
-            <View
-              key={chip}
-              style={{
-                minHeight: 26,
-                justifyContent: "center",
-                borderRadius: radius.pill,
-                backgroundColor: "rgba(255,255,255,0.16)",
-                paddingHorizontal: 9,
-              }}
-            >
-              <Text
-                numberOfLines={1}
-                style={{ color: heroText, ...type.caption }}
-              >
-                {chip}
-              </Text>
-            </View>
-          ))}
+        <View style={{ flexDirection: "row", gap: 7, alignItems: "center" }}>
+          <View style={{ width: 7, height: 7, borderRadius: 4,
+            backgroundColor: custom ? heroText : stateTone === "open" ? colors.success : stateTone === "pending" ? colors.accent : detailColor }} />
+          <Text numberOfLines={1} style={{ color: detailColor, ...type.caption, fontWeight: "600", flexShrink: 1 }}>
+            {stateLabel}
+          </Text>
+          {!!chips.length && (
+            <Text numberOfLines={1} style={{ color: detailColor, ...type.caption, flexShrink: 2 }}>
+              · {chips.slice(0, 3).join(" · ")}
+            </Text>
+          )}
         </View>
       </Animated.View>
     </Animated.View>

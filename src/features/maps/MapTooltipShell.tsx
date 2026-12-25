@@ -143,16 +143,16 @@ export function MapTooltipButton({
         justifyContent: "center",
         gap: 4,
         borderRadius: mapTooltip.actionRadius,
-        borderWidth: 1,
-        borderColor: secondary ? colors.line : colors.green,
+        borderWidth: 0,
         backgroundColor: secondary ? colors.bg : colors.green,
         opacity: disabled ? 0.5 : pressed ? 0.75 : 1,
       })}
     >
       {icon}
       <Text
-        numberOfLines={1}
+        numberOfLines={2}
         style={{
+          textAlign: "center",
           flexShrink: 1,
           fontSize: mapTooltip.actionTextSize,
           fontWeight: "700",

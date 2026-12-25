@@ -5,6 +5,10 @@ import { Pressable, Text, View } from "react-native";
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import {
   Bookmark,
+  Pencil,
+  Plus,
+  Radio,
+  Trash2,
   CalendarDays,
   FolderOpen,
   LayoutTemplate,
@@ -12,7 +16,7 @@ import {
   UsersRound,
   X,
 } from "lucide-react-native";
-import { Screen, Button, Empty, useTheme } from "@/src/shared/ui";
+import { Screen, Button, IconButton, Empty, useTheme } from "@/src/shared/ui";
 import { useBeacon } from "@/src/shared/store";
 import { useDesignTheme, Skeleton } from "@/src/shared/design-system";
 import { personalCollections, collectionTitles } from "../personalCollections";
@@ -312,6 +316,8 @@ export default function MyCollectionScreen() {
             <>
               <Button
                 title="New Template"
+                compact
+                icon={<Plus size={17} />}
                 onPress={() =>
                   router.push({
                     pathname: "/create",
@@ -331,40 +337,37 @@ export default function MyCollectionScreen() {
                   <Text style={styles.muted}>
                     {row.title} · {row.minutes} min
                   </Text>
-                  <Button
-                    title={`Use ${row.name}`}
-                    onPress={() =>
-                      router.push({
-                        pathname: "/create",
-                        params: { template: row.id },
-                      })
-                    }
-                  />
-                  <Button
-                    secondary
-                    title={`Edit ${row.name}`}
-                    onPress={() =>
-                      router.push({
-                        pathname: "/create",
-                        params: { template: row.id, editTemplate: "yes" },
-                      })
-                    }
-                  />
-                  <Button
-                    secondary
-                    disabled={!!busy}
-                    title={`Delete ${row.name}`}
-                    onPress={() =>
-                      requestConfirmation({
-                        title: "Delete this template?",
-                        message:
-                          "This permanently deletes the template. Beacons already created from it remain.",
-                        confirmLabel: "Delete template",
-                        destructive: true,
-                        onConfirm: () => act("delete_template", { id: row.id }),
-                      })
-                    }
-                  />
+                  <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
+                    <View style={{ flex: 1 }}>
+                      <Button
+                        compact
+                        title="Use template"
+                        icon={<Radio size={16} />}
+                        accessibilityLabel={`Use ${row.name}`}
+                        onPress={() => router.push({ pathname: "/create", params: { template: row.id } })}
+                      />
+                    </View>
+                    <IconButton label={`Edit ${row.name}`} onPress={() =>
+                      router.push({ pathname: "/create", params: { template: row.id, editTemplate: "yes" } })
+                    }>
+                      <Pencil size={17} color={colors.accent} />
+                    </IconButton>
+                    <IconButton
+                      disabled={!!busy}
+                      label={`Delete ${row.name}`}
+                      onPress={() =>
+                        requestConfirmation({
+                          title: "Delete this template?",
+                          message: "This permanently deletes the template. Beacons already created from it remain.",
+                          confirmLabel: "Delete template",
+                          destructive: true,
+                          onConfirm: () => act("delete_template", { id: row.id }),
+                        })
+                      }
+                    >
+                      <Trash2 size={17} color={colors.danger} />
+                    </IconButton>
+                  </View>
                 </View>
               ))}
             </>

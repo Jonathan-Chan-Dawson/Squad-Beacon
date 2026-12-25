@@ -460,7 +460,7 @@ export function LivingStatusHeader({
             borderWidth: 1,
             borderColor: availabilityTone.color + "35",
             backgroundColor: availabilityTone.tint,
-            borderRadius: 999,
+            borderRadius: 7,
           }}
         >
           {timed && availability === "available" ? <Check size={13} color={availabilityTone.color} strokeWidth={2.5} /> : timed && availability === "busy" ? <Minus size={13} color={availabilityTone.color} strokeWidth={2.5} /> : <View

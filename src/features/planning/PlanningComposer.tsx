@@ -1,3 +1,4 @@
+import { Coffee, Lightbulb, Send, UsersRound } from "lucide-react-native";
 import { CreationRowGroup } from "@/src/features/beacons/components/CreationControls";
 import { PlanningKindSelector } from "./PlanningKindSelector";
 import {
@@ -7,11 +8,10 @@ import {
 } from "./PlanningCreationFields";
 import { PlanningChoicesEditor } from "./PlanningChoicesEditor";
 import { flexiblePlanningWindow, planningTimezone } from "./creationTiming";
-import { Chip } from "@/src/shared/design-system";
 import { interestTarget } from "./connected";
 import { PlanningToggle } from "./PlanningControls";
 import React, { useCallback, useRef, useState } from "react";
-import { Text, View, type TextInput } from "react-native";
+import { Pressable, Text, View, type TextInput } from "react-native";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { randomUUID } from "expo-crypto";
 import {
@@ -57,7 +57,7 @@ import type { BeaconDraft, PlanningThread, PlanningThreadKind } from "./types";
 import type { Payload } from "@/src/shared/types";
 
 export function PlanningComposer({ sessionId }: { sessionId: string }) {
-  const { styles } = useTheme();
+  const { styles, semanticColors: colors } = useTheme();
   const { data, userId, act, getViewerEpoch, refresh } = useBeacon();
   const params = useLocalSearchParams<{
     timezone?: string;
@@ -531,6 +531,7 @@ export function PlanningComposer({ sessionId }: { sessionId: string }) {
           )}
           <Action
             title={frozen ? "Verify publication" : action}
+            icon={frozen ? undefined : <Send size={17} />}
             disabled={busy}
             run={publish}
           />
@@ -586,28 +587,36 @@ export function PlanningComposer({ sessionId }: { sessionId: string }) {
         )}
         {kind === "ping" ? (
           <>
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-              {pingStarters.map((starter) => (
-                <Chip
-                  key={starter.id}
-                  label={starter.label}
-                  selected={draft.title === starter.title}
-                  disabled={
-                    frozen ||
-                    busy ||
-                    (draft.title.trim() !== "" &&
-                      !pingStarters.some((row) => row.title === draft.title))
-                  }
-                  onPress={() => {
-                    setError("");
-                    change((next) => applyPingStarter(next, starter.id));
-                  }}
-                />
-              ))}
-            </View>
-            <Txt muted>
-              Replies are about interest: Interested · Maybe · Pass.
-            </Txt>
+            {(!draft.title.trim() || pingStarters.some((row) => row.title === draft.title)) && (
+              <View>
+                <Text style={styles.label}>Start with an idea</Text>
+                <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 10 }}>
+                  {pingStarters.map((starter) => {
+                    const Icon = { free: UsersRound, try: Lightbulb, nearby: Coffee }[starter.id];
+                    const selected = draft.title === starter.title;
+                    return (
+                      <Pressable key={starter.id} accessibilityRole="button" accessibilityLabel={starter.label}
+                        accessibilityHint={starter.title} accessibilityState={{ selected }} disabled={frozen || busy}
+                        onPress={() => {
+                          setError("");
+                          change((next) => applyPingStarter(next, starter.id));
+                          titleInput.current?.focus();
+                        }}
+                        style={({ pressed }) => ({ minHeight: 44, alignItems: "center", flexDirection: "row",
+                          gap: 5, flexGrow: 1, opacity: pressed ? 0.6 : 1 })}>
+                        <Icon size={16} color={colors.accent} />
+                        <Text style={{ fontSize: 13, color: colors.accent, fontWeight: selected ? "700" : "500" }}>
+                          {starter.id === "free" ? "Hang out" : starter.id === "try" ? "Try this" : "Coffee"}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+            )}
+            <Text style={[styles.muted, { fontSize: 13, lineHeight: 18 }]}>
+              People can reply Interested, Maybe or Pass.
+            </Text>
           </>
         ) : (
           <>

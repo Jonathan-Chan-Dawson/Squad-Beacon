@@ -12,7 +12,7 @@ import {
   type Href,
 } from "expo-router";
 import { Text, View } from "react-native";
-import { Coins, Info, Sparkles } from "lucide-react-native";
+import { Coins, Info, LockKeyhole, Sparkles, UserRound } from "lucide-react-native";
 import { Dialog } from "@/src/shared/Dialogs";
 import { PrimaryTab } from "@/src/shared/NavigationTabs";
 import { supabase } from "@/src/shared/supabase";
@@ -526,11 +526,24 @@ function Rewards({
           />
         )}
         {tab === "Shop" && shopLocked ? (
-          <View style={{ gap: 8 }}>
-            <Txt>Open Profile and tap your Mini Beacon 20 times to unlock the Shop.</Txt>
+          <View style={{ gap: 14 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+              <LockKeyhole size={18} color={colors.accent} />
+              <Text style={styles.h2}>Unlock your first looks</Text>
+            </View>
+            <View style={{ flexDirection: "row", gap: 10 }}>
+              {previewCatalog.filter((item) => !item.min_tier && item.id !== "classic").slice(0, 2).map((item) => (
+                <View key={item.id} style={{ flex: 1, gap: 6 }}>
+                  <ShopArtwork product={item} />
+                  <Text style={styles.label}>{rewardLooks[item.id].name}</Text>
+                </View>
+              ))}
+            </View>
+            <Txt muted>Tap your Mini Beacon 20 times on Profile to unlock the Shop.</Txt>
             <Button
               compact
               title="Open Profile"
+              icon={<UserRound size={16} />}
               onPress={() => router.navigate("/profile")}
             />
           </View>
@@ -556,6 +569,7 @@ function Rewards({
               compact
               secondary
               title="See BEACON+ Coin bonuses"
+              icon={<Sparkles size={16} color={colors.accent} />}
               onPress={() => router.push("/settings/premium")}
             />
           </>

@@ -89,6 +89,7 @@ import { cartoAttribution, cartoBasemapLayers } from "@/src/theme/map";
 import {
   markerVisualSize,
   formatLocationAge,
+  initialMapPoints,
   MAP_MAX_ZOOM,
 } from "@/src/features/maps/cluster";
 
@@ -975,13 +976,13 @@ export default function BeaconMap(props: MapProps) {
           const tip = document.createElement("span");
           tip.dataset.testid = "beacon-pin-tip";
           tip.setAttribute("aria-hidden", "true");
-          tip.style.cssText = `position:absolute;left:50%;top:${tipTop}px;width:0;height:0;margin-left:-${tipSize.halfWidth}px;border:${tipSize.halfWidth}px solid transparent;border-top:${tipSize.height}px solid ${projected ? "transparent" : tone};border-bottom:0;pointer-events:none;`;
+          tip.style.cssText = `position:absolute;left:50%;top:${tipBottom - 3}px;width:${tipSize.halfWidth * 2}px;height:6px;box-sizing:border-box;margin-left:-${tipSize.halfWidth}px;border:1.5px solid ${tone};border-radius:50%;background:${tone}40;opacity:${projected ? 0 : 1};pointer-events:none;`;
           node.append(tip);
         }
         const badge = document.createElement("span");
         if (!dot) addBeaconGlyph(badge, text as Category, beaconGlyphSize(visualSize), customIcon);
         if (publicMarker && !dot) badge.dataset.publicBeaconFace = "true";
-        badge.style.cssText = `position:relative;box-sizing:border-box;flex-shrink:0;width:${visualSize}px;height:${visualSize}px;border:${dot ? 1 : 2}px solid ${dot ? colors.white : identity?.lifecycle === "cancelled" ? "#D4969D" : tone};border-radius:${publicMarker && !dot ? (compact ? 8 : 11) : visualSize / 2}px;background:${dot ? tone : tintMapColor(colors.surface, tone)};display:flex;align-items:center;justify-content:center;box-shadow:${dot ? "none" : selectedPin ? `0 0 10px ${tone}85` : `0 0 6px ${tone}50,0 2px 5px #172c2926`};font-size:${compact ? 20 : 22}px;`;
+        badge.style.cssText = `position:relative;box-sizing:border-box;flex-shrink:0;width:${visualSize}px;height:${visualSize}px;border:${dot ? 1 : 2}px solid ${dot ? colors.white : identity?.lifecycle === "cancelled" ? "#D4969D" : tone};border-radius:${publicMarker && !dot ? (compact ? 8 : 11) : visualSize / 2}px;background:${dot ? tone : tintMapColor(colors.surface, tone)};display:flex;align-items:center;justify-content:center;box-shadow:${dot ? "none" : selectedPin ? `0 0 0 4px ${tone}38,0 0 14px ${tone}85` : `0 0 0 3px ${tone}22,0 3px 6px #172c2933`};font-size:${compact ? 20 : 22}px;`;
         if (dot) {
           badge.dataset.testid = "map-single-stellar-beacon";
           badge.style.border = "0";
@@ -1683,7 +1684,7 @@ export default function BeaconMap(props: MapProps) {
       programmaticMove.current = true;
       m.fitBounds(
         L.latLngBounds(
-          clusterPoints.map(
+          initialMapPoints(clusterPoints).map(
             (point) => [point.latitude, point.longitude] as Leaflet.LatLngTuple,
           ),
         ),

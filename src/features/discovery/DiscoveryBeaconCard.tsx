@@ -1,3 +1,4 @@
+import { CollectionArt } from "../beacons/components/CollectionArt";
 import { RowChevron } from "@/src/shared/RowChevron";
 import { LiveSignal } from "@/src/features/beacons/components/LiveSignal";
 import React from "react";
@@ -13,6 +14,7 @@ import { Card, useDesignTheme } from "@/src/shared/design-system";
 import type { Category } from "@/src/shared/types";
 import {
   BeaconCardArtwork,
+  beaconMotif,
   type BeaconArtworkStyle,
 } from "@/src/features/beacons/components/BeaconCardArtwork";
 import { BeaconPinGlyph } from "@/src/features/maps/components/BeaconPinGlyph";
@@ -45,6 +47,7 @@ export type DiscoveryBeaconCardProps = {
   decorationAccent?: string | null;
   decorationEmoji?: string | null;
   relationshipColor?: string;
+  cosmeticItem?: string;
   cosmeticTint?: string;
   whenLabel?: string | null;
   statusLabel?: string;
@@ -78,10 +81,11 @@ export function DiscoveryBeaconCard({
   testID = `discovery-beacon-card-${activityId}`,
   title,
   category,
-  artworkVariant,
+  artworkVariant = beaconMotif(activityId),
   mapIcon,
   decorationAccent,
   relationshipColor,
+  cosmeticItem,
   cosmeticTint,
   whenLabel,
   statusLabel,
@@ -252,6 +256,7 @@ export function DiscoveryBeaconCard({
     const content = (
       <>
         <BeaconCardArtwork category={category} accent={decorationAccent} tint={cosmeticTint} variant={artworkVariant} integrated quiet radius={12} />
+        <CollectionArt item={cosmeticItem} />
         {identityIcon}
         <View style={{ flex: 1, minWidth: 0, gap: nearby ? 0 : 2 }}>
           {heading}
@@ -302,6 +307,7 @@ export function DiscoveryBeaconCard({
         quiet={compact && !mapPreview}
         radius={16}
       />
+      <CollectionArt item={cosmeticItem} size={80} />
       <View
         testID={mapPreview ? "map-beacon-identity" : undefined}
         style={{ gap: mapPreview ? 2 : 4 }}
@@ -534,10 +540,9 @@ export function DiscoveryBeaconCard({
     <Card
       testID={testID}
       style={{
-        minHeight: compact ? 184 : 228,
-        padding: compact ? 12 : 16,
-        gap: compact ? 8 : 12,
-        borderRadius: 16,
+        padding: compact ? 12 : 15,
+        gap: compact ? 7 : 10,
+        borderRadius: 20,
         borderWidth: 1,
         borderColor: colors.border,
         backgroundColor: colors.surface,

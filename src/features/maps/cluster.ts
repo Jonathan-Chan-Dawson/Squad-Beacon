@@ -57,6 +57,40 @@ export const CLUSTER_PREVIEW_ICON_SIZE = 28;
 export const CLUSTER_PREVIEW_GAP = 2;
 const CLUSTER_MIN_ZOOM = 0;
 export const MAP_MAX_ZOOM = 22;
+// An isolated distant result shouldn't turn a neighborhood into a world map.
+// This only frames the first visit. Explicit fits still include every point.
+export function initialMapPoints<T extends { latitude: number; longitude: number }>(points: readonly T[]) {
+  if (points.length < 3) return points;
+  const middle = Math.floor(points.length / 2);
+  const median = (key: "latitude" | "longitude") =>
+    points.map((point) => point[key]).sort((a, b) => a - b)[middle];
+  const lat = median("latitude");
+  const lng = median("longitude");
+  const scale = Math.cos(lat * Math.PI / 180);
+  const local = points.filter((p) =>
+    Math.hypot(p.latitude - lat, (p.longitude - lng) * scale) * 111 <= 12
+  );
+  return local.length > points.length / 2 ? local : points;
+}
+
+// Map SDK regions use degrees. Clustering and Leaflet use a 256px Mercator world.
+export function nativeMapZoom(longitudeDelta: number, width: number) {
+  if (![longitudeDelta, width].every((v) => Number.isFinite(v) && v > 0)) return 0;
+  return Math.max(0, Math.min(MAP_MAX_ZOOM, Math.log2((width * 360) / (256 * longitudeDelta))));
+}
+
+export function mapRegionSpan(latitude: number, zoom: number, viewport: { width: number; height: number }) {
+  const world = 256 * 2 ** Math.min(MAP_MAX_ZOOM, Math.max(0, zoom));
+  const radians = Math.min(85.051129, Math.abs(latitude)) * Math.PI / 180;
+  const center = Math.asinh(Math.tan(radians));
+  const half = Math.PI * viewport.height / world;
+  const toLatitude = (y: number) => Math.atan(Math.sinh(y)) * 180 / Math.PI;
+  return {
+    longitudeDelta: Math.min(360, viewport.width * 360 / world),
+    latitudeDelta: toLatitude(center + half) - toLatitude(center - half),
+  };
+}
+
 const CLUSTER_MAX_ZOOM = MAP_MAX_ZOOM;
 const VIEWPORT_MARKER_BUFFER = 44;
 const MAX_MERCATOR_LATITUDE = 85.05112878;

@@ -1,5 +1,6 @@
 Beacons feature
 
+- rewardLooks.ts defines catalog artwork and slot mappings. components/CollectionArt.tsx renders collection motifs. Prices and ownership come from the rewards RPC.
 - screens/ActivitiesScreen.tsx: compact Beacons home with retained personal status, one Your People carousel, personal activity, discovery previews and direct Saved & Tools shortcuts. Legacy period links hand off to the dedicated activity and browse screens.
 - components/feed/SocialFriendsSection.tsx, socialFriends.ts and friendsBrowseSession.ts: authorized independent availability/notes/activity, shared account-scoped friend scope, stable carousel order and direct Ping/Beacon planning actions; screens/FriendsScreen.tsx retains the searchable virtualized directory. Ping audiences remain editor-selected, separate from the shared Beacon crew.
 - screens/BrowseBeaconsScreen.tsx and screens/discoveryPlan.ts: shared readable/public discovery cards, viewer-scoped safe public preview sheets, and Plan links resolved only from an authorized Beacon relationship.

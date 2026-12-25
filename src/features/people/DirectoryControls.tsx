@@ -36,7 +36,7 @@ export function DirectoryControls({
         flexDirection: "row",
         gap: 3,
         padding: 4,
-        borderRadius: 20,
+        borderRadius: 12,
         backgroundColor: colors.line + "88",
       }}
     >
@@ -55,7 +55,7 @@ export function DirectoryControls({
               minHeight: 54,
               paddingHorizontal: 3,
               paddingVertical: 5,
-              borderRadius: 16,
+              borderRadius: 8,
               flexDirection: "column",
               alignItems: "center",
               justifyContent: "center",

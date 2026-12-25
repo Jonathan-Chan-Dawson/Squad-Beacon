@@ -2,7 +2,7 @@ import { startDemoFromEntry } from "./demoEntry";
 import { expect, test, type Page } from "@playwright/test";
 import { openConversation } from "./chatHelpers";
 
-async function openDemo(page: Page, path = "/") {
+async function openDemo(page: Page, path = "/auth/sign-in") {
   await page.goto(path);
   await startDemoFromEntry(page);
 }

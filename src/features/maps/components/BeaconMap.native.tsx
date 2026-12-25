@@ -73,6 +73,9 @@ import {
   formatLocationAge,
   markerVisualSize,
   MAP_MAX_ZOOM,
+  initialMapPoints,
+  mapRegionSpan,
+  nativeMapZoom,
   MAX_RENDERED_MAP_FEATURES,
 } from "@/src/features/maps/cluster";
 import type { ClusterPoint, MapPointGroup } from "@/src/features/maps/cluster";
@@ -117,20 +120,6 @@ function isValidMapRegion(region: {
     region.latitudeDelta > 0 &&
     Number.isFinite(region.longitudeDelta) &&
     region.longitudeDelta > 0
-  );
-}
-
-function nativeMapZoom(longitudeDelta: number, width: number) {
-  if (
-    !Number.isFinite(longitudeDelta) ||
-    longitudeDelta <= 0 ||
-    !Number.isFinite(width) ||
-    width <= 0
-  )
-    return 0;
-  return Math.max(
-    0,
-    Math.min(MAP_MAX_ZOOM, Math.log2((width * 360) / (256 * longitudeDelta))),
   );
 }
 
@@ -459,14 +448,15 @@ export default function BeaconMap({
       didInitialFit.current
     )
       return;
-    const next = JSON.parse(coordinates);
+    const next = initialMapPoints<typeof points[number]>(JSON.parse(coordinates));
     if (next.length) {
       const currentMap = map.current;
       if (!currentMap) return;
-      currentMap.fitToCoordinates(next, {
-        edgePadding: fitEdgePadding,
-        animated: true,
-      });
+      if (next.every((p) => p.latitude === next[0].latitude && p.longitude === next[0].longitude)) {
+        currentMap.animateToRegion({ ...next[0], ...mapRegionSpan(next[0].latitude, 15, mapSize) }, 0);
+      } else {
+        currentMap.fitToCoordinates([...next], { edgePadding: fitEdgePadding, animated: false });
+      }
       didInitialFit.current = true;
     }
   }, [coordinates, ready, mapSize, onPick, explorationTarget, controlCommand]);
@@ -505,16 +495,10 @@ export default function BeaconMap({
           ? 0
           : (controlCommand.durationMs ?? 180);
       if (Platform.OS === "ios" && controlCommand.zoom != null) {
-        const longitudeDelta = (mapSize.width * 360) / (256 * 2 ** zoom);
         currentMap.animateToRegion(
           {
             ...controlCommand.coordinates[0],
-            longitudeDelta,
-            latitudeDelta:
-              ((longitudeDelta * mapSize.height) / Math.max(1, mapSize.width)) *
-              Math.cos(
-                (controlCommand.coordinates[0].latitude * Math.PI) / 180,
-              ),
+            ...mapRegionSpan(controlCommand.coordinates[0].latitude, zoom, mapSize),
           },
           duration,
         );
@@ -563,21 +547,11 @@ export default function BeaconMap({
     }
     if (!isValidMapRegion(region)) return;
 
-    const factor = controlCommand.kind === "zoom-in" ? 0.5 : 2;
+    const nextZoom = nativeMapZoom(region.longitudeDelta, mapSize.width) +
+      (controlCommand.kind === "zoom-in" ? 1 : -1);
     currentMap.animateToRegion(
-      {
-        latitude: region.latitude,
-        longitude: region.longitude,
-        latitudeDelta: Math.max(
-          0.001,
-          Math.min(180, region.latitudeDelta * factor),
-        ),
-        longitudeDelta: Math.max(
-          0.001,
-          Math.min(360, region.longitudeDelta * factor),
-        ),
-      },
-      250,
+      { ...region, ...mapRegionSpan(region.latitude, nextZoom, mapSize) },
+      reducedMotion ? 0 : 250,
     );
     appliedControlRevision.current = controlCommand.revision;
   }, [
@@ -616,13 +590,12 @@ export default function BeaconMap({
       {
         latitude: explorationTarget.center.latitude,
         longitude: explorationTarget.center.longitude,
-        latitudeDelta: 360 / 2 ** explorationTarget.zoom,
-        longitudeDelta: 360 / 2 ** explorationTarget.zoom,
+        ...mapRegionSpan(explorationTarget.center.latitude, explorationTarget.zoom, mapSize),
       },
-      450,
+      reducedMotion ? 0 : 450,
     );
     appliedTargetRevision.current = explorationTarget.revision;
-  }, [ready, onPick, explorationTarget, mapSize]);
+  }, [ready, onPick, explorationTarget, mapSize, reducedMotion]);
   function recenter() {
     if (onRecenter) onRecenter();
     else if (points.length && hasUsableMapViewport(mapSize))
@@ -1061,12 +1034,9 @@ export default function BeaconMap({
           longitude: initialTargetIsValid
             ? explorationTarget.center.longitude
             : first.longitude!,
-          latitudeDelta: initialTargetIsValid
-            ? 360 / 2 ** explorationTarget.zoom
-            : 0.045,
-          longitudeDelta: initialTargetIsValid
-            ? 360 / 2 ** explorationTarget.zoom
-            : 0.045,
+          ...(initialTargetIsValid && hasUsableMapViewport(mapSize)
+            ? mapRegionSpan(explorationTarget.center.latitude, explorationTarget.zoom, mapSize)
+            : { latitudeDelta: 0.045, longitudeDelta: 0.045 }),
         }}
         onTouchStart={() => {
           suppressMapPressUntil.current = 0;

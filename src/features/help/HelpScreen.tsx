@@ -2,7 +2,8 @@ import { RowChevron } from "@/src/shared/RowChevron";
 import React, { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { router, useLocalSearchParams, type Href } from "expo-router";
-import { ChevronDown, ChevronUp } from "lucide-react-native";
+import { SignalScout } from "@/src/shared/SignalScout";
+import { ChevronDown, ChevronUp, CirclePlay } from "lucide-react-native";
 import { Button, Field, Screen, Txt, useTheme } from "@/src/shared/ui";
 import { matchesSearch } from "@/src/shared/search";
 import { tipCopy, SemanticEmpty } from "@/src/features/onboarding/OnboardingUI";
@@ -95,7 +96,6 @@ export default function HelpScreen() {
   );
   return (
     <Screen title="A friendly field guide" eyebrow="HELP & TIPS" create={false}>
-      <Txt muted>A few useful answers. Follow your curiosity.</Txt>
       {tutorial && <TutorialDialog item={tutorial} close={() => setTutorial(null)} />}
       {!query.trim() && (
         <View style={{ gap: 8 }}>
@@ -105,11 +105,19 @@ export default function HelpScreen() {
             style={{ flexDirection: "row", alignItems: "center", minHeight: 48, gap: 8 }}
             onPress={() => setTourOpen(!tourOpen)}
           >
+            <SignalScout size={50} />
             <Text style={[styles.h2, { flex: 1 }]}>Quick Tour</Text>
             {tourOpen ? <ChevronUp size={18} color={colors.muted} /> : <ChevronDown size={18} color={colors.muted} />}
           </Pressable>
           {tourOpen && (Object.keys(tutorials) as Tutorial[]).map((item) => (
-            <Button key={item} compact secondary title={`Replay ${tutorials[item].label} tutorial`} onPress={() => setTutorial(item)} />
+            <Pressable key={item} accessibilityRole="button"
+              accessibilityLabel={`Replay ${tutorials[item].label} tutorial`}
+              style={({ pressed }) => ({ flexDirection: "row", gap: 10, alignItems: "center", minHeight: 44, opacity: pressed ? 0.65 : 1 })}
+              onPress={() => setTutorial(item)}>
+              <CirclePlay size={19} color={colors.green} />
+              <Text style={[styles.body, { flex: 1 }]}>{tutorials[item].label}</Text>
+              <RowChevron color={colors.muted} />
+            </Pressable>
           ))}
           {tourOpen && ([
             ["Discover", "Browse activities nearby or look around the Map.", "/browse-beacons"],

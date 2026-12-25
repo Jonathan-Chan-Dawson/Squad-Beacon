@@ -17,7 +17,7 @@ export const mapTooltip = {
   actionHeight: 44,
   actionTextSize: 13,
   actionPadding: 9,
-  actionRadius: 11,
+  actionRadius: 15,
   closeWidth: 44,
   iconSize: 18,
   controlRailWidth: 64,

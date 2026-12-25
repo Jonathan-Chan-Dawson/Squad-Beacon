@@ -65,6 +65,7 @@ import {
 } from "lucide-react-native";
 import { useEffect, useId, useRef, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
+import { CommunityCover } from "../components/CommunityCard";
 import { CommunityAvatar } from "../components/CommunityAvatar";
 import { SquadIconPicker } from "../components/SquadIconPicker";
 import {
@@ -642,12 +643,7 @@ export default function SquadProfileScreen() {
       {tab === "Overview" ? (
         <>
           <View style={{ gap: 10, paddingVertical: 8 }}>
-            <View style={[styles.row, { gap: 11 }]}>
-              <CommunityAvatar iconKey={squad.icon_key} size={44} />
-              <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                <Text style={styles.h2} numberOfLines={1}>
-                  {squad.name}
-                </Text>
+            <CommunityCover type="squad" name={squad.name} iconKey={squad.icon_key}>
                 <Txt muted>
                   {members.length} {members.length === 1 ? "member" : "members"}{" "}
                   ·{" "}
@@ -658,8 +654,8 @@ export default function SquadProfileScreen() {
                       : "Private"}{" "}
                   Squad
                 </Txt>
-              </View>
-            </View>
+            </CommunityCover>
+            {!!squad.description?.trim() && <Txt muted>{squad.description}</Txt>}
             <ProfileActions>
               <Button
                 compact
@@ -766,11 +762,6 @@ export default function SquadProfileScreen() {
           <CommunityInCommon type="squad" id={activeSquadId} />
           <SquadBoostLink squadId={activeSquadId} />
           {relationshipSection()}
-          {squad.description ? (
-            <ProfileSection title="About">
-              <Txt>{squad.description}</Txt>
-            </ProfileSection>
-          ) : null}
         </>
       ) : null}
 

@@ -1097,7 +1097,7 @@ export function StatusPanel({
                       alignItems: "center",
                       gap: space.xs,
                       paddingHorizontal: space.sm,
-                      borderRadius: radius.pill,
+                      borderRadius: radius.xs,
                       backgroundColor: colors.surfaceRaised,
                     }}
                   >

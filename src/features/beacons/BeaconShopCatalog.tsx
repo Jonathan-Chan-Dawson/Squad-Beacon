@@ -1,5 +1,7 @@
+import { CollectionArt } from "./components/CollectionArt";
 import { memo, useId, useMemo, useState } from "react";
 import {
+  ScrollView,
   Pressable,
   StyleSheet,
   Text,
@@ -47,16 +49,31 @@ export type ShopProduct = {
 
 const categories = [
   "All looks",
-  "Skins",
-  "Beacons",
+  "Cards",
   "Profile",
-  "Communities",
+  "Beacons",
   "Owned",
+  "Communities",
+  "Rings",
+  "Skins",
+  "Frames",
+  "Beams",
+  "Status",
 ] as const;
 type ShopCategory = (typeof categories)[number];
 
 function showsProduct(category: ShopCategory, product: ShopProduct) {
   switch (category) {
+    case "Cards":
+      return product.slot === "card" || product.slot === "profile_set";
+    case "Frames":
+      return product.slot === "frame";
+    case "Beams":
+      return product.slot === "beam";
+    case "Status":
+      return product.slot === "status";
+    case "Rings":
+      return product.slot === "ring";
     case "Skins":
       return product.slot === "skin";
     case "Owned":
@@ -309,6 +326,7 @@ function ShopArtworkView({
             },
           ]}
         >
+          <CollectionArt item={product.id} size={large ? 68 : 40} />
           {product.slot === "profile_set" ? (
             <Avatar name={cardTitle} size={30} />
           ) : (
@@ -350,8 +368,9 @@ export function BeaconShopCatalog({
   const { styles, semanticColors: colors } = useTheme();
   const { width, fontScale } = useWindowDimensions();
   const [selectedCategory, setCategory] = useState<ShopCategory>("All looks");
+  const [limit, setLimit] = useState(12);
   const [gridWidth, setGridWidth] = useState(0);
-  const columns = width < 350 || fontScale > 1.4 ? 1 : gridWidth >= 530 ? 3 : 2;
+  const columns = width < 310 || fontScale > 1.4 ? 1 : gridWidth >= 530 ? 3 : 2;
   const tileWidth = gridWidth
     ? (gridWidth - (columns - 1) * 12) / columns
     : undefined;
@@ -360,7 +379,6 @@ export function BeaconShopCatalog({
   );
   const availableCategories = categories.filter(
     (category) =>
-      (category === "All looks" || !scope || category === "Owned") &&
       (category === "All looks" ||
         products.some((product) => showsProduct(category, product))),
   );
@@ -374,7 +392,9 @@ export function BeaconShopCatalog({
         .sort(
           (first, second) =>
             Number(isLockedMilestone(first)) -
-              Number(isLockedMilestone(second)) || first.price - second.price,
+              Number(isLockedMilestone(second)) ||
+            Number(first.id.includes("-series-")) - Number(second.id.includes("-series-")) ||
+            first.price - second.price || first.id.localeCompare(second.id),
         ),
     [category, products],
   );
@@ -418,18 +438,20 @@ export function BeaconShopCatalog({
         <Text accessibilityRole="header" style={styles.h2}>
           Browse looks
         </Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
         <Chips
           options={availableCategories}
           value={category}
-          onChange={setCategory}
+          onChange={(value) => { setCategory(value); setLimit(12); }}
           accessibilityPrefix="Filter looks"
         />
+        </ScrollView>
       </View>
       <View
         onLayout={(event) => setGridWidth(event.nativeEvent.layout.width)}
         style={layout.grid}
       >
-        {visible.map((item) => (
+        {visible.slice(0, limit).map((item) => (
           <Pressable
             key={item.id}
             accessibilityRole="button"
@@ -441,7 +463,7 @@ export function BeaconShopCatalog({
               {
                 width: tileWidth ?? (columns === 1 ? "100%" : "47%"),
                 backgroundColor: colors.surface,
-                borderColor: pressed ? colors.accent : colors.border,
+                borderColor: pressed || equipped.includes(item.id) ? colors.accent : colors.border,
                 opacity: pressed ? 0.84 : 1,
               },
             ]}
@@ -471,6 +493,13 @@ export function BeaconShopCatalog({
           <Txt muted>No looks owned in this collection yet.</Txt>
         )}
       </View>
+      {limit < visible.length && (
+        <Pressable accessibilityRole="button" onPress={() => setLimit((count) => count + 12)}
+          style={({ pressed }) => ({ minHeight: 48, alignItems: "center", justifyContent: "center",
+            backgroundColor: colors.surfaceRaised, borderRadius: 10, opacity: pressed ? 0.7 : 1 })}>
+          <Text style={{ color: colors.accent, fontWeight: "600" }}>More looks · {limit} of {visible.length}</Text>
+        </Pressable>
+      )}
     </View>
   );
 }

@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { startDemoFromEntry } from "./demoEntry";
 
 async function demo(page: Page) {
-  await page.goto("/");
+  await page.goto("/auth/sign-in");
   await startDemoFromEntry(page);
   await page.getByRole("button", { name: "Create", exact: true }).click();
   await expect(
@@ -523,3 +523,23 @@ test("inline people, community, joining and direct capacity entry remain indepen
     .click();
   await expect(page.getByText("1 selected", { exact: true })).toHaveCount(0);
 });
+
+for (const reducedMotion of ["reduce", "no-preference"] as const) {
+  test("celebrates a confirmed Beacon once with motion " + reducedMotion, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.emulateMedia({ reducedMotion });
+    await blank(page);
+    await page.getByLabel("Activity title", { exact: true }).fill("Friday film club");
+    await page.getByRole("radio", { name: "Online", exact: true }).click();
+    await page.getByLabel("HTTPS meeting link", { exact: true }).fill("https://example.com/film");
+    await expect(page.getByTestId("signal-burst")).toHaveCount(0);
+    await page.getByRole("button", { name: "Create Beacon", exact: true }).click();
+    const receipt = page.getByRole("dialog", { name: "Beacon created", exact: true });
+    await expect(receipt.getByTestId("signal-burst")).toBeVisible();
+    await expect(receipt).toContainText("Friday film club");
+    await page.screenshot({ path: ".expo/scout-review/receipt-" + reducedMotion + ".png" });
+    await receipt.getByRole("button", { name: "View Beacon", exact: true }).click();
+    await expect(page.getByTestId("signal-burst")).toHaveCount(0);
+    await expect(page).toHaveURL(/\/activity\//);
+  });
+}

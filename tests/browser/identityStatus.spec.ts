@@ -2,6 +2,28 @@ import { expect, test } from "@playwright/test";
 import { mockOnboardingAccount } from "./onboardingAccount";
 import { startDemoFromEntry } from "./demoEntry";
 
+for (const width of [320, 430]) {
+  test("Your People keeps equal card widths at " + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/auth/sign-in");
+    await startDemoFromEntry(page);
+    await page.getByRole("button", { name: "Horizontal cards" }).click();
+    const rail = page.getByTestId("your-people-carousel");
+    const mine = rail.getByTestId("your-people-self");
+    const friends = rail.getByTestId("your-people-card");
+    await expect(friends.nth(1)).toBeAttached();
+    await expect.poll(async () => {
+      const boxes = await Promise.all([mine, friends.first(), friends.nth(1)].map((card) => card.boundingBox()));
+      return boxes.every((box) => box && box.width >= 123 && Math.abs(box.width - boxes[0]!.width) < 1);
+    }).toBe(true);
+    await expect(friends.first()).toBeInViewport({ ratio: 0.98 });
+    if (width === 430) await expect(friends.nth(1)).toBeInViewport({ ratio: 0.98 });
+    await page.screenshot({ path: ".expo/scout-review/people-" + width + ".png" });
+    await page.getByRole("button", { name: "Vertical list" }).click();
+    await expect(page.getByTestId("your-people-list")).toBeVisible();
+  });
+}
+
 test("Mini Beacon Easter eggs expire, dismiss, and seed an editable Beacon", async ({ page }) => {
   test.setTimeout(120_000);
   await mockOnboardingAccount(page, { signedOut: true });
@@ -98,7 +120,7 @@ for (const [width, appearance] of [
     const home = page.getByTestId("your-people-self");
     const avatar = home.getByRole("button", { name: "Open your profile", exact: true });
     const homeNote = home.getByTestId("living-status-message");
-    const sonar = home.getByRole("button", { name: "Open Sonar", exact: true });
+    const sonar = home.getByRole("button", { name: /^Location sharing,/ });
     const activity = page.getByTestId("home-personal-timeline");
     const dialogueColor = appearance === "dark" ? "rgb(39, 39, 42)" : "rgb(242, 242, 243)";
     await expect(avatar).toBeVisible();
@@ -107,7 +129,7 @@ for (const [width, appearance] of [
     expect((await home.boundingBox())!.y).toBeLessThan((await activity.boundingBox())!.y);
     expect((await sonar.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await sonar.click();
-    const sonarMenu = page.getByRole("dialog", { name: "Share location with", exact: true });
+    const sonarMenu = page.getByRole("dialog", { name: "Location sharing", exact: true });
     await expect(sonarMenu).toBeVisible();
     await sonarMenu.getByRole("button", { name: "Close", exact: true }).click();
     await homeNote.click();
@@ -173,8 +195,7 @@ for (const [width, appearance] of [
     const noteBox = (await note.boundingBox())!;
     const pillBox = (await pill.boundingBox())!;
     const profileSonar = identity.getByRole("button", {
-      name: "Open Sonar",
-      exact: true,
+      name: /^Location sharing,/,
     });
     await expect(profileSonar).toBeVisible();
     const profileSonarBox = (await profileSonar.boundingBox())!;
@@ -186,7 +207,7 @@ for (const [width, appearance] of [
       width,
     );
     await expect(
-      page.getByRole("button", { name: "Open Sonar", exact: true }),
+      page.getByRole("button", { name: /^Location sharing,/ }),
     ).toHaveCount(1);
     if (width === 320 && appearance === "dark") {
       const largerText = await page.addStyleTag({
@@ -220,7 +241,7 @@ for (const [width, appearance] of [
     expect(editBox.y).toBeGreaterThan(bioBox.y);
     expect(currentBox.y).toBeGreaterThan(editBox.y);
     await expect(
-      page.getByRole("button", { name: "Open Sonar", exact: true }),
+      page.getByRole("button", { name: /^Location sharing,/ }),
     ).toBeVisible();
     expect(
       await page.evaluate(

@@ -908,7 +908,7 @@ export default function BrowseBeaconsScreen() {
                           alignItems: "center",
                           gap: 5,
                           paddingHorizontal: tokens.space.sm,
-                          borderRadius: tokens.radius.pill,
+                          borderRadius: tokens.radius.xs,
                           backgroundColor: colors.surfaceSelected,
                         }}
                       >
@@ -941,7 +941,7 @@ export default function BrowseBeaconsScreen() {
                           maxWidth: "100%",
                           justifyContent: "center",
                           paddingHorizontal: 8,
-                          borderRadius: tokens.radius.pill,
+                          borderRadius: tokens.radius.xs,
                           backgroundColor: colors.surfaceSelected,
                         }}
                       >
@@ -973,7 +973,7 @@ export default function BrowseBeaconsScreen() {
                           minHeight: 44,
                           justifyContent: "center",
                           paddingHorizontal: 8,
-                          borderRadius: tokens.radius.pill,
+                          borderRadius: tokens.radius.xs,
                           backgroundColor: colors.surfaceSelected,
                         }}
                       >
@@ -985,7 +985,7 @@ export default function BrowseBeaconsScreen() {
                     {selectedBeaconCategories(exploration.filters).map(category => (
                       <Pressable key={category} accessibilityRole="button" accessibilityLabel={`Remove ${category} filter`}
                         onPress={() => exploration.setFilters({ ...exploration.filters, categories: selectedBeaconCategories(exploration.filters).filter(value => value !== category) })}
-                        style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 10, borderRadius: tokens.radius.pill, backgroundColor: colors.surfaceSelected }}>
+                        style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 10, borderRadius: tokens.radius.xs, backgroundColor: colors.surfaceSelected }}>
                         <Text style={{ color: colors.textPrimary, ...tokens.type.caption }}>{category} ×</Text>
                       </Pressable>
                     ))}

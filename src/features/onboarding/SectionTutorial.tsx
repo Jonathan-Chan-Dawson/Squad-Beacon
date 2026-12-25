@@ -1,3 +1,4 @@
+import { SignalScout } from "@/src/shared/SignalScout";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { Text, View } from "react-native";
 import { useIsFocused } from "expo-router";
@@ -18,7 +19,7 @@ export const tutorials = {
     label: "Welcome",
     title: "Welcome to Squad Beacon!",
     art: "welcome",
-    copy: "Find your people, discover activities, and turn everyday ideas into something worth doing.",
+    copy: "I’m Scout. Give me a “we should hang out” and I’ll help you turn it into Saturday at three.",
     tips: [
       ["Explore Beacons", "Browse public activities or see them on the Map."],
       ["Your Activity", "Find your current and upcoming plans here when you’re signed in."],
@@ -109,13 +110,13 @@ export function TutorialDialog({
     <Dialog title={tutorial.title} visible={visible} onClose={close}>
       <View style={{ gap: tokens.space.sm }}>
         <View style={{ alignItems: "center" }}>
-          <BeaconIllustration name={tutorial.art} size={72} />
+          {item === "welcome" ? <SignalScout size={86} /> : <BeaconIllustration name={tutorial.art} size={62} />}
         </View>
         <Txt muted>{tutorial.copy}</Txt>
         {tutorial.tips.length > 0 && (
-          <View style={[styles.card, { gap: tokens.space.sm }]}>
+          <View style={{ gap: tokens.space.sm }}>
             {tutorial.tips.map(([label, description]) => (
-              <View key={label} style={{ gap: tokens.space.xxs }}>
+              <View key={label} style={{ gap: tokens.space.xxs, paddingVertical: 4 }}>
                 <Text style={styles.label}>{label}</Text>
                 <Txt>{description}</Txt>
               </View>

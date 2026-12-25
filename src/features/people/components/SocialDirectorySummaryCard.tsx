@@ -1,3 +1,4 @@
+import { CollectionArt } from "../../beacons/components/CollectionArt";
 import { useBeacon } from "@/src/shared/store";
 import { rewardTint } from "@/src/features/beacons/rewardLooks";
 import type { SquadIconKey } from "@/src/shared/types";
@@ -195,6 +196,7 @@ export function SocialDirectorySummaryCard(
         onPress={props.onPreview}
         style={{ minHeight: 44, justifyContent: "center", gap: 4 }}
       >
+        <CollectionArt item={data.equipped_looks?.[summary.entity_id]?.community} size={76} />
         {props.discoveryCard ? (
           <CommunityCardDetails
             type={summary.entity_type}

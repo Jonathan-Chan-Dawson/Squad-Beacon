@@ -23,6 +23,8 @@ import {
   Ban,
   Flag,
   UserMinus,
+  UserCheck,
+  UserPlus,
   MapPin,
   MessageCircle,
   Settings,
@@ -148,6 +150,7 @@ export default function PersonProfileScreen() {
             compact
             secondary
             title="Friends"
+            icon={<UserCheck size={16} color={colors.green} />}
             onPress={() => setPanel("friend")}
           />
         </>
@@ -161,6 +164,7 @@ export default function PersonProfileScreen() {
                 : "Accept friend"
               : "Add friend"
           }
+          icon={request ? <UserCheck size={17} /> : <UserPlus size={17} />}
           disabled={request?.sender_id === userId}
           run={() =>
             request

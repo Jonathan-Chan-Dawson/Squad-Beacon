@@ -291,17 +291,15 @@ export function BeaconPinTip({
       accessible={false}
       style={{
         position: "absolute",
-        top: faceBottom - size.overlap,
+        top: faceBottom + size.height - size.overlap - 3,
         left: "50%",
         marginLeft: -size.halfWidth,
-        width: 0,
-        height: 0,
-        borderLeftWidth: size.halfWidth,
-        borderRightWidth: size.halfWidth,
-        borderTopWidth: size.height,
-        borderLeftColor: "transparent",
-        borderRightColor: "transparent",
-        borderTopColor: color,
+        width: size.halfWidth * 2,
+        height: 6,
+        borderRadius: 6,
+        borderWidth: 1.5,
+        borderColor: color,
+        backgroundColor: color + "40",
       }}
     />
   );

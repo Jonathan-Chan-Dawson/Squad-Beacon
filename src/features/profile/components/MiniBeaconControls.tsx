@@ -1,3 +1,4 @@
+import { SignalBurst } from "@/src/shared/SignalBurst";
 import { miniBeaconBoostPrices, miniBeaconDailyLimit, miniBeaconDay, miniBeaconGrowth, miniBeaconMultipliers, miniBeaconRateUnits } from "@/src/features/beacons/miniBeaconProgress";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { router, useFocusEffect, type Href } from "expo-router";
@@ -386,6 +387,7 @@ function OwnerMiniBeacon({ xp, onEasterEgg, onNotice }: MiniBeaconProps) {
         zIndex: 1,
       }}
     >
+      <View style={{ alignItems: "flex-end", gap: 2 }}>
       <Text
         testID="profile-beacon-xp"
         accessibilityLabel={xp == null ? "Beacon Score unavailable" : "Beacon Score, " + xp.toLocaleString() + " XP"}
@@ -393,6 +395,16 @@ function OwnerMiniBeacon({ xp, onEasterEgg, onNotice }: MiniBeaconProps) {
       >
         {xp == null ? "—" : xp.toLocaleString()} XP
       </Text>
+      {(wallet || demo) && (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+          <Coins size={12} color={colors.textSecondary} />
+          <Text accessibilityLabel={priceText(balance, coinScale) + " Beacon Coins"}
+            style={{ color: colors.textSecondary, fontSize: 11, fontWeight: "600", fontVariant: ["tabular-nums"] }}>
+            {priceText(balance, coinScale)}
+          </Text>
+        </View>
+      )}
+      </View>
       {shopUnlocked ? (
         <Pressable
           accessibilityRole="button"
@@ -410,7 +422,9 @@ function OwnerMiniBeacon({ xp, onEasterEgg, onNotice }: MiniBeaconProps) {
               { borderWidth: 1, borderColor: colors.border },
             ]}
           >
-            <Store color={colors.accent} size={14} />
+            {notice.startsWith("Shop unlocked!") ? (
+              <SignalBurst size={32}><Store color={colors.accent} size={16} /></SignalBurst>
+            ) : <Store color={colors.accent} size={14} />}
           </View>
         </Pressable>
       ) : (

@@ -1,3 +1,5 @@
+import { SignalBurst } from "@/src/shared/SignalBurst";
+import { PlanningTypeIcon } from "@/src/features/planning/PlanningKindSelector";
 import { BeaconIcon } from "@/src/features/beacons/components/BeaconIcon";
 import { activityWhen } from "@/src/shared/domain";
 import type { Audience } from "@/src/shared/types";
@@ -213,6 +215,22 @@ export default function ActivityCreated() {
       >
         {confirm ? (
           <Txt>Replace your existing featured activity with this one?</Txt>
+        ) : intent !== "feature" && (createdBeacon || shareItem) ? (
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
+            <SignalBurst key={id} size={72}>
+              {type === "beacon" ? (
+                <BeaconIcon category={createdBeacon?.category} mapIcon={createdBeacon?.map_icon}
+                  emoji={createdBeacon?.decoration_emoji} size={52} />
+              ) : <PlanningTypeIcon kind={type} size={48} />}
+            </SignalBurst>
+            <View style={{ flex: 1, gap: 4 }}>
+              <Text numberOfLines={2} style={styles.h2}>{createdBeacon?.title ?? shareItem?.title}</Text>
+              <Txt muted>{createdBeacon ? activityWhen(createdBeacon, new Date(now))
+                : type === "ping" ? "Ping sent. See who’s in."
+                : type === "draw" ? "Your draw is ready."
+                : "Voting is open."}</Txt>
+            </View>
+          </View>
         ) : createdBeacon ? (
           <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
             <BeaconIcon

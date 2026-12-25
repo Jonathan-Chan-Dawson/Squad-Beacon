@@ -1,4 +1,5 @@
 import { miniBeaconGrowth, miniBeaconMilestones, miniBeaconRateUnits } from "../src/features/beacons/miniBeaconProgress";
+import { rewardLooks } from "../src/features/beacons/rewardLooks";
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
@@ -26,7 +27,7 @@ type Wallet = {
     charge: number;
     rate_units?: number;
   };
-  catalog: { id: string; price: number; owned: boolean }[];
+  catalog: { id: string; slot: string; price: number; owned: boolean }[];
 };
 
 test("a demo tap batch advances the starter stage and stays within the local allowance", () => {
@@ -59,6 +60,22 @@ test("a demo tap batch advances the starter stage and stays within the local all
       }),
     /Open the demo/,
   );
+});
+
+test("a collection set can be bought once and worn on a profile card", () => {
+  const data = {
+    ...makeDemo(), viewer_id: DEMO_ID,
+    demo_rewards: { balance: 40 * demoCoinScale, owned: [], stage: 1, taps: 20 },
+  };
+  const item = "lagoon-series-profile_set";
+  const args = { item, expected_price: 35 * demoCoinScale };
+  const equip = { target_type: "profile", target_id: DEMO_ID, slot: "profile_card", item };
+  assert.throws(() => demoAction(data, demoRewardActions.equip, equip));
+  const bought = demoAction(data, demoRewardActions.unlock, args);
+  const again = demoAction(bought, demoRewardActions.unlock, args);
+  assert.equal(again.demo_rewards?.balance, 5 * demoCoinScale);
+  const worn = demoAction(again, demoRewardActions.equip, equip);
+  assert.equal(worn.equipped_looks?.[DEMO_ID]?.profile_card, item);
 });
 
 test("Rewards levels use the same progression at each milestone", () => {
@@ -336,6 +353,14 @@ test("Mini Beacon grows automatically, opens Shop after twenty taps, and caps bo
     await db.query("insert into private.beacon_coin_ledger(owner_id,kind,source,amount) values ($1,'tap','fixture',$2)", [viewer, 4000 * scale]);
     await db.query("update private.beacon_reward_clicker set week_start=week_start-1,taps=500 where owner_id=$1", [viewer]);
     await role("authenticated", viewer);
+    const { rows } = await db.query<{ wallet: Wallet }>("select public.beacon_rewards($1) wallet", [viewer]);
+    const series = rows[0].wallet.catalog.filter((look) => look.id.includes("-series-"));
+    assert.equal(series.length, 160);
+    for (const product of series) {
+      const look = rewardLooks[product.id as keyof typeof rewardLooks];
+      assert.equal(product.price, look.price * scale);
+      assert.equal(product.slot, look.slot);
+    }
     const reset = await call("view");
     assert.equal(reset.clicker.remaining, 500);
     assert.equal(reset.clicker.rate_units, 126);

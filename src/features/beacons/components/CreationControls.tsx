@@ -1,7 +1,7 @@
 import { ThemedSwitch } from "@/src/shared/ThemedSwitch";
 import React from "react";
 import { Pressable, Text, View } from "react-native";
-import { AppWindow, type LucideIcon } from "lucide-react-native";
+import { ChevronRight, type LucideIcon } from "lucide-react-native";
 import { Button, Field, Txt, useTheme } from "@/src/shared/ui";
 import type { BeaconControlValues } from "../controls";
 import {
@@ -25,17 +25,16 @@ export function CreationRowGroup({ children }: { children: React.ReactNode }) {
 }
 
 export function CreationRowIcon({ icon: Icon }: { icon: LucideIcon }) {
-  const { semanticColors, tokens } = useTheme();
+  const { semanticColors } = useTheme();
   return (
     <View accessible={false} style={{
-      width: 30,
+      width: 26,
       height: 30,
       alignItems: "center",
       justifyContent: "center",
-      borderRadius: tokens.radius.sm,
-      backgroundColor: semanticColors.surfaceSelected,
+
     }}>
-      <Icon size={16} color={semanticColors.accent} />
+      <Icon size={20} strokeWidth={1.8} color={semanticColors.accent} />
     </View>
   );
 }
@@ -79,11 +78,11 @@ export function CreationRow({
           {title}
         </Text>
         {detail ? (
-          <Text style={[styles.muted, { fontSize: 12 }]}>{detail}</Text>
+          <Text style={[styles.muted, { fontSize: 13 }]}>{detail}</Text>
         ) : null}
       </View>
       {actionLabel ? <Text style={[styles.muted, { fontSize: 12 }]}>{actionLabel}</Text> : null}
-      <AppWindow size={17} color={colors.muted} aria-hidden />
+      <ChevronRight size={19} color={colors.green} aria-hidden />
     </Pressable>
   );
 }

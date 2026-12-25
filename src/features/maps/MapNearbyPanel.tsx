@@ -63,16 +63,18 @@ export function MapNearbyPanel({
   const now = Math.max(mapNow, useAvailabilityNow(nextAvailabilityExpiry(authorizedAvailability, mapNow)));
   const [expanded, setExpanded] = useState(false);
   const [query, setQuery] = useState("");
+  const hasBeacons = beaconIds.length || publicRows.length;
   const [selectedTab, setTab] = useState<"Beacons" | "Friends" | "Planning">(
-    initialSection ?? (beaconIds.length ? "Beacons" : planningPoints.length ? "Planning" : "Friends"),
+    initialSection ?? (hasBeacons ? "Beacons" : planningPoints.length ? "Planning" : "Friends"),
   );
-  const tab = selectedTab === "Planning" && !planningPoints.length ? (beaconIds.length ? "Beacons" : "Friends") : selectedTab;
+  const tab = selectedTab === "Planning" && !planningPoints.length ? (hasBeacons ? "Beacons" : "Friends") : selectedTab;
+  const clusterIds = new Set(beaconIds);
   const prioritized = followedBeaconIds(data, userId, true);
   const beacons = userId
     ? data.activities
         .filter(
           (activity) =>
-            beaconIds.includes(activity.id) &&
+            clusterIds.has(activity.id) &&
             canReadBeaconActivity(data, activity, userId),
         )
         .sort(
@@ -99,7 +101,11 @@ export function MapNearbyPanel({
   const matchingPublicBeacons = publicBeacons.filter((row) => matchesSearch(query, row.title, row.area_label));
   const matchingPeople = people.filter((person) => matchesSearch(query, person.name, person.username));
   const matchingPlanning = planningPoints.filter((point) => matchesSearch(query, point.title, point.planningPlace));
-  const counts = { Beacons: beaconCount, Friends: people.length, Planning: planningPoints.length };
+  const counts = {
+    Beacons: matchingBeacons.length + matchingPublicBeacons.length,
+    Friends: matchingPeople.length,
+    Planning: matchingPlanning.length,
+  };
   const sections = planningPoints.length ? (["Beacons", "Friends", "Planning"] as const) : (["Beacons", "Friends"] as const);
   const hasMatches = compact
     ? matchingBeacons.length + matchingPublicBeacons.length + matchingPeople.length + matchingPlanning.length > 0
@@ -145,7 +151,7 @@ export function MapNearbyPanel({
               onChangeText={setQuery}
               placeholder="Search this cluster"
               placeholderTextColor={colors.muted}
-              style={{ flex: 1, minWidth: 0, minHeight: 38, color: colors.ink, ...tokens.type.secondary }}
+              style={{ flex: 1, minWidth: 0, minHeight: 44, color: colors.ink, ...tokens.type.secondary }}
             />
           </View>
         )}
@@ -162,11 +168,11 @@ export function MapNearbyPanel({
                 accessibilityLabel={`${value}, ${counts[value]}`}
                 aria-selected={tab === value}
                 accessibilityState={{ selected: tab === value }}
-                onPress={() => setTab(value)}
+                onPress={() => { setTab(value); setExpanded(false); }}
                 style={({ pressed }) => ({
                   flex: 1,
                   minWidth: 0,
-                  minHeight: 40,
+                  minHeight: 44,
                   alignItems: "center",
                   justifyContent: "center",
                   borderBottomWidth: 2,
@@ -174,14 +180,19 @@ export function MapNearbyPanel({
                   opacity: pressed ? 0.7 : 1,
                 })}
               >
-                <Text numberOfLines={1} style={[tokens.type.compact, { color: tab === value ? colors.primary : colors.muted, fontWeight: "600" }]}>
-                  {value} {counts[value]}
+                <Text style={[tokens.type.compact, { textAlign: "center", color: tab === value ? colors.primary : colors.muted, fontWeight: "600" }]}>
+                  {value}
+                </Text>
+                <Text style={{ fontSize: 12, fontWeight: "700", color: tab === value ? colors.primary : colors.muted }}>
+                  {counts[value].toLocaleString()}
                 </Text>
               </Pressable>
             ))}
           </View>
         )}
         <ScrollView
+          key={tab}
+          nestedScrollEnabled
           style={{
             flexShrink: 1,
             minHeight: 0,

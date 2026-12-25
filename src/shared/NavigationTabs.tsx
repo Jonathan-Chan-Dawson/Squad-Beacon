@@ -104,7 +104,7 @@ export function NavigationFilterChip({
       style={{
         borderWidth: 2,
         borderColor: focused ? colors.accent : "transparent",
-        borderRadius: tokens.radius.pill,
+        borderRadius: tokens.radius.xs,
         minHeight: tokens.layout.minTapTarget,
         justifyContent: "center",
       }}
@@ -113,19 +113,17 @@ export function NavigationFilterChip({
         testID={testID}
         style={{
           minHeight: 32,
-          paddingHorizontal: 12,
+          paddingHorizontal: 9,
           justifyContent: "center",
-          borderRadius: tokens.radius.pill,
-          backgroundColor: selected ? colors.accent : colors.surface,
-          borderWidth: 1,
-          borderColor: selected ? colors.accent : colors.border,
+          borderRadius: tokens.radius.xs,
+          backgroundColor: selected ? colors.surfaceSelected : "transparent",
         }}
       >
         <Text
           style={{
             ...tokens.type.secondary,
             fontWeight: "600",
-            color: selected ? colors.onAccent : colors.textSecondary,
+            color: selected ? colors.accent : colors.textSecondary,
           }}
         >
           {label}

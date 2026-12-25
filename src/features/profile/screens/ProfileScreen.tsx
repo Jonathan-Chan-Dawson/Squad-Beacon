@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Animated, Modal, Pressable, Share, Text, View } from "react-native";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Pencil, Settings, Sparkles, UserRoundPlus, X } from "lucide-react-native";
+import { Share2, Pencil, Settings, Sparkles, UserRoundPlus, X } from "lucide-react-native";
 import { useBeacon } from "@/src/shared/store";
 import { LoginToUse } from "@/src/features/auth/LoginToUse";
 import {
@@ -126,7 +126,7 @@ function ProfileScreenBody() {
           <Sparkles size={20} color={colors.accent} />
           <Text style={styles.h2}>Make it yours</Text>
         </View>
-        <Txt muted>Add interests and goals whenever you’re ready.</Txt>
+        <Txt muted>Tell friends what you’d love to do together.</Txt>
         <Button
           compact
           secondary
@@ -179,6 +179,7 @@ function ProfileScreenBody() {
               />
               <Button
                 title="Share profile"
+                icon={<Share2 size={16} color={colors.accent} />}
                 compact
                 secondary
                 onPress={() => setShareOpen(true)}

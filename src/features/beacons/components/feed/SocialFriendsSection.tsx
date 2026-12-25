@@ -1,3 +1,4 @@
+import { CollectionArt } from "../CollectionArt";
 import { RowChevron } from "@/src/shared/RowChevron";
 import { rewardTint } from "@/src/features/beacons/rewardLooks";
 import { LoginToUse } from "@/src/features/auth/LoginToUse";
@@ -545,7 +546,7 @@ function FriendCard({ friend, now, width, list, color, selection, onPress, onOpe
   const label = homeFriendAvailability(friend, now);
   const tone = tokens.availability[friend.availability === "ending-soon" ? "endingSoon" : friend.availability];
   const availability = label ? (
-    <Text testID={"availability-badge-" + friend.id} numberOfLines={1}
+    <Text testID={"availability-badge-" + friend.id} accessibilityLabel={label} numberOfLines={list ? 1 : 2}
       style={{ ...tokens.type.compact, color: tone.color, flexShrink: 1 }}>
       {label}
     </Text>
@@ -561,7 +562,7 @@ function FriendCard({ friend, now, width, list, color, selection, onPress, onOpe
       {!list && avatar}
       <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
         <Text numberOfLines={1} style={{ flexShrink: 1, ...tokens.type.secondary, color: colors.textPrimary, fontWeight: "700" }}>
-          {friend.name}
+          {list ? friend.name : friend.name.trim().split(/\s+/)[0]}
         </Text>
         {friend.starred && <Star size={11} color={personMarkerBadges.favorite.color} fill={personMarkerBadges.favorite.color} aria-hidden />}
         {list && <View style={{ flex: 1, minWidth: 4 }} />}
@@ -581,6 +582,7 @@ function FriendCard({ friend, now, width, list, color, selection, onPress, onOpe
     selection ? friend.activityPreview?.title : null].filter(Boolean).join(". ") || undefined;
   const cardContent = (
     <>
+      <CollectionArt item={looks?.profile_card} size={list ? 48 : 56} />
       {list && avatar && (selection ? (
         <View style={avatarStyle}>{avatar}</View>
       ) : (
@@ -619,11 +621,11 @@ function FriendCard({ friend, now, width, list, color, selection, onPress, onOpe
     </>
   );
   const cardStyle = {
-    width, minHeight: list ? 72 : 152, flexGrow: 1, borderRadius: 14,
-    borderWidth: 1, borderColor: selection?.checked ? colors.accent : colors.border,
+    width, minHeight: list ? 72 : 138, flexGrow: 1, borderRadius: 18,
+    borderWidth: selection?.checked ? 1 : 0, borderColor: selection?.checked ? colors.accent : colors.border,
     backgroundColor: selection?.checked ? colors.surfaceSelected : rewardTint(looks?.profile_card) ?? colors.surfaceRaised,
     flexDirection: list ? "row" : "column", paddingHorizontal: list ? 12 : 7, paddingBottom: list ? 0 : 8,
-    paddingTop: list ? 0 : selection && !showAvatars ? 30 : 12,
+    paddingTop: list ? 0 : selection && !showAvatars ? 30 : 9,
   } as const;
   return selection ? (
     <Pressable testID="your-people-card" accessibilityRole="checkbox" accessibilityLabel={friend.name}
@@ -644,8 +646,9 @@ export function SocialFriendsSection() {
   const { peopleLayout, setPeopleLayout, ready: preferencesReady } = usePreferences();
   const list = peopleLayout === "list";
   const [railWidth, setRailWidth] = useState(0);
-  const selfWidth = Math.max(104, Math.floor((railWidth - 16) / 3));
-  const cardWidth = Math.max(76, Math.floor((railWidth - selfWidth - 16) / 2));
+  // At narrow widths leave the next person peeking into view instead of squeezing three columns.
+  const cardWidth = Math.max(124, Math.floor((railWidth - 16) / 3));
+
   const controller = useSocialFriendsController(true);
   const { friends, scoped, loading, userId, browse, updateBrowse, now } = controller;
   const markerIdentity = useMemo(() => prepareMapIdentity(data, userId), [data, userId]);
@@ -697,10 +700,11 @@ export function SocialFriendsSection() {
   if (!list) ordered.sort((a, b) => Number(!!b.activityPreview) - Number(!!a.activityPreview));
   const selfCard = userId && data.viewer_id === userId ? (
     <View testID="your-people-self" style={{
-      width: list || !ordered.length ? undefined : selfWidth, minHeight: list ? 72 : 152,
-      flexGrow: 1, borderRadius: 14, borderWidth: 1, borderColor: colors.border,
-      backgroundColor: colors.surfaceSelected,
+      width: list || !ordered.length ? undefined : cardWidth, minHeight: list ? 72 : 138,
+      flexGrow: 1, borderRadius: 18,
+      backgroundColor: rewardTint(data.equipped_looks?.[userId]?.profile_card) ?? colors.surfaceSelected,
     }}>
+      <CollectionArt item={data.equipped_looks?.[userId]?.profile_card} size={list ? 48 : 56} />
       <SharedStatusControl card={list ? "list" : "carousel"} />
     </View>
   ) : null;
@@ -886,6 +890,8 @@ export function SocialFriendsSection() {
         ListHeaderComponent={selfCard}
         keyExtractor={(friend) => friend.id}
         showsHorizontalScrollIndicator={false}
+        snapToInterval={cardWidth + 8}
+        decelerationRate="fast"
         initialNumToRender={2}
         maxToRenderPerBatch={6}
         windowSize={3}

@@ -54,7 +54,8 @@ import {
   usePreventRemove,
   type NavigationAction,
 } from "expo-router/react-navigation";
-import { Layers3, Settings2, UserPlus } from "lucide-react-native";
+import { CommunityCover } from "../people/components/CommunityCard";
+import { Radio, Settings2, UserPlus } from "lucide-react-native";
 import { useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import {
@@ -408,28 +409,8 @@ export default function SpaceScreen() {
       }
     >
       {tab !== "squads" && tab !== "settings" ? (
-        <View style={{ flexDirection: "row", gap: 12, alignItems: "center" }}>
-          <View
-            style={{
-              width: 48,
-              height: 48,
-              borderRadius: 16,
-              backgroundColor: colors.lime,
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Layers3 size={23} color={colors.green} />
-          </View>
-          <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-            <Text style={styles.h2} numberOfLines={2}>
-              {profileSummary.name}
-            </Text>
-            {profileSummary.description.trim() ? (
-              <Text style={styles.muted} numberOfLines={2}>
-                {profileSummary.description}
-              </Text>
-            ) : null}
+        <View style={{ gap: 10 }}>
+          <CommunityCover type="space" name={profileSummary.name}>
             <Txt muted>
               {space.space_type
                 ? `${space.space_type.replaceAll("_", " ")} · `
@@ -437,7 +418,8 @@ export default function SpaceScreen() {
               {profileSummary.member_count}{" "}
               {profileSummary.member_count === 1 ? "member" : "members"}
             </Txt>
-          </View>
+          </CommunityCover>
+          {!!profileSummary.description.trim() && <Text style={styles.muted}>{profileSummary.description}</Text>}
         </View>
       ) : null}
       {tab === "overview" ? (
@@ -445,6 +427,7 @@ export default function SpaceScreen() {
           <Button
             compact
             title="Beacons"
+            icon={<Radio size={17} />}
             onPress={() => selectTab("activity")}
           />
           {mayInvite ? (
@@ -458,6 +441,32 @@ export default function SpaceScreen() {
           ) : null}
         </ProfileActions>
       ) : null}
+      {tab === "overview" &&
+        upcoming.length > 0 && (
+          <View style={{ gap: 8 }}>
+            <View style={styles.between}>
+              <View style={{ flex: 1, gap: 3 }}>
+                <Text style={styles.h2}>Upcoming Beacons</Text>
+                <Text style={styles.muted}>
+                  {spaceActivities.length} shared Beacons visible
+                </Text>
+              </View>
+              <HomeAction
+                header="link"
+                label="All Beacons"
+                title="See all"
+                onPress={() => selectTab("activity")}
+              />
+            </View>
+            {upcoming.slice(0, 2)
+              .map((activity) => (
+                <CommunityActivityRow
+                  key={activity.id}
+                  activity={activity}
+                />
+              ))}
+          </View>
+        )}
       {tab === "overview" ? (
         <View style={styles.between}>
           <Text style={styles.h2}>Squads</Text>
@@ -513,32 +522,6 @@ export default function SpaceScreen() {
           }}
         />
       ) : null}
-      {tab === "overview" &&
-        upcoming.length > 0 && (
-          <View style={{ gap: 8 }}>
-            <View style={styles.between}>
-              <View style={{ flex: 1, gap: 3 }}>
-                <Text style={styles.h2}>Upcoming Beacons</Text>
-                <Text style={styles.muted}>
-                  {spaceActivities.length} shared Beacons visible
-                </Text>
-              </View>
-              <HomeAction
-                header="link"
-                label="All Beacons"
-                title="See all"
-                onPress={() => selectTab("activity")}
-              />
-            </View>
-            {upcoming.slice(0, 2)
-              .map((activity) => (
-                <CommunityActivityRow
-                  key={activity.id}
-                  activity={activity}
-                />
-              ))}
-          </View>
-        )}
       {tab === "overview" ? (
         <>
           <CommunityBeaconTopics type="space" entity={id} {...topicSelection} />

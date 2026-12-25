@@ -1926,7 +1926,7 @@ export default function MapScreen() {
       if (validBeacon || validPerson) {
         setClusterActivityIds(null);
         setClusterPersonIds(null);
-        // A deep link must frame the pin just like a tap on a visible marker.
+        // A deep link may refer to a pin outside the current viewport.
         const place = validBeacon ? safePlacesByActivity.get(params.beacon!) : undefined;
         if (place && validPhysicalPlace(place)) {
           setControlCommand((previous) => ({
@@ -1987,7 +1987,7 @@ export default function MapScreen() {
     setRecentSearchState({ viewerId: userId, queries: next });
   }
 
-  function chooseBeacon(id: string, fromSurprise = false, zoom = viewport?.zoom ?? 16) {
+  function chooseBeacon(id: string, fromSurprise = false, zoom: number | null = viewport?.zoom ?? 16) {
     setPlanningPinSelection(null);
     if (!fromSurprise) cancelSurprise();
     if (discoveryRestore.current) {
@@ -2013,7 +2013,7 @@ export default function MapScreen() {
     setClusterPersonIds(null);
     setSelected(id);
     setPerson(null);
-    if (!fromSurprise) {
+    if (!fromSurprise && zoom !== null) {
       const place = safePlaces.find((row) => row.activity_id === id && validPhysicalPlace(row));
       if (place) setControlCommand((previous) => ({
         kind: "focus",
@@ -3102,7 +3102,7 @@ export default function MapScreen() {
                 : contextPoint
             }
             selectionIsTemporary={pickMode || !!contextPoint}
-            onActivity={(id) => chooseBeacon(id)}
+            onActivity={(id) => chooseBeacon(id, false, null)}
             onPerson={choosePerson}
             clusterPersonCount={countClusterPeople}
             onCluster={(nextCluster, anchor, section) => {
@@ -4302,7 +4302,7 @@ export default function MapScreen() {
                 clusterActivityIds.includes(row.activity_id) && (!onlyFollowing || followingIds.has(row.activity_id)),
               )}
               onPublicBeacon={choosePublicBeacon}
-              onBeacon={chooseBeacon}
+              onBeacon={(id) => chooseBeacon(id, false, null)}
               onPerson={choosePerson}
               onClose={() => {
                 setClusterActivityIds(null);

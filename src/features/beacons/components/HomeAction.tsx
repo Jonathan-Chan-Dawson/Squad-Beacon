@@ -54,7 +54,7 @@ export function HomeAction({
         justifyContent: "center",
         alignItems: "center",
         opacity: disabled ? 0.5 : pressed ? 0.7 : 1,
-        flexShrink: 0,
+        flexShrink: stretch ? 1 : 0,
       })}
     >
       <View
@@ -73,10 +73,8 @@ export function HomeAction({
             tone?.tint ??
             (primary
               ? colors.accent
-              : link ? colors.surfaceSelected : plain ? "transparent" : colors.surfaceRaised),
-          borderRadius: link ? 15 : header ? 10 : prominent ? 12 : outlined ? 11 : stretch ? 9 : 15,
-          borderWidth: outlined ? 1 : plain || link || primary ? 0 : 1,
-          borderColor: tone?.color ?? colors.border,
+              : link || plain ? "transparent" : colors.surfaceRaised),
+          borderRadius: prominent ? 10 : 8,
         }}
       >
         {icon}
@@ -86,6 +84,8 @@ export function HomeAction({
               color: link ? colors.accent : plan ? colors.textPrimary :
                 tone?.color ??
                 (primary ? colors.onAccent : colors.textSecondary),
+              flexShrink: 1,
+              textAlign: "center",
               fontSize: prominent ? 14 : 13,
               lineHeight: prominent ? 20 : 18,
               fontWeight: prominent || header ? "600" : "500",

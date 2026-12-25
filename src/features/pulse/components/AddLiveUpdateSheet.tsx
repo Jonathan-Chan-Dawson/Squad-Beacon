@@ -32,7 +32,7 @@ function UpdateChoice({ kind, value, selected, disabled, onPress }: {
   return <Animated.View style={motionStyle}>
     <Pressable accessibilityRole="button" accessibilityLabel={pulseOptionLabel(kind, value)} accessibilityState={{ selected, disabled }}
       aria-pressed={selected} disabled={disabled} onPress={() => { void uiHaptics.light(); onPress(); }} style={({ pressed }) => ({
-        minHeight: 48, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 999, borderWidth: selected ? 2 : 1,
+        minHeight: 48, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 8, borderWidth: selected ? 2 : 1,
         borderColor: selected ? color : colors.border, backgroundColor: selected ? colors.surfaceRaised : colors.surface,
         flexDirection: "row", alignItems: "center", gap: 8, opacity: disabled ? tokens.motion.disabledOpacity : pressed ? 0.8 : 1,
       })}>

@@ -1,19 +1,13 @@
 import { RowChevron } from "@/src/shared/RowChevron";
-import React, { useId } from "react";
+import React from "react";
 import { Pressable, Text, View } from "react-native";
 import {
-  Building2,
   ArrowRight,
-  Layers3,
   UsersRound,
 } from "lucide-react-native";
 import Svg, {
   Circle,
-  Defs,
-  LinearGradient,
   Path,
-  Rect,
-  Stop,
 } from "react-native-svg";
 import { useTheme } from "@/src/shared/ui";
 import type { SocialEntityType, SocialRole } from "@/src/features/social/types";
@@ -37,6 +31,29 @@ const communityAccent = {
   squad: "Fitness",
 } as const;
 
+export function CommunityCover({ type, name, iconKey, children, compact }: {
+  type: SocialEntityType;
+  compact?: boolean;
+  name?: string;
+  iconKey?: SquadIconKey;
+  children?: React.ReactNode;
+}) {
+  const { tokens, styles } = useTheme();
+  const tone = tokens.categories[communityAccent[type]];
+  return (
+    <View style={{ backgroundColor: tone.tint, overflow: "hidden", padding: compact ? 9 : 15, borderRadius: 20 }}>
+      <CommunityArtwork type={type} compact />
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+        <CommunityAvatar type={type} iconKey={iconKey} size={compact ? 40 : 52} />
+        <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+          <Text accessibilityRole="header" style={[styles.h2, { fontSize: name ? 20 : 15, lineHeight: name ? 25 : 20 }]}>{name ?? communityTypeLabel(type)}</Text>
+          {children}
+        </View>
+      </View>
+    </View>
+  );
+}
+
 export function CommunityArtwork({ type, compact = false, tint }: { type: SocialEntityType; compact?: boolean; tint?: string }) {
   const { tokens } = useTheme();
   const { color } = tokens.categories[communityAccent[type]];
@@ -51,7 +68,7 @@ export function CommunityArtwork({ type, compact = false, tint }: { type: Social
         right: 0,
         bottom: 0,
         width: compact ? "46%" : 190,
-        opacity: compact ? 0.22 : 0.4,
+        opacity: compact ? 0.14 : 0.22,
         backgroundColor: tint,
       }}
     >
@@ -181,13 +198,13 @@ export function CommunityCardDetails({
             minHeight: 56,
             paddingHorizontal: 10,
             paddingVertical: 7,
-            borderRadius: 12,
+            borderRadius: 18,
             backgroundColor: accent.tint,
           },
         ]}
       >
         {!compact && <CommunityArtwork type={type} />}
-        <CommunityAvatar type={type} iconKey={iconKey} size={38} />
+        <CommunityAvatar type={type} iconKey={iconKey} size={compact ? 36 : 44} />
         <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
           <Text style={[styles.label, { color: accent.color }]}>
             {compact || badge === communityTypeLabel(type) ? badge : [communityTypeLabel(type), badge].filter(Boolean).join(" · ")}
@@ -238,60 +255,6 @@ export function CommunityCardDetails({
           </Text>
         </View>
       )}
-    </View>
-  );
-}
-
-export function CommunityCover({
-  type,
-  compact = false,
-}: {
-  type: SocialEntityType;
-  compact?: boolean;
-}) {
-  const { colors } = useTheme();
-  const gradientId = `community-${useId().replace(/:/g, "")}`;
-  const Icon =
-    type === "organization"
-      ? Building2
-      : type === "space"
-        ? Layers3
-        : UsersRound;
-  return (
-    <View
-      style={{
-        height: compact ? 62 : 94,
-        borderRadius: 16,
-        overflow: "hidden",
-        justifyContent: "center",
-        paddingHorizontal: 18,
-      }}
-    >
-      <Svg
-        width="100%"
-        height="100%"
-        style={{ position: "absolute", top: 0, left: 0 }}
-        viewBox="0 0 400 120"
-        preserveAspectRatio="none"
-      >
-        <Defs>
-          <LinearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
-            <Stop offset="0" stopColor={colors.lime} />
-            <Stop offset="1" stopColor={colors.bg} />
-          </LinearGradient>
-        </Defs>
-        <Rect width="400" height="120" fill={`url(#${gradientId})`} />
-      </Svg>
-      <View
-        style={{
-          alignSelf: "flex-start",
-          padding: 10,
-          borderRadius: 14,
-          backgroundColor: colors.bg,
-        }}
-      >
-        <Icon size={24} color={colors.green} />
-      </View>
     </View>
   );
 }

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 async function openProfile(page: Page) {
-  await page.goto("/");
+  await page.goto("/auth/sign-in");
   await page.getByRole("button", { name: /Explore the demo/ }).click();
   await page.getByRole("tab", { name: "Profile", exact: true }).click();
   await expect(page.getByTestId("profile-identity")).toBeVisible();
@@ -70,6 +70,37 @@ test("Sonar is reached through Settings and the demo never starts device locatio
   await expect(
     page.getByText(/The demo never shares your device location/),
   ).toBeVisible();
+});
+
+test("avatar choices preview, reset and save independently on narrow phones", async ({ page }, info) => {
+  await page.setViewportSize({ width: 320, height: 680 });
+  await openProfile(page);
+  const edit = page.getByRole("button", { name: "Edit profile", exact: true });
+  await edit.click();
+  const editor = page.getByTestId("profile-editor");
+  const save = editor.getByRole("button", { name: "Save profile", exact: true });
+  await editor.getByRole("button", { name: "Shuffle hair and outfit" }).click();
+  await expect(save).toBeEnabled();
+  await editor.getByRole("button", { name: "Restore saved avatar" }).click();
+  await expect(save).toBeDisabled();
+  const options = editor.getByRole("radio");
+  await expect(options).toHaveCount(6);
+  const chosen = await options.first().getAttribute("aria-checked") === "true" ? 1 : 0;
+  await options.nth(chosen).click();
+  await expect(options.nth(chosen)).toBeChecked();
+  await page.screenshot({ path: info.outputPath("hair.png") });
+  for (const name of ["Outfit", "Skin tone"]) {
+    await editor.getByRole("tab", { name, exact: true }).click();
+    await options.last().click();
+    await expect(options.last()).toBeChecked();
+    await expect(options.last()).toBeInViewport({ ratio: 1 });
+  }
+  await expect(save).toBeInViewport();
+  await save.click();
+  await edit.click();
+  await expect(options.nth(chosen)).toBeChecked();
+  await editor.getByRole("tab", { name: "Skin tone" }).click();
+  await expect(options.last()).toBeChecked();
 });
 
 test("the full-screen editor keeps Save reachable and confirms dirty dismissal", async ({

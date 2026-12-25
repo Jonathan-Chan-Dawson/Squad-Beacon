@@ -7,6 +7,7 @@ import type { FriendScopeChoice } from "./MapExplorationHeader";
 import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import {
+  RotateCcw,
   BookOpen,
   Check,
   ChevronDown,
@@ -273,19 +274,22 @@ export function AdvancedMapFilters({
         <SecondaryButton
           title={`Reset${activeCount ? ` · ${activeCount}` : ""}`}
           accessibilityLabel="Reset filters"
+          compact
+          icon={<RotateCcw size={15} color={colors.ink} />}
           onPress={() =>
             footerActions.current.onChange(resetDiscoveryFilters())
           }
         />
         <View style={{ flex: 1 }}>
           <Button
-            title={`Show ${resultCount} Beacons`}
+            compact
+            title={`Show ${resultCount} ${resultCount === 1 ? "Beacon" : "Beacons"}`}
             onPress={() => footerActions.current.onClose()}
           />
         </View>
       </View>
     ),
-    [activeCount, resultCount],
+    [activeCount, resultCount, colors.ink],
   );
   return (
     <Sheet

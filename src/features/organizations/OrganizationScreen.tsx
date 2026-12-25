@@ -53,7 +53,8 @@ import {
   type NavigationAction,
 } from "expo-router/react-navigation";
 import { HomeAction } from "@/src/features/beacons/components/HomeAction";
-import { Building2, Layers, MessageCircle, RadioTower, Users, Settings2 } from "lucide-react-native";
+import { CommunityCover } from "../people/components/CommunityCard";
+import { Layers, MessageCircle, RadioTower, Users, Settings2 } from "lucide-react-native";
 import { useRef, useState } from "react";
 import {
   KeyboardAvoidingView,
@@ -931,33 +932,12 @@ export default function OrganizationScreen() {
       {tab === "overview" && (
         <View style={{ gap: 12 }}>
           <View style={{ gap: 9 }}>
-            <View style={[styles.row, { gap: 12 }]}>
-              <View
-                style={{
-                  width: 52,
-                  height: 52,
-                  borderRadius: 16,
-                  backgroundColor: colors.lime,
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <Building2 size={25} color={colors.green} />
-              </View>
-              <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-                <Text style={styles.h2} numberOfLines={2}>
-                  {organization.name}
-                </Text>
-                <Text style={styles.body}>
-                  {profileSummary.member_count.toLocaleString()} members
-                </Text>
-                <Txt muted>
-                  {role
-                    ? `Joined · ${role === "coowner" ? "Co-owner" : role[0].toUpperCase() + role.slice(1)}`
-                    : "Network profile"}
-                </Txt>
-              </View>
-            </View>
+            <CommunityCover type="organization" name={organization.name}>
+              <Txt muted>
+                {profileSummary.member_count.toLocaleString()} {profileSummary.member_count === 1 ? "member" : "members"}
+                {role ? ` · Joined · ${role === "coowner" ? "Co-owner" : role[0].toUpperCase() + role.slice(1)}` : ""}
+              </Txt>
+            </CommunityCover>
             {profileSummary.description.trim() ? (
               <Text style={styles.muted}>
                 {profileSummary.description}
@@ -981,22 +961,6 @@ export default function OrganizationScreen() {
               ) : null}
             </ProfileActions>
           </View>
-          <ProfileSection title="Organizations">
-            <OrganizationRelatedPreview
-              organizationId={organization.id}
-              entityType="space"
-            />
-          </ProfileSection>
-          {directSquadIds.length > 0 || canManageSquads ? (
-            <ProfileSection title="Linked Squads" action={directSquadIds.length ? (
-              <HomeAction header="link" title="See all" label="View direct Squads" onPress={() => selectTab("directSquads")} />
-            ) : undefined}>
-              <OrganizationRelatedPreview
-                organizationId={organization.id}
-                entityType="squad"
-              />
-            </ProfileSection>
-          ) : null}
           {organizationActivities.length ? (
             <ProfileSection
               title="Upcoming Beacons"
@@ -1018,6 +982,22 @@ export default function OrganizationScreen() {
                     activity={activity}
                   />
                 ))}
+            </ProfileSection>
+          ) : null}
+          <ProfileSection title="Organizations">
+            <OrganizationRelatedPreview
+              organizationId={organization.id}
+              entityType="space"
+            />
+          </ProfileSection>
+          {directSquadIds.length > 0 || canManageSquads ? (
+            <ProfileSection title="Linked Squads" action={directSquadIds.length ? (
+              <HomeAction header="link" title="See all" label="View direct Squads" onPress={() => selectTab("directSquads")} />
+            ) : undefined}>
+              <OrganizationRelatedPreview
+                organizationId={organization.id}
+                entityType="squad"
+              />
             </ProfileSection>
           ) : null}
           {orgThreads[0] ? (

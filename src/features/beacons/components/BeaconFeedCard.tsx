@@ -43,7 +43,6 @@ import {
   beaconMarkerColor,
   prepareMapIdentity,
 } from "@/src/features/maps/markerIdentity";
-import { beaconArtworkStyles } from "./BeaconCardArtwork";
 import { BeaconCardShortcuts } from "./BeaconCardShortcuts";
 import { HomeAction } from "./HomeAction";
 import {
@@ -87,7 +86,6 @@ export interface BeaconFeedCardProps {
   mapIcon?: string | null;
   /** Accessible controls owned by the containing surface, such as Map close. */
   headerAccessory?: React.ReactNode;
-  demoArtwork?: boolean;
   decorationAccent?: string | null;
   decorationEmoji?: string | null;
   /** Use the compact home/list treatment while keeping the same permission and RSVP callbacks. */
@@ -251,7 +249,6 @@ function BeaconFeedCardBody({
   presentation,
   mapIcon,
   headerAccessory,
-  demoArtwork,
   decorationAccent,
   decorationEmoji,
   compactFooter,
@@ -331,14 +328,6 @@ function BeaconFeedCardBody({
       (config) =>
         config.activity_id === activityId && config.kind === "appearance",
     )?.settings.style;
-  const cycleArtwork = demoArtwork || (data.is_demo && data.viewer_id === userId)
-    ? beaconArtworkStyles[
-        Array.from(activityId).reduce(
-          (sum, char) => sum + char.charCodeAt(0),
-          0,
-        ) % beaconArtworkStyles.length
-      ]
-    : undefined;
   const secondary = cardSecondaryMetadata(title, location, hostName);
   const effectiveTime =
     cancelled || ended
@@ -478,10 +467,10 @@ function BeaconFeedCardBody({
       title={title}
       category={category}
       mapIcon={mapIcon ?? activity?.map_icon}
-      artworkVariant={cycleArtwork}
       decorationAccent={decorationAccent ?? activity?.decoration_accent}
       decorationEmoji={decorationEmoji ?? activity?.decoration_emoji}
       relationshipColor={relationshipColor}
+      cosmeticItem={identity ? data.equipped_looks?.[activityId]?.card : undefined}
       cosmeticTint={
         (identity
           ? rewardTint(data.equipped_looks?.[activityId]?.card)

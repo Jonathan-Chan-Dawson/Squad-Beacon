@@ -17,7 +17,8 @@ async function enter(page: Page, dark: boolean) {
             latitude: small ? 41.8835 : 41.883,
             longitude: small ? -87.6357 : -87.636,
           },
-          zoom: small ? 16.5 : 17,
+          // At 17 the demo friends share a cluster. Keep one friend and one cluster in view.
+          zoom: small ? 16 : 17,
           bounds: {
             north: small ? 41.8885 : 41.888,
             south: small ? 41.8785 : 41.878,
@@ -169,12 +170,13 @@ for (const [width, height, dark] of [
   }) => {
     test.setTimeout(120000);
     await page.setViewportSize({ width, height });
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await enter(page, dark);
     let before = await camera(page);
-    const avatar = await exposedMarker(
-      page,
-      page.locator('.leaflet-container button[aria-label^="Map friend:"]'),
-    );
+    // Leaflet moves the marker to its final position after the avatar loads.
+    const friends = page.locator('.leaflet-container button[aria-label^="Map friend:"]');
+    await expect(async () => { await exposedMarker(page, friends); }).toPass({ timeout: 8000 });
+    const avatar = await exposedMarker(page, friends);
     await avatar.click();
     const tooltip = page.getByTestId("map-tooltip");
     await fits(page, tooltip);

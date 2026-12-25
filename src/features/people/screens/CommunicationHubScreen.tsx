@@ -40,6 +40,7 @@ import {
   MessageCircle,
   Search,
   SquarePen,
+  X,
 } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
@@ -733,7 +734,7 @@ export function CommunicationHub({
           style={{
             flexDirection: "row",
             alignItems: "center",
-            borderRadius: 12,
+            borderRadius: 18,
             backgroundColor: colors.white,
             paddingHorizontal: 12,
             gap: 8,
@@ -750,7 +751,7 @@ export function CommunicationHub({
             placeholder={
               pageName === "Chats"
                 ? "Search chats, friends, or squads"
-                : "Search organizations, networks, or squads"
+                : "Search your communities"
             }
             placeholderTextColor={colors.muted}
             value={value}
@@ -775,7 +776,7 @@ export function CommunicationHub({
                 justifyContent: "center",
               }}
             >
-              <Text style={styles.body}>×</Text>
+              <X size={18} color={colors.muted} />
             </Pressable>
           ) : null}
         </View>
@@ -784,7 +785,7 @@ export function CommunicationHub({
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ gap: 6 }}
+              contentContainerStyle={{ gap: 2 }}
             >
               {CHAT_FILTERS.map((filter) => (
                 <NavigationFilterChip
@@ -831,7 +832,7 @@ export function CommunicationHub({
             >
               <Text
                 accessibilityRole="header"
-                style={{ color: colors.muted, fontSize: 12, fontWeight: "600" }}
+                style={{ color: colors.ink, fontSize: 16, fontWeight: "700" }}
               >
                 Conversations
               </Text>
@@ -845,16 +846,18 @@ export function CommunicationHub({
                   justifyContent: "center",
                   minHeight: 44,
                   gap: 6,
-                  paddingHorizontal: 2,
+                  paddingHorizontal: 12,
+                  borderRadius: 10,
+                  backgroundColor: colors.lime,
                   opacity: pressed ? 0.65 : 1,
                 })}
               >
-                <SquarePen size={16} color={colors.green} />
+                <SquarePen size={18} color={colors.green} />
                 <Text
                   style={{
                     color: colors.green,
-                    fontSize: 12,
-                    fontWeight: "500",
+                    fontSize: 14,
+                    fontWeight: "600",
                   }}
                 >
                   New chat
@@ -867,30 +870,25 @@ export function CommunicationHub({
             style={{
               position: "relative",
               overflow: "hidden",
-              gap: 6,
-              padding: 17,
+              gap: 4,
+              padding: 13,
               borderRadius: 18,
               backgroundColor: tokens.categories.Social.tint,
             }}
           >
             <CommunityArtwork type="organization" />
             <Text
-              style={[
-                styles.label,
-                { color: tokens.categories.Social.color, letterSpacing: 0.9 },
-              ]}
-            >
-              PEOPLE & GROUPS
-            </Text>
-            <Text
               accessibilityRole="header"
-              style={[styles.title, { fontSize: 26, lineHeight: 33 }]}
+              style={[styles.title, { fontSize: 20, lineHeight: 26 }]}
             >
               Your Communities
             </Text>
             <Txt muted>
               {communities.length
-                ? "The groups you belong to and the people you share them with."
+                ? communityDirectoryTypes.flatMap((type) => {
+                      const count = communities.filter((group) => group.type === type).length;
+                      return count ? [`${communityTypePlural(type)} · ${count}`] : [];
+                    }).join("    ")
                 : communityQuery
                   ? "No joined communities match your search."
                   : "Communities you join will appear here."}

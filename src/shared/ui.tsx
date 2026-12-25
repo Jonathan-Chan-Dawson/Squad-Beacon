@@ -173,7 +173,7 @@ const makeStyles = (colors: SemanticColors, tokens: DesignTokens) =>
       justifyContent: "center",
       paddingHorizontal: tokens.space.sm,
       paddingVertical: tokens.space.sm,
-      borderRadius: tokens.radius.pill,
+      borderRadius: tokens.radius.xs,
       borderWidth: 1,
       borderColor: colors.border,
       backgroundColor: colors.surface,

@@ -28,7 +28,7 @@ export function ProfileAvatar({
   const availability = status ? activeAvailability(presence, now) : null;
   const badgeStatus = presence && status ? availability?.status === "busy" ? "unavailable" : availability ? "available" : "unknown" : status;
   const [image, setImage] = useState<{ key: string; uri: string } | null>(null);
-  const canReadPhoto = !!profile && canViewProfile(data, profile, userId);
+  const canReadPhoto = !!profile && profile.avatar_style !== "illustrated" && canViewProfile(data, profile, userId);
   const key =
     profile?.id +
     ":" +
@@ -66,7 +66,6 @@ export function ProfileAvatar({
   if (!showAvatars) return null;
   const avatar =
     canReadPhoto &&
-    profile?.avatar_style !== "illustrated" &&
     image?.key === key ? (
       <Image
         testID="user-avatar"

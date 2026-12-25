@@ -904,7 +904,7 @@ export const MapResultsSheet = forwardRef<
             style={{
               minHeight: 44,
               paddingHorizontal: 12,
-              borderRadius: tokens.radius.pill,
+              borderRadius: tokens.radius.xs,
               flexDirection: "row",
               alignItems: "center",
               gap: 6,

@@ -5,7 +5,7 @@ import Swipeable, {
   type SwipeableMethods,
 } from "react-native-gesture-handler/ReanimatedSwipeable";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
-import { BellOff, CalendarClock, Star, UsersRound } from "lucide-react-native";
+import { BellOff, CircleUserRound, Radio, Star } from "lucide-react-native";
 import type { HubConversation } from "../hubState";
 import { ProfileAvatar } from "@/src/features/profile/ProfileAvatar";
 import { Button, useTheme } from "@/src/shared/ui";
@@ -23,7 +23,9 @@ export function HubConversationRow({
   onFavorite: () => Promise<void>;
   onGestureActive: (active: boolean) => void;
 }) {
-  const { colors, styles } = useTheme();
+  const { colors, styles, semanticColors } = useTheme();
+  const fallbackTone = Array.from(chat.id).reduce((seed, letter) => (seed * 31 + letter.charCodeAt(0)) >>> 0, 0);
+  const fallbackColor = [semanticColors.accent, semanticColors.success, semanticColors.textSecondary][fallbackTone % 3];
   const memberCount = chat.kind === "squad" ? chat.memberCount : undefined;
   const squadHint =
     memberCount === undefined
@@ -113,14 +115,12 @@ export function HubConversationRow({
         >
           <View
             style={{
-              minHeight: 72,
+              minHeight: 76,
               flexDirection: "row",
               alignItems: "center",
               gap: 12,
               backgroundColor: colors.bg,
               paddingHorizontal: 2,
-              borderBottomWidth: 1,
-              borderBottomColor: colors.line,
             }}
           >
             <Pressable
@@ -136,43 +136,13 @@ export function HubConversationRow({
               }}
             >
               {chat.kind === "squad" ? (
-                <CommunityAvatar iconKey={chat.iconKey} size={52} />
+                <CommunityAvatar iconKey={chat.iconKey} size={48} />
+              ) : chat.profile ? (
+                <ProfileAvatar profile={chat.profile} size={48} />
               ) : (
-                <ProfileAvatar profile={chat.profile} size={52} />
-              )}
-              {memberCount !== undefined && (
-                <View
-                  pointerEvents="none"
-                  style={{
-                    position: "absolute",
-                    right: -4,
-                    top: -3,
-                    flexDirection: "row",
-                    alignItems: "center",
-                    gap: 3,
-                    paddingHorizontal: 4,
-                    paddingVertical: 1,
-                    backgroundColor: colors.lime,
-                    borderRadius: 9,
-                    borderWidth: 2,
-                    borderColor: colors.bg,
-                  }}
-                >
-                  <UsersRound
-                    size={10}
-                    color={colors.green}
-                    aria-hidden
-                  />
-                  <Text
-                    maxFontSizeMultiplier={1.3}
-                    style={{
-                      fontSize: 10,
-                      fontWeight: "700",
-                      color: colors.green,
-                    }}
-                  >
-                    {memberCount > 99 ? "99+" : memberCount}
-                  </Text>
+                <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: fallbackColor + "18",
+                  alignItems: "center", justifyContent: "center" }}>
+                  <CircleUserRound color={fallbackColor} size={28} strokeWidth={1.6} />
                 </View>
               )}
               {chat.starred ? (
@@ -215,7 +185,9 @@ export function HubConversationRow({
               onPress={onOpen}
               style={{
                 flex: 1,
-                minHeight: 60,
+                minHeight: 76,
+                borderBottomWidth: 1,
+                borderBottomColor: colors.line,
                 justifyContent: "center",
                 gap: 5,
                 paddingRight: 4,
@@ -228,7 +200,7 @@ export function HubConversationRow({
                   numberOfLines={1}
                   style={[
                     styles.body,
-                    { flex: 1, fontWeight: chat.unread > 0 ? "800" : "600" },
+                    { flex: 1, fontSize: 16, fontWeight: chat.unread > 0 ? "700" : "600" },
                   ]}
                 >
                   {chat.name}
@@ -237,7 +209,7 @@ export function HubConversationRow({
                   <Text
                     style={[
                       styles.label,
-                      { color: chat.unread > 0 ? colors.green : colors.muted },
+                      { fontSize: 12, fontWeight: "500", color: chat.unread > 0 ? colors.green : colors.muted },
                     ]}
                   >
                     {timestamp}
@@ -248,7 +220,7 @@ export function HubConversationRow({
                 style={{ flexDirection: "row", alignItems: "center", gap: 6 }}
               >
                 {chat.pingId ? (
-                  <CalendarClock
+                  <Radio
                     size={14}
                     color={colors.green}
                     accessibilityLabel="Latest item is a Ping"
@@ -258,10 +230,10 @@ export function HubConversationRow({
                   numberOfLines={1}
                   style={[
                     styles.muted,
-                    { flex: 1, fontWeight: chat.unread > 0 ? "600" : "400" },
+                    { flex: 1, fontSize: 14, color: chat.unread > 0 ? colors.ink : colors.muted, fontWeight: chat.unread > 0 ? "600" : "400" },
                   ]}
                 >
-                  {chat.preview}
+                  {chat.pingId ? chat.preview.replace(/^Ping:\s*/i, "") : chat.preview}
                 </Text>
                 {chat.muted ? <BellOff size={15} color={colors.muted} accessibilityLabel="Muted conversation" /> : null}
                 {chat.unread > 0 ? (
@@ -278,9 +250,9 @@ export function HubConversationRow({
                   >
                     <Text
                       accessibilityLabel={`${chat.unread} unread messages`}
-                      style={[styles.label, { color: colors.white }]}
+                      style={[styles.label, { fontSize: 12, color: semanticColors.onAccent }]}
                     >
-                      {chat.unread}
+                      {chat.unread > 99 ? "99+" : chat.unread}
                     </Text>
                   </View>
                 ) : null}

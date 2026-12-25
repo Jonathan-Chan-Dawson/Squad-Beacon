@@ -1,7 +1,7 @@
 import { RowChevron } from "@/src/shared/RowChevron";
 import React from "react";
 import { Pressable, Text, View } from "react-native";
-import { CalendarClock, Dices, Radio, Vote } from "lucide-react-native";
+import { CalendarDays, Dices, Radar, ListChecks } from "lucide-react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { randomUUID } from "expo-crypto";
 import { useBeacon } from "@/src/shared/store";
@@ -15,21 +15,21 @@ export const planningCreationModes = [
     kind: "ping",
     label: planningKindLabels.ping,
     tab: "Ping",
-    Icon: Radio,
+    Icon: Radar,
     description: "See who’s interested",
   },
   {
     kind: "time",
     label: planningKindLabels.time,
     tab: "Time",
-    Icon: CalendarClock,
+    Icon: CalendarDays,
     description: "See when people are free",
   },
   {
     kind: "vote",
     label: planningKindLabels.vote,
     tab: "Vote",
-    Icon: Vote,
+    Icon: ListChecks,
     description: "Let the group choose",
   },
   {
@@ -67,7 +67,7 @@ export function PlanningModeMenu({
   const modes = planningCreationModes.filter(({ kind }) => kind !== "time" || connectedPlanningEnabled(data));
   return (
     <View style={list ? { borderTopWidth: 1, borderColor: colors.line } : { flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-      {modes.map(({ kind, label, description, Icon }, index) => (
+      {modes.map(({ kind, label, description }, index) => (
           <Pressable
             key={kind}
             accessibilityRole="button"
@@ -84,9 +84,7 @@ export function PlanningModeMenu({
               pressed && { opacity: 0.7 },
             ]}
           >
-            <View style={list ? { width: 27, alignItems: "center", justifyContent: "center" } : undefined}>
-              <Icon size={list ? 17 : 19} color={colors.primary} aria-hidden />
-            </View>
+            <PlanningTypeIcon kind={kind} size={list ? 36 : 32} />
             <View style={list ? { flex: 1, minWidth: 0 } : { gap: 3 }}>
               <Text style={[styles.body, list && { fontWeight: "600" }]}>{label}</Text>
               <Text style={styles.muted}>{description}</Text>
@@ -179,7 +177,8 @@ export function PlanningKindSelector({
             })}
           >
             <Icon
-              size={18}
+              size={21}
+              strokeWidth={kind === value ? 2.2 : 1.7}
               color={kind === value ? colors.green : colors.muted}
               aria-hidden
             />

@@ -1,4 +1,6 @@
-import { BeaconMark } from "@/src/shared/BeaconMark";
+import { SignalScout } from "@/src/shared/SignalScout";
+import Animated, { FadeInDown } from "react-native-reanimated";
+import { useReducedMotion } from "@/src/shared/design-system";
 import PickerField from "@/components/PickerField";
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -9,7 +11,7 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
-import { Compass, Eye, EyeOff } from "lucide-react-native";
+import { Compass, Eye, EyeOff, ArrowRight, Mail } from "lucide-react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useBeacon } from "@/src/shared/store";
 import { supabase } from "@/src/shared/supabase";
@@ -111,6 +113,7 @@ export function Auth({
       if (active.current) setBusy(false);
     }
   }
+  const reducedMotion = useReducedMotion();
   const resetting = mode === "Reset password";
   const registering = mode === "Create account";
   const heading = resetting ? "Reset your password" : mode;
@@ -127,7 +130,7 @@ export function Auth({
               style={[
                 entryStyles.intro,
                 wide && entryStyles.wideIntro,
-                { backgroundColor: semanticColors.primaryContainer },
+                { backgroundColor: "#202149" },
               ]}
             >
               <View
@@ -144,26 +147,26 @@ export function Auth({
                         width: size,
                         height: size,
                         borderRadius: size / 2,
-                        borderColor: colors.green,
+                        borderColor: "#BAB7FF",
                       },
                     ]}
                   />
                 ))}
               </View>
-              <View style={entryStyles.brand}>
-                <BeaconMark size={44} />
-                <Text style={[styles.body, entryStyles.brandName]}>
-                  Squad Beacon
-                </Text>
+              <View style={[entryStyles.brand, wide && { flexDirection: "column", alignItems: "flex-start" }]}>
+                <View style={wide ? undefined : { flex: 1 }}>
+                  <Text style={entryStyles.brandName}>Squad Beacon</Text>
+                  <Text style={{ color: "white", fontWeight: "800", fontSize: wide ? 37 : width < 360 ? 19 : 23, lineHeight: wide ? 44 : width < 360 ? 24 : 28 }}>
+                    See who’s free.{"\n"}Make a plan.
+                  </Text>
+                </View>
+                <Animated.View entering={reducedMotion ? undefined : FadeInDown.duration(440)}>
+                  <SignalScout size={wide ? 156 : 74} />
+                </Animated.View>
               </View>
-              {wide && (
-                <Text style={styles.title}>See who’s free. Make a plan.</Text>
-              )}
-              {wide && (
-                <Txt muted>
-                  Find your people and turn the group chat into real plans.
-                </Txt>
-              )}
+              {wide && <Text style={{ color: "#D1D3FF", fontSize: 17, lineHeight: 24 }}>
+                Send a Ping, pick a time, and get out of the group chat.
+              </Text>}
             </View>
             <View style={entryStyles.main}>
               {supabase ? (
@@ -240,6 +243,7 @@ export function Auth({
                   </View>
                   <Action
                     key={mode}
+                    icon={resetting ? <Mail size={18} /> : <ArrowRight size={18} />}
                     title={
                       busy
                         ? "Please wait…"
@@ -405,7 +409,7 @@ const entryStyles = StyleSheet.create({
   },
   ring: { position: "absolute", borderWidth: 1 },
   brand: { flexDirection: "row", alignItems: "center", gap: 10 },
-  brandName: { flexShrink: 1, fontWeight: "700" },
+  brandName: { color: "#83F7D6", fontSize: 15, marginBottom: 7, fontWeight: "700" },
   main: { flex: 1, minWidth: 0, gap: 12 },
   form: { padding: 20, gap: 12 },
   wideForm: { padding: 24, gap: 18 },
@@ -471,7 +475,10 @@ export function Onboard() {
         compactHeader
         create={false}
       >
-        <Text style={styles.h2}>What should friends call you?</Text>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+          <SignalScout size={64} />
+          <Text style={[styles.h2, { flex: 1 }]}>What should friends call you?</Text>
+        </View>
         <View style={styles.card}>
           <Field
             label="Your name"

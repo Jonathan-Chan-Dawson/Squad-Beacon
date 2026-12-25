@@ -38,6 +38,7 @@ import {
   ClipboardList,
   CloudOff,
   FolderOpen,
+  Map as MapIcon,
   LayoutTemplate,
 } from "lucide-react-native";
 import type { Activity } from "@/src/shared/types";
@@ -315,7 +316,6 @@ export default function ActivitiesScreen() {
         category: activity.category,
         decorationEmoji: activity.decoration_emoji,
         decorationAccent: activity.decoration_accent,
-        demoArtwork: data.is_demo && data.viewer_id === userId,
         startsAt: activity.starts_at,
         endsAt: activity.ends_at,
         activityStatus: activity.status,
@@ -626,6 +626,7 @@ export default function ActivitiesScreen() {
                 />
                 <HomeAction
                   title="Map"
+                  icon={<MapIcon size={16} color={designColors.accent} />}
                   label="Explore Beacons on Map"
                   onPress={() =>
                     router.navigate({
@@ -715,8 +716,8 @@ export default function ActivitiesScreen() {
               accessibilityRole="header"
               style={{
                 color: designColors.textPrimary,
-                ...tokens.type.secondary,
-                fontWeight: "500",
+                ...tokens.type.titleSmall,
+                fontWeight: "600",
               }}
             >
               Saved &amp; Tools
@@ -746,12 +747,12 @@ export default function ActivitiesScreen() {
                   { title: "Library", path: "/library", icon: FolderOpen },
                 ] as const
               ).map(({ title, path, icon: Icon }) => (
-                <View key={title} style={{ flexGrow: 1, flexBasis: "40%" }}>
+                <View key={title} style={{ flexGrow: 1, flexBasis: "40%", minWidth: 114 }}>
                   <HomeAction
                     title={title}
                     stretch
-                    outlined
-                    icon={<Icon size={16} color={designColors.accent} />}
+                    prominent
+                    icon={<Icon size={18} color={designColors.accent} />}
                     onPress={() => router.push(path as Href)}
                   />
                 </View>

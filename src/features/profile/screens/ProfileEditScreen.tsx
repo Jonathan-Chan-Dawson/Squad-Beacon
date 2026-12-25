@@ -1,6 +1,6 @@
 import { rewardsHref } from "@/src/features/beacons/rewardLooks";
 import { ChatKeyboardFrame } from "@/src/features/messages/ChatKeyboard";
-import { MiniAvatar } from "@/src/features/people/MiniAvatar";
+import { AvatarStudio } from "../components/AvatarStudio";
 import {
   Chip,
   GlassBar,
@@ -11,16 +11,17 @@ import { ConfirmDialog } from "@/src/shared/Dialogs";
 import { useBeacon } from "@/src/shared/store";
 import { supabase } from "@/src/shared/supabase";
 import type { Profile } from "@/src/shared/types";
-import { Button, Field } from "@/src/shared/ui";
+import { Button, Field, IconButton } from "@/src/shared/ui";
 import { router, useLocalSearchParams, useNavigation } from "expo-router";
 import {
   usePreventRemove,
   type NavigationAction,
 } from "expo-router/react-navigation";
-import { X } from "lucide-react-native";
+import { Camera, Check, Store, X } from "lucide-react-native";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Animated,
+  Image,
   Modal,
   Platform,
   Pressable,
@@ -30,7 +31,7 @@ import {
   type ViewProps,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { uploadAvatar } from "../avatar";
+import { prepareAvatar, uploadAvatar } from "../avatar";
 import {
   EditorAspirations,
   EditorIdentity,
@@ -93,6 +94,7 @@ function Editor({ profile }: { profile: Profile }) {
   const [draft, setDraft] = useState(() => profileEditorDraft(profile));
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [pendingPhoto, setPendingPhoto] = useState<Awaited<ReturnType<typeof prepareAvatar>>>(null);
   const [error, setError] = useState<string | null>(null);
   const [allowExit, setAllowExit] = useState(false);
   const [exitAction, setExitAction] = useState<NavigationAction | null>(null);
@@ -213,8 +215,14 @@ function Editor({ profile }: { profile: Profile }) {
     setError(null);
     try {
       const viewerId = currentProfile().id;
-      const uploaded = await uploadAvatar(viewerId);
-      if (!uploaded) return;
+      if (!pendingPhoto) {
+        const prepared = await prepareAvatar();
+        if (active.current && getCurrentProfile()?.id === viewerId) setPendingPhoto(prepared);
+        return;
+      }
+      await uploadAvatar(viewerId, pendingPhoto.bytes);
+      setPendingPhoto(null);
+      if (!active.current || getCurrentProfile()?.id !== viewerId) return;
       await refresh();
       if (active.current && getCurrentProfile()?.id === viewerId)
         setDraft((current) => ({ ...current, avatar_style: "photo" }));
@@ -314,10 +322,13 @@ function Editor({ profile }: { profile: Profile }) {
         {closeButton}
         <Text
           accessibilityRole="header"
-          style={{ color: colors.textPrimary, fontSize: 24, fontWeight: "700" }}
+          style={{ flex: 1, color: colors.textPrimary, fontSize: 21, fontWeight: "700" }}
         >
           Edit profile
         </Text>
+        <IconButton label="Shop profile looks" disabled={locked} onPress={() => router.push(rewardsHref("profile", userId ?? undefined))}>
+          <Store size={19} color={colors.accent} />
+        </IconButton>
       </View>
       <ScrollView
         ref={scroll}
@@ -341,17 +352,15 @@ function Editor({ profile }: { profile: Profile }) {
         >
           <View style={{ gap: 12 }}>
             {heading("Your avatar")}
-            <View style={{ alignItems: "center", paddingVertical: 8 }}>
-              {draft.avatar_style === "illustrated" ? (
-                <MiniAvatar
-                  seed={draft.avatar_seed}
-                  size={96}
-                  name="Your avatar preview"
-                />
-              ) : (
-                <ProfileAvatar profile={photoPreview} size={96} />
-              )}
-            </View>
+            {draft.avatar_style === "illustrated" ? (
+              <AvatarStudio seed={draft.avatar_seed} original={baseline.avatar_seed} disabled={locked}
+                onChange={(seed) => update("avatar_seed", seed)} />
+            ) : (
+              <View style={{ alignItems: "center", paddingVertical: 8 }}>
+                <ProfileAvatar profile={photoPreview} size={112} />
+              </View>
+            )}
+            {!demo && supabase && profile.avatar_updated_at && (
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
               <Chip
                 label="Styled avatar"
@@ -359,65 +368,26 @@ function Editor({ profile }: { profile: Profile }) {
                 disabled={locked}
                 onPress={() => update("avatar_style", "illustrated")}
               />
-              {!demo && supabase && profile.avatar_updated_at && (
                 <Chip
                   label="Profile photo"
                   selected={draft.avatar_style === "photo"}
                   disabled={locked}
                   onPress={() => update("avatar_style", "photo")}
                 />
-              )}
             </View>
-            {draft.avatar_style === "illustrated" && (
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-                <Chip
-                  label="Next look"
-                  disabled={locked}
-                  onPress={() =>
-                    update("avatar_seed", (draft.avatar_seed + 37) % 216)
-                  }
-                />
-                <Chip
-                  label="Skin tone"
-                  disabled={locked}
-                  onPress={() =>
-                    update(
-                      "avatar_seed",
-                      Math.floor(draft.avatar_seed / 6) * 6 +
-                        ((draft.avatar_seed + 1) % 6),
-                    )
-                  }
-                />
-                <Chip
-                  label="Outfit"
-                  disabled={locked}
-                  onPress={() =>
-                    update("avatar_seed", (draft.avatar_seed + 6) % 216)
-                  }
-                />
-                <Chip
-                  label="Hair"
-                  disabled={locked}
-                  onPress={() =>
-                    update("avatar_seed", (draft.avatar_seed + 36) % 216)
-                  }
-                />
-              </View>
             )}
             {!demo && !!supabase && (
               <Button
-                title={uploading ? "Uploading…" : "Upload profile photo"}
+                compact
+                accessibilityLabel="Upload profile photo"
+                title={uploading ? "Preparing…" : profile.avatar_updated_at ? "Change photo" : "Choose photo"}
+                icon={<Camera size={17} color={colors.accent} />}
                 secondary
                 disabled={locked}
                 onPress={() => {
                   void changePhoto();
                 }}
               />
-            )}
-            {!demo && !!supabase && (
-              <Text style={{ color: colors.textSecondary, fontSize: 16 }}>
-                Uploaded photos are saved immediately.
-              </Text>
             )}
           </View>
           <View style={{ gap: 16 }}>
@@ -510,6 +480,7 @@ function Editor({ profile }: { profile: Profile }) {
               disabled={locked}
             />
           </View>
+          {(section === "aspirations" || baseline.aspirations || baseline.aspiration_goals.length > 0) ? (
           <View
             onLayout={(event) =>
               focusSection("aspirations", event.nativeEvent.layout.y)
@@ -534,6 +505,7 @@ function Editor({ profile }: { profile: Profile }) {
               editable={!locked}
             />
           </View>
+          ) : null}
           <View style={{ gap: 16 }}>
             {heading("More about you", "These details are optional.")}
             <Field
@@ -619,15 +591,29 @@ function Editor({ profile }: { profile: Profile }) {
             {error}
           </Text>
         )}
-        <Button compact secondary title="Shop profile looks" disabled={locked} onPress={() => router.push(rewardsHref("profile", userId ?? undefined))} />
         <Button
           title={busy ? "Saving…" : "Save profile"}
+          icon={<Check size={18} />}
           disabled={locked || !dirty || !draft.name.trim()}
           onPress={() => {
             void save();
           }}
         />
       </GlassBar>
+      <ConfirmDialog
+        title="Use this photo?"
+        visible={!!pendingPhoto}
+        onClose={() => setPendingPhoto(null)}
+        onConfirm={changePhoto}
+        confirmLabel="Upload photo"
+        cancelLabel="Cancel"
+      >
+        {pendingPhoto && <Image source={{ uri: pendingPhoto.uri }} accessibilityLabel="Profile photo preview"
+          style={{ alignSelf: "center", width: 148, height: 148, borderRadius: 74 }} />}
+        <Text style={{ color: colors.textSecondary }}>
+          Uploading replaces your saved photo immediately. Save your profile to apply the new look.
+        </Text>
+      </ConfirmDialog>
       <ConfirmDialog
         title="Discard your changes?"
         visible={discardOpen}

@@ -3,7 +3,7 @@ Profile feature
 - screens/ProfileScreen.tsx: identity, profile survey, aspirations, Friends & Lists entry, Beacon Memories, library links, and Widget Studio entry point.
 - Beacon Score uses lifetime XP and the shared Rewards 3.0 level curve. Rewards Progress opens the private Score sheet. Profile owns the Mini Beacon and adjacent Shop shortcut through MiniBeaconControls. Server-confirmed starter taps advance eligible new accounts from Stage 0 to Stage 1.
 - settings/SettingsScreen.tsx: direct /settings route implementation; owns seven theme palettes and System/Light/Dark appearance, avatar visibility, temporary location links, push and quiet hours, Beacon audience defaults, account actions, and support links.
-- ProfileAvatar.tsx, AvatarToggle.tsx, avatar.ts, avatarArt.ts: avatar display, selection, and presentation.
+- ProfileAvatar.tsx and AvatarToggle.tsx handle display and visibility. components/AvatarStudio.tsx edits the shared portrait seed from avatarArt.ts. screens/ProfileEditScreen.tsx confirms photo previews before avatar.ts uploads them.
 - ProfileSurvey.tsx and aspirations.ts: profile survey and optional aspiration helpers.
 - Profile personalization opens voluntarily from the compact Profile identity accessory or existing editor. Closing does not save or change survey status; successful saves merge with the latest owner snapshot.
 - privacy.ts and screens/ProfilePrivacySettings.tsx: viewer-specific full-profile privacy gates and profile visibility controls at /settings/privacy.

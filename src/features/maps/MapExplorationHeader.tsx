@@ -181,8 +181,8 @@ export function MapExplorationHeader({
     borderWidth: 1,
     borderColor: selected ? colors.primary : colors.outline + "99",
     backgroundColor: selected
-      ? colors.primaryContainer + "EB"
-      : colors.surface + "DF",
+      ? colors.primaryContainer
+      : colors.surface,
     alignItems: "center" as const,
     justifyContent: "center" as const,
     flexShrink: 0 as const,
@@ -440,14 +440,12 @@ export function MapExplorationHeader({
             style={{
               ...iconStyle(nowSelected),
               borderColor: nowSelected ? "#F3C917" : colors.outline,
-              backgroundColor: nowSelected
-                ? "#F3C91730"
-                : colors.surface + "DF",
+              backgroundColor: nowSelected ? colors.primaryContainer : colors.surface,
             }}
           >
             <Zap
               size={18}
-              color="#E9B900"
+              color={nowSelected ? colors.primary : colors.ink}
               fill={nowSelected ? "#F3C917" : "none"}
             />
           </Pressable>
@@ -461,10 +459,10 @@ export function MapExplorationHeader({
             }
             onPress={onOpenFilters}
             style={{
-              ...iconStyle(false),
+              ...iconStyle(activeFilterCount > 0),
             }}
           >
-            <SlidersHorizontal size={15} color={colors.primary} />
+            <SlidersHorizontal size={19} color={colors.primary} />
             {!!activeFilterCount && (
               <View
                 style={{

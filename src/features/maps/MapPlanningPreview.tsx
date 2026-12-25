@@ -1,7 +1,7 @@
 import React, { useContext } from "react";
-import { ScrollView, Text, View, useWindowDimensions } from "react-native";
+import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { router } from "expo-router";
-import { ArrowRight, CheckCircle2, Clock3, ListChecks, MapPin, Users } from "lucide-react-native";
+import { ArrowRight, ChevronDown, ChevronUp, CheckCircle2, Clock3, ListChecks, MapPin, Users } from "lucide-react-native";
 import { BeaconIcon } from "@/src/features/beacons/components/BeaconIcon";
 import { cardSocialPreview } from "@/src/features/beacons/cardSocialPreview";
 import { PlanningOptionIcon } from "@/src/features/planning/PlanningControls";
@@ -55,6 +55,7 @@ export function MapPlanningPreview(props: Props) {
       testID="map-planning-callout"
     >
       <PlanningPreviewContent
+        key={result.thread.id}
         {...props}
         available={available}
         result={result}
@@ -136,14 +137,11 @@ function PlanningPreviewContent({
         : `${result.responseCount} ${thread.kind === "vote" ? "voted" : "responded"}`
       : undefined;
   const timeSlots = support?.slots ?? [];
-  const visibleTimes = timeSlots.slice(0, tight ? 1 : 2);
-  const visibleChoices = eligibleResults.slice(
-    0,
-    tight ? 0 : thread.kind === "vote" ? 3 : 2,
-  );
-  const additional = support
-    ? timeSlots.length - visibleTimes.length
-    : eligibleResults.length - visibleChoices.length;
+  const [expanded, setExpanded] = React.useState(false);
+  const limit = support ? (tight ? 1 : 2) : (tight ? 1 : thread.kind === "vote" ? 3 : 2);
+  const visibleTimes = expanded ? timeSlots : timeSlots.slice(0, limit);
+  const visibleChoices = expanded ? eligibleResults : eligibleResults.slice(0, limit);
+  const additional = (support ? timeSlots.length : eligibleResults.length) - limit;
   const actionTitle = linked
     ? "View Beacon"
     : ping
@@ -216,6 +214,7 @@ function PlanningPreviewContent({
         )}
       </View>
       <ScrollView
+        nestedScrollEnabled
         style={{ flexShrink: 1 }}
         onContentSizeChange={(_, height) => setBodyHeight(height)}
         contentContainerStyle={{
@@ -317,22 +316,28 @@ function PlanningPreviewContent({
                   style={{ flexDirection: "row", alignItems: "center", gap: 7 }}
                 >
                   <PlanningOptionIcon category={option.payload.category} size={22} />
-                  <Text numberOfLines={1} style={[styles.body, { flex: 1 }]}>
+                  <Text style={[styles.body, { flex: 1, fontSize: 14 }]}>
                     {option.payload.title}
                   </Text>
                 </View>
               ))}
-            {isCollecting && additional > 0 && thread.kind !== "draw" && (
-              <Txt muted>
-                +{additional} more{" "}
-                {support
-                  ? additional === 1
-                    ? "time"
-                    : "times"
-                  : additional === 1
-                    ? "choice"
-                    : "choices"}
-              </Txt>
+            {isCollecting && additional > 0 && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ expanded }}
+                onPress={() => setExpanded((value) => !value)}
+                style={({ pressed }) => ({
+                  minHeight: 44, alignSelf: "flex-start", alignItems: "center",
+                  flexDirection: "row", gap: 6, opacity: pressed ? 0.65 : 1,
+                })}
+              >
+                <Text style={{ color: ink.accent, fontSize: 13, fontWeight: "600" }}>
+                  {expanded ? "Show fewer" : `+${additional} more ${support
+                    ? additional === 1 ? "time" : "times"
+                    : additional === 1 ? "choice" : "choices"}`}
+                </Text>
+                {expanded ? <ChevronUp size={15} color={ink.accent} /> : <ChevronDown size={15} color={ink.accent} />}
+              </Pressable>
             )}
           </>
         )}

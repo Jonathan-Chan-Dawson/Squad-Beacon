@@ -3,6 +3,57 @@ import type { Href } from "expo-router";
 export const priceText = (value: number, scale = 12600) =>
   (value / scale).toLocaleString(undefined, { maximumFractionDigits: 4 });
 
+export const collections = {
+  lagoon: ["Lagoon", "#41C9C0", "#ADECCC"],
+  solstice: ["Solstice", "#FBAD49", "#F46271"],
+  clover: ["Clover", "#62BE85", "#E2F491"],
+  iris: ["Iris", "#9D88ED", "#EFB2F8"],
+  nova: ["Nova", "#FA809A", "#FEDB9E"],
+  alpine: ["Alpine", "#85B6EF", "#DBF3FA"],
+  midnight: ["Midnight", "#717EDB", "#93EDF9"],
+  sakura: ["Sakura", "#F9A7CA", "#EEC8F9"],
+  drift: ["Drift", "#74C7F2", "#FCFAC9"],
+  citrus: ["Citrus", "#D7CB49", "#F4AC67"],
+  ember: ["Campfire", "#EE7953", "#FFE19B"],
+  bloom: ["Wildflower", "#D680DD", "#FADB99"],
+  glacier: ["Glacier", "#93E1FF", "#BCB9FF"],
+  bamboo: ["Bamboo", "#94BD61", "#76EEDC"],
+  thunder: ["Thunder", "#D9A766", "#C5C1FC"],
+  cosmos: ["Cosmos", "#B198F7", "#8AB1FD"],
+  reef: ["Reef", "#FF8C74", "#7CD2CE"],
+  jade: ["Jade", "#46BA91", "#ABDFE5"],
+  pulse: ["Pulse", "#E376AD", "#A89FFA"],
+  atlas: ["Atlas", "#778ECB", "#F29D91"],
+} as const;
+const series = {
+  card: ["Card", 25],
+  profile_set: ["Set", 35],
+  community: ["Banner", 40],
+  ring: ["Ring", 15],
+  status: ["Stamp", 10],
+  skin: ["Skin", 60],
+  frame: ["Frame", 30],
+  beam: ["Beam", 20],
+} as const;
+type SeriesSlot = keyof typeof series;
+export type CollectionId = keyof typeof collections;
+type SeriesId = `${CollectionId}-series-${SeriesSlot}`;
+type SeriesLook = { name: string; color: string; price: number; slot: SeriesSlot; beam?: string; collection: CollectionId };
+
+const seriesLooks = Object.fromEntries(
+  (Object.keys(collections) as CollectionId[]).flatMap((collection, index) => {
+    const [theme, color, beam] = collections[collection];
+    return (Object.keys(series) as SeriesSlot[]).map((slot) => {
+      const [suffix, price] = series[slot];
+      return [`${collection}-series-${slot}`, {
+        name: theme + " " + suffix, slot, color, collection,
+        price: price * (1 + Math.floor(index / 5)),
+        ...(slot === "skin" ? { beam } : {}),
+      }];
+    });
+  }),
+) as Record<SeriesId, SeriesLook>;
+
 export const rewardLooks = {
   classic: { name: "Classic", slot: "skin", color: "#65E5E8", price: 0 },
   "ember-beam": {
@@ -86,6 +137,7 @@ export const rewardLooks = {
     color: "#F0BA6D",
     price: 0,
   },
+  ...seriesLooks,
 } as const;
 
 export type LookId = keyof typeof rewardLooks;

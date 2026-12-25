@@ -9,6 +9,7 @@ async function enterDemo(page: Page) {
   const demo = page.getByRole("button", { name: /Explore the demo/ });
   await expect.poll(() => demo.evaluate(node => Object.keys(node).some(key => key.startsWith("__reactProps$")))).toBe(true);
   await demo.click();
+  await page.getByRole("tab", { name: "Map", exact: true }).click();
   await expect(page.getByTestId("full-map-screen")).toBeVisible();
 }
 
@@ -42,8 +43,8 @@ for (const appearance of ["light", "dark"] as const) {
     await expect(
       identity.getByRole("heading", { name: "Coffee together" }),
     ).toBeVisible();
-    const pattern = card.locator('[aria-hidden="true"]').filter({ has: page.locator("svg defs") }).first();
-    await expect(pattern.locator("svg circle").first()).toBeVisible();
+    const pattern = card.getByTestId("beacon-card-artwork").first();
+    await expect(pattern.locator("svg path").first()).toBeVisible();
     await expect(pattern).toHaveCSS("pointer-events", "none");
     await expect(planStop).toBeInViewport();
     await expect(identity.getByTestId("beacon-plan-position")).toHaveText("1/3");
@@ -109,7 +110,7 @@ test("Free hosts can choose and reset a built-in Map icon in Create", async ({
   await page.getByRole("button", { name: "+ Create Blank Beacon", exact: true }).click();
   await page.getByRole("button", { name: "Customize appearance", exact: true }).click();
   const appearance = page.getByRole("dialog", {
-    name: "Appearance",
+    name: "Customize appearance",
     exact: true,
   });
   await expect(

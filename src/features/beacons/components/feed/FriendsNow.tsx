@@ -222,7 +222,7 @@ export function FriendNowRow({
                 alignItems: "center",
                 gap: 3,
                 paddingHorizontal: space.xs,
-                borderRadius: radius.pill,
+                borderRadius: radius.xs,
                 backgroundColor: colors.surfaceRaised,
               }}
             >
@@ -242,7 +242,7 @@ export function FriendNowRow({
                 alignItems: "center",
                 gap: 3,
                 paddingHorizontal: space.xs,
-                borderRadius: radius.pill,
+                borderRadius: radius.xs,
                 backgroundColor: colors.surfaceRaised,
               }}
             >
@@ -469,7 +469,7 @@ export function FriendsNow({
                           alignItems: "center",
                           gap: 3,
                           paddingHorizontal: space.xs,
-                          borderRadius: radius.pill,
+                          borderRadius: radius.xs,
                           backgroundColor: colors.surfaceRaised,
                         }}
                       >
@@ -494,7 +494,7 @@ export function FriendsNow({
                           alignItems: "center",
                           gap: 3,
                           paddingHorizontal: space.xs,
-                          borderRadius: radius.pill,
+                          borderRadius: radius.xs,
                           backgroundColor: colors.surfaceRaised,
                         }}
                       >

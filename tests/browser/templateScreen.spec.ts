@@ -1,3 +1,6 @@
+import { makeDemo, DEMO_ID } from "../../src/shared/demo";
+import { mockOnboardingAccount } from "./onboardingAccount";
+import { startDemoFromEntry } from "./demoEntry";
 import { expect, test } from "@playwright/test";
 
 for (const width of [320, 390]) {
@@ -5,8 +8,12 @@ for (const width of [320, 390]) {
     "template browser is a full screen and preserves recipients at " + width,
     async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
+      await mockOnboardingAccount(page, {
+        viewer: DEMO_ID, eligible: false,
+        configureSnapshot(data) { Object.assign(data, makeDemo(), { is_demo: false });
+          data.profiles.find((p) => p.id === "jordan")!.viewer_can_view_full_profile = true; },
+      });
       await page.goto("/beacon-templates?inviteeIds=%5B%22jordan%22%5D");
-      await page.getByRole("button", { name: /Explore the demo/ }).click();
       await expect(
         page.getByRole("heading", { name: "Beacon Templates", exact: true }),
       ).toBeVisible();
@@ -48,7 +55,7 @@ test("launcher opens a dedicated template route and Back returns without applyin
   page,
 }) => {
   await page.goto("/create");
-  await page.getByRole("button", { name: /Explore the demo/ }).click();
+  await startDemoFromEntry(page);
   await page.getByRole("button", { name: "Browse All", exact: true }).click();
   await expect(page).toHaveURL(/beacon-templates/);
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -67,8 +74,9 @@ for (const appearance of ["light", "dark"]) {
         (mode) => localStorage.setItem("beacon.appearance", mode),
         appearance,
       );
-      await page.goto("/create");
-      await page.getByRole("button", { name: /Explore the demo/ }).click();
+      await page.goto("/auth/sign-in");
+      await startDemoFromEntry(page);
+      await page.getByRole("button", { name: "Create", exact: true }).click();
       const starters = page.getByTestId("creation-starters");
       const previews = starters.getByRole("button", { name: /^Preview / });
       await previews.first().click();

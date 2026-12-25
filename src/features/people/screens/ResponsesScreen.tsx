@@ -1,3 +1,4 @@
+import { NavigationFilterChip } from "@/src/shared/NavigationTabs";
 import { RowChevron } from "@/src/shared/RowChevron";
 import { planningIsMuted } from "@/src/features/messages/notificationPreferences";
 import { PlanningModeMenu } from "@/src/features/planning/PlanningKindSelector";
@@ -11,6 +12,9 @@ import {
   ChevronDown,
   Plus,
   RefreshCw,
+  CheckCheck,
+  MapPin,
+  Inbox,
 } from "lucide-react-native";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { Action, Button, Screen, Txt, useTheme } from "@/src/shared/ui";
@@ -216,13 +220,33 @@ function ResponsesContent() {
       </View>
       {section === "updates" ? <View style={{ gap: 12 }}>
         {error ? <Txt>Couldn&apos;t load updates. {error}</Txt> : null}
-        <Action secondary title="Refresh updates" run={refresh} />
-        {unread > 0 && <Action secondary title="Mark all read" run={() => act("read_notices")} />}
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+          <Action compact secondary title="Refresh" accessibilityLabel="Refresh updates"
+            icon={<RefreshCw size={15} color={colors.green} />} run={refresh} />
+          {unread > 0 && <Action compact secondary title="Mark all read"
+            icon={<CheckCheck size={16} color={colors.green} />} run={() => act("read_notices")} />}
+        </View>
         {!loading && !error && !notices.length && <Txt muted>You&apos;re all caught up. New updates will appear here.</Txt>}
-        {notices.slice(0, 50).map((notice) => <View key={notice.id} style={[styles.card, { gap: 8 }]}>
-          <Text style={[styles.body, { fontWeight: notice.read_at ? "400" : "700" }]}>{!notice.read_at ? "• " : ""}{notice.body}</Text>
-          <Button compact secondary title={notice.activity_id ? "Open on map" : "Review responses"} onPress={() => notice.activity_id ? router.push({ pathname: "/(tabs)", params: { beacon: notice.activity_id } }) : setSection("actions")} />
-        </View>)}
+        {notices.slice(0, 50).map((notice) => (
+          <Pressable key={notice.id} accessibilityRole="button"
+            accessibilityLabel={notice.activity_id ? "Open on map" : "Review responses"}
+            accessibilityHint={notice.body}
+            onPress={() => notice.activity_id
+              ? router.push({ pathname: "/(tabs)", params: { beacon: notice.activity_id } })
+              : setSection("actions")}
+            style={({ pressed }) => ({
+              flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: 16,
+              backgroundColor: notice.read_at ? colors.white : colors.lime, opacity: pressed ? 0.7 : 1,
+            })}
+          >
+            {notice.activity_id ? <MapPin size={18} color={colors.green} /> : <Inbox size={18} color={colors.green} />}
+            <View style={{ flex: 1, gap: 4 }}>
+              <Text style={[styles.body, { fontWeight: notice.read_at ? "400" : "700" }]}>{notice.body}</Text>
+              <Text style={[styles.label, { color: colors.green }]}>{notice.activity_id ? "Open on map" : "Review responses"}</Text>
+            </View>
+            <RowChevron color={colors.muted} />
+          </Pressable>
+        ))}
       </View> : <>
       <View
         style={{
@@ -358,43 +382,15 @@ function ResponsesContent() {
             contentContainerStyle={{ gap: 6 }}
           >
             {(showPlanning ? filters : (["All"] as const)).map((value) => (
-              <Pressable
+              <NavigationFilterChip
                 key={value}
-                accessibilityRole="button"
-                accessibilityLabel={value}
-                accessibilityState={{ selected: filter === value }}
-                aria-selected={filter === value}
+                label={value}
+                selected={filter === value}
                 onPress={() => {
                   setFilter(value);
                   regroup();
                 }}
-                style={{ minHeight: 44, justifyContent: "center" }}
-              >
-                <View
-                  style={{
-                    minHeight: 32,
-                    justifyContent: "center",
-                    paddingHorizontal: 12,
-                    borderRadius: 16,
-                    backgroundColor:
-                      filter === value ? colors.lime : colors.white,
-                    borderWidth: 1,
-                    borderColor: filter === value ? colors.green : colors.line,
-                  }}
-                >
-                  <Text
-                    style={[
-                      styles.label,
-                      {
-                        fontSize: 12,
-                        color: filter === value ? colors.green : colors.ink,
-                      },
-                    ]}
-                  >
-                    {value}
-                  </Text>
-                </View>
-              </Pressable>
+              />
             ))}
           </ScrollView>
           {error ? (

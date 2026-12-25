@@ -8,7 +8,7 @@ import { resolvePersonalEntitlements } from "@/src/shared/entitlements";
 import { boostBalance } from "@/src/features/people/squadBoosts";
 import { ProfileLink } from "@/src/features/people/components/ProfilePrimitives";
 
-export function PremiumHeaderButton() {
+export function PremiumHeaderButton({ compact = false }: { compact?: boolean } = {}) {
   const { semanticColors: colors, tokens } = useTheme();
   return (
     <Pressable
@@ -17,6 +17,7 @@ export function PremiumHeaderButton() {
       onPress={() => router.push("/settings/premium")}
       style={({ pressed }) => ({
         minHeight: tokens.layout.minTapTarget,
+        minWidth: 44,
         alignItems: "center",
         justifyContent: "center",
         opacity: pressed ? 0.7 : 1,
@@ -25,16 +26,16 @@ export function PremiumHeaderButton() {
       <View style={{
         minHeight: 28,
         paddingHorizontal: tokens.space.sm,
-        borderRadius: tokens.radius.circle,
+        borderRadius: tokens.radius.xs,
         flexDirection: "row",
         alignItems: "center",
         gap: tokens.space.xs,
         backgroundColor: colors.surfaceSelected,
       }}>
-        <Sparkles size={13} color={colors.accent} />
-        <Text style={{ color: colors.accent, fontSize: 12, fontWeight: "700" }}>
+        <Sparkles size={compact ? 18 : 13} color={colors.accent} />
+        {!compact && <Text style={{ color: colors.accent, fontSize: 12, fontWeight: "700" }}>
           BEACON+
-        </Text>
+        </Text>}
       </View>
     </Pressable>
   );

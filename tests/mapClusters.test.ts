@@ -8,6 +8,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
+  initialMapPoints,
+  mapRegionSpan,
+  nativeMapZoom,
   clusterPreviewOverflow,
   formatLocationAge,
   clusterMapPoints,
@@ -28,6 +31,31 @@ const viewport = {
   width: 390,
   height: 740,
 };
+
+test("initial framing favors a local majority without discarding distant results", () => {
+  const here = { latitude: 41.88, longitude: -87.63 };
+  const nearby = { latitude: 41.89, longitude: -87.64 };
+  const far = { latitude: 51.5, longitude: -0.1 };
+  const points = [far, here, nearby];
+  assert.deepEqual(initialMapPoints(points), [here, nearby]);
+  assert.deepEqual(points, [far, here, nearby]);
+  assert.deepEqual(initialMapPoints([here, far]), [here, far]);
+  assert.equal(initialMapPoints([...points, far]).length, 4);
+});
+
+test("native zoom round-trips at all levels across phone sizes and latitudes", () => {
+  for (const width of [320, 390, 768]) {
+    for (const latitude of [-70, 0, 41.88, 80]) {
+      for (let zoom = 0; zoom <= 22; zoom += 0.5) {
+        const span = mapRegionSpan(latitude, zoom, { width, height: 740 });
+        const actual = nativeMapZoom(span.longitudeDelta, width);
+        // A region can show at most one complete world.
+        assert.ok(Math.abs(actual - Math.max(zoom, Math.log2(width / 256))) < 1e-8);
+        assert.ok(span.latitudeDelta > 0 && span.latitudeDelta <= 180);
+      }
+    }
+  }
+});
 
 test("native MapView receives current padding only after onMapReady", () => {
   const source = readFileSync(

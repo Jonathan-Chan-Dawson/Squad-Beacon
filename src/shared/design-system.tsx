@@ -160,7 +160,7 @@ export function GlassBar({
     backgroundColor: colors.surface,
     borderColor: colors.border,
     borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: radius.pill,
+    borderRadius: radius.xs,
   };
   if (Platform.OS !== "ios") {
     return (
@@ -229,12 +229,12 @@ export function Chip({
           alignItems: "center",
           justifyContent: "center",
           gap: space.xs,
-          paddingHorizontal: space.md,
+          paddingHorizontal: space.sm,
           paddingVertical: space.xs,
-          borderRadius: radius.pill,
-          borderWidth: 1,
-          borderColor: selected ? colors.accent : colors.border,
-          backgroundColor: selected ? colors.surfaceSelected : colors.surface,
+          borderRadius: radius.xs,
+          borderBottomWidth: 2,
+          borderBottomColor: selected ? colors.accent : colors.border,
+          backgroundColor: selected || pressed ? colors.surfaceSelected : "transparent",
           opacity: isDisabled
             ? motion.disabledOpacity
             : pressed
@@ -288,7 +288,7 @@ export function SegmentedControl<T extends string>({
   onChange,
   accessibilityLabel,
   testID,
-  shape = "pill",
+  shape = "panel",
 }: {
   options: readonly SegmentOption<T>[];
   value: T;
@@ -299,7 +299,7 @@ export function SegmentedControl<T extends string>({
 }) {
   const { colors, tokens: themeTokens } = useDesignTheme();
   const reducedMotion = useReducedMotion();
-  const corner = shape === "panel" ? 12 : radius.pill;
+  const corner = shape === "panel" ? 12 : radius.xs;
   const [controlWidth, setControlWidth] = useState(0);
   const activeIndex = Math.max(
     0,
@@ -463,11 +463,9 @@ function DesignButton({
           minHeight: compact
             ? themeTokens.layout.minTapTarget
             : themeTokens.layout.primaryButtonHeight,
-          paddingHorizontal: compact ? 12 : space.lg,
+          paddingHorizontal: compact ? 10 : space.lg,
           paddingVertical: compact ? space.xs : space.sm,
-          borderRadius: compact ? 12 : radius.button,
-          borderWidth: primary ? 0 : 1,
-          borderColor: colors.border,
+          borderRadius: compact ? radius.xs : radius.sm,
           backgroundColor: primary ? colors.accent : pressed ? colors.surfaceSelected : colors.surfaceRaised,
           flexDirection: "row",
           alignItems: "center",
@@ -751,7 +749,7 @@ export function CategoryBadge({
         gap: space.xs,
         minHeight: badgeSize,
         paddingHorizontal: showLabel ? space.sm : 0,
-        borderRadius: radius.pill,
+        borderRadius: radius.xs,
         backgroundColor: showLabel ? token.tint : colors.transparent,
       }}
     >
@@ -813,7 +811,7 @@ export function ProgressBar({
         {
           height: space.sm,
           overflow: "hidden",
-          borderRadius: radius.pill,
+          borderRadius: radius.xs,
           backgroundColor: colors.surfaceRaised,
         },
         style,
@@ -823,7 +821,7 @@ export function ProgressBar({
         style={{
           width: `${percent}%`,
           height: "100%",
-          borderRadius: radius.pill,
+          borderRadius: radius.xs,
           backgroundColor: colors.accent,
         }}
       />
@@ -1029,7 +1027,7 @@ export function DemoChip() {
         gap: space.sm,
         paddingLeft: space.md,
         paddingRight: space.xs,
-        borderRadius: radius.pill,
+        borderRadius: radius.xs,
         backgroundColor: colors.accent,
       }}
     >

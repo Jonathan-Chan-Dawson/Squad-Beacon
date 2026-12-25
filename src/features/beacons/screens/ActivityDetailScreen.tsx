@@ -1171,7 +1171,7 @@ export default function ActivityDetail() {
               }}
             >
               {canManage ? (
-                <Button compact secondary title="Manage Beacon" icon={<SlidersHorizontal size={18} color={colors.onPrimary} />} onPress={() => setManage(true)} />
+                <Button compact secondary title="Manage Beacon" icon={<SlidersHorizontal size={18} color={colors.green} />} onPress={() => setManage(true)} />
               ) : mine ? (
                 <Button title="You're hosting" disabled onPress={() => {}} />
               ) : activity.mode === "solo" ? (
@@ -1831,6 +1831,7 @@ export default function ActivityDetail() {
           </Animated.ScrollView>
 
           <ActivityDetailHero
+            activityId={activity.id}
             premiumStyle={appearance?.style}
             decorationAccent={activity.decoration_accent}
             title={activity.title}

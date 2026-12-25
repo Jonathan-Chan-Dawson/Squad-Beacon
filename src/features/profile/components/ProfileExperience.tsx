@@ -15,7 +15,7 @@ import Animated, {
   useAnimatedStyle,
   withTiming,
 } from "react-native-reanimated";
-import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
+import { BeaconCardArtwork, beaconArtworkStyles } from "@/src/features/beacons/components/BeaconCardArtwork";
 import { router } from "expo-router";
 import {
   Library,
@@ -175,13 +175,14 @@ function ProfileTags({ values }: { values: string[] }) {
         <View
           key={value}
           style={{
-            backgroundColor: colors.surfaceRaised,
+            backgroundColor: colors.surfaceSelected,
+            maxWidth: "100%",
             borderRadius: 20,
-            paddingHorizontal: 12,
-            paddingVertical: 8,
+            paddingHorizontal: 11,
+            paddingVertical: 6,
           }}
         >
-          <Text style={styles.body}>{value}</Text>
+          <Text style={[styles.body, { fontSize: 13, fontWeight: "600" }]}>{value}</Text>
         </View>
       ))}
     </View>
@@ -220,6 +221,8 @@ export function ProfileExperience({
   const tabStyle = useAnimatedStyle(() => ({ opacity: fade.value }));
   const now = useNow();
   const personId = profile?.id ?? "";
+  const signature = Array.from(personId).reduce((hash, ch) => (hash * 31 + ch.charCodeAt(0)) >>> 0, 0);
+  const identityCategory = (["Social", "Study", "Creative", "Fitness"] as const)[signature % 4];
   const own = !!profile && userId === personId;
   const ownPage = own || !profile;
   const [directory, setDirectory] = useState<
@@ -330,12 +333,12 @@ export function ProfileExperience({
             padding: 3,
             borderRadius: 50,
             borderWidth: 1.5,
-            borderColor: own ? "#F5B952" : colors.border,
+            borderColor: tokens.categories[identityCategory].color,
           }}
         >
           <ProfileAvatar
             profile={profile}
-            size={availabilityControl && profileWidth < 360 ? 64 : 88}
+            size={profileWidth < 360 ? 62 : 80}
             status={availability}
           />
         </MotionPressable> : (
@@ -350,7 +353,7 @@ export function ProfileExperience({
           style={[
             styles.title,
             {
-              fontSize: availabilityControl && profileWidth < 360 ? 22 : 25,
+              fontSize: profileWidth < 360 ? 21 : 24,
               lineHeight: 30,
             },
           ]}
@@ -416,23 +419,15 @@ export function ProfileExperience({
     <View ref={sectionRoot} style={{ gap: 14 }}>
       <View
         testID={ownPage ? "profile-identity" : "person-profile-identity"}
-        style={{ gap: 10, padding: 2, overflow: "hidden", borderRadius: 22,
-          backgroundColor: rewardTint(data.equipped_looks?.[personId]?.profile) }}
+        style={{ gap: 10, padding: 10, overflow: "hidden", borderRadius: 22,
+          backgroundColor: rewardTint(data.equipped_looks?.[personId]?.profile) ?? colors.surface }}
       >
-        <Svg
-          pointerEvents="none"
-          style={{ position: "absolute", inset: 0 }}
-          width="100%"
-          height="100%"
-        >
-          <Defs>
-            <LinearGradient id="profile-light" x1="0" y1="0" x2="1" y2="1">
-              <Stop offset="0" stopColor={colors.accent} stopOpacity={0.065} />
-              <Stop offset="0.8" stopColor={colors.accent} stopOpacity={0} />
-            </LinearGradient>
-          </Defs>
-          <Rect width="100%" height="100%" fill="url(#profile-light)" />
-        </Svg>
+        <BeaconCardArtwork
+          category={identityCategory}
+          variant={beaconArtworkStyles[(signature >>> 2) % beaconArtworkStyles.length]}
+          integrated
+          radius={22}
+        />
         {(data.is_demo || data.capabilities?.living_activity) && own ? (
           <SharedStatusControl
             livingLayout
@@ -816,8 +811,7 @@ export function ProfileExperience({
                 ))}
             </View>
           )}
-          {(own ||
-            profile.aspiration_goals?.length > 0 ||
+          {(profile.aspiration_goals?.length > 0 ||
             !!profile.aspirations) && (
             <View ref={aspirationRef} onLayout={() => { if (tab === "About" && sectionRoot.current && onAspirationPosition) aspirationRef.current?.measureLayout(sectionRoot.current, (_x, y) => onAspirationPosition(y), () => {}); }} style={{ gap: 12 }}>
               <View style={styles.between}>
@@ -872,14 +866,9 @@ export function ProfileExperience({
                 );
               })}
               {!!profile.aspirations && <Txt>{profile.aspirations}</Txt>}
-              {own &&
-                !profile.aspiration_goals?.length &&
-                !profile.aspirations && (
-                  <Txt muted>What would you love to do more of?</Txt>
-                )}
             </View>
           )}
-          </> : loginSection("About you", "Log in to add your interests, identity, and goals.", "profile")}
+          </> : loginSection("About you", "Log in to add interests and tell friends about yourself.", "profile")}
         </View>
       </Animated.View>
       <Sheet

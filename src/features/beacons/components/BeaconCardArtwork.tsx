@@ -3,7 +3,6 @@ import { StyleSheet, View } from "react-native";
 import Svg, {
   Circle,
   Defs,
-  LinearGradient,
   Path,
   RadialGradient,
   Rect,
@@ -21,6 +20,23 @@ export const beaconArtworkStyles = [
   "Stipple",
 ] as const;
 export type BeaconArtworkStyle = (typeof beaconArtworkStyles)[number];
+
+// Use the same motif for a Beacon on the map, in a feed and in its detail header.
+export function beaconMotif(id: string): BeaconArtworkStyle {
+  let hash = 0;
+  for (let i = 0; i < id.length; i++) hash = (31 * hash + id.charCodeAt(i)) >>> 0;
+  return (["Constellation", "Orbit", "Waves", "Stipple"] as const)[hash % 4];
+}
+
+// Distant silhouettes keep the left edge and title free of decoration.
+const horizon: Record<Category, string> = {
+  Fitness: "M32 74 86 31 106 46 149 4 191 39V80L148 38 109 66 86 53Z",
+  Gaming: "M43 62H70V44H90V28H116V42H144V18H166V6H190V66H169V50H145V70H115V55H86V70Z",
+  Study: "M48 54Q93 32 123 51Q148 17 190 12V48Q154 46 123 69Q84 49 48 54Z",
+  Creative: "M48 64Q66 8 106 32T190 4V59Q160 96 118 58T48 64Z",
+  Social: "M42 69Q67 25 108 54Q134 0 164 41Q180 27 190 30V72Q140 37 106 70Q72 49 42 69Z",
+  Other: "M40 37Q85 10 122 38T190 12V60Q161 89 121 60T40 37Z",
+};
 
 const accentCategories = {
   ocean: "Study",
@@ -64,22 +80,11 @@ export function BeaconCardArtwork({
     accent === "neutral" || accentCategory === "Other"
       ? colors.textSecondary
       : categories[accentCategory].color;
-  const fade = `url(#${gradient})`;
-  const washOpacity =
-    variant === "Gradient"
-      ? quiet
-        ? 0.13
-        : 0.2
-      : variant === "Minimal"
-        ? 0.035
-        : quiet
-          ? 0.045
-          : 0.075;
-  const lineOpacity = quiet ? 0.16 : 0.25;
-  const surfaceOpacity = variant === "Minimal" ? 0.035 : quiet ? 0.08 : 0.15;
+  const lineOpacity = quiet ? 0.13 : 0.25;
   const panelInset = integrated ? 0 : quiet ? 5 : 7;
   return (
     <View
+      testID="beacon-card-artwork"
       pointerEvents="none"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
@@ -101,68 +106,29 @@ export function BeaconCardArtwork({
         }}
       >
         <Svg
-          width="100%"
-          height="100%"
-          style={{ position: "absolute", top: 0, left: 0 }}
-        >
-          <Defs>
-            {integrated ? (
-              <RadialGradient
-                id={`${gradient}-header`}
-                cx="96%"
-                cy="0%"
-                rx="88%"
-                ry="98%"
-              >
-                <Stop
-                  offset="0"
-                  stopColor={tint ?? color}
-                  stopOpacity={tint ? (quiet ? 0.14 : 0.23) : surfaceOpacity}
-                />
-                <Stop offset="1" stopColor={tint ?? color} stopOpacity={0} />
-              </RadialGradient>
-            ) : (
-              <LinearGradient
-                id={`${gradient}-header`}
-                x1="0%"
-                y1="0%"
-                x2="0%"
-                y2="100%"
-              >
-                <Stop
-                  offset="0"
-                  stopColor={tint ?? color}
-                  stopOpacity={surfaceOpacity}
-                />
-                <Stop
-                  offset="0.5"
-                  stopColor={color}
-                  stopOpacity={surfaceOpacity * 0.6}
-                />
-                <Stop offset="1" stopColor={color} stopOpacity={0} />
-              </LinearGradient>
-            )}
-          </Defs>
-          <Rect width="100%" height="100%" fill={`url(#${gradient}-header)`} />
-        </Svg>
-        <Svg
-          width={quiet ? "84%" : "100%"}
+          width={quiet ? "42%" : "54%"}
           height="100%"
           viewBox="0 0 190 100"
           preserveAspectRatio="xMaxYMin meet"
           style={{ position: "absolute", right: 0, top: 0 }}
         >
-          <Defs>
-            <RadialGradient id={gradient} cx="94%" cy="10%" rx="86%" ry="86%">
-              <Stop offset="0" stopColor={color} stopOpacity={washOpacity} />
-              <Stop offset="1" stopColor={color} stopOpacity={0} />
-            </RadialGradient>
-          </Defs>
-          <Rect width={190} height={100} fill={fade} />
+          {variant === "Gradient" ? (
+            <>
+              <Defs>
+                <RadialGradient id={gradient} cx="100%" cy="0%" rx="92%" ry="95%">
+                  <Stop offset="0" stopColor={tint ?? color} stopOpacity={0.3} />
+                  <Stop offset="1" stopColor={color} stopOpacity={0} />
+                </RadialGradient>
+              </Defs>
+              <Rect width={190} height={100} fill={`url(#${gradient})`} />
+            </>
+          ) : variant !== "Minimal" || tint ? (
+            <Path d={horizon[category]} fill={tint ?? color} opacity={tint ? 0.21 : quiet ? 0.08 : 0.13} />
+          ) : null}
           {variant === "Constellation" && (
             <>
               <Path
-                d="M87 20 112 36 140 17 183 25 158 54 124 67 112 36 158 54 140 17"
+                d="M87 20 112 36 140 17 183 25 158 54 124 67"
                 fill="none"
                 stroke={color}
                 strokeOpacity={lineOpacity}
@@ -173,7 +139,7 @@ export function BeaconCardArtwork({
                   key={x}
                   cx={x}
                   cy={y}
-                  r={2}
+                  r={x === 140 ? 5 : 2.5}
                   fill={color}
                   opacity={quiet ? 0.22 : 0.32}
                 />

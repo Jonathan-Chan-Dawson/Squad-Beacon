@@ -1,3 +1,4 @@
+import { SignalScout } from "@/src/shared/SignalScout";
 import { RowChevron } from "@/src/shared/RowChevron";
 import { PremiumPreview } from "@/src/features/profile/settings/PremiumUI";
 import { SemanticEmpty } from "@/src/features/onboarding/OnboardingUI";
@@ -6,34 +7,12 @@ import { useNow } from "@/src/shared/useNow";
 import { CreationSavedDrafts } from "./components/CreationSavedDrafts";
 import { LoginToUse } from "@/src/features/auth/LoginToUse";
 import React, { useCallback, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, Text, TextInput, View } from "react-native";
 import { router, useFocusEffect, useLocalSearchParams, type Href } from "expo-router";
 import {
-  Eye,
-  Radio,
-  Pencil,
-  Sparkles,
-  Coffee,
-  UsersRound,
-  Dumbbell,
-  BookOpen,
-  ShoppingBasket,
-  Ticket,
-  Trees,
-  Gamepad2,
-  Palette,
-  Briefcase,
-  Heart,
-  Plane,
-  HandHeart,
-  PartyPopper,
-  Music2,
-  Camera,
-  Car,
-  House,
-  Footprints,
-  CircleDot,
-  UtensilsCrossed,
+  ChevronDown, ChevronUp, Plus, Search, X, Route, NotebookPen, Shuffle, Pencil, Sparkles,
+  CupSoda, Footprints, BookOpenText, ShoppingCart, MessagesSquare, Utensils, Bike, GraduationCap, ShoppingBag, MapPinned, Mountain, Joystick,
+  Paintbrush, Laptop, HeartPulse, Luggage, Handshake, Cake, Headphones, Aperture, Bus, House,
 } from "lucide-react-native";
 import { useDesignTheme } from "@/src/shared/design-system";
 import { ActivityBadge } from "./ActivityBadge";
@@ -44,8 +23,9 @@ import {
   familyTemplates,
   type TemplateFamily,
 } from "./templateBrowser";
-import { SpontaneityEntry } from "./spontaneity/SpontaneityEntry";
-import { PlanningModeMenu } from "@/src/features/planning/PlanningKindSelector";
+import { useSpontaneityEntry } from "./spontaneity/SpontaneityEntry";
+import { connectedPlanningEnabled } from "../planning/connected";
+import { planningCreationModes, PlanningTypeIcon } from "@/src/features/planning/PlanningKindSelector";
 import { useBeacon } from "@/src/shared/store";
 import { creationHandoffParams } from "./createHandoff";
 import {
@@ -56,9 +36,7 @@ import {
 } from "@/src/shared/templates";
 import {
   Button,
-  Chips,
   Empty,
-  Field,
   IconButton,
   Screen,
   Txt,
@@ -71,7 +49,6 @@ function TemplateChoice({
   expanded,
   onPreview,
   onApply,
-  compact = false,
   title,
 }: {
   item: BeaconTemplate;
@@ -79,7 +56,6 @@ function TemplateChoice({
   expanded: boolean;
   onPreview: () => void;
   onApply: () => void;
-  compact?: boolean;
   title?: string;
 }) {
   const { colors, tokens } = useDesignTheme();
@@ -96,65 +72,27 @@ function TemplateChoice({
       })[tool],
   );
   return (
-    <View
-      style={{
-        width: compact ? "48%" : "100%",
-        flexGrow: compact ? 1 : 0,
-        padding: 10,
-        gap: 4,
-        borderRadius: 14,
-        borderWidth: 1,
-        borderColor: expanded ? colors.accent : colors.border,
-      }}
-    >
-      <View
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          justifyContent: "space-between",
-        }}
-      >
-        {icon}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={"Preview " + (title ?? item.title)}
-          accessibilityState={{ expanded }}
-          aria-expanded={expanded}
-          onPress={onPreview}
-          style={{
-            minWidth: 44,
-            minHeight: 44,
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <Eye
-            size={17}
-            color={expanded ? colors.accent : colors.textSecondary}
-          />
+    <View style={{ borderBottomWidth: 1, borderColor: colors.border }}>
+      <View style={{ flexDirection: "row", alignItems: "center" }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={title ?? item.title}
+          onPress={onApply} style={({ pressed }) => ({
+            flex: 1, minHeight: 60, paddingVertical: 8, flexDirection: "row",
+            gap: 12, alignItems: "center", opacity: pressed ? 0.6 : 1,
+          })}>
+          {icon}
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={{ ...tokens.type.secondary, fontWeight: "600", color: colors.textPrimary }}>{title ?? item.title}</Text>
+            <Text numberOfLines={1} style={{ ...tokens.type.caption, color: colors.textSecondary }}>
+              {item.minutes} min{tools.length ? " · " + tools.join(" · ") : ""}
+            </Text>
+          </View>
+        </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={"Preview " + (title ?? item.title)}
+          accessibilityState={{ expanded }} aria-expanded={expanded} onPress={onPreview}
+          style={{ width: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}>
+          {expanded ? <ChevronUp size={19} color={colors.accent} /> : <ChevronDown size={19} color={colors.textSecondary} />}
         </Pressable>
       </View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={title ?? item.title}
-        onPress={onApply}
-        style={{ minHeight: 44, gap: 4, paddingVertical: 4 }}
-      >
-        <Text
-          numberOfLines={2}
-          style={{
-            color: colors.textPrimary,
-            ...tokens.type.secondary,
-            fontWeight: "600",
-          }}
-        >
-          {title ?? item.title}
-        </Text>
-        <Text style={{ color: colors.textSecondary, ...tokens.type.caption }}>
-          Sets up · {item.minutes} min
-          {tools.length ? " · " + tools.join(" · ") : ""}
-        </Text>
-      </Pressable>
       {expanded && (
         <View
           style={{
@@ -252,7 +190,7 @@ export function CreateHome({
   );
   const [query, setQuery] = useState("");
   const [family, setFamily] = useState<TemplateFamily | null>(null);
-  const [launcherError] = useState("");
+  const surprise = useSpontaneityEntry();
   const clockNow = useNow();
   const [focusedAt, setFocusedAt] = useState(() => Date.now());
   const now = Math.max(clockNow, focusedAt);
@@ -338,11 +276,8 @@ export function CreateHome({
           gap: 12,
           paddingVertical: 11,
           minHeight: 64,
-          borderBottomWidth: browser ? 0 : 1,
+          borderBottomWidth: 1,
           borderColor: colors.line,
-          ...(browser
-            ? { paddingHorizontal: 12, borderWidth: 1, borderRadius: 14 }
-            : {}),
           opacity: pressed ? 0.75 : 1,
         },
       ]}
@@ -406,104 +341,37 @@ export function CreateHome({
     />
   );
   const icons = {
-    hangout: UsersRound,
-    food: Coffee,
-    sports: Dumbbell,
-    study: BookOpen,
-    errands: ShoppingBasket,
-    outing: Ticket,
-    outdoors: Trees,
-    gaming: Gamepad2,
-    creative: Palette,
-    work: Briefcase,
-    wellness: Heart,
-    travel: Plane,
-    community: HandHeart,
-    celebrations: PartyPopper,
-    music: Music2,
-    photography: Camera,
-    transport: Car,
-    home: House,
+    hangout: MessagesSquare, food: Utensils, sports: Bike, study: GraduationCap,
+    errands: ShoppingBag, outing: MapPinned, outdoors: Mountain, gaming: Joystick,
+    creative: Paintbrush, work: Laptop, wellness: HeartPulse, travel: Luggage,
+    community: Handshake, celebrations: Cake, music: Headphones,
+    photography: Aperture, transport: Bus, home: House,
   };
-  function recipeIcon(item: BeaconTemplate) {
-    const family = [...mainTemplateFamilies, ...moreTemplateFamilies].find(
-      (row) => !!item.groupId && row.groupId === item.groupId,
-    );
-    const Icon = /coffee/i.test(item.title)
-      ? Coffee
-      : /photography|filming|content|video/i.test(item.title)
-        ? Camera
-        : /music|band|karaoke/i.test(item.title)
-          ? Music2
-          : /walk/i.test(item.title)
-            ? Footprints
-            : /basketball|bowling/i.test(item.title)
-              ? CircleDot
-              : family?.icon === "food"
-                ? UtensilsCrossed
-                : item.id === "quick-study"
-                  ? BookOpen
-                  : family
-                    ? (icons[family.icon as keyof typeof icons] ?? Sparkles)
-                    : Sparkles;
-    return (
-      <View
-        style={{
-          width: 34,
-          height: 34,
-          borderRadius: 12,
-          borderWidth: 1,
-          borderColor: design.categories[item.category].color,
-          backgroundColor: design.categories[item.category].tint,
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <Icon size={20} color={design.categories[item.category].color} />
-      </View>
-    );
+  function familyIcon(group?: TemplateFamily) {
+    const Icon = icons[group?.icon as keyof typeof icons] ?? Sparkles;
+    return <Icon size={22} strokeWidth={1.8} color={design.colors.accent} />;
   }
-  const familyCard = (item: TemplateFamily) => {
-    const Icon = icons[item.icon as keyof typeof icons] ?? Sparkles;
-    const tone =
-      design.categories[familyTemplates(item)[0]?.category ?? "Other"];
-    return (
-      <Pressable
-        key={item.id}
-        accessibilityRole="button"
-        accessibilityLabel={item.title}
-        onPress={() => setFamily(item)}
-        style={({ pressed }) => ({
-          width: "47%",
-          flexGrow: 1,
-          minHeight: 132,
-          padding: 14,
-          gap: 8,
-          borderWidth: 1,
-          borderColor: colors.line,
-          borderRadius: 16,
-          opacity: pressed ? 0.7 : 1,
-        })}
-      >
-        <View
-          style={{
-            padding: 8,
-            borderRadius: 12,
-            alignSelf: "flex-start",
-            backgroundColor: tone.tint,
-          }}
-        >
-          <Icon size={24} color={tone.color} />
-        </View>
-        <Text numberOfLines={2} style={[styles.h2, { fontSize: 15 }]}>
-          {item.title}
-        </Text>
-        <Text numberOfLines={2} style={[styles.muted, { fontSize: 12 }]}>
-          {item.description}
-        </Text>
-      </Pressable>
+  function recipeIcon(item: BeaconTemplate) {
+    const recipeIcons = { Coffee: CupSoda, Running: Footprints, Reading: BookOpenText, "Grocery Run": ShoppingCart };
+    const Icon = recipeIcons[item.title as keyof typeof recipeIcons];
+    const group = [...mainTemplateFamilies, ...moreTemplateFamilies].find(
+      (row) => row.groupId === recommendationFamily(item),
     );
-  };
+    return <View style={{ width: 38, alignItems: "center" }}>{Icon ? <Icon size={22} strokeWidth={1.8} color={design.colors.accent} /> : familyIcon(group)}</View>;
+  }
+  const familyCard = (item: TemplateFamily) =>
+    card(item.id, item.title, item.description, () => setFamily(item), familyIcon(item));
+  const search = (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 9, paddingLeft: 14,
+      borderRadius: 12, backgroundColor: design.colors.surface, borderColor: colors.line, borderWidth: 1 }}>
+      <Search size={17} color={colors.muted} />
+      <TextInput accessibilityLabel={browser ? "Search" : "Search activities or templates"}
+        placeholder="Search activities or templates" placeholderTextColor={colors.muted}
+        value={query} onChangeText={setQuery} returnKeyType="search"
+        style={{ flex: 1, minHeight: 44, fontSize: 14, color: design.colors.textPrimary }} />
+      {!!query && <IconButton label="Clear search" onPress={() => setQuery("")}><X size={18} color={colors.muted} /></IconButton>}
+    </View>
+  );
   const openBrowser = (nextSource = "Browse") => {
     router.push({
       pathname: "/beacon-templates",
@@ -538,26 +406,17 @@ export function CreateHome({
         create={false}
         scrollStateKey={source + (family?.id ?? "")}
       >
-        <Txt muted>
-          {source === "My Templates"
-            ? "Your saved starting points, ready for the next plan."
-            : "Find an activity, make it yours, and bring your people."}
-        </Txt>
-        <Field
-          label="Search"
-          placeholder="Search activities or categories…"
-          value={query}
-          onChangeText={setQuery}
-        />
-        <Chips
-          options={["Browse", "My Templates"]}
-          value={source}
-          onChange={(next) => {
-            setSource(next);
-            setFamily(null);
-          }}
-          showSelectedCheckmark={false}
-        />
+        <View style={{ flexDirection: "row" }}>
+          {["Browse", "My Templates"].map((tab) => (
+            <Pressable key={tab} accessibilityRole="button" accessibilityState={{ selected: source === tab }}
+              onPress={() => { setSource(tab); setFamily(null); }}
+              style={{ flex: 1, alignItems: "center", justifyContent: "center", minHeight: 44,
+                borderBottomWidth: 2, borderColor: source === tab ? colors.green : colors.line }}>
+              <Text style={{ fontWeight: "600", color: source === tab ? colors.green : colors.muted }}>{tab}</Text>
+            </Pressable>
+          ))}
+        </View>
+        {search}
         {source === "My Templates" && !!userId && <PremiumPreview kind="Beacon" />}
         {source === "My Templates" ? (
           <>
@@ -639,13 +498,13 @@ export function CreateHome({
           <>
             {section(
               "QUICK START",
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
+              <View>
                 {mainTemplateFamilies.map(familyCard)}
               </View>,
             )}
             {section(
               "MORE ACTIVITIES",
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
+              <View>
                 {moreTemplateFamilies.map(familyCard)}
               </View>,
             )}
@@ -660,21 +519,49 @@ export function CreateHome({
       eyebrow=""
       create={false}
     >
-      <View style={[styles.card, { padding: 16, gap: 12, marginTop: 4 }]}>
-        <View style={styles.row}>
-          <View style={{ padding: 10, borderRadius: 14, backgroundColor: colors.lime }}>
-            <Radio size={24} color={colors.green} />
-          </View>
-          <View style={{ flex: 1, gap: 3 }}>
-            <Text style={styles.h2}>Start from scratch</Text>
-            <Text style={styles.muted}>Choose an activity, time and people.</Text>
-          </View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="+ Create Blank Beacon"
+        onPress={onBlank}
+        style={({ pressed }) => ({
+          flexDirection: "row", alignItems: "center", gap: 10, opacity: pressed ? 0.7 : 1,
+        })}
+      >
+        <SignalScout size={64} />
+        <View style={{ flex: 1, gap: 3 }}>
+          <Text style={[styles.h2, { fontSize: 18 }]}>New Beacon</Text>
+          <Text style={[styles.muted, { fontSize: 13 }]}>Choose when, where and who.</Text>
         </View>
-        <Button compact title="+ Create Blank Beacon" onPress={onBlank} />
+        <View style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: 22, backgroundColor: design.colors.accent }}>
+          <Plus color={design.colors.surface} size={24} />
+        </View>
+      </Pressable>
+      <View style={{ gap: 12 }}>
+        <View style={{ flexDirection: "row" }}>
+          {planningCreationModes.filter(({ kind }) => kind !== "time" || connectedPlanningEnabled(data)).map(({ kind, label, tab, description }) => (
+            <Pressable key={kind} accessibilityRole="button" accessibilityLabel={label} accessibilityHint={description}
+              onPress={() => router.push({ pathname: "/planning/create", params: { ...context, kind, sessionId: randomUUID() } })}
+              style={({ pressed }) => ({ flex: 1, alignItems: "center", gap: 5, opacity: pressed ? 0.6 : 1 })}>
+              <PlanningTypeIcon kind={kind} size={40} />
+              <Text style={[styles.h2, { fontSize: 13, textAlign: "center" }]}>{kind === "time" ? "Find time" : tab}</Text>
+            </Pressable>
+          ))}
+        </View>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line }}>
+          {[
+            { label: "Create Plan", text: "Plan", Icon: Route, open: () =>
+              router.push({ pathname: data.is_demo || data.capabilities?.plan_editor ? "/plan-editor" : "/plans", params: data.is_demo || data.capabilities?.plan_editor ? {} : { create: "yes" } } as Href) },
+            { label: "Activity Note", text: "Note", Icon: NotebookPen, open: () => router.push("/activity-note") },
+            { label: "I'm Bored, open Spontaneity Machine", text: "Surprise", Icon: Shuffle, open: surprise },
+          ].map(({ label, text, Icon, open }) => (
+            <Pressable key={label} accessibilityRole="button" accessibilityLabel={label} onPress={open}
+              style={({ pressed }) => ({ minHeight: 46, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, flexGrow: 1, opacity: pressed ? 0.6 : 1 })}>
+              <Icon size={17} color={colors.green} />
+              <Text style={[styles.h2, { fontSize: 13 }]}>{text}</Text>
+            </Pressable>
+          ))}
+        </View>
       </View>
-      <PlanningModeMenu onSelect={(kind) =>
-        router.push({ pathname: "/planning/create", params: { ...context, kind, sessionId: randomUUID() } })
-      } />
       {selectedFriends.length ||
       context.statusSourceId ||
       context.planId ||
@@ -694,9 +581,9 @@ export function CreateHome({
                   : "")}
         </Txt>
       ) : null}
-      {!!(contextError || launcherError) && (
+      {!!contextError && (
         <Text accessibilityRole="alert" style={styles.error}>
-          {contextError || launcherError}
+          {contextError}
         </Text>
       )}
       {selectedFriends.length || contextError ? (
@@ -715,18 +602,10 @@ export function CreateHome({
           onPress={() => onClearStatusSource?.()}
         />
       ) : null}
-      <SpontaneityEntry />
-      <Text style={styles.h2}>Quick Access</Text>
-      <Button compact secondary title="Activity Note" icon={<Pencil size={17} color={colors.green} />} onPress={() => router.push("/activity-note")} />
       {userId ? <CreationSavedDrafts key={userId} savedToken={routeContext.savedDraft} /> : (
         <LoginToUse destination="/create" params={context} preview="drafts" detail="Log in to see your saved drafts." resumeCurrentPage />
       )}
-      <Field
-        label="Search activities or templates"
-        placeholder="Search activities or templates…"
-        value={query}
-        onChangeText={setQuery}
-      />
+      {search}
       {query.trim() ? (
         <>
           {section("SEARCH RESULTS", appResults.map(recipeCard))}
@@ -750,7 +629,7 @@ export function CreateHome({
               columnGap: 8,
             }}
           >
-            <Text style={styles.label}>RECOMMENDED STARTERS</Text>
+            <Text style={styles.h2}>Quick starts</Text>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="See All Templates"
@@ -764,26 +643,8 @@ export function CreateHome({
               </Text>
             </Pressable>
           </View>
-          <View
-            testID="creation-starters"
-            style={{
-              flexDirection: "row",
-              flexWrap: "wrap",
-              alignItems: "flex-start",
-              gap: 8,
-            }}
-          >
-            {recommended.map((item) => (
-              <TemplateChoice
-                key={item.id ?? item.title}
-                item={item}
-                icon={recipeIcon(item)}
-                compact
-                expanded={previewId === (item.id ?? item.title)}
-                onPreview={() => togglePreview(item.id ?? item.title)}
-                onApply={() => onTemplate(item)}
-              />
-            ))}
+          <View testID="creation-starters">
+            {recommended.map(recipeCard)}
           </View>
           {!!recent.length &&
             section(
@@ -818,10 +679,6 @@ export function CreateHome({
           />
         </View>
       </View>
-      {card("plan", "Create Plan", "Organize multiple Beacons", () =>
-        router.push({ pathname: data.is_demo || data.capabilities?.plan_editor ? "/plan-editor" : "/plans", params: data.is_demo || data.capabilities?.plan_editor ? {} : { create: "yes" } } as Href),
-      )}
-
     </Screen>
   );
 }

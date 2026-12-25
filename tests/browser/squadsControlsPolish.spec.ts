@@ -9,7 +9,7 @@ for (const width of [320, 390, 430]) {
         (mode) => localStorage.setItem("beacon.appearance", mode),
         appearance,
       );
-      await page.goto("/");
+      await page.goto("/auth/sign-in");
       await page.getByRole("button", { name: /Explore the demo/ }).click();
       await page.getByRole("tab", { name: "Squads", exact: true }).click();
       const search = page.getByRole("textbox", {
