@@ -1,6 +1,6 @@
 Maps feature
 
-- BeaconIdeas.tsx and ideaCatalog.ts supply editable template ideas. ideaCities.json contains public-domain [Natural Earth populated places](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-populated-places/) at 1:10m, ordered by maximum population and filtered to 50,000+ or scale rank below 6. Coordinates only anchor city labels.
+- BeaconIdeas.tsx and ideaCatalog.ts supply editable template ideas. ideaCities.json contains public-domain [Natural Earth populated places](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-populated-places/) at 1:10m, ordered by maximum population and filtered to 50,000+ or scale rank below 6. Coordinates only anchor city labels. MapScreen generates ideas on demand and mapDevicePreferenceModel retains up to 14 city and recipe references. Panning never generates a replacement.
 
 - MyBeaconsSheet.tsx: underlined Hosting/Joined count tabs, category icons and time/location rows inside a scrolling 70% sheet.
 - myBeacons.ts: authorized unexpired Hosting/Joined navigation; explicit Beacon context preserves discovery filters and restores the prior camera on removal.

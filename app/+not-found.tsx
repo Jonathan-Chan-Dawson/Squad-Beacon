@@ -1,43 +1,24 @@
-import { Link, Stack } from "expo-router";
-import { StyleSheet } from "react-native";
+import { router, Stack } from "expo-router";
+import { RadioTower } from "lucide-react-native";
+import { Text, View } from "react-native";
+import { Button } from "@/src/shared/ui";
 import { useDesignTheme } from "@/src/theme";
-
-import { Text, View } from "@/components/Themed";
 
 export default function NotFoundScreen() {
   const { colors } = useDesignTheme();
   return (
-    <>
-      <Stack.Screen options={{ title: "Page unavailable" }} />
-      <View style={styles.container}>
-        <Text style={styles.title}>Page unavailable</Text>
-
-        <Link href="/activities" replace style={styles.link}>
-          <Text style={[styles.linkText, { color: colors.primary }]}>
-            Go to Beacons
-          </Text>
-        </Link>
+    <View style={{ flex: 1, justifyContent: "center", alignItems: "center", padding: 24, backgroundColor: colors.surface }}>
+      <Stack.Screen options={{ headerShown: false }} />
+      <View style={{ width: "100%", maxWidth: 360, gap: 16 }}>
+        <RadioTower color={colors.accent} size={36} />
+        <Text accessibilityRole="header" style={{ color: colors.textPrimary, fontWeight: "700", fontSize: 24 }}>
+          Page unavailable
+        </Text>
+        <Text style={{ color: colors.textSecondary, fontSize: 16, lineHeight: 23 }}>
+          Check the link or explore other plans nearby.
+        </Text>
+        <Button title="Go to Beacons" onPress={() => router.replace("/activities")} />
       </View>
-    </>
+    </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 20,
-  },
-  title: {
-    fontSize: 20,
-    fontWeight: "bold",
-  },
-  link: {
-    marginTop: 15,
-    paddingVertical: 15,
-  },
-  linkText: {
-    fontSize: 14,
-  },
-});

@@ -14,7 +14,7 @@ import {
   HomeInvitation,
   SemanticEmpty,
 } from "@/src/features/onboarding/OnboardingUI";
-import { currentActivity } from "../livingActivity";
+import { currentActivity, upNext } from "../livingActivity";
 import { discoveryActivities } from "../discoverySelectors";
 import React, { useCallback, useMemo, useState } from "react";
 import {
@@ -128,10 +128,16 @@ export default function ActivitiesScreen() {
     storeError || simulatedError,
   ), [data, userId, now, progress.keys, progress.status, loading, storeError, simulatedError]);
   const confirmed = useMemo(() => confirmedHubActivities(data, userId), [data, userId]);
-  const hasPersonal = useMemo(() =>
-    personalHubPreview(confirmed, now).length > 0 ||
-    !!(userId && currentActivity(data, userId, userId, now)),
-  [confirmed, data, userId, now]);
+  const currentId = useMemo(
+    () => userId && data.viewer_id === userId
+      ? currentActivity(data, userId, userId, now)?.activity.id
+      : undefined,
+    [data, userId, now],
+  );
+  const hasPersonal = useMemo(
+    () => !!currentId || personalHubPreview(confirmed, now).length > 0,
+    [confirmed, currentId, now],
+  );
   const params = useLocalSearchParams<{
     filter?: string;
     participation?: string;
@@ -414,16 +420,16 @@ export default function ActivitiesScreen() {
       exploration.area,
     ],
   );
-  const nowActivities = useMemo(
-    () => loadBrowseActivities("Active"),
-    [loadBrowseActivities],
-  );
-  const upcomingActivities = useMemo(
-    () => loadBrowseActivities("Upcoming"),
-    [loadBrowseActivities],
-  );
-  const nowPreview = nowActivities.slice(0, 2);
-  const upcomingPreview = upcomingActivities.slice(0, 2);
+  // Keep filtered discovery complete in Browse. Only de-duplicate the two home previews.
+  const { nowPreview, upcomingPreview } = useMemo(() => {
+    if (!userId || data.viewer_id !== userId) return { nowPreview: [], upcomingPreview: [] };
+    const featuredNow = data.is_demo || data.capabilities?.living_activity ? currentId : undefined;
+    const featuredNext = upNext(data, userId, now)?.id;
+    return {
+      nowPreview: loadBrowseActivities("Active").slice(0, 3).filter(item => item.id !== featuredNow).slice(0, 2),
+      upcomingPreview: loadBrowseActivities("Upcoming").slice(0, 3).filter(item => item.id !== featuredNext).slice(0, 2),
+    };
+  }, [data, userId, now, currentId, loadBrowseActivities]);
   const selectedRsvpActivity = data.activities.find(
     (activity) => activity.id === rsvpActivityId,
   );
@@ -518,7 +524,7 @@ export default function ActivitiesScreen() {
             tokens.layout.scrollClearance,
         }}
       >
-        {userId ? (
+        {userId && responseCount > 0 ? (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={responseCount ? `Responses & Invitations, ${responseCount} pending` : "Responses & Invitations"}
@@ -577,7 +583,7 @@ export default function ActivitiesScreen() {
           </View>}
         {userId && data.viewer_id === userId && (
           <View testID="home-personal-timeline" style={{ gap: 8, borderTopWidth: 1, borderTopColor: designColors.border, paddingTop: 12 }}>
-            {hubHeading("Your Activity", "My Activity", () => router.push("/your-activity" as Href))}
+            {hubHeading("Your Activity", "See all", () => router.push("/your-activity" as Href))}
             {data.is_demo || data.capabilities?.living_activity ? (
               <LivingActivitySection key={userId} personId={userId} compact dashboard suggestIdeas />
             ) : (

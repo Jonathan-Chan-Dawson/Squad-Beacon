@@ -308,7 +308,7 @@ function ProfileScreenBody() {
                 <Pressable accessibilityRole="button" onPress={openToastQuest}
                   style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}>
                   <Text style={{ color: colors.accent, fontSize: 13, fontWeight: "600" }}>
-                    {dotToast.egg ? "Try this Beacon idea" : "Open Spontaneity Machine"}
+                    {dotToast.egg ? "Try this Beacon idea" : "Surprise me"}
                   </Text>
                 </Pressable>
               )}

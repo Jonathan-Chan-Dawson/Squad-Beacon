@@ -671,6 +671,10 @@ const recipeSearchAliases: Record<string, string> = {
   Tutoring: "tutor lessons teaching",
 };
 
+// Create links carry an index into this sequence. Keep starter recipes first
+// so saved links and the guest sign-in handoff resolve to the same activity.
+export const publicRecipes = [...templates, ...beaconTemplateCatalog];
+
 export function templateMatchesSearch(template: BeaconTemplate, query: string) {
   return matchesSearch(
     query,

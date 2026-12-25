@@ -1,6 +1,7 @@
 import { isValidCoordinate, type MapViewport } from "@/src/shared/exploration";
 import type { MapStyle } from "./components/BeaconMap";
 export type MapDevicePreferences = {
+  ideaPins: import("./ideaCatalog").IdeaRef[];
   liveUpdates: boolean;
   showFriends: boolean;
   showWeather: boolean;
@@ -9,6 +10,7 @@ export type MapDevicePreferences = {
   hintsSeen: number;
 };
 export const defaultMapDevicePreferences: MapDevicePreferences = {
+  ideaPins: [],
   liveUpdates: true,
   showFriends: true,
   showWeather: true,
@@ -38,6 +40,9 @@ export function parseMapDevicePreferences(
     Math.abs(camera.bounds.east) <= 180 &&
     Math.abs(camera.bounds.west) <= 180;
   return {
+    ideaPins: Array.isArray(row.ideaPins) ? row.ideaPins.slice(0, 14).flatMap(pin =>
+      Number.isInteger(pin?.city) && pin.city >= 0 && typeof pin.recipe === "string" && /^\d{1,6}$/.test(pin.recipe)
+        ? [{ city: pin.city, recipe: pin.recipe }] : []) : [],
     liveUpdates: row.liveUpdates !== false,
     showFriends: row.showFriends !== false,
     showWeather: row.showWeather !== false,

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { startDemoFromEntry } from "./demoEntry";
 
-const shortcut = "I'm Bored, open Spontaneity Machine";
+const shortcut = "Surprise me";
 
 test("Detour import stays editable through login and both draft editors", async ({ page }) => {
   const adventure = JSON.stringify({
@@ -74,7 +74,7 @@ test("inline Surprise Me previews, rerolls and applies without replacing selecte
   await startDemoFromEntry(page);
   const title = page.getByRole("textbox", { name: "Activity title", exact: true });
   const preview = page.getByTestId("quick-quest-preview");
-  const roll = page.getByRole("button", { name: "Surprise Me", exact: true });
+  const roll = page.getByRole("button", { name: "Surprise me", exact: true });
   await title.fill("My existing draft");
   await roll.click();
   await expect(title).toHaveValue("My existing draft");

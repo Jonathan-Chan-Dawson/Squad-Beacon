@@ -6,7 +6,6 @@ import {
   ConnectedPlanningActions,
   OrganizerMessageEditor,
 } from "./ConnectedPlanningActions";
-import { useNow } from "@/src/shared/useNow";
 import React, { useEffect, useState } from "react";
 import { Animated, Pressable, Text, View } from "react-native";
 import { useReducedMotion } from "@/src/shared/design-system";
@@ -30,11 +29,13 @@ import { NotificationMenu } from "@/src/features/messages/NotificationMenu";
 type Decision = ReturnType<typeof planningInbox>[number];
 export function DecisionRow({
   item,
+  now,
   expanded,
   onExpand,
   onBeforeRespond,
 }: {
   item: Decision;
+  now: number;
   expanded: boolean;
   onExpand: () => void;
   onBeforeRespond: () => void;
@@ -42,7 +43,13 @@ export function DecisionRow({
   const { styles, colors, semanticColors } = useTheme();
   const reduceMotion = useReducedMotion();
   const [reveal] = useState(() => new Animated.Value(expanded ? 1 : 0));
+  const previousExpanded = React.useRef(expanded);
   useEffect(() => {
+    if (previousExpanded.current === expanded) {
+      reveal.setValue(expanded ? 1 : 0);
+      return;
+    }
+    previousExpanded.current = expanded;
     Animated.timing(reveal, {
       toValue: expanded ? 1 : 0,
       duration: reduceMotion ? 0 : 160,
@@ -51,7 +58,6 @@ export function DecisionRow({
     return () => reveal.stopAnimation();
   }, [expanded, reduceMotion, reveal]);
   const { data, userId, act, getViewerEpoch } = useBeacon();
-  const now = useNow();
   const { thread, manages, eligible } = item;
   const [dirty, setDirty] = useState(false);
   const [visited, setVisited] = useState(expanded);

@@ -460,19 +460,20 @@ function DesignButton({
       }}
       style={({ pressed }) => [
         {
-          minHeight: compact
-            ? themeTokens.layout.minTapTarget
-            : themeTokens.layout.primaryButtonHeight,
+          minHeight: Math.max(Platform.OS === "android" ? 48 : 44,
+            compact ? themeTokens.layout.minTapTarget : themeTokens.layout.primaryButtonHeight),
+          borderWidth: primary ? 0 : 1,
+          borderColor: pressed ? colors.accent : colors.border,
           paddingHorizontal: compact ? 10 : space.lg,
           paddingVertical: compact ? space.xs : space.sm,
           borderRadius: compact ? radius.xs : radius.sm,
-          backgroundColor: primary ? colors.accent : pressed ? colors.surfaceSelected : colors.surfaceRaised,
+          backgroundColor: primary ? colors.accent : pressed ? colors.surfaceSelected : colors.surface,
           flexDirection: "row",
           alignItems: "center",
           justifyContent: "center",
           gap: compact ? 6 : space.sm,
           opacity:
-            isDisabled || busy
+            isDisabled && !busy
               ? motion.disabledOpacity
               : pressed
                 ? motion.pressedOpacity
@@ -483,10 +484,8 @@ function DesignButton({
     >
       {busy ? (
         <ActivityIndicator color={foreground} />
-      ) : primary ? (
-        tintIcon(icon, foreground)
       ) : (
-        icon
+        tintIcon(icon, primary ? foreground : colors.accent)
       )}
       {content && typeof content === "string" ? (
         <Text

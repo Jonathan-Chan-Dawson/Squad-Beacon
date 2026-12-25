@@ -9,7 +9,7 @@ import type { Href } from "expo-router";
 import { BeaconTimingEditor } from "../components/BeaconTimingEditor";
 import { RepeatBeaconAction } from "@/src/features/plans/RepeatBeaconAction";
 import { GuestShareSheet } from "@/src/features/sharing/GuestShareSheet";
-import { guestSharingOrigin } from "@/src/features/sharing/guestTransport";
+import { guestLinkKind, shareBeaconInvitation } from "@/src/features/sharing/shareBeacon";
 import {
   resolveActivityToolEntry,
   canOpenActivitySchedule,
@@ -84,7 +84,6 @@ import {
   useTheme,
 } from "@/src/shared/ui";
 import { useNow } from "@/src/shared/useNow";
-import * as ExpoLinking from "expo-linking";
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import {
   BellRing,
@@ -120,7 +119,6 @@ import {
   Pressable,
   RefreshControl,
   ScrollView,
-  Share,
   Text,
   View,
   useWindowDimensions,
@@ -165,35 +163,6 @@ const toolIcons: Record<ToolId, React.ReactNode> = {
   music: <Music2 size={20} />,
   chat: <MessagesSquare size={20} />,
 };
-
-function friendlyDateRange(startsAt: string, endsAt: string) {
-  const start = new Date(startsAt);
-  const end = new Date(endsAt);
-  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()))
-    return "Time to be decided";
-  const sameDay = start.toDateString() === end.toDateString();
-  const today = new Date();
-  const tomorrow = new Date(today);
-  tomorrow.setDate(today.getDate() + 1);
-  const day =
-    start.toDateString() === today.toDateString()
-      ? "Today"
-      : start.toDateString() === tomorrow.toDateString()
-        ? "Tomorrow"
-        : start.toLocaleDateString([], {
-            weekday: "short",
-            month: "short",
-            day: "numeric",
-          });
-  const time = (date: Date) =>
-    date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-  const endText = sameDay
-    ? time(end)
-    : end.toLocaleDateString([], { month: "short", day: "numeric" }) +
-      " " +
-      time(end);
-  return day + " · " + time(start) + "–" + endText;
-}
 
 function safeWebUrl(value: string | null | undefined) {
   if (!value) return null;
@@ -779,12 +748,9 @@ export default function ActivityDetail() {
   };
   const openMap = () =>
     router.push({ pathname: "/(tabs)", params: { beacon: activity.id } });
+  const guestKind = guestLinkKind(data, userId, activity);
   const shareActivity = async () => {
-    if (data.capabilities?.guest_planning && guestSharingOrigin() && userId === activity.owner_id && activity.mode === "solo" && activity.solo_purpose !== "activity_note") {
-      setGuestShareOpen(true);
-      return;
-    }
-    if (data.capabilities?.guest_sharing && guestSharingOrigin() && userId && activity.mode !== "solo" && (activity.owner_id === userId || canManageBeacon(data, activity, userId))) {
+    if (guestKind) {
       setGuestShareOpen(true);
       return;
     }
@@ -793,16 +759,7 @@ export default function ActivityDetail() {
     setInteractionError("");
     setRetryAction(null);
     try {
-      const shareUrl = guestSharingOrigin() ? `${guestSharingOrigin()}/activity/${encodeURIComponent(activity.id)}` : ExpoLinking.createURL("/activity/" + encodeURIComponent(activity.id));
-      await Share.share({
-        title: activity.title,
-        message:
-          activity.title +
-          " · " +
-          friendlyDateRange(activity.starts_at, activity.ends_at) +
-          "\n" +
-          shareUrl,
-      });
+      await shareBeaconInvitation(data, userId, activity);
     } catch (failure) {
       setInteractionError(
         feedbackMessage(failure, "Could not open sharing. Try again."),
@@ -1048,16 +1005,15 @@ export default function ActivityDetail() {
         ? done + "/" + checklistHistory.length + " done"
         : "No items yet";
     }
-    if (tool === "journal") return journalHistory.length + " shared notes";
+    if (tool === "journal") return journalHistory.length === 1 ? "1 shared note" : journalHistory.length + " shared notes";
     if (tool === "experiences")
       return memoryHistory.length + " shared memories";
-    if (tool === "scoreboard") return scoreboardHistory.length + " teams";
-    if (tool === "chat")
-      return (
-        data.messages.filter((message) => message.activity_id === activity.id)
-          .length + " messages"
-      );
-    return activity.music_url ? "Link saved" : "Add a link in settings";
+    if (tool === "scoreboard") return scoreboardHistory.length === 1 ? "1 team" : scoreboardHistory.length + " teams";
+    if (tool === "chat") {
+      const count = data.messages.filter((message) => message.activity_id === activity.id).length;
+      return count === 1 ? "1 message" : count + " messages";
+    }
+    return activity.music_url ? "Link saved" : "No link yet";
   };
   const tools: ActivityDetailToolDescriptor[] = canAccess
     ? toolOrder
@@ -1074,7 +1030,7 @@ export default function ActivityDetail() {
           },
         }))
     : [];
-  if (userId && canOpenActivitySchedule(data, activity, userId)) tools.push({id:"agenda",icon:<CalendarDays size={20}/>,label:"Activity schedule",status:"Preparation and activity timeline",onPress:()=>setSelectedTool("agenda")});
+  if (userId && canOpenActivitySchedule(data, activity, userId)) tools.push({id:"agenda",icon:<CalendarDays size={20}/>,label:"Activity schedule",status:"Prep and start times",onPress:()=>setSelectedTool("agenda")});
   const activeTool =
     selectedTool && tools.some((tool) => tool.id === selectedTool)
       ? selectedTool
@@ -1172,17 +1128,15 @@ export default function ActivityDetail() {
             >
               {canManage ? (
                 <Button compact secondary title="Manage Beacon" icon={<SlidersHorizontal size={18} color={colors.green} />} onPress={() => setManage(true)} />
-              ) : mine ? (
-                <Button title="You're hosting" disabled onPress={() => {}} />
-              ) : activity.mode === "solo" ? (
-                <View style={{ flex: 1 }}>
-                  <Button title="Solo activity" disabled onPress={() => {}} />
+              ) : mine || activity.mode === "solo" ? (
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Txt muted>{mine ? "You're hosting" : "Solo activity"}</Txt>
                 </View>
               ) : (
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <ParticipationButtons
                     controller={participation}
-                    onOpen={() => {}}
+                    onOpen={() => selectTab("People")}
                     stretch
                   />
                   {participation.feedback}
@@ -1191,7 +1145,7 @@ export default function ActivityDetail() {
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={
-                  shareBusy ? "Sharing activity" : "Share activity"
+                  shareBusy ? "Sharing activity" : guestKind ? "Share guest link" : "Share member link"
                 }
                 accessibilityState={{ disabled: shareBusy, busy: shareBusy }}
                 disabled={shareBusy}
@@ -1869,12 +1823,12 @@ export default function ActivityDetail() {
         items={[
           {
             label: saveBusy
-              ? "Saving…"
+              ? savedBeacon ? "Removing…" : "Saving…"
               : savedBeacon
                 ? "Remove saved Beacon"
                 : "Save Beacon",
             disabled: saveBusy,
-            icon: <Bookmark size={17} color={colors.ink} />,
+            icon: <Bookmark size={17} color={colors.ink} fill={(saveBusy ? !savedBeacon : savedBeacon) ? colors.ink : "none"} />,
             onPress: () => void toggleSavedBeacon(),
           },
           ...((data.is_demo || data.capabilities?.plan_editor) && activity.status!=="cancelled" ? [{

@@ -8,7 +8,7 @@ Cross-feature shared code
 - accountReadiness.ts: shared required-profile readiness for app entry and optional onboarding-progress initialization; survey status never gates either.
 - domain.ts, browsing.ts: common validation, visibility, and feed derivation helpers.
 - ui.tsx, MotionPressable.tsx, themes.ts, preferences.tsx, useNow.ts: design primitives, reduced-motion-aware press feedback, paired light/dark palettes, device/light/dark appearance preferences, persisted display settings, and clock hook.
-- templates.ts, interestCatalog.ts: searchable built-in activity recipes and interest catalog.
+- templates.ts owns publicRecipes, the ordered built-in list used by Create, its editor and Map ideas. Preserve numeric recipe links when editing this list. interestCatalog.ts owns the interest catalog.
 - search.ts: accent-insensitive all-word matching over explicitly supplied visible fields.
 - exploration.tsx: account-scoped Map/Upcoming search, audience/category/time plus optional date/join/place filters, selected-area state, and coordinate/bounds helpers; never requests GPS automatically.
 

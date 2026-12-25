@@ -104,7 +104,7 @@ for (const width of [320, 375, 430, 1024]) {
     await page.goBack();
     await page.goBack();
     await page
-      .getByRole("button", { name: "Explore all", exact: true })
+      .getByRole("button", { name: "Explore all Beacons", exact: true })
       .click();
     await page
       .getByRole("button", { name: "Saved Beacons", exact: true })

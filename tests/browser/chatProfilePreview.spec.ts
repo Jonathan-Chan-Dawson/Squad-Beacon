@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { openConversation } from "./chatHelpers";
 
 async function chats(page: Page) {
-  await page.goto("/");
+  await page.goto("/auth/sign-in");
   await page.getByRole("button", { name: /Explore the demo/ }).click();
   await page.getByRole("tab", { name: "Squads", exact: true }).click();
   await expect(
@@ -199,18 +199,19 @@ test("Squad info retains the related community and scoped Ping creation", async 
   await page.goBack();
   await page.getByRole("button", { name: "Ping", exact: true }).click();
   await expect(
-    page.getByText("Shared with The training crew", { exact: true }),
+    page.getByRole("button", { name: "Who can respond? · The training crew", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "friends", exact: true }),
   ).toHaveCount(0);
   await page
-    .getByLabel("Question or decision", { exact: true })
+    .getByLabel("What’s the idea?", { exact: true })
     .fill("Crew coffee after training?");
   await page
-    .getByRole("button", { name: "Create ping or decision", exact: true })
+    .getByRole("button", { name: "Send Ping", exact: true })
     .click();
-  await expect(page).toHaveURL(/\/council\//);
+  await expect(page).toHaveURL(/activity-created/);
+  await page.getByRole("button", { name: "View Ping", exact: true }).click();
   await expect(
     page.getByText("Crew coffee after training?", { exact: true }).last(),
   ).toBeVisible();

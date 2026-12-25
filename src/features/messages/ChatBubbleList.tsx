@@ -1,4 +1,5 @@
 import {LocationMessage} from "./LocationMessage";
+import { CalendarDays, Coffee, MessageCircle, CornerDownLeft } from "lucide-react-native";
 import React, {
   useCallback,
   useEffect,
@@ -147,7 +148,8 @@ function Bubble({
               }
               style={{
                 color: colors.textSecondary,
-                fontSize: 11,
+                fontSize: 12,
+                lineHeight: 24,
                 marginBottom: 3,
               }}
             >
@@ -226,7 +228,7 @@ export function ChatBubbleList({
   profileForAuthor: (id: string) => Profile | undefined;
   onRetry: (id: string) => void;
   retryDisabled: boolean;
-  onOpener: (body: string) => void;
+  onOpener?: (body: string) => void;
   focusedId?: string;
   scopeKey: string;
   onAuthorPress?: (id: string) => void;
@@ -370,28 +372,28 @@ export function ChatBubbleList({
             >
               Start with a hello
             </Text>
-            <Text style={{ color: colors.textSecondary }}>
-              A little conversation can turn into a great plan.
-            </Text>
-            {[
-              "Hey! How’s your day?",
-              "Want to make a plan?",
-              "What are you up to?",
-            ].map((opener) => (
+            {onOpener && <Text style={{ color: colors.textSecondary }}>
+              Pick a draft, then edit it before sending.
+            </Text>}
+            {onOpener && ([
+              ["Hey! How’s your day?", MessageCircle],
+              ["Want to make a plan?", CalendarDays],
+              ["Coffee this weekend?", Coffee],
+            ] as const).map(([opener, Icon]) => (
               <MotionPressable
                 key={opener}
                 accessibilityRole="button"
                 accessibilityLabel={`Insert: ${opener}`}
                 onPress={() => onOpener(opener)}
                 style={{
-                  padding: space.sm,
-                  borderRadius: radius.md,
-                  backgroundColor: colors.surface,
-                  borderWidth: 1,
-                  borderColor: colors.border,
+                  flexDirection: "row", alignItems: "center", gap: space.sm,
+                  minHeight: 48, paddingVertical: space.sm,
+                  borderBottomWidth: 1, borderColor: colors.border,
                 }}
               >
-                <Text style={{ color: colors.accent }}>{opener}</Text>
+                <Icon size={18} color={colors.accent} />
+                <Text style={{ flex: 1, color: colors.textPrimary }}>{opener}</Text>
+                <CornerDownLeft size={16} color={colors.textSecondary} />
               </MotionPressable>
             ))}
           </View>

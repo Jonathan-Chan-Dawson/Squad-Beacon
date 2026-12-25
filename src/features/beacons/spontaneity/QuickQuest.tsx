@@ -26,7 +26,7 @@ export function QuickQuest({
   if (!quest) {
     return (
       <View style={{ alignSelf: "flex-start" }}>
-        <Button title="Surprise Me" compact secondary onPress={roll}
+        <Button title="Surprise me" compact secondary onPress={roll}
           icon={<Dices size={16} color={colors.accent} />} />
       </View>
     );

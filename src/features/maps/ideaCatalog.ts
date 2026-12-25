@@ -1,13 +1,13 @@
 import cities from "./ideaCities.json";
 import type { MapViewport } from "@/src/shared/exploration";
-import { beaconTemplateCatalog, templates } from "@/src/shared/templates";
+import { publicRecipes, templates } from "@/src/shared/templates";
 import type { MapContextPoint } from "./contextFilters";
 
 // Natural Earth, populated places (1:10m, public domain). Coordinates describe
 // cities, never venues. Never send them to an editor as a meeting location.
 const areas = cities as [string, number, number][];
-export const ideas = beaconTemplateCatalog.flatMap((recipe, index) =>
-  recipe.groupId === "custom-other" ? [] : [{ ...recipe, recipe: String(templates.length + index) }]);
+export const ideas = publicRecipes.flatMap((recipe, index) =>
+  index < templates.length || recipe.groupId === "custom-other" ? [] : [{ ...recipe, recipe: String(index) }]);
 const outdoors = ideas.filter((item) => ["food-dining", "nature-outdoors", "sports-fitness",
   "hangout-social", "creative", "entertainment"].includes(item.groupId ?? ""));
 
@@ -21,14 +21,6 @@ export function nextIdea(point: MapContextPoint): MapContextPoint {
   const index = ideas.findIndex(item => item.recipe === point.ideaRecipe);
   const item = ideas[(index + 47) % ideas.length];
   return { ...point, title: item.title, category: item.category, ideaRecipe: item.recipe };
-}
-
-// An area prompt is an invitation to pick a place. Never prefill its coordinates.
-export function areaIdea(center: Point, day: number): MapContextPoint {
-  const index = Math.abs(Math.round(center.latitude * 100) * 31 + Math.round(center.longitude * 100) + day);
-  const item = outdoors[index % outdoors.length];
-  return { id: "idea:area", latitude: center.latitude, longitude: center.longitude,
-    title: item.title, category: item.category, suggestion: true, ideaRecipe: item.recipe, showIdeaName: true };
 }
 
 export function cityIdeas({ bounds, zoom }: MapViewport, width: number, height: number, day: number, occupied: readonly Point[] = []) {
@@ -59,23 +51,49 @@ export function cityIdeas({ bounds, zoom }: MapViewport, width: number, height: 
     result.push({ id: "idea:" + i, suggestion: true, ideaCity: city, showIdeaName: zoom >= 9, ideaRecipe: idea.recipe,
       title: idea.title, latitude, longitude, category: idea.category });
   }
-  // At neighborhood scale a city center often falls outside the screen.
-  // Use one stable area prompt, away from people, plans and the control rail.
-  if (!result.length && zoom >= 10 && width >= 280 && height >= 420) {
-    const step = 360 / (2 ** Math.floor(zoom) * 2);
-    const mid = west + span / 2;
-    const radians = Math.PI / 180;
-    const middleY = Math.asinh(Math.tan((north + south) * radians / 2)) / radians;
-    const row = Math.round(middleY / step);
-    const lng = Math.round(mid / step) * step;
-    for (const [dx, dy] of [[0,0],[-1,0],[0,1],[0,-1],[1,0],[-1,1],[-1,-1]]) {
-      const point = { latitude: Math.atan(Math.sinh((row + dy) * step * radians)) / radians, longitude: ((lng + dx * step + 540) % 360) - 180 };
-      const [x,y] = project(point);
-      if (x >= 52 && x <= width - 80 && y >= 150 && y <= height - 132 && clear(x,y)) {
-        result.push(areaIdea(point, day));
-        break;
-      }
-    }
-  }
   return result;
+}
+
+// Persist catalog references only. Never turn a map center or a random grid cell
+// into a location recommendation, even when there are no results.
+export type IdeaRef = { city: number; recipe: string };
+
+export function restoreIdeas(refs: readonly IdeaRef[]): MapContextPoint[] {
+  return refs.flatMap(({ city, recipe }) => {
+    const area = areas[city];
+    const item = ideas.find(idea => idea.recipe === recipe);
+    if (!area || !item) return [];
+    const [ideaCity, latitude, longitude] = area;
+    return [{ id: "idea:" + city, ideaCity, latitude, longitude, suggestion: true,
+      title: item.title, category: item.category, ideaRecipe: recipe }];
+  });
+}
+
+export function generateIdeas(viewport: MapViewport, width: number, height: number,
+  seed: number, occupied: readonly Point[]) {
+  const pins = cityIdeas(viewport, width, height, seed, occupied);
+  if (pins.length || viewport.zoom < 10) {
+    return { refs: pins.map(p => ({ city: Number(p.id.slice(5)), recipe: p.ideaRecipe! })) };
+  }
+  // A street-level view can be smaller than the distance to a city label.
+  // Only offer a nearby city on explicit request, never during pan or zoom.
+  const { latitude, longitude } = viewport.center;
+  let nearest = -1;
+  let distance = 25;
+  const longitudeScale = Math.cos(latitude * Math.PI / 180);
+  areas.forEach(([, lat, lng], index) => {
+    const delta = ((lng - longitude + 540) % 360) - 180;
+    const km = 111.2 * Math.hypot(lat - latitude, delta * longitudeScale);
+    if (km < distance && !occupied.some(p => Math.abs(p.latitude - lat) < 0.01 &&
+        Math.abs(p.longitude - lng) * longitudeScale < 0.01)) {
+      nearest = index;
+      distance = km;
+    }
+  });
+  if (nearest < 0) return { refs: [] };
+  const [, lat, lng] = areas[nearest];
+  return {
+    refs: [{ city: nearest, recipe: outdoors[(nearest * 17 + seed) % outdoors.length].recipe }],
+    focus: { latitude: lat, longitude: lng },
+  };
 }

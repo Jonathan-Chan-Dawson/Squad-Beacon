@@ -94,28 +94,28 @@ test("bloom counts, direct exploration, reduced motion and phone layouts", async
           const dense = testCell(mode, 20, 11);
           const pill = dense.getByTestId("map-cluster-count");
           assert.equal(await pill.count(), 1);
-          assert.equal(await pill.textContent(), "11 · 20");
+          assert.equal(await pill.textContent(), mode === "micro" ? "11 · 20 · 0" : "11 · 20");
           assert.match((await pill.getAttribute("aria-label")) ?? "", /11 nearby friends.*20 Beacons/);
           assert.ok((await pill.boundingBox())!.width >= 50);
-          const near = mode === "stack" || mode === "swarm";
+          const near = mode !== "micro";
           assert.equal(await dense.getByTestId("map-cluster-projector").count(), Number(near));
           assert.equal(await dense.getByTestId("map-beacon-projector").count(), 0);
           const petals = dense.locator(".map-petal-item");
           const star = dense.locator('[data-signal-kind="stellar"]');
           const peeks = dense.getByTestId("cluster-friend-satellite");
-          if (mode === "stack" || mode === "swarm") {
-            assert.equal(await petals.count(), 3);
+          if (near) {
+            assert.equal(await petals.count(), mode === "atmosphere" ? 1 : 3);
             assert.equal(await star.count(), 0);
-            assert.ok(await peeks.count() <= 2);
+            assert.equal(await peeks.count(), mode === "stack" ? 3 : 2);
             assert.equal(await peeks.locator("img").count(), await peeks.count());
           } else {
             assert.equal(await petals.count(), 0);
             assert.equal(await peeks.count(), 0);
             assert.equal(await dense.getByTestId("cluster-circle-shadow").count(), 0);
             assert.equal(await star.count(), 1);
-            const facets = await star.locator("[data-relationship]").evaluateAll(items => items.map(item => item.getAttribute("data-relationship")));
-            assert.ok(facets.length >= 1 && facets.length <= (mode === "micro" ? 2 : 3));
-            assert.equal(new Set(facets).size, facets.length);
+            const stops = star.locator("linearGradient stop");
+            assert.ok(await stops.count() >= 2);
+            assert.equal(await star.locator('path[fill^="url("]').count(), 1);
           }
           const before = await page.evaluate(() => (window as any).opened ?? 0);
           await pill.dispatchEvent("click");
@@ -127,9 +127,9 @@ test("bloom counts, direct exploration, reduced motion and phone layouts", async
           assert.equal(await page.evaluate(() => (window as any).section), "Friends");
 
           const standalone = testCell(mode, 1, 0);
-          assert.equal(await standalone.getByTestId("map-cluster-count").count(), 0);
+          assert.equal(await standalone.getByTestId("map-cluster-count").count(), Number(mode === "micro"));
           assert.equal(await standalone.getByTestId("map-beacon-projector").count(), Number(near));
-          assert.equal(await standalone.getByTestId("beacon-marker-beam").count(), Number(mode === "swarm" || mode === "atmosphere"));
+          assert.equal(await standalone.getByTestId("beacon-marker-beam").count(), Number(mode === "swarm"));
           assert.equal(await dense.getByTestId("beacon-marker-beam").count(), 0);
           const pin = standalone.getByRole("button", { name: "beacon:0" });
           assert.equal((await pin.boundingBox())!.width, 44);

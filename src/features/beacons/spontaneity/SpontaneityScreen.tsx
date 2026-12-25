@@ -252,7 +252,7 @@ function Machine({
   return (
     <ChatKeyboardFrame compact>
       <Screen
-        title="Spontaneity Machine"
+        title="Surprise me"
         eyebrow=""
         compactHeader
         iconOnlyBack

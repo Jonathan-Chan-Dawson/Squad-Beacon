@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { areaIdea, cityIdeas, ideas, ideaFocusZoom, nextIdea } from "../src/features/maps/ideaCatalog";
+import { generateIdeas, restoreIdeas, cityIdeas, ideas, ideaFocusZoom, nextIdea } from "../src/features/maps/ideaCatalog";
 import { beaconTemplateCatalog, templates } from "../src/shared/templates";
 
 const lakes = {
@@ -39,11 +39,20 @@ test("live markers take priority while other cities still have ideas", () => {
 test("one close-up idea stays separate from the draft and zoom never backs out", () => {
   const center = {latitude:41.885,longitude:-87.642};
   const view = {zoom:13,center,bounds:{west:-87.67,east:-87.61,north:41.925,south:41.845}};
-  const pins = cityIdeas(view,320,568,20000);
+  const batch = generateIdeas(view,320,568,20000,[]);
+  const pins = restoreIdeas(batch.refs);
+  assert.equal(pins[0]?.ideaCity, "Chicago");
+  assert.deepEqual(restoreIdeas(JSON.parse(JSON.stringify(batch.refs))), pins);
   assert.equal(pins.length,1);
-  const point = areaIdea(center,20000);
+  const point = pins[0];
   const next = nextIdea(point);
   assert.notEqual(point.ideaRecipe,next.ideaRecipe);
   assert.equal(point.latitude,next.latitude);
   assert.deepEqual([4,9,13,16,19].map(ideaFocusZoom),[11,11,15,17,19]);
+});
+
+test("empty water and unrecognized catalog references never produce grid pins", () => {
+  const view = {zoom:14,center:{latitude:42.5,longitude:-87},bounds:{west:-87.02,east:-86.98,north:42.51,south:42.49}};
+  assert.deepEqual(generateIdeas(view,390,844,100,[]).refs, []);
+  assert.deepEqual(restoreIdeas([{city:999999, recipe:"0"}]), []);
 });

@@ -121,7 +121,7 @@ function GuestShareSession({ visible, onClose, target, title, kind = "beacon", s
     : expired ? "Link expired"
     : settings.needs_replacement ? "Link needs replacing"
     : settings.enabled ? `${accessSummary} · ${expirySummary}` : "Guest access is off";
-  const primaryLabel = readyToShare ? "Share link"
+  const primaryLabel = readyToShare ? "Share guest link"
     : !settings ? (busy ? "Checking guest access…" : "Retry")
     : expired ? "Renew guest link"
     : settings.enabled ? "Review guest link" : "Set up guest link";
@@ -199,7 +199,7 @@ function GuestShareSession({ visible, onClose, target, title, kind = "beacon", s
         <Button title={primaryLabel} icon={busy ? <ActivityIndicator size="small" color={colors.onPrimary} /> : <Share2 size={18} color={colors.onPrimary} />} disabled={busy} onPress={readyToShare ? () => void shareLink() : settings ? () => setPanel("settings") : () => void run(async () => { await readSettings(); })} />
         {readyToShare && (
           <MenuGroup title="Link options">
-            <ActionRow label="Copy link" icon={<Copy size={18} color={colors.textSecondary} />} disabled={busy} onPress={() => void needLink(copy)} />
+            <ActionRow label="Copy guest link" icon={<Copy size={18} color={colors.textSecondary} />} disabled={busy} onPress={() => void needLink(copy)} />
             <ActionRow label="QR code" icon={<QrCode size={18} color={colors.textSecondary} />} disabled={busy} onPress={() => void needLink(async () => setPanel("qr"))} />
             <ActionRow label="Preview as guest" icon={<Eye size={18} color={colors.textSecondary} />} disabled={busy}
               onPress={() => void run(() => Linking.openURL(link))} />
@@ -221,7 +221,9 @@ function GuestShareSession({ visible, onClose, target, title, kind = "beacon", s
         <Field label="Shared description" value={description} onChangeText={setDescription} maxLength={500} multiline />
         <Field label="General area (optional)" value={area} onChangeText={setArea} maxLength={160} />
         {!readOnly && kind !== "plan" && kind !== "status" ? <Chips options={["View only", "Verified responses"] as const} value={access === "preview" ? "View only" : "Verified responses"} onChange={(value) => setAccess(value === "View only" ? "preview" : "participate")} /> : <Txt muted>View only</Txt>}
-        {!readOnly && access === "participate" ? <Txt muted>Email verification is required to respond. Organizer approval, capacity and decision deadlines still apply.</Txt> : null}
+        <Txt muted>{!readOnly && access === "participate"
+          ? "Guests verify their email to reply. Joining rules and deadlines still apply."
+          : "Guests can view this invitation without signing in. They can’t reply."}</Txt>
         {settings?.expires_at && !expiryChanged && <Txt muted>{Date.parse(settings.expires_at) <= now ? "Expired" : `Expires ${new Date(settings.expires_at).toLocaleString()}`}</Txt>}
         {kind === "status" ? <><Txt>Selected text snapshot: {statusText}</Txt><Txt muted>This shares only the selected text until expiry. Live location, attachments and availability are excluded.</Txt><Chips options={["1 hour", "Until note ends"] as const} value={expiry as "1 hour" | "Until note ends"} onChange={(value) => { setExpiry(value); setExpiryChanged(true); }} /></> : <Chips options={["7 days", "30 days", "No expiry"] as const} value={expiry as "7 days" | "30 days" | "No expiry"} onChange={(value) => { setExpiry(value); setExpiryChanged(true); }} />}
         {kind === "plan" ? <><Txt>Select the stops to share. New stops remain private. Linked Beacons and decisions appear only while their organizers independently enable guest access.</Txt>{stops.map(stop => <Pressable key={stop.id} accessibilityRole="checkbox" accessibilityState={{ checked: selectedStops.includes(stop.id), disabled: busy }} disabled={busy} onPress={() => setSelectedStops(ids => ids.includes(stop.id) ? ids.filter(id => id !== stop.id) : [...ids,stop.id])} style={[styles.card,{ minHeight: 48 }]}><Txt>{selectedStops.includes(stop.id) ? "✓ " : "○ "}{stop.title}</Txt></Pressable>)}</> : null}

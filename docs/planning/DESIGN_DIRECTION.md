@@ -15,7 +15,7 @@ Help someone answer three questions at a glance. Who’s free? What could we do?
 Tap a spark → zoom closer → preview the activity at the pin → start a draft. Keep the place and time up to the host. Shuffle changes the activity in place. Closing the card leaves the camera where the user put it.
 
 - Preserve real plans and people first. Suppress overlapping suggestions and exclude them from real cluster counts. Avoid implying attendance, venue availability or permission to meet.
-- Show city ideas at a distance. At neighborhood scale show at most one area idea. At street detail keep ideas available through the spark control. Respect searches, filters, focused plans and place picking.
+- Generate only on an explicit Ideas tap. Keep the same city and activity until shuffle or Clear ideas. Use populated-place anchors only. Panning and zooming reveal the saved batch. Never invent a venue, route or meeting point. Respect searches, filters, focused plans and place picking.
 - Keep the preview attached to its marker. Use one clear next step. Keep controls reachable above the tab bar, away from floating controls and within safe areas.
 
 ## Before shipping

@@ -311,7 +311,7 @@ test("Create Beacon retains the selected location through template-first creatio
   expect(new URL(page.url()).searchParams.get("latitude")).toBe(latitude);
   expect(new URL(page.url()).searchParams.get("longitude")).toBe(longitude);
   await expect(
-    page.getByRole("button", { name: "+ Create Blank Beacon", exact: true }),
+    page.getByRole("button", { name: "New Beacon", exact: true }),
   ).toBeVisible();
 });
 

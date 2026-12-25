@@ -1,22 +1,11 @@
+import { startDemoFromEntry } from "./demoEntry";
 import { test, expect, chromium, type Page } from "@playwright/test";
 import { mkdtempSync } from "node:fs";
 import path from "node:path";
 
 async function demo(page: Page, route: string) {
   await page.goto(route);
-  const enter = page.getByRole("button", { name: /Explore the demo/ });
-  await expect(enter).toBeVisible();
-  await expect
-    .poll(
-      () =>
-        enter.evaluate((node) =>
-          Object.keys(node).some((key) => key.startsWith("__reactProps$")),
-        ),
-      { timeout: 90000 },
-    )
-    .toBe(true);
-  await enter.click();
-  await expect(enter).toHaveCount(0);
+  await startDemoFromEntry(page);
 }
 
 async function column(page: Page, id: string) {

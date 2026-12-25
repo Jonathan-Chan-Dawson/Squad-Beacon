@@ -195,7 +195,7 @@ test("Surprise Me focuses a real selection, cycles across its starting area and 
   await enter(page, 430);
   const before = await camera(page),
     dice = page.getByTestId("map-surprise");
-  await expect(dice).toHaveAttribute("title", "Surprise Me");
+  await expect(dice).toHaveAttribute("title", "Pick a nearby Beacon");
   await dice.click();
   const actions = page.getByTestId("map-surprise-actions");
   await expect(actions).toBeVisible({ timeout: 12000 });
@@ -351,7 +351,7 @@ test("Plan Focus keeps its stops while Now changes and explains why Surprise is 
   await page.goto("/?mapPlan=quick-filter-plan");
   const focus = page.getByTestId("map-plan-focus");
   await expect(focus).toContainText("2 stops");
-  await expect(page.getByTestId("map-surprise")).toHaveAttribute("title", "Exit Plan Focus to use Surprise Me");
+  await expect(page.getByTestId("map-surprise")).toHaveAttribute("title", "Leave Plan Focus to pick a nearby Beacon");
   await expect(page.getByTestId("map-surprise")).toBeDisabled();
   await page
     .getByRole("button", { name: "Happening now", exact: true })

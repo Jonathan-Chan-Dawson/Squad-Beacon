@@ -14,7 +14,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   android: { ...config.android,
     blockedPermissions: [...new Set([...(config.android?.blockedPermissions ?? []),
       "android.permission.WRITE_CONTACTS", "android.permission.RECORD_AUDIO", "android.permission.CAMERA",
-      "android.permission.ACCESS_BACKGROUND_LOCATION"])],
+      "android.permission.ACCESS_BACKGROUND_LOCATION", "android.permission.FOREGROUND_SERVICE_LOCATION"])],
     package: 'com.squadbeacon.app',...(links.android ? {intentFilters:[...(config.android?.intentFilters ?? []),{action:'VIEW',autoVerify:true,category:['BROWSABLE','DEFAULT'],data:[{scheme:'https',host:links.host,pathPrefix:'/g/'}]}]} : {}) },
   plugins: [
     ...(config.plugins ?? []),
@@ -31,7 +31,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       'expo-location',
       {
         locationWhenInUsePermission:
-          'Choose your position only when you decide to share it.',
+          'Use your location to find nearby plans, set a meeting point or share with people you choose.',
         isIosBackgroundLocationEnabled: false,
         isAndroidBackgroundLocationEnabled: false,
         isAndroidForegroundServiceEnabled: false,

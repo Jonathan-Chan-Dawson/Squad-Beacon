@@ -103,7 +103,7 @@ export function PlanningDetailMenu({ thread, manages, onShow }: {
             if (onShow) onShow(thread.id);
             else router.push({ pathname: "/", params: { mapThread: thread.id } });
           }} />}
-        {canShare && <ActionRow label="Share invitation" icon={<Share2 size={17} color={colors.muted} />}
+        {canShare && <ActionRow label="Share guest link" icon={<Share2 size={17} color={colors.muted} />}
           onPress={() => { setMenuKey(undefined); setShareKey(key); }} />}
       </ContextMenu>
     </>

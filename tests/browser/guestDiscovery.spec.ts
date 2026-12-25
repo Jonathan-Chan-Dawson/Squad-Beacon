@@ -35,6 +35,8 @@ test("city ideas work without an account or public results", async ({ page }) =>
   await page.screenshot({path:".expo/launch-review/return.png"});
   await page.goto("/?mapDiscovery=yes");
   const pins = page.getByRole("button",{name:/^Suggested Beacon in /});
+  await expect(pins).toHaveCount(0);
+  await page.getByRole("button", {name:"Generate ideas"}).click();
   await expect(pins.first()).toBeVisible({timeout:12000});
   expect(await pins.count()).toBeLessThanOrEqual(14);
   await page.screenshot({path:".expo/launch-review/map.png"});
@@ -93,17 +95,26 @@ for (const width of [320,390,768]) {
     await page.goto("/activities");
     await page.getByRole("tab",{name:"Map",exact:true}).click();
     const pin = page.getByRole("button",{name:/^Suggested Beacon(?: in |:)/}).first();
+    await expect(pin).toHaveCount(0);
+    await page.getByRole("button", {name:"Generate ideas"}).click();
     await expect(pin).toBeVisible({timeout:12000});
+    const original = await pin.getAttribute("aria-label");
+    const beforeZoom = await page.evaluate(()=>JSON.parse(localStorage.getItem("beacon.map-device.v2") ?? "{}").ideaPins);
     await pin.click();
     const preview = page.getByTestId("map-idea-preview");
     await expect(preview).toBeVisible();
-    await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem("beacon.map-device.v2") ?? "{}").camera?.zoom)).toBeGreaterThan(13);
+    await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem("beacon.map-device.v2") ?? "{}").camera?.zoom)).toBeGreaterThanOrEqual(13);
     for (const name of [/^Plan /,/^Try another idea$/,/^Close idea$/])
       await expect(preview.getByRole("button",{name})).toBeInViewport({ratio:0.98});
     await page.screenshot({path:".expo/launch-review/idea"+width+".png"});
     await preview.getByRole("button",{name:"Close idea"}).click();
     await expect(preview).toHaveCount(0);
-    await page.getByRole("button",{name:"Suggested Beacons",exact:true}).click();
+    await expect(pin).toHaveAttribute("aria-label",original!);
+    expect(await page.evaluate(()=>JSON.parse(localStorage.getItem("beacon.map-device.v2") ?? "{}").ideaPins)).toEqual(beforeZoom);
+    await page.getByRole("button",{name:"Clear ideas", exact:true}).click();
+    await expect(pin).toHaveCount(0);
+    await page.getByRole("button",{name:"Generate ideas", exact:true}).click();
+    await pin.click();
     await expect(preview).toBeVisible();
     if (width === 390) {
       const start = preview.getByRole("button",{name:/^Plan /});
@@ -270,7 +281,7 @@ test("signed-out visitors see the original Map, tabs and Create button", async (
   expect(runtime.account.snapshotReads).toBe(0);
   expect(runtime.account.reads).toBe(0);
   await page.getByRole("button", { name: "Create", exact: true }).click();
-  const blank = page.getByRole("button", { name: "Create Blank Beacon" });
+  const blank = page.getByRole("button", { name: "New Beacon" });
   await expect(blank).toBeVisible();
   await blank.click();
   await expect(page.getByLabel("Email", { exact: true })).toBeVisible();
@@ -430,3 +441,32 @@ for (const width of [320, 390]) {
     }
   });
 }
+
+test("generated ideas persist across panning and reloads until cleared", async ({page}) => {
+  await guest(page, {empty: true});
+  await page.setViewportSize({width: 390, height: 844});
+  await page.goto("/?mapDiscovery=yes");
+  const generate = page.getByRole("button", {name: "Generate ideas"});
+  const clear = page.getByRole("button", {name: "Clear ideas"});
+  const batch = () => page.evaluate(() =>
+    JSON.parse(localStorage.getItem("beacon.map-device.v2") ?? "{}").ideaPins);
+  await generate.click();
+  await expect(clear).toBeVisible();
+  await expect.poll(batch).toBeTruthy();
+  const original = await batch();
+  expect(original.length).toBeGreaterThan(0);
+  await page.mouse.move(120, 370);
+  await page.mouse.down();
+  await page.mouse.move(280, 470, {steps: 10});
+  await page.mouse.up();
+  await expect(clear).toBeVisible();
+  expect(await batch()).toEqual(original);
+  await page.reload();
+  await expect(clear).toBeVisible();
+  expect(await batch()).toEqual(original);
+  await clear.click();
+  await expect.poll(batch).toEqual([]);
+  await page.reload();
+  await expect(generate).toBeEnabled();
+  await expect(page.getByRole("button", {name: /^Suggested Beacon in /})).toHaveCount(0);
+});

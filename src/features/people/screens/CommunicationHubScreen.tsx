@@ -183,9 +183,9 @@ export function CommunicationHub({
   useEffect(() => {
     communityList.current?.scrollToOffset({ offset: 0, animated: false });
   }, [communityQuery]);
-  const listPeople = activeList
+  const listPeople = useMemo(() => activeList
     ? selectListPeople(data, userId, activeList)
-    : null;
+    : null, [activeList, data, userId]);
   const listName =
     activeList === "friends"
       ? "Friends"
@@ -195,25 +195,22 @@ export function CommunicationHub({
             (row) =>
               activeList === `custom:${row.id}` && row.owner_id === userId,
           )?.name ?? "Private list");
-  const invites = pendingInvitationRows(data, userId, now);
+  const invites = useMemo(() => pendingInvitationRows(data, userId, now), [data, userId, now]);
   const communityCount = invites.squads.length + invites.organizations.length + invites.spaces.length + invites.requests.length;
   const allChats = useMemo(
     () => selectHubConversations(data, userId, now),
     [data, userId, now],
   );
-  const chats = filterHubConversations(
-    allChats,
-    conversationFilter,
-    activeQuery,
-  ).filter(
-    (row) => !listPeople || (row.kind === "friend" && listPeople.has(row.id)),
-  );
-  const startFriends = selectStartChatFriends(
-    data,
-    userId,
-    activeQuery,
-    allChats,
-  ).filter((row) => !listPeople || listPeople.has(row.id));
+  const chats = useMemo(() => filterHubConversations(allChats, conversationFilter, activeQuery)
+    .filter(row => !listPeople || (row.kind === "friend" && listPeople.has(row.id))),
+    [allChats, conversationFilter, activeQuery, listPeople]);
+  // Searching and changing tabs should not recheck every friend's profile permissions.
+  const contacts = useMemo(() => selectStartChatFriends(data, userId, "", allChats),
+    [data, userId, allChats]);
+  const startFriends = useMemo(() => contacts.filter(row =>
+    (!listPeople || listPeople.has(row.id)) &&
+    (!activeQuery || (row.profile && matchesSearch(activeQuery, row.name, row.profile.username)))),
+    [activeQuery, contacts, listPeople]);
   function changeSection(next: Section) {
     onSectionChange?.(next);
   }
@@ -239,7 +236,7 @@ export function CommunicationHub({
         router.push({ pathname: "/organization/[id]", params: { id } });
     }
   }
-  const communities: CommunityItem[] =
+  const communities = useMemo<CommunityItem[]>(() =>
     !current || !userId
       ? []
       : [
@@ -377,7 +374,7 @@ export function CommunicationHub({
                 ];
               })
             : []),
-        ];
+        ], [current, data, userId, networkOnly, communityQuery]);
 
   const refreshList = useCallback(async () => {
     setRefreshing(true);
@@ -398,7 +395,7 @@ export function CommunicationHub({
     activeList ||
     conversationFilter === "Friends" ||
     conversationFilter === "All";
-  const chatItems: ListItem[] =
+  const chatItems = useMemo<ListItem[]>(() =>
     loading && !current
       ? Array.from({ length: 6 }, (_, index) => ({
           key: `loading:${index}`,
@@ -423,7 +420,7 @@ export function CommunicationHub({
                 person,
               }))
             : []),
-        ];
+        ], [loading, current, chats, startFriends, showStartFriends]);
   const communityItems: ListItem[] = discoverOnly
     ? []
     : directoryTypes.flatMap((type): ListItem[] => {

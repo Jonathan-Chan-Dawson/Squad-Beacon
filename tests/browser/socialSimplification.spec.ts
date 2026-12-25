@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import type { Data } from "@/src/shared/types";
 
 async function demoChats(page: Page) {
-  await page.goto("/");
+  await page.goto("/auth/sign-in");
   await page.getByRole("button", { name: /Explore the demo/ }).click();
   await page.getByRole("tab", { name: "Squads", exact: true }).click();
   await expect(page).toHaveURL(/\/squads/);
@@ -203,16 +203,16 @@ test("friends without a community can start chats without community placeholders
   await demoChats(page);
   await scenario(page, "friends");
   await expect(
-    page.getByRole("button", { name: "Expand Start a chat", exact: true }),
+    page.getByText("Friends · start a chat", { exact: true }),
   ).toBeVisible();
   await expect(page.getByText("Your communities", { exact: true })).toHaveCount(
     0,
   );
   await page
-    .getByRole("button", { name: "Expand Start a chat", exact: true })
-    .click();
+    .getByRole("textbox", { name: "Search conversations", exact: true })
+    .fill("Jordan Ellis");
   await page
-    .getByRole("button", { name: "Message Jordan Ellis", exact: true })
+    .getByRole("button", { name: "Message Jordan Ellis", exact: true }).first()
     .click();
   await expect(page.getByLabel("Message", { exact: true })).toBeVisible();
 });

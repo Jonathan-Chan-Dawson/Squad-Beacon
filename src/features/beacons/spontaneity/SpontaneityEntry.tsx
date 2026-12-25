@@ -6,7 +6,7 @@ import { Pressable, Text, View } from "react-native";
 import { useTheme } from "@/src/shared/ui";
 import { HomeAction } from "../components/HomeAction";
 
-const spontaneityLabel = "I'm Bored, open Spontaneity Machine";
+const spontaneityLabel = "Surprise me";
 
 export function useSpontaneityEntry() {
   const opening = useRef(false);
@@ -25,7 +25,7 @@ export function SpontaneityEntry({ compact = false }: { compact?: boolean }) {
   const { semanticColors: colors, styles, tokens } = useTheme();
   if (compact) {
     return (
-      <HomeAction title="I’m bored" label={spontaneityLabel} outlined onPress={open}
+      <HomeAction title="Surprise me" label={spontaneityLabel} outlined onPress={open}
         icon={<Dices size={15} color={colors.accent} />} />
     );
   }
@@ -53,7 +53,7 @@ export function SpontaneityEntry({ compact = false }: { compact?: boolean }) {
         <Dices size={20} color={colors.accent} />
       </View>
       <View style={{ flex: 1, gap: 2 }}>
-        <Text style={styles.h2}>I’m Bored</Text>
+        <Text style={styles.h2}>Surprise me</Text>
         <Text style={styles.label}>Find something to do</Text>
       </View>
       <RowChevron color={colors.textSecondary} />

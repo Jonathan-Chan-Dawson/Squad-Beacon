@@ -253,18 +253,12 @@ export function selectStartChatFriends(
       .map((row) => row.id),
   );
   return data.profiles
-    .filter(
-      (person) =>
-        friends.has(person.id) &&
-        !conversations.has(person.id) &&
-        (canViewProfile(data, person, viewerId)
-          ? matchesSearch(query, person.name, person.username)
-          : !query.trim()),
-    )
-    .map((person) => ({
-      id: person.id,
-      name: canViewProfile(data, person, viewerId) ? person.name : "Friend",
-      profile: canViewProfile(data, person, viewerId) ? person : undefined,
-    }))
+    .flatMap(person => {
+      if (!friends.has(person.id) || conversations.has(person.id)) return [];
+      // Visibility can scan the audience. Evaluate once for both matching and display.
+      const visible = canViewProfile(data, person, viewerId);
+      if (query.trim() && (!visible || !matchesSearch(query, person.name, person.username))) return [];
+      return [{ id: person.id, name: visible ? person.name : "Friend", profile: visible ? person : undefined }];
+    })
     .sort((a, b) => a.name.localeCompare(b.name));
 }

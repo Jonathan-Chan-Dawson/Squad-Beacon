@@ -14,9 +14,14 @@ export default function SignInScreen() {
   const { state } = accountReadiness(account);
   useEffect(() => {
     if (state !== "ready" || !focused) return;
-    const destination = consumeEntryIntent();
-    if (resume === "yes" && router.canGoBack()) router.back();
-    else router.replace(destination as Href);
+    // Account switches remount the navigator. Let it attach before checking
+    // history or a protected link can get replaced with a second copy of itself.
+    const frame = requestAnimationFrame(() => {
+      const destination = consumeEntryIntent();
+      if (resume === "yes" && router.canGoBack()) router.back();
+      else router.replace(destination as Href);
+    });
+    return () => cancelAnimationFrame(frame);
   }, [state, focused, resume]);
   if (!focused) return null;
   if (state === "loading" || state === "ready") return <Loading />;

@@ -16,7 +16,7 @@ for (const appearance of ["light", "dark"] as const) {
       appearance,
     );
     await page.goto("/calendar?date=2026-11-10");
-    await page.getByRole("button", { name: /Explore the demo/ }).click();
+    await startDemoFromEntry(page);
     await expect(
       page.getByRole("tab", { name: "Calendar", exact: true }),
     ).toHaveAttribute("aria-selected", "true");
@@ -82,7 +82,7 @@ test("saved Plan creation is consumed once and unfinished edits survive Back", a
   await page.goto(
     "/plans?create=yes&startDate=2026-11-15&timezone=America%2FChicago",
   );
-  await page.getByRole("button", { name: /Explore the demo/ }).click();
+  await startDemoFromEntry(page);
   await page
     .getByLabel("Plan name", { exact: true })
     .fill("Workspace acceptance Plan");
@@ -256,7 +256,7 @@ test("a new Beacon stays unpublished until the Plan is explicitly scheduled", as
   page,
 }) => {
   await page.goto("/plans?create=yes");
-  await page.getByRole("button", { name: /Explore the demo/ }).click();
+  await startDemoFromEntry(page);
   await page
     .getByLabel("Plan name", { exact: true })
     .fill("Linked Beacon Plan");
@@ -293,11 +293,10 @@ test("a new Beacon stays unpublished until the Plan is explicitly scheduled", as
 test("a Squad Plan is saved under its audience and immediately visible from All", async ({
   page,
 }) => {
-  await page.goto("/plans?create=yes");
-  await page.getByRole("button", { name: /Explore the demo/ }).click();
-  await page
-    .getByLabel("Plan name", { exact: true })
-    .fill("Squad workspace Plan");
+  await page.goto("/plans");
+  await startDemoFromEntry(page);
+  await page.getByRole("button", { name: "+ New Plan", exact: true }).click();
+  await page.getByLabel("Plan name", { exact: true }).fill("Squad workspace Plan");
   await page
     .getByRole("button", { name: "Plan details", exact: true })
     .click();
@@ -321,7 +320,7 @@ test("Calendar scheduling uses compact choices and preserves selected date and t
 }) => {
   const date = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
   await page.goto(`/calendar?date=${date}`);
-  await page.getByRole("button", { name: /Explore the demo/ }).click();
+  await startDemoFromEntry(page);
   await page.getByRole("button", { name: "+ Schedule", exact: true }).click();
   await page.screenshot({
     path: test.info().outputPath("calendar-schedule-menu.png"),
@@ -337,7 +336,7 @@ test("Calendar itineraries open individual Beacons and restore their expanded st
   page,
 }) => {
   await page.goto("/calendar");
-  await page.getByRole("button", { name: /Explore the demo/ }).click();
+  await startDemoFromEntry(page);
   const itinerary = page
     .getByRole("button", { name: /Coffee, art,? and a lakefront walk/ })
     .first();
@@ -387,7 +386,7 @@ for (const width of [320, 390]) {
       await page.goto(
         `/activity/demo-tools?tab=chat${width === 320 ? "&from=map" : ""}`,
       );
-      await page.getByRole("button", { name: /Explore the demo/ }).click();
+      await startDemoFromEntry(page);
       const detailUrl = page.url();
       await expect(
         page.getByRole("textbox", { name: "Message", exact: true }),
@@ -405,6 +404,7 @@ for (const width of [320, 390]) {
       await expect(
         page.getByRole("textbox", { name: "Message", exact: true }),
       ).toHaveCount(0);
+      await expect(page.getByTestId("activity-detail-hero")).toHaveCount(1);
       await expect(page.getByTestId("activity-detail-hero")).toBeVisible();
       await page.screenshot({
         path: test
@@ -425,7 +425,7 @@ test("an unavailable Beacon ignores tool hints and retains its explicit exit", a
   page,
 }) => {
   await page.goto("/activity/missing-beacon?tab=people&tool=chat&from=map");
-  await page.getByRole("button", { name: /Explore the demo/ }).click();
+  await startDemoFromEntry(page);
   await expect(page.getByTestId("activity-detail-hero")).toHaveCount(0);
   await page
     .getByRole("button", { name: "Back to activities", exact: true })

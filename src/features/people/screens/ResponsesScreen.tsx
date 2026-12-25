@@ -76,7 +76,11 @@ function ResponsesContent() {
   const [completedInvites, setCompletedInvites] = useState<
     { id: string; title: string }[]
   >([]);
-  const decisions = showPlanning ? planningInbox(data, userId, now) : [];
+  const decisions = React.useMemo(() => showPlanning ? planningInbox(data, userId, now) : [],
+    [showPlanning, data, userId, now]);
+  // Paint the first screen before mounting a crowded inbox. Deep links need
+  // every preceding row measured immediately for their scroll position.
+  const showAllRows = React.useDeferredValue(true, false) || !!params.threadId;
   const linkedSection = params.threadId
     ? String(
         decisions.find((item) => item.thread.id === params.threadId)?.section ??
@@ -469,7 +473,7 @@ function ResponsesContent() {
                         <RowChevron color={colors.muted} />
                       )}
                     </Pressable>
-                    {items.map((item) => (
+                    {(showAllRows ? items : sectionOpen[section] ? items.slice(0, 8) : []).map((item) => (
                       <View
                         key={item.thread.id}
                         style={{
@@ -502,6 +506,7 @@ function ResponsesContent() {
                         }}
                       >
                         <DecisionRow
+                          now={now}
                           onBeforeRespond={freezePlacement}
                           item={item}
                           expanded={expandedId === item.thread.id}
@@ -522,8 +527,9 @@ function ResponsesContent() {
               {mutedRows.length ? (
                 <View style={{ gap: 6, marginTop: 18 }}>
                   <Txt muted>Muted · {mutedRows.length}</Txt>
-                  {mutedRows.map((item) => (
+                  {(showAllRows ? mutedRows : mutedRows.slice(0, 8)).map((item) => (
                     <View key={item.thread.id}><DecisionRow
+                      now={now}
                       item={item}
                       expanded={expandedId === item.thread.id}
                       onBeforeRespond={freezePlacement}

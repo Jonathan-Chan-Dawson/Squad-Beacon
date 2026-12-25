@@ -219,7 +219,7 @@ test("production demo previews Beacon looks without developer Coin controls", as
   await page.goto("/auth/sign-in");
   await page.getByRole("button", { name: /Explore the demo/ }).click();
   await page.getByRole("button", { name: "Create", exact: true }).click();
-  await page.getByRole("button", { name: "+ Create Blank Beacon", exact: true }).click();
+  await page.getByRole("button", { name: "New Beacon", exact: true }).click();
   await page.getByLabel("Activity title", { exact: true }).fill("Chicago after dark");
   await page.getByRole("button", { name: "Customize appearance", exact: true }).click();
   const appearance = page.getByRole("dialog", { name: "Customize appearance", exact: true });

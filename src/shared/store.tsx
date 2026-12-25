@@ -3,6 +3,7 @@ import {reconcileDemoBoosts} from "@/src/features/people/squadBoosts";
 import { pauseDemoPremiumRoutines, type PremiumTier } from "./entitlements";
 import { randomUUID } from "expo-crypto";
 import { demoRoutineCalendar, parseRoutineCalendarResult, validateRoutineCalendarRange, type RoutineCalendarRange, type RoutineCalendarResult } from "@/src/features/beacons/calendarRoutineProjection";
+import { applyConfirmedBookmark } from "@/src/features/beacons/moduleCollections";
 import React, {
   createContext,
   useCallback,
@@ -195,6 +196,7 @@ export function BeaconProvider({ children }: { children: React.ReactNode }) {
     });
     return () => { active = false; subscription.unsubscribe(); };
   }, [setData]);
+  const completedFetch = useRef(0);
   const refresh = useCallback(async () => {
     if (demo || !session || !supabase) return;
     const generation = epoch.current,
@@ -225,6 +227,7 @@ export function BeaconProvider({ children }: { children: React.ReactNode }) {
       });
       setError(null);
     }
+    completedFetch.current = sequence;
     setLoading(false);
   }, [session, demo, setData]);
   const loadRoutineCalendar = useCallback(async (input: RoutineCalendarRange) => {
@@ -429,7 +432,10 @@ export function BeaconProvider({ children }: { children: React.ReactNode }) {
           if ((atomic || action === "rsvp") && failure instanceof Error) Object.assign(failure,{definitive:true});
           throw failure;
         }
-        setData(next);
+        // Keep the action snapshot synchronous, but let the tapped control paint first.
+        if (action === "save_beacon" || action === "demo_rewards_tap") {
+          React.startTransition(() => setData(next));
+        } else setData(next);
         if (action === "demo_rewards_tap" && next.demo_rewards) {
           return {
             coin_units: next.demo_rewards.balance - (baseData.demo_rewards?.balance ?? 0),
@@ -648,7 +654,7 @@ export function BeaconProvider({ children }: { children: React.ReactNode }) {
       const beforeAction = dataRef.current;
       const profileAction = action === "onboard" || action === "save_profile";
       const atomicCreation = action === "create_activity_with_invitees" || action === "create_plan_beacon_with_invitees";
-      const actorScoped = action.startsWith("location_") || action === "set_notification_preference" || action === "send_message" || action === "send_group_message" || /(?:boost|checklist|supply|tool_config|tool_preset|journal_details|memory_recap|beacon_topic|beacon_map_icon)/.test(action) || action === "save_template" || action === "delete_template" || action.includes("plan") || action.includes("routine") || action.includes("planning") || action.includes("council") || atomicCreation || action === "create_activity" || action === "create_plan_beacon" || ["rsvp","start_location","stop_location","save_activity_note","end_activity_note","update_presence","save_status_note","create_planning_thread","add_council_proposal"].includes(action);
+      const actorScoped = action === "save_beacon" || action.startsWith("location_") || action === "set_notification_preference" || action === "send_message" || action === "send_group_message" || /(?:boost|checklist|supply|tool_config|tool_preset|journal_details|memory_recap|beacon_topic|beacon_map_icon)/.test(action) || action === "save_template" || action === "delete_template" || action.includes("plan") || action.includes("routine") || action.includes("planning") || action.includes("council") || atomicCreation || action === "create_activity" || action === "create_plan_beacon" || ["rsvp","start_location","stop_location","save_activity_note","end_activity_note","update_presence","save_status_note","create_planning_thread","add_council_proposal"].includes(action);
       const assertAtomicViewer = () => {
         if (profileAction && (generation !== epoch.current ||
           sessionRef.current?.user.id !== viewer ||
@@ -665,8 +671,17 @@ export function BeaconProvider({ children }: { children: React.ReactNode }) {
         network.isInternetReachable === false
       )
         throw new Error("Reconnect to save changes. Nothing was queued.");
-      const result = await rpc(action, payload, requestId, actorScoped || profileAction ? viewer : undefined, profileAction || action.startsWith("location_") ? assertAtomicViewer : undefined);
+      const result = await rpc(action, payload, requestId, actorScoped || profileAction ? viewer : undefined, profileAction || action === "save_beacon" || action.startsWith("location_") ? assertAtomicViewer : undefined);
       assertAtomicViewer();
+      // The save RPC returns the authorized ID and state. If a snapshot was already
+      // loading, supersede it through the normal refresh path to avoid stale results.
+      if (action === "save_beacon" && completedFetch.current === fetchId.current &&
+          typeof payload.activity_id === "string" && typeof payload.saved === "boolean" &&
+          result?.activity_id === payload.activity_id && result.saved === payload.saved) {
+        const next = applyConfirmedBookmark(dataRef.current, viewer, payload.activity_id, payload.saved);
+        React.startTransition(() => setData(next));
+        return result;
+      }
       // The last write in a planning publication refreshes the account snapshot.
       if (deferPlanningRefresh && (action === "create_planning_thread" || action === "add_council_proposal"))
         return result;

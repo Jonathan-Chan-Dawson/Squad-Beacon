@@ -441,7 +441,7 @@ function BeaconFeedCardBody({
       label={showSaved ? "Unsave Beacon" : "Save Beacon"}
       selected={showSaved}
       plain
-      disabled={busy}
+      disabled={busy || pendingSave !== undefined}
       icon={
         <Bookmark
           size={19}
@@ -454,7 +454,8 @@ function BeaconFeedCardBody({
         try {
           await onSave();
         } finally {
-          setPendingSave(undefined);
+          // Reconcile in the same transition as the confirmed snapshot.
+          React.startTransition(() => setPendingSave(undefined));
         }
       }, "Could not update saved Beacons.")}
     />

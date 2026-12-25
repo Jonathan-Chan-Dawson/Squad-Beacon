@@ -340,42 +340,39 @@ export function diversifyWithinBands<T>(
   bandFor: (entry: T) => number,
   contextFor: (entry: T) => BrowseDiversityContext,
 ): T[] {
-  const ordered = [...entries].sort((a, b) => bandFor(a) - bandFor(b));
+  // Score once per entry and only for this snapshot. Comparing candidates
+  // repeatedly must not rescan the viewer's RSVPs and community memberships.
+  const ordered = entries
+    .map(entry => ({ entry, band: bandFor(entry), context: contextFor(entry) }))
+    .sort((a, b) => a.band - b.band);
   const result: T[] = [];
   for (let start = 0; start < ordered.length;) {
-    const band = bandFor(ordered[start]);
     let end = start + 1;
-    while (end < ordered.length && bandFor(ordered[end]) === band) end++;
+    while (end < ordered.length && ordered[end].band === ordered[start].band) end++;
     const remaining = ordered.slice(start, end);
-    let previousContext: BrowseDiversityContext | null = null;
+    let previous: BrowseDiversityContext | undefined;
     while (remaining.length) {
-      const repeatCost = (context: BrowseDiversityContext) => [
-        Number(
-          !!context.community &&
-            context.community === previousContext?.community,
-        ),
-        Number(
-          !!context.category && context.category === previousContext?.category,
-        ),
-        Number(!!context.area && context.area === previousContext?.area),
-      ];
-      const compareCost = (left: number[], right: number[]) =>
-        left[0] - right[0] || left[1] - right[1] || left[2] - right[2];
       let nextIndex = 0;
-      if (previousContext) {
-        for (let index = 1; index < remaining.length; index++) {
-          if (
-            compareCost(
-              repeatCost(contextFor(remaining[index])),
-              repeatCost(contextFor(remaining[nextIndex])),
-            ) < 0
-          )
+      if (previous) {
+        // Lexicographic priority is community, category, then area.
+        // Keep the first tie so the caller's time and ID ordering survives.
+        let best = Infinity;
+        for (let index = 0; index < remaining.length; index++) {
+          const { community, category, area } = remaining[index].context;
+          const cost =
+            (community && community === previous.community ? 4 : 0) +
+            (category && category === previous.category ? 2 : 0) +
+            (area && area === previous.area ? 1 : 0);
+          if (cost < best) {
             nextIndex = index;
+            best = cost;
+            if (!cost) break;
+          }
         }
       }
-      const [next] = remaining.splice(nextIndex < 0 ? 0 : nextIndex, 1);
-      result.push(next);
-      previousContext = contextFor(next);
+      const [next] = remaining.splice(nextIndex, 1);
+      result.push(next.entry);
+      previous = next.context;
     }
     start = end;
   }
@@ -537,7 +534,6 @@ export function rankBrowseEntries(
     browseRankingBand(entry, data, viewerId, now, interests, associations);
   const ranked = [...entries].sort(
     (a, b) =>
-      band(a) - band(b) ||
       Date.parse(
         a.kind === "activity" ? a.activity.starts_at : a.summary.starts_at,
       ) -
@@ -570,7 +566,6 @@ export function rankPublicBeaconSummaries(
     .filter((summary) => !summary.closed && Date.parse(summary.ends_at) > now)
     .sort((a, b) => {
       return (
-        publicRankingBand(a, wanted, now) - publicRankingBand(b, wanted, now) ||
         Number(!!area && b.area_label.toLocaleLowerCase() === area) -
           Number(!!area && a.area_label.toLocaleLowerCase() === area) ||
         Date.parse(a.starts_at) - Date.parse(b.starts_at) ||

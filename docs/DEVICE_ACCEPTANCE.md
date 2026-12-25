@@ -8,7 +8,7 @@ Run these with two real accounts on two physical phones after applying migration
 - Create a Squad activity with a pin; another person marks Interested, requests Going, receives approval, comments and receives a generic push.
 - Before approval, attempt the meeting-details REST endpoint directly. It must return no row.
 - Complete the activity, save a memory, and reuse a personal template. Verify templates and favorites are visible only to their owner.
-- Share location with an explicitly selected friend for 15 minutes. Verify the background indicator/service notification. Deny permission, kill the app, turn off GPS, and test battery restrictions. A point older than five minutes must disappear.
+- Share with one selected friend. Check permission denial, GPS off, background, termination and resume. Expect no background updates. Check the last timestamp. A point becomes unreadable at eight hours or sooner if access ends. With overlapping grants, stop one and verify only the remaining audience retains access.
 - Stop sharing; query the REST endpoint from the other account. Block a user and remove a squad member while the other device is open; subsequent server reads must fail immediately and cached UI must clear on refresh.
 - Upload a profile photo. Confirm only authorized users can download its bytes and that no public/signed URL is emitted.
 - Test denied/disabled push permission, quiet hours, changed activity time, cancelled activity, Expo invalid token receipts and transient delivery failures.

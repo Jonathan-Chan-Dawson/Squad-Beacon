@@ -107,7 +107,7 @@ test("Free hosts can choose and reset a built-in Map icon in Create", async ({
 }) => {
   await enterDemo(page);
   await page.getByRole("button", { name: "Create", exact: true }).click();
-  await page.getByRole("button", { name: "+ Create Blank Beacon", exact: true }).click();
+  await page.getByRole("button", { name: "New Beacon", exact: true }).click();
   await page.getByRole("button", { name: "Customize appearance", exact: true }).click();
   const appearance = page.getByRole("dialog", {
     name: "Customize appearance",

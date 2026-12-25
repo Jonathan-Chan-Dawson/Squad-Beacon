@@ -706,7 +706,7 @@ export function PlanningComposer({ sessionId }: { sessionId: string }) {
           />
           {kind === "ping" && (
             <PlanningDateField
-              label="Activity time"
+              label="When we meet"
               value={flexibleTime ? "" : draft.startsAt}
               seed={draft.startsAt}
               timezone={timezone}
@@ -725,7 +725,7 @@ export function PlanningComposer({ sessionId }: { sessionId: string }) {
             />
           )}
           <PlanningDateField
-            label={kind === "draw" ? "Entries close" : "Responses close"}
+            label={kind === "draw" ? "Entries close" : "Reply by"}
             value={draft.deadline}
             timezone={timezone}
             now={now}

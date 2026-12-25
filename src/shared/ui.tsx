@@ -258,6 +258,7 @@ export function Txt({
   );
 }
 export function Button({
+  loading,
   title,
   accessibilityLabel,
   onPress,
@@ -269,6 +270,7 @@ export function Button({
   title: string;
   accessibilityLabel?: string;
   onPress: () => void;
+  loading?: boolean;
   secondary?: boolean;
   disabled?: boolean;
   compact?: boolean;
@@ -277,6 +279,7 @@ export function Button({
   const Component = secondary ? SecondaryButton : PrimaryButton;
   return (
     <Component
+      loading={loading}
       title={title}
       icon={icon}
       compact={compact}
@@ -342,16 +345,21 @@ export function Action({
 
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
+  // A second tap can arrive before React commits the disabled state.
+  const pending = React.useRef(false);
   return (
     <View style={{ gap: tokens.space.sm }}>
       <Button
-        title={busy ? "Working…" : title}
-        icon={busy ? undefined : icon}
-        accessibilityLabel={busy ? "Working…" : accessibilityLabel}
+        title={title}
+        icon={icon}
+        loading={busy}
+        accessibilityLabel={accessibilityLabel ?? title}
         disabled={busy || disabled}
         compact={compact}
         secondary={secondary}
         onPress={() => {
+          if (pending.current || disabled) return;
+          pending.current = true;
           setBusy(true);
           setError("");
           if (feedback === "warning") uiHaptics.warning();
@@ -360,8 +368,11 @@ export function Action({
             .then(() => {
               if (feedback === "success") uiHaptics.success();
             })
-            .catch((e) => setError(e.message ?? "Something went wrong."))
-            .finally(() => setBusy(false));
+            .catch((e) => setError(e?.message || "Couldn’t finish. Please try again."))
+            .finally(() => {
+              pending.current = false;
+              setBusy(false);
+            });
         }}
       />
       {!!error && (

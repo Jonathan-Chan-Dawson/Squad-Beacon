@@ -6,7 +6,7 @@ async function demo(page: Page) {
   await startDemoFromEntry(page);
   await page.getByRole("button", { name: "Create", exact: true }).click();
   await expect(
-    page.getByRole("button", { name: "+ Create Blank Beacon", exact: true }),
+    page.getByRole("button", { name: "New Beacon", exact: true }),
   ).toBeVisible();
 }
 async function returnToHub(page: Page) {
@@ -14,18 +14,18 @@ async function returnToHub(page: Page) {
   const create = page.getByRole("button", { name: "Create", exact: true });
   await expect(
     create.or(
-      page.getByRole("button", { name: "+ Create Blank Beacon", exact: true }),
+      page.getByRole("button", { name: "New Beacon", exact: true }),
     ),
   ).toBeVisible();
   if (await create.isVisible()) await create.click();
   await expect(
-    page.getByRole("button", { name: "+ Create Blank Beacon", exact: true }),
+    page.getByRole("button", { name: "New Beacon", exact: true }),
   ).toBeVisible();
 }
 async function blank(page: Page) {
   await demo(page);
   await page
-    .getByRole("button", { name: "+ Create Blank Beacon", exact: true })
+    .getByRole("button", { name: "New Beacon", exact: true })
     .click();
   await expect(
     page.getByLabel("Activity title", { exact: true }),
@@ -47,7 +47,7 @@ for (const width of [320, 375, 390, 430])
         path: `.expo/creation-inline/hub-${width}-${appearance}.png`,
       });
       await page
-        .getByRole("button", { name: "+ Create Blank Beacon", exact: true })
+        .getByRole("button", { name: "New Beacon", exact: true })
         .click();
       const people = page.getByRole("heading", {
         name: "People & Access",
@@ -160,7 +160,7 @@ test("Save Draft returns to the hub and restores title, modules, visibility and 
   await page.getByLabel("Maximum spots (2–500)", { exact: true }).fill("7");
   await page.getByRole("button", { name: "Save Draft", exact: true }).click();
   await expect(
-    page.getByRole("button", { name: "+ Create Blank Beacon", exact: true }),
+    page.getByRole("button", { name: "New Beacon", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByText("Draft saved on this device", { exact: true }),
@@ -199,7 +199,7 @@ test("multiple draft pills resume exact tokens, confirm removal, and update with
   await demo(page);
   for (const title of ["Draft One", "Draft Two", "Draft Three", "Draft Four"]) {
     await page
-      .getByRole("button", { name: "+ Create Blank Beacon", exact: true })
+      .getByRole("button", { name: "New Beacon", exact: true })
       .click();
     await page.getByLabel("Activity title", { exact: true }).fill(title);
     await page.getByRole("button", { name: "Save Draft", exact: true }).click();
@@ -361,7 +361,7 @@ test("required location, templates, real reuse, and independent blank drafts", a
     .click();
   await returnToHub(page);
   await page
-    .getByRole("button", { name: "+ Create Blank Beacon", exact: true })
+    .getByRole("button", { name: "New Beacon", exact: true })
     .click();
   await expect(page.getByLabel("Activity title", { exact: true })).toHaveValue(
     "",

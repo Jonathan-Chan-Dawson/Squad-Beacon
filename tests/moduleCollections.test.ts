@@ -1,3 +1,4 @@
+import { applyConfirmedBookmark } from "@/src/features/beacons/moduleCollections";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -15,6 +16,9 @@ test("bookmark taps replace only favorites and reject unavailable Beacons", () =
   assert.deepEqual(initial.beacon_favorites, before);
   const matches = (row: typeof before[number]) =>
     row.owner_id === DEMO_ID && row.activity_id === item.activity_id;
+  assert.equal(applyConfirmedBookmark(saved, "other", item.activity_id, false), saved);
+  assert.equal(applyConfirmedBookmark(saved, DEMO_ID, item.activity_id, true), saved);
+  assert.equal(applyConfirmedBookmark(initial, DEMO_ID, item.activity_id, false), initial);
   const removed = demoAction(saved, "save_beacon", { ...item, saved: false });
   assert.equal(saved.beacon_favorites.filter(matches).length, 1);
   assert.equal(removed.beacon_favorites.some(matches), false);

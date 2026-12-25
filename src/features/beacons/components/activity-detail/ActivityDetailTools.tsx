@@ -1,3 +1,4 @@
+import { ChevronRight, PauseCircle } from "lucide-react-native";
 import React, { type ReactNode } from "react";
 import { Pressable, Text, View, useWindowDimensions } from "react-native";
 import { useDesignTheme } from "@/src/shared/design-system";
@@ -43,6 +44,7 @@ export function ActivityDetailTools({
           flexDirection: "row",
           alignItems: "center",
           justifyContent: "space-between",
+          flexWrap: "wrap",
           gap: 12,
         }}
       >
@@ -53,16 +55,16 @@ export function ActivityDetailTools({
           onPress={() => onBrowse?.()}
         />
         <Text style={{ color: colors.textSecondary, fontSize: 14 }}>
-          {purpose(current.id)}
+          {current.paused ? "Paused" : current.label}
         </Text>
       </View>
     );
   const groups = [...new Set(tools.map((t) => purpose(t.id)))];
   const columns = sidebar
     ? 1
-    : width < 360 && fontScale > 1.15
+    : width / fontScale < 345
       ? 1
-      : width >= 1024
+      : width / fontScale >= 1024
         ? 3
         : 2;
   return (
@@ -93,13 +95,16 @@ export function ActivityDetailTools({
                   aria-selected={tool.id === selected}
                   accessibilityState={{ selected: tool.id === selected }}
                   accessibilityLabel={tool.label}
+                  accessibilityHint={[tool.paused && "Paused", tool.status].filter(Boolean).join(". ")}
                   onPress={tool.onPress}
                   style={({ pressed }) => ({
                     flexBasis:
                       columns === 3 ? "30%" : columns === 2 ? "46%" : "100%",
                     flexGrow: 1,
-                    minHeight: 92,
-                    padding: 14,
+                    flexDirection: "row",
+                    alignItems: "center",
+                    minHeight: 68,
+                    padding: 10,
                     borderRadius: 14,
                     backgroundColor:
                       tool.id === selected
@@ -114,21 +119,23 @@ export function ActivityDetailTools({
                 >
                   {React.isValidElement<{ color?: string }>(tool.icon)
                     ? React.cloneElement(tool.icon, {
-                        color: colors.textSecondary,
+                        color: tool.paused ? colors.textSecondary : colors.accent,
                       })
                     : tool.icon}
-                  <Text
-                    style={{
-                      color: colors.textPrimary,
-                      fontSize: 14,
-                      fontWeight: "600",
-                    }}
-                  >
-                    {tool.label}
-                  </Text>
-                  <Text style={{ color: colors.textSecondary, fontSize: 12 }}>
-                    {tool.status || "Ready to use"}
-                  </Text>
+                  <View style={{ flex: 1, gap: 3 }}>
+                    <Text style={{ color: colors.textPrimary, fontSize: 14, fontWeight: "600" }}>
+                      {tool.label}
+                    </Text>
+                    <Text style={{ color: colors.textSecondary, fontSize: 13 }}>
+                      {tool.paused && tool.status !== "Paused" ? "Paused · " : ""}
+                      {tool.status}
+                    </Text>
+                  </View>
+                  {tool.paused ? (
+                    <PauseCircle size={16} color={colors.textSecondary} />
+                  ) : columns === 1 ? (
+                    <ChevronRight size={16} color={colors.textSecondary} />
+                  ) : null}
                 </Pressable>
               ))}
           </View>

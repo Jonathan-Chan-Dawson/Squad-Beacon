@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import type { BeaconCommunityAssociation } from "../src/features/discovery/beaconCommunities";
 import {
   browseEntryReason,
+  diversifyWithinBands,
   filterPublicSummariesForBrowse,
   mergeBrowseEntries,
   rankBrowseEntries,
@@ -389,4 +390,20 @@ test("discovery reasons use one supported, viewer-safe signal and omit unknown c
     ]),
     "",
   );
+});
+
+test("diversity ranks each input once, respects bands and preserves the first equal match", () => {
+  const input = ["a", "b", "c", "d", "e"];
+  let bands = 0, contexts = 0;
+  const ranked = diversifyWithinBands(input, id => {
+    bands++;
+    return id === "b" ? 1 : 0;
+  }, id => {
+    contexts++;
+    return { community: id === "a" || id === "c" ? "shared" : null, category: "walk", area: null };
+  });
+  assert.deepEqual(ranked, ["a", "d", "c", "e", "b"]);
+  assert.deepEqual(input, ["a", "b", "c", "d", "e"]);
+  assert.equal(bands, input.length);
+  assert.equal(contexts, input.length);
 });

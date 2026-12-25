@@ -20,7 +20,7 @@ async function openBrowse(page: Page, appearance: "Light" | "Dark") {
   await setAppearance(page, appearance);
   await page.getByRole("tab", { name: "Beacons", exact: true }).last().click();
   await page
-    .getByRole("button", { name: "Explore all", exact: true })
+    .getByRole("button", { name: "Explore all Beacons", exact: true })
     .click();
   await expect(page.getByTestId("browse-beacons-screen")).toBeVisible();
 }

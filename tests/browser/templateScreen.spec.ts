@@ -56,12 +56,12 @@ test("launcher opens a dedicated template route and Back returns without applyin
 }) => {
   await page.goto("/create");
   await startDemoFromEntry(page);
-  await page.getByRole("button", { name: "Browse All", exact: true }).click();
+  await page.getByRole("button", { name: "See All Templates", exact: true }).click();
   await expect(page).toHaveURL(/beacon-templates/);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.goBack();
   await expect(
-    page.getByRole("button", { name: "+ Create Blank Beacon", exact: true }),
+    page.getByRole("button", { name: "New Beacon", exact: true }),
   ).toBeVisible();
 });
 

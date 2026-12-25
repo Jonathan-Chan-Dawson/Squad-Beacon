@@ -27,7 +27,16 @@ test("canonical external planning: Ping, vote, time, Plan, result, returning acc
   const visit=(id:string)=>page.goto(`${origin}/g/${tokens[id]}`);
   const verify=async(email="outside@example.com")=>{await page.getByLabel("Email",{exact:true}).fill(email);await page.getByRole("button",{name:"Email a verification code"}).click();await page.getByLabel("Verification code").fill("123456");await page.getByLabel("Name the organizer will see").fill("Outside Planner");await chooseGuestBirthday(page);await page.getByRole("button",{name:"Verify and continue"}).click();};
   try {
-    const ping=await thread("ping");await visit(ping);await verify();await page.getByRole("combobox",{name:"Your response"}).selectOption("interested");await page.getByLabel("Available after").fill(after(6).slice(0,16));await page.getByRole("button",{name:"Save response"}).click();await expect(page.getByText("Your response is saved: interested.")).toBeVisible();
+    const ping=await thread("ping");await visit(ping);await verify();await page.getByRole("combobox",{name:"Your response"}).selectOption("interested");
+    const local = await page.evaluate(iso => {
+      const d = new Date(iso);
+      return [d.getFullYear(), d.getMonth() + 1, d.getDate(), d.getHours(), d.getMinutes()]
+        .map(value => String(value).padStart(2, "0"));
+    }, after(6));
+    for (const [index, part] of ["year", "month", "day", "hour", "minute"].entries()) {
+      await page.getByLabel("Available " + part, { exact: true }).selectOption(local[index]);
+    }
+    await page.getByRole("button",{name:"Save response"}).click();await expect(page.getByText("Your response is saved: interested.")).toBeVisible();
     const vote=await thread("vote");await option(vote,"First choice");const winner=await option(vote,"Second choice");await visit(vote);await page.getByRole("radio",{name:/First choice/}).check();await page.getByRole("button",{name:"Save vote"}).click();await expect(page.getByText("Your vote is saved.")).toBeVisible();await page.getByRole("radio",{name:/Second choice/}).check();await page.getByRole("button",{name:"Save vote"}).click();await expect(page.getByRole("radio",{name:/Second choice/})).toBeChecked();await page.screenshot({path:"test-results/guest-vote-phone.png",fullPage:true});
     const approval=await thread("vote","approval");await option(approval,"Morning");await option(approval,"Evening");await visit(approval);await page.getByRole("checkbox",{name:/Morning/}).check();await page.getByRole("checkbox",{name:/Evening/}).check();await page.getByRole("button",{name:"Save vote"}).click();await expect(page.getByRole("checkbox",{name:/Morning/})).toBeChecked();
     const time=await thread("time");await visit(time);await page.locator('#planning-form fieldset').nth(0).getByRole("radio",{name:"Yes",exact:true}).check();await page.locator('#planning-form fieldset').nth(1).getByRole("radio",{name:"Maybe",exact:true}).check();await page.getByRole("button",{name:"Save availability"}).click();await expect(page.getByText("Your availability is saved.")).toBeVisible();

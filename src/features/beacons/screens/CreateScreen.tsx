@@ -114,7 +114,7 @@ import {
   resolveActivityEndAt,
   resolveCreationStartAt,
 } from "@/src/features/beacons/createTiming";
-import { beaconTemplateCatalog, templates, type BeaconTemplate } from "@/src/shared/templates";
+import { publicRecipes, type BeaconTemplate } from "@/src/shared/templates";
 import {
   Action,
   Button,
@@ -140,7 +140,6 @@ function moduleDefaultsFromControls(
     enable_music: controls.enable_music,
   };
 }
-const publicRecipes = [...templates, ...beaconTemplateCatalog];
 
 function recipeModules(recipe: BeaconTemplate) {
   const modules = new Set(recipe.suggestedTools ?? []);

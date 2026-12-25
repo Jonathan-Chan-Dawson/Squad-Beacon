@@ -409,10 +409,10 @@ export function MapExplorationHeader({
           }}
         >
           <Pressable
-            {...tooltip(surpriseDisabled ?? "Surprise Me")}
+            {...tooltip(surpriseDisabled ?? "Pick a nearby Beacon")}
             testID="map-surprise"
             accessibilityRole="button"
-            accessibilityLabel="Surprise Me"
+            accessibilityLabel="Pick a nearby Beacon"
             accessibilityHint={
               surpriseDisabled ?? "Discover a matching Beacon in this area"
             }

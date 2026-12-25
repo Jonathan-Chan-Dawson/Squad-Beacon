@@ -20,12 +20,22 @@ function error(message: string): never {
 export function saveDemoBeacon(data: Data, userId: string, payload: Payload): Data {
   const id = String(payload.activity_id || payload.id || "");
   if (typeof payload.saved !== "boolean" || !id) error("Choose a Beacon to save.");
-  const favorites = data.beacon_favorites.filter((item) => item.owner_id !== userId || item.activity_id !== id);
   if (payload.saved) {
     const activity = data.activities.find((item) => item.id === id);
     if (!activity || !canReadBeaconActivityForDemo(data, activity, userId)) error("Beacon unavailable.");
-    favorites.push({ owner_id: userId, activity_id: id, created_at: new Date().toISOString() });
   }
+  return applyConfirmedBookmark(data, userId, id, payload.saved);
+}
+
+/** Only call after the demo permission check or a matching server receipt. */
+export function applyConfirmedBookmark(data: Data, userId: string, id: string, saved: boolean): Data {
+  if (data.viewer_id !== userId) return data;
+  const matches = (item: Data["beacon_favorites"][number]) =>
+    item.owner_id === userId && item.activity_id === id;
+  if (data.beacon_favorites.some(matches) === saved) return data;
+  const favorites = saved
+    ? [...data.beacon_favorites, { owner_id: userId, activity_id: id, created_at: new Date().toISOString() }]
+    : data.beacon_favorites.filter(item => !matches(item));
   return { ...data, beacon_favorites: favorites };
 }
 

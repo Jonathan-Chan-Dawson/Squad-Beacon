@@ -20,7 +20,7 @@ import { router } from "expo-router";
 import {
   Library,
   MapPin,
-  Settings,
+  ChevronRight,
   UserRound,
   Users,
 } from "lucide-react-native";
@@ -728,42 +728,17 @@ export function ProfileExperience({
               )}
             </View>
           )}
-          {!profile ? loginSection("My Space", "Log in to open your collection and settings.", "collections") : own && (
-            <View style={{ gap: 8 }}>
-              <Text style={styles.h2}>My Space</Text>
-              <View style={{ flexDirection: "row", gap: 8 }}>
-                <MotionPressable
-                  accessibilityRole="button"
-                  onPress={() => router.push("/library")}
-                  style={{
-                    flex: 1,
-                    minHeight: 70,
-                    backgroundColor: colors.surfaceRaised,
-                    borderRadius: 16,
-                    padding: 12,
-                    gap: 6,
-                  }}
-                >
-                  <Library size={20} color={colors.accent} />
-                  <Text style={styles.body}>My Collection</Text>
-                </MotionPressable>
-                <MotionPressable
-                  accessibilityRole="button"
-                  onPress={() => router.push("/settings")}
-                  style={{
-                    flex: 1,
-                    minHeight: 70,
-                    backgroundColor: colors.surfaceRaised,
-                    borderRadius: 16,
-                    padding: 12,
-                    gap: 6,
-                  }}
-                >
-                  <Settings size={20} color={colors.textSecondary} />
-                  <Text style={styles.body}>Privacy & settings</Text>
-                </MotionPressable>
-              </View>
-            </View>
+          {!profile ? loginSection("My Space", "Log in to open your collection.", "collections") : own && (
+            <MotionPressable
+              accessibilityRole="button"
+              accessibilityLabel="My Collection"
+              onPress={() => router.push("/library")}
+              style={{ flexDirection: "row", alignItems: "center", minHeight: 52, gap: 12 }}
+            >
+              <Library size={20} color={colors.accent} />
+              <Text style={[styles.body, { flex: 1 }]}>My Collection</Text>
+              <ChevronRight size={18} color={colors.textSecondary} />
+            </MotionPressable>
           )}
         </View>
         <View style={{ display: tab === "Beacons" ? "flex" : "none" }}>

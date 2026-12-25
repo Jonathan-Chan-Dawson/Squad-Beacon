@@ -5,7 +5,7 @@ test("Beacon bulk invitations stay in the draft until confirmed", { tag: "@relea
   await page.goto("/auth/sign-in");
   await startDemoFromEntry(page);
   await page.getByRole("button", { name: "Create", exact: true }).click();
-  await page.getByRole("button", { name: "+ Create Blank Beacon", exact: true }).click();
+  await page.getByRole("button", { name: "New Beacon", exact: true }).click();
   const addFriends = page.getByRole("button", { name: "Add friends", exact: true });
   await addFriends.click();
   const picker = page.getByRole("dialog", { name: "Invite friends", exact: true });
@@ -30,7 +30,7 @@ async function blank(page: Page) {
   await startDemoFromEntry(page);
   await page.getByRole("button", { name: "Create", exact: true }).click();
   await page
-    .getByRole("button", { name: "+ Create Blank Beacon", exact: true })
+    .getByRole("button", { name: "New Beacon", exact: true })
     .click();
 }
 

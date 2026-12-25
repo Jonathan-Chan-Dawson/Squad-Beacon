@@ -134,7 +134,7 @@ test("Ping creation uses the focused composer and preserves conversion managemen
   await page
     .getByLabel("What’s the idea?", { exact: true })
     .fill("Trail after work?");
-  await expect(page.getByRole("button", { name: "Anyone free?", exact: true })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Anyone free?", exact: true })).toHaveCount(0);
   await expect(
     page.getByLabel("What’s the idea?", { exact: true }),
   ).toHaveValue("Trail after work?");
@@ -242,9 +242,9 @@ for (const [width, theme] of [[320, "dark"], [390, "light"], [430, "dark"]] as c
     await expect(starter).toHaveAttribute("aria-selected", "true");
     await expect(title).toHaveValue("Anyone free to hang out?");
     await title.fill("Coffee after work");
-    await expect(starter).toBeDisabled();
+    await expect(starter).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Who can respond? · Friends" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Activity time · Flexible" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "When we meet · Flexible" })).toBeVisible();
     await expect(page.getByRole("button", { name: "More options" })).toHaveAttribute("aria-expanded", "false");
     await expect(page.getByRole("button", { name: "Send Ping", exact: true })).toHaveCount(1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

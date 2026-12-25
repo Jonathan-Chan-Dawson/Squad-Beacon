@@ -507,7 +507,7 @@ export function TimeFinderComposer({ sessionId }: { sessionId: string }) {
             }}
           />
           <PlanningDateField
-            label="Responses close"
+            label="Reply by"
             value={draft.deadline}
             timezone={timezone}
             now={now}

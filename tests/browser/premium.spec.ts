@@ -106,7 +106,7 @@ test("template editor survives Premium navigation and quotas explain the upgrade
   await startDemoFromEntry(page);
   // Start from the existing creation launcher to retain its normal draft handoff.
   const blank = page.getByRole("button", {
-    name: "+ Create Blank Beacon",
+    name: "New Beacon",
     exact: true,
   });
   if (await blank.isVisible()) await blank.click();
@@ -142,7 +142,7 @@ test("Free template quota explains limits and Plus unlocks a new save without lo
   await page.goto("/create");
   await startDemoFromEntry(page);
   await page
-    .getByRole("button", { name: "+ Create Blank Beacon", exact: true })
+    .getByRole("button", { name: "New Beacon", exact: true })
     .click();
   await page
     .getByLabel("Activity title", { exact: true })

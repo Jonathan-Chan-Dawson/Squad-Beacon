@@ -30,9 +30,8 @@ import { planningCreationModes, PlanningTypeIcon } from "@/src/features/planning
 import { useBeacon } from "@/src/shared/store";
 import { creationHandoffParams } from "./createHandoff";
 import {
-  beaconTemplateCatalog,
+  publicRecipes as catalog,
   templateMatchesSearch,
-  templates,
   type BeaconTemplate,
 } from "@/src/shared/templates";
 import {
@@ -203,7 +202,6 @@ export function CreateHome({
     .filter((item) => item.owner_id === userId)
     .slice()
     .sort((a, b) => b.starts_at.localeCompare(a.starts_at));
-  const catalog = [...templates, ...beaconTemplateCatalog];
   const recent = history
     .filter((item) => item.mode !== "solo" && Date.parse(item.starts_at) < now)
     .slice(0, 3);
@@ -523,22 +521,23 @@ export function CreateHome({
     >
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="+ Create Blank Beacon"
+        accessibilityLabel="New Beacon"
         onPress={onBlank}
         style={({ pressed }) => ({
           flexDirection: "row", alignItems: "center", gap: 10, opacity: pressed ? 0.7 : 1,
         })}
       >
-        <SignalScout size={64} />
+        <SignalScout size={54} />
         <View style={{ flex: 1, gap: 3 }}>
           <Text style={[styles.h2, { fontSize: 18 }]}>New Beacon</Text>
-          <Text style={[styles.muted, { fontSize: 13 }]}>Choose when, where and who.</Text>
+          <Text style={[styles.muted, { fontSize: 13 }]}>Pick a time and invite friends.</Text>
         </View>
         <View style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: 22, backgroundColor: design.colors.accent }}>
           <Plus color={design.colors.surface} size={24} />
         </View>
       </Pressable>
-      <View style={{ gap: 12 }}>
+      <View style={{ gap: 10 }}>
+        <Text style={styles.label}>Still deciding?</Text>
         <View style={{ flexDirection: "row" }}>
           {planningCreationModes.filter(({ kind }) => kind !== "time" || connectedPlanningEnabled(data)).map(({ kind, label, tab, description }) => (
             <Pressable key={kind} accessibilityRole="button" accessibilityLabel={label} accessibilityHint={description}
@@ -554,7 +553,7 @@ export function CreateHome({
             { label: "Create Plan", text: "Plan", Icon: Route, open: () =>
               router.push({ pathname: data.is_demo || data.capabilities?.plan_editor ? "/plan-editor" : "/plans", params: data.is_demo || data.capabilities?.plan_editor ? {} : { create: "yes" } } as Href) },
             { label: "Activity Note", text: "Note", Icon: NotebookPen, open: () => router.push("/activity-note") },
-            { label: "I'm Bored, open Spontaneity Machine", text: "Surprise", Icon: Shuffle, open: surprise },
+            { label: "Surprise me", text: "Surprise me", Icon: Shuffle, open: surprise },
           ].map(({ label, text, Icon, open }) => (
             <Pressable key={label} accessibilityRole="button" accessibilityLabel={label} onPress={open}
               style={({ pressed }) => ({ minHeight: 46, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, flexGrow: 1, opacity: pressed ? 0.6 : 1 })}>
@@ -604,9 +603,7 @@ export function CreateHome({
           onPress={() => onClearStatusSource?.()}
         />
       ) : null}
-      {userId ? <CreationSavedDrafts key={userId} savedToken={routeContext.savedDraft} /> : (
-        <LoginToUse destination="/create" params={context} preview="drafts" detail="Log in to see your saved drafts." resumeCurrentPage />
-      )}
+      {userId && <CreationSavedDrafts key={userId} savedToken={routeContext.savedDraft} />}
       {search}
       {query.trim() ? (
         <>
@@ -663,24 +660,7 @@ export function CreateHome({
             )}
         </>
       )}
-      <View style={{ flexDirection: "row", gap: 8 }}>
-        <View style={{ flex: 1 }}>
-          <Button
-            compact
-            secondary
-            title="My Templates"
-            onPress={() => openBrowser("My Templates")}
-          />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Button
-            compact
-            secondary
-            title="Browse All"
-            onPress={() => openBrowser()}
-          />
-        </View>
-      </View>
+      {userId && <Button compact secondary title="My Templates" onPress={() => openBrowser("My Templates")} />}
     </Screen>
   );
 }

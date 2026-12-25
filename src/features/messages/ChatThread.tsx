@@ -175,7 +175,7 @@ export function ChatThread({
             });
           }}
           retryDisabled={!canWrite || chat.busy}
-          onOpener={chat.setDraft}
+          onOpener={chat.draft ? undefined : chat.setDraft}
           onReply={replyingEnabled ? setReplyId : undefined}
         />
         {canWrite ? (

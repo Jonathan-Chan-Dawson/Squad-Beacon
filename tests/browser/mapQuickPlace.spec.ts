@@ -20,7 +20,7 @@ test("returning from the Map updates only the existing draft location, including
   await page.getByRole("button", { name: /Explore the demo/ }).click();
   await page.getByRole("button", { name: "Create", exact: true }).click();
   await page
-    .getByRole("button", { name: "+ Create Blank Beacon", exact: true })
+    .getByRole("button", { name: "New Beacon", exact: true })
     .click();
   const title = page.getByLabel("Activity title", { exact: true });
   await title.fill("Keep this draft intact");

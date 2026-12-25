@@ -190,7 +190,9 @@ test("Sonar remains active until expiry while stale or missing points are not sh
   assert.equal(activeSonarSession([fresh], "viewer", now), fresh);
   assert.equal(sonarLocationIsFresh(fresh, now), true);
   assert.equal(sonarMinutesRemaining(fresh.expires_at, now), 42);
-  const stale = { ...fresh, updated_at: "2026-10-07T17:54:59.000Z" };
+  // Match the strict eight-hour cutoff enforced by the location sharing policy.
+  assert.equal(sonarLocationIsFresh({ ...fresh, updated_at: "2026-10-07T10:00:00.001Z" }, now), true);
+  const stale = { ...fresh, updated_at: "2026-10-07T10:00:00.000Z" };
   assert.equal(activeSonarSession([stale], "viewer", now), stale);
   assert.equal(sonarLocationIsFresh(stale, now), false);
   assert.equal(

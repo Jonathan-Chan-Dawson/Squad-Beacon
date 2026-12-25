@@ -35,7 +35,7 @@ for (const width of [320, 390, 1024]) {
 
       await page.getByRole("tab", { name: "Beacons", exact: true }).click();
       await capture("your-people", page.getByTestId("friends-right-now"));
-      await page.getByRole("button", { name: "Explore all", exact: true }).click();
+      await page.getByRole("button", { name: "Explore all Beacons", exact: true }).click();
       await page.getByTestId("browse-beacons-search").fill("coffee together");
       const browse = page.getByTestId("browse-beacons-screen");
       await expect(browse.getByRole("button", { name: /^Filters/ })).toBeVisible();
@@ -46,7 +46,7 @@ for (const width of [320, 390, 1024]) {
       await expect(page.getByTestId("profile-identity")).toBeVisible();
       await page.screenshot({ path: info.outputPath("profile.png") });
       await page.getByRole("button", { name: "Create", exact: true }).click();
-      await page.getByRole("button", { name: "+ Create Blank Beacon", exact: true }).click();
+      await page.getByRole("button", { name: "New Beacon", exact: true }).click();
       const timing = page.getByTestId("inline-beacon-timing");
       const later = timing.getByLabel("Start time: In 30 min", { exact: true });
       await later.click();

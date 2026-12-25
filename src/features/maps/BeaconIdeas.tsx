@@ -65,12 +65,15 @@ export function MapIdeaPreview({ point, anchor, bounds, close, shuffle }: {
             <View style={{flex: 1, gap: 3}}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
                 <Sparkles size={13} color={teal} />
-                <Text style={{fontSize: 12, color: teal, fontWeight: "600"}}>Idea · {idea.minutes} min</Text>
+                <Text style={{fontSize: 12, color: teal, fontWeight: "600"}} numberOfLines={1}>Idea · {idea.minutes} min</Text>
               </View>
               <Text accessibilityRole="header" style={{fontSize: 18, fontWeight: "700", color: colors.textPrimary}}>{idea.title}</Text>
             </View>
             <MapTooltipClose label="Close idea" onClose={close} />
           </View>
+          <Text style={{ color: colors.textSecondary, fontSize: 13 }}>
+            {point.ideaCity} · Choose a meeting spot when you plan.
+          </Text>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
             <Pressable accessibilityRole="button" accessibilityLabel={"Plan " + idea.title}
               onPress={() => { close(); create(idea.recipe); }}

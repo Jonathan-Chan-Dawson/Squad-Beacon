@@ -2,11 +2,11 @@ import { expect, test } from "@playwright/test";
 import { startDemoFromEntry } from "./demoEntry";
 
 async function createHome(page: import("@playwright/test").Page) {
-  await page.goto("/");
+  await page.goto("/auth/sign-in");
   await startDemoFromEntry(page);
   await page.getByRole("button", { name: "Create", exact: true }).click();
   await expect(
-    page.getByRole("button", { name: "+ Create Blank Beacon", exact: true }),
+    page.getByRole("button", { name: "New Beacon", exact: true }),
   ).toBeVisible();
 }
 
@@ -20,7 +20,7 @@ async function returnToHub(page: import("@playwright/test").Page) {
     await page.goBack();
   const create = page.getByRole("button", { name: "Create", exact: true }),
     blank = page.getByRole("button", {
-      name: "+ Create Blank Beacon",
+      name: "New Beacon",
       exact: true,
     });
   await expect(create.or(blank)).toBeVisible();
@@ -34,7 +34,7 @@ test("Create stays compact and app templates prefill the Beacon Quick Editor", a
   await expect(page.getByLabel("Activity title", { exact: true })).toHaveCount(
     0,
   );
-  await page.getByRole("button", { name: "Browse All", exact: true }).click();
+  await page.getByRole("button", { name: "See All Templates", exact: true }).click();
   await page
     .getByRole("textbox", { name: "Search", exact: true })
     .fill("Basketball");
@@ -158,7 +158,7 @@ test("launcher preserves blank first, recommendations, search, and compact famil
 }) => {
   await createHome(page);
   const blank = page.getByRole("button", {
-    name: "+ Create Blank Beacon",
+    name: "New Beacon",
     exact: true,
   });
   const forYou = page.getByText("RECOMMENDED STARTERS", { exact: true });
@@ -176,7 +176,7 @@ test("launcher preserves blank first, recommendations, search, and compact famil
     .getByLabel("Search activities or templates", { exact: true })
     .fill("");
   await page.screenshot({ path: "test-results/create-launcher-390.png" });
-  await page.getByRole("button", { name: "Browse All", exact: true }).click();
+  await page.getByRole("button", { name: "See All Templates", exact: true }).click();
   await expect(page).toHaveURL(/beacon-templates/);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   const browser = page;

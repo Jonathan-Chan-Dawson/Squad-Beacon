@@ -153,7 +153,7 @@ test("first published Beacon celebrates only after confirmation and does not rep
   await enter(page);
   await scenario(page, "fresh", "Create");
   await page
-    .getByRole("button", { name: "+ Create Blank Beacon", exact: true })
+    .getByRole("button", { name: "New Beacon", exact: true })
     .click();
   await page
     .getByLabel("Activity title", { exact: true })

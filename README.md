@@ -135,7 +135,7 @@ npx eas-cli build --profile development --platform android
 npx eas-cli build --profile development --platform ios
 ```
 
-Test with physical iOS and Android phones. Push requires EAS project configuration and APNs/FCM credentials. Temporary background location requires foreground and background permissions. The OS can stop updates after termination or due to battery restrictions; the UI must never be treated as guaranteed live tracking.
+Test with physical iOS and Android phones. Push requires EAS project configuration and APNs/FCM credentials. Sonar updates only while the app is active with foreground permission and an explicit audience. Leaving the app pauses updates. An authorized recipient can still see the last point for up to eight hours, limited by the grant and session.
 
 The project keeps Expo SDK 57. Relevant exact-version references:
 
