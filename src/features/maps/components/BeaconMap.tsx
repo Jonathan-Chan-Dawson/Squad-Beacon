@@ -87,7 +87,7 @@ export interface MapProps {
   pulsePopToken?: string | number;
   pulsePopPlaceKey?: string;
   calm?: boolean;
-  onViewportChange?: (viewport: MapViewport, userMoved?: boolean) => void;
+  onViewportChange?: (viewport: MapViewport, userMoved?: boolean, initial?: boolean) => void;
   onCameraCommandSettled?: (revision: number, settledAt: number) => void;
   /** Native rotation only; web does not expose an unsupported compass. */
   onBearingChange?: (bearing: number) => void;

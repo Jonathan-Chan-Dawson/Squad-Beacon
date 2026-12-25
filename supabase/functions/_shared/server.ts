@@ -5,12 +5,12 @@ export const admin = () =>
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     { auth: { persistSession: false, autoRefreshToken: false } },
   );
-export function headers(request: Request) {
+export function headers(request: Request, appOrigin?: string) {
   const origin = request.headers.get("origin");
   const allowed = (Deno.env.get("WEB_ORIGINS") ?? "")
     .split(",")
     .filter(Boolean);
-  if (origin && !allowed.includes(origin))
+  if (origin && origin !== appOrigin && !allowed.includes(origin))
     throw new Error("Origin not allowed");
   return {
     "Content-Type": "application/json",

@@ -20,6 +20,14 @@ function write(key: string, value = "yes") {
   else SecureStore.setItem(key, value);
 }
 
+export function enableGuestTips() {
+  finishTutorial("guided");
+}
+
+export function skipSectionTips() {
+  for (const name of ["map", "create", "squads", "profile"]) finishTutorial(name);
+}
+
 export function tutorialHandled(section: string) {
   if (handledTutorials.has(section)) return true;
   try {

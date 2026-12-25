@@ -1,3 +1,4 @@
+import { SectionHint } from "../../onboarding/SectionTutorial";
 import { discoveryFriendScopeLabel } from "@/src/features/maps/discoveryFriends";
 import { DiscoveryContextNote } from "@/src/features/discovery/DiscoveryContextNote";
 import { matchesSearch } from "@/src/shared/search";
@@ -844,6 +845,7 @@ export default function BrowseBeaconsScreen() {
           keyboardShouldPersistTaps="handled"
           ListHeaderComponent={
             <>
+              {!userId && <SectionHint />}
               <View style={{ gap: tokens.space.sm }}>
                 <View
                   style={{

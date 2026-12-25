@@ -1,3 +1,4 @@
+import { X } from "lucide-react-native";
 import React, {
   useCallback,
   useEffect,
@@ -27,6 +28,7 @@ import { useTheme } from "./ui";
 import { useOverlayPresence, useTopOverlay } from "./overlays";
 
 type DialogProps = {
+  closeLabel?: string;
   title: string;
   visible: boolean;
   onClose: () => void;
@@ -36,6 +38,7 @@ type DialogProps = {
 
 /** A centered presentation registered in the same stack as Sheet and ContextMenu. */
 export function Dialog({
+  closeLabel,
   title,
   visible,
   onClose,
@@ -180,17 +183,24 @@ export function Dialog({
             gap: tokens.space.md,
           }}
         >
+          <View style={{ flexDirection: "row", alignItems: "center" }}>
           <Text
             nativeID={titleId}
             accessibilityRole="header"
             style={{
               ...tokens.type.title,
+              flex: 1,
               color: colors.textPrimary,
               fontWeight: "600",
             }}
           >
             {title}
           </Text>
+          {closeLabel && <Pressable accessibilityRole="button" accessibilityLabel={closeLabel} onPress={close}
+            style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
+            <X size={20} color={colors.textSecondary} />
+          </Pressable>}
+          </View>
           {header}
           <ScrollView
             style={{

@@ -16,6 +16,10 @@
     { "source": "/auth/callback", "destination": "/auth/callback.html" },
     { "source": "/auth/sign-in", "destination": "/auth/sign-in.html" },
     { "source": "/discover/:id", "destination": "/discover/[id].html" },
+    { "source": "/support", "destination": "/index-support.html" },
+    { "source": "/privacy", "destination": "/privacy.html" },
+    { "source": "/delete-account", "destination": "/delete-account.html" },
+    { "source": "/safety", "destination": "/safety.html" },
     { "source": "/(.*)", "destination": "/" }
   ]
 }

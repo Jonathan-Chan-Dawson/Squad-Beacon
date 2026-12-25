@@ -66,7 +66,7 @@ test("a guest can switch account modes at 320 without losing their email", async
   await mockOnboardingAccount(page, { signedOut: true });
   await page.goto("/activities");
   const welcome = page.getByTestId("visitor-invitation");
-  await expect(welcome).toContainText("Example Beacon");
+  await expect(welcome).toContainText("Send a Ping");
   await welcome.getByRole("button", { name: "Sign in" }).click();
   const email = page.getByLabel("Email", { exact: true });
   await email.fill("fixture@example.invalid");

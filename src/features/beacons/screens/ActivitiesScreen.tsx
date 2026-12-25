@@ -4,6 +4,7 @@ import { HubHeader } from "@/src/shared/HubHeader";
 import { UpNextCard, LivingActivitySection } from "../components/feed/LivingActivitySection";
 import { homePresentation } from "@/src/features/onboarding/presentation";
 import { useOnboarding } from "@/src/features/onboarding/runtime";
+import { HomeIdeas } from "../../maps/BeaconIdeas";
 import { VisitorInvitation } from "@/src/features/onboarding/VisitorInvitation";
 import { PublicBeaconPreview } from "@/src/features/discovery/PublicBeaconPreview";
 import { usePublicBeacons } from "@/src/features/discovery/usePublicBeacons";
@@ -494,7 +495,7 @@ export default function ActivitiesScreen() {
       <View
         style={{ paddingTop: insets.top, backgroundColor: designColors.bg }}
       >
-        <HubHeader title="Beacons" showActions={!!userId} testID="beacons-header-column" />
+        {userId && <HubHeader title="Beacons" showActions testID="beacons-header-column" />}
       </View>
       <ScrollView
         testID="beacons-home-scroll"
@@ -560,7 +561,7 @@ export default function ActivitiesScreen() {
             Your saved link expired. You can start again from Beacons.
           </Text>
         )}
-        {!userId && home.kind !== "loading" && <VisitorInvitation />}
+        {!userId && home.kind !== "loading" && <><VisitorInvitation /><HomeIdeas /></>}
         {userId && home.kind === "welcome" && (
           <HomeInvitation welcome friends={home.friends} />
         )}
@@ -590,7 +591,13 @@ export default function ActivitiesScreen() {
         {home.kind === "loading" ? (
           <Skeleton height={160} borderRadius={12} />
         ) : null}
-          <View
+          {!userId && supabase && publicBeacons.ready && !publicBeacons.error && !publicNow.length && !publicUpcoming.length ? (
+            <View testID="home-explore-beacons" style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" }}>
+              <HomeAction title="Explore map" icon={<MapIcon size={17} color={designColors.accent} />}
+                label="Explore Beacons on Map" onPress={() => router.navigate({ pathname: "/(tabs)", params: { mapDiscovery: "yes" } })} plain />
+              <HomeAction title="Browse public plans" label="Explore all Beacons" header="link" onPress={() => browse()} />
+            </View>
+          ) : <View
             testID="home-explore-beacons"
             style={{
               gap: 8,
@@ -658,7 +665,7 @@ export default function ActivitiesScreen() {
                     exploration.setFilters(resetDiscoveryFilters());
                   },
                 }} />
-              ) : <Txt muted>{userId ? "No Beacons to explore right now." : "No public Beacons here yet. Try another area on the Map."}</Txt>
+              ) : <Txt muted>No Beacons to explore right now.</Txt>
             ) : null}
             {(userId ? nowPreview.length : publicNow.length) ? (
               <Text
@@ -702,8 +709,8 @@ export default function ActivitiesScreen() {
                 {...buildCardProps(activity)}
               />
             )) : publicUpcoming.map(renderPublicBeacon)}
-          </View>
-          <View
+          </View>}
+          {userId ? <View
             collapsable={false}
             style={{
               borderTopWidth: 1,
@@ -758,7 +765,11 @@ export default function ActivitiesScreen() {
                 </View>
               ))}
             </View>
-          </View>
+          </View> : (
+            <Pressable accessibilityRole="button" onPress={() => router.push("/legal")} style={{ minHeight: 44, justifyContent: "center" }}>
+              <Text style={{ textAlign: "center", color: designColors.accent }}>Privacy, safety &amp; support</Text>
+            </Pressable>
+          )}
       </ScrollView>
       <Sheet
         title="Your response"

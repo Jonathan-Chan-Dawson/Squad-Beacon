@@ -44,6 +44,9 @@ export type MapContextPoint = Coordinate & {
   planningDeadline?: string;
   planningPlace?: string;
   suggestion: boolean;
+  ideaCity?: string;
+  showIdeaName?: boolean;
+  ideaRecipe?: string;
 };
 export type MapContextView = {
   key: string;

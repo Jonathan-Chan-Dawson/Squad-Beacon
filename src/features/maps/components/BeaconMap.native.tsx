@@ -46,6 +46,7 @@ import React, {
 import { useIsFocused } from "expo-router";
 import {
   AppState,
+  Text,
   Platform,
   View,
   Pressable,
@@ -1036,7 +1037,9 @@ export default function BeaconMap({
             : first.longitude!,
           ...(initialTargetIsValid && hasUsableMapViewport(mapSize)
             ? mapRegionSpan(explorationTarget.center.latitude, explorationTarget.zoom, mapSize)
-            : { latitudeDelta: 0.045, longitudeDelta: 0.045 }),
+            : fullScreen && !identityViewer && !onPick && !selected && !pins.length
+              ? { latitudeDelta: 1.2, longitudeDelta: 1.2 }
+              : { latitudeDelta: 0.045, longitudeDelta: 0.045 }),
         }}
         onTouchStart={() => {
           suppressMapPressUntil.current = 0;
@@ -1167,13 +1170,13 @@ export default function BeaconMap({
                 />
               );
             }
-            const kind = point.planningKind ?? "ping";
+            const kind = point.ideaRecipe ? "idea" : point.planningKind ?? "ping";
             const art = planningMarkerArtwork[kind];
             const cosmetic = beaconMapLook(point.threadId ? identityData.equipped_looks?.[point.threadId] : undefined);
             const planningSelected = selectedPlanningPointId === point.id;
             const deadlineSoon = planningDeadlineSoon(point.planningDeadline, now);
             const faceSize = planningFaceSize(presentationMode === "stack", planningSelected);
-            if (!point.activityId && !renderedSingletonIds.has(point.id)) return null;
+            if (!point.ideaRecipe && !point.activityId && !renderedSingletonIds.has(point.id)) return null;
             return point.activityId ? (
               <Circle
                 key={`context:${point.id}`}
@@ -1188,19 +1191,23 @@ export default function BeaconMap({
               <Marker
                 key={point.id}
                 coordinate={point}
-                anchor={{ x: 0.5, y: 16 / 48 }}
+                anchor={{ x: 0.5, y: 16 / (point.showIdeaName ? 66 : 48) }}
                 zIndex={planningSelected ? 900 : 2}
                 accessibilityState={{ selected: planningSelected }}
-                accessibilityLabel={`${art.label}: ${point.title}${deadlineSoon ? ", decision deadline soon" : ""}`}
+                accessibilityLabel={`${art.label}${point.ideaCity ? " in " + point.ideaCity : ""}: ${point.title}${deadlineSoon ? ", decision deadline soon" : ""}`}
                 onPress={(event) => {
                   event.stopPropagation();
                   if (!onPick) onContextPoint?.(point);
                 }}
               >
-                <View style={{ width: 44, height: 48, alignItems: "center", paddingTop: 16 - faceSize / 2 }}>
-                  <MapProjector kind="planning" color={cosmetic.beam ?? art.color} center={22}
+                <View style={{ width: point.showIdeaName ? 100 : 44, height: point.showIdeaName ? 66 : 48, alignItems: "center", paddingTop: 16 - faceSize / 2 }}>
+                  <MapProjector kind="planning" color={cosmetic.beam ?? art.color} center={point.showIdeaName ? 50 : 22}
                     top={16 + faceSize / 2 - 4} {...planningProjectionDimensions(faceSize)} />
                   <PlanningPinFace kind={kind} size={faceSize} frame={cosmetic.frame} selected={planningSelected} deadlineSoon={deadlineSoon} />
+                  {point.showIdeaName && <Text numberOfLines={1} maxFontSizeMultiplier={1.1} style={{
+                    position: "absolute", top: 45, maxWidth: 100, paddingHorizontal: 4, paddingVertical: 2,
+                    backgroundColor: "#102432ed", color: "#dbfffc", borderRadius: 4, fontSize: 11, fontWeight: "600",
+                  }}>{point.title}</Text>}
                 </View>
               </Marker>
             );

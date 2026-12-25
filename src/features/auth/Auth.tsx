@@ -1,4 +1,5 @@
-import { SignalScout } from "@/src/shared/SignalScout";
+import { router } from "expo-router";
+import { BeaconMark } from "@/src/shared/BeaconMark";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { useReducedMotion } from "@/src/shared/design-system";
 import PickerField from "@/components/PickerField";
@@ -161,7 +162,7 @@ export function Auth({
                   </Text>
                 </View>
                 <Animated.View entering={reducedMotion ? undefined : FadeInDown.duration(440)}>
-                  <SignalScout size={wide ? 156 : 74} />
+                  <BeaconMark size={wide ? 106 : 54} />
                 </Animated.View>
               </View>
               {wide && <Text style={{ color: "#D1D3FF", fontSize: 17, lineHeight: 24 }}>
@@ -364,8 +365,11 @@ export function Auth({
                   </Pressable>
                 </View>
                 <Text style={[styles.muted, entryStyles.center]}>
-                  For ages 16+. Location sharing is always your choice.
+                  For ages 16+. Location sharing is optional.
                 </Text>
+                <Pressable accessibilityRole="button" style={entryStyles.textAction} onPress={() => router.push("/legal")}>
+                  <Text style={[styles.label, { color: colors.green }]}>Privacy, safety &amp; support</Text>
+                </Pressable>
               </View>
             </View>
           </View>
@@ -476,7 +480,7 @@ export function Onboard() {
         create={false}
       >
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-          <SignalScout size={64} />
+          <BeaconMark size={48} />
           <Text style={[styles.h2, { flex: 1 }]}>What should friends call you?</Text>
         </View>
         <View style={styles.card}>

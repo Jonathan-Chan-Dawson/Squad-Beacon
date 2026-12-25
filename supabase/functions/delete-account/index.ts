@@ -2,7 +2,7 @@ import { admin, headers, user } from "../_shared/server.ts";
 Deno.serve(async (request) => {
   let cors: Record<string, string>;
   try {
-    cors = headers(request);
+    cors = headers(request, "https://squad-beacon.vercel.app");
   } catch {
     return new Response("Forbidden", { status: 403 });
   }
@@ -27,14 +27,23 @@ Deno.serve(async (request) => {
       if (i === 99)
         throw new Error("Storage cleanup incomplete; retry deletion.");
     }
+    // Memory paths use activity ID first, uploader ID second. Include uploads
+    // that never made it into the memories table after a failed save.
+    for (let batch = 0; batch < 100; batch++) {
+      const { data, error } = await db.rpc("account_memory_paths", { p_account: account.id });
+      if (error || !Array.isArray(data)) throw new Error("Memory lookup failed.");
+      if (data.length === 0) break;
+      const paths = data.map(({ path }: { path: string }) => path);
+      if (paths.some((path) => path.split("/")[1] !== account.id)) throw new Error("Invalid memory path.");
+      const removed = await db.storage.from("beacon-memories").remove(paths);
+      if (removed.error || batch === 99) throw new Error("Memory cleanup incomplete. Retry deletion.");
+    }
     const { error } = await db.auth.admin.deleteUser(account.id);
     if (error) throw error;
     return new Response(JSON.stringify({ deleted: true }), { headers: cors });
-  } catch (error) {
+  } catch {
     return new Response(
-      JSON.stringify({
-        error: error instanceof Error ? error.message : "Deletion failed",
-      }),
+      JSON.stringify({ error: "Deletion failed. Please sign in again or contact support." }),
       { status: 400, headers: cors },
     );
   }

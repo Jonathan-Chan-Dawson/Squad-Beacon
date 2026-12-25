@@ -1,4 +1,4 @@
-import { SignalScout } from "@/src/shared/SignalScout";
+import { BeaconMark } from "@/src/shared/BeaconMark";
 import React, { useCallback, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
@@ -22,8 +22,8 @@ export function WelcomeCard({ onExplore, onTour, onDismiss }: {
       density="section"
       alignment="start"
       title="Make a plan. Bring your people."
-      body="I’m Scout. Start with a Ping to see who’s in, or find a Beacon nearby."
-      icon={<SignalScout size={66} />}
+      body="Send a Ping to check interest, or start with a plan nearby."
+      icon={<BeaconMark size={50} />}
       action={{ label: "Explore Beacons", onPress: onExplore }}
       secondaryActions={[
         { label: "Show me around", onPress: onTour },

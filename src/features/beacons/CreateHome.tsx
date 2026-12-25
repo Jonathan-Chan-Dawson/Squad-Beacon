@@ -1,3 +1,4 @@
+import { SectionHint } from "../onboarding/SectionTutorial";
 import { SignalScout } from "@/src/shared/SignalScout";
 import { RowChevron } from "@/src/shared/RowChevron";
 import { PremiumPreview } from "@/src/features/profile/settings/PremiumUI";
@@ -417,6 +418,7 @@ export function CreateHome({
           ))}
         </View>
         {search}
+        {!userId && !family && source === "Browse" && <SectionHint templates />}
         {source === "My Templates" && !!userId && <PremiumPreview kind="Beacon" />}
         {source === "My Templates" ? (
           <>

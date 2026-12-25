@@ -1,3 +1,5 @@
+import { MapIdeas, type IdeaSelection } from "../BeaconIdeas";
+import { cityIdeas } from "../ideaCatalog";
 import { recordRewardDiscovery } from "@/src/features/beacons/rewardLooks";
 import { SurprisePreviewActions } from "../SurprisePreviewActions";
 import {
@@ -63,6 +65,7 @@ import {
   CloudFog,
   CloudRain,
   CloudLightning,
+  Sparkles as IdeaIcon,
   Snowflake,
   Layers,
   Globe2,
@@ -1575,13 +1578,21 @@ export default function MapScreen() {
   const ordinaryPlanning = useMemo(() => ordinaryPlanningEnabled
     ? ordinaryPlanningPoints(data, userId, now) : [],
   [ordinaryPlanningEnabled, data, userId, now]);
+  const [idea, setIdea] = useState<IdeaSelection | null>(null);
+  const ideaDay = Math.floor(now / 86400000);
   const visibleContextPoints = useMemo<MapContextPoint[]>(() => {
     if (activeContext) return contextPoints;
     const planning = viewport
       ? ordinaryPlanning.filter((point) => coordinateInBounds(point, viewport.bounds))
       : [];
-    return [...contextPoints, ...publicPoints, ...planning];
-  }, [contextPoints, activeContext, publicPoints, ordinaryPlanning, viewport]);
+    const suggested = ordinaryPlanningEnabled && viewport && !planning.length &&
+      !publicPoints.some((p) => coordinateInBounds(p, viewport.bounds)) &&
+      !mapLocations.some((p) => p.latitude != null && p.longitude != null && coordinateInBounds({ latitude: p.latitude, longitude: p.longitude }, viewport.bounds)) &&
+      !safePlaces.some((p) => validPhysicalPlace(p) && coordinateInBounds({ latitude: p.latitude!, longitude: p.longitude! }, viewport.bounds))
+      ? cityIdeas(viewport, mapSize.width, mapSize.height, ideaDay) : [];
+    return [...contextPoints, ...publicPoints, ...planning, ...suggested];
+  }, [contextPoints, activeContext, publicPoints, ordinaryPlanning, viewport, ordinaryPlanningEnabled,
+    mapLocations, safePlaces, mapSize.width, mapSize.height, ideaDay]);
   const planningPin = planningPinSelection?.viewer === userId
     ? visibleContextPoints.find((point) => point.id === planningPinSelection?.id && point.threadId)
     : undefined;
@@ -2284,8 +2295,9 @@ export default function MapScreen() {
     setCompassSheetOpen(false);
   }
 
-  function handleViewportChange(next: MapViewport, userMoved = true) {
+  function handleViewportChange(next: MapViewport, userMoved = true, initial = false) {
     setViewport(next);
+    if (initial) return;
     if (userMoved) {
       cancelSurprise();
       surpriseCycle.reset();
@@ -2972,6 +2984,10 @@ export default function MapScreen() {
             contextPaths={contextPaths}
             onContextPoint={(point) => {
               if (pickMode) return;
+              if (point.ideaRecipe) {
+                setIdea({ city: point.ideaCity, recipe: point.ideaRecipe });
+                return;
+              }
               if (point.publicBeaconId) {
                 choosePublicBeacon(point.publicBeaconId);
                 return;
@@ -3195,6 +3211,7 @@ export default function MapScreen() {
           />
         ) : null}
 
+        {idea && <MapIdeas selection={idea} close={() => setIdea(null)} />}
         <SocialDirectorySummaryPreview
           summary={selectedDirectory}
           visible={!!selectedDirectory}
@@ -3962,9 +3979,19 @@ export default function MapScreen() {
               position: "absolute",
               right: Math.max(insets.right + 12, 16),
               bottom: insets.bottom + tokens.layout.tabBarHeight + 6,
+              flexDirection: "row", alignItems: "center", gap: 8,
               zIndex: 21,
             }}
           >
+            {!activeContext && !planningPin && !selectedPlace && (
+              <Pressable accessibilityRole="button" accessibilityLabel="Suggested Beacons" onPress={() => setIdea({})}
+                style={({ pressed }) => ({ minHeight: 44, paddingHorizontal: 12, flexDirection: "row", gap: 6,
+                  alignItems: "center", borderRadius: 12, backgroundColor: colors.white, borderColor: colors.line, borderWidth: 1,
+                  opacity: pressed ? 0.7 : 1 })}>
+                <IdeaIcon size={17} color={colors.green} />
+                <Text style={{ color: colors.green, fontWeight: "600", fontSize: 14 }}>Beacon ideas</Text>
+              </Pressable>
+            )}
             <MapControl label="Choose a place" onPress={startPickingLocation}>
               <MapPinPlus size={21} color={colors.green} />
             </MapControl>

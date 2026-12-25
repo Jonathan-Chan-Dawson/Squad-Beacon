@@ -102,7 +102,7 @@ Future iOS Universal Links/Android App Links can use this same HTTPS route once 
 - Temporary location sharing to selected accepted friends; up to four hours, only latest point, five-minute freshness, explicit stop.
 - Supabase schema, RLS and transactional commands; generic realtime inbox notifications plus fresh authorized snapshots every 15 seconds.
 - Durable push queue, retries, Expo ticket receipts, device-token cleanup, quiet hours, habit/activity reminders, SQL cleanup schedules.
-- In-app privacy/community text and public support-page draft.
+- In-app privacy and community guidance, plus [public support, safety and account deletion pages](docs/STORE_RELEASE.md).
 
 Premium, paid subscriptions, ads, points, stranger discovery, recurring events, calendar integration and challenges remain deferred as agreed. All pilot features are free.
 
@@ -120,7 +120,7 @@ Notification handling and native contacts setup: [docs/NOTIFICATIONS.md](docs/NO
 8. After an operator account finishes onboarding, appoint a moderator from the trusted SQL editor:
    `update private.accounts set moderator=true where id='OPERATOR_AUTH_USER_UUID';`
    The role is never editable by clients. The moderator’s Profile shows the safety inbox.
-9. Set `EXPO_PUBLIC_SUPPORT_EMAIL`. Replace the public support draft with the operator’s reviewed privacy policy, contact information, providers, retention details, and community standards before distribution.
+9. Review the [store release checklist](docs/STORE_RELEASE.md). Keep `EXPO_PUBLIC_SUPPORT_EMAIL` and the public pages in sync.
 
 The existing Vercel project hosts the web build; see [account-email rollout evidence](docs/AUTH_EMAIL_LINKS_VALIDATION.md). Paid provider accounts, custom SMTP credentials and store listings require separate setup. Application deployments do not automatically apply database migrations.
 

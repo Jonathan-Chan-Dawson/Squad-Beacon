@@ -11,7 +11,11 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   slug: 'Squad-Beacon',
   userInterfaceStyle: 'automatic',
   ios: { ...config.ios, bundleIdentifier: 'com.squadbeacon.app',...(links.apple ? {associatedDomains:[...new Set([...(config.ios?.associatedDomains ?? []),`applinks:${links.host}`])]} : {}) },
-  android: { ...config.android, package: 'com.squadbeacon.app',...(links.android ? {intentFilters:[...(config.android?.intentFilters ?? []),{action:'VIEW',autoVerify:true,category:['BROWSABLE','DEFAULT'],data:[{scheme:'https',host:links.host,pathPrefix:'/g/'}]}]} : {}) },
+  android: { ...config.android,
+    blockedPermissions: [...new Set([...(config.android?.blockedPermissions ?? []),
+      "android.permission.WRITE_CONTACTS", "android.permission.RECORD_AUDIO", "android.permission.CAMERA",
+      "android.permission.ACCESS_BACKGROUND_LOCATION"])],
+    package: 'com.squadbeacon.app',...(links.android ? {intentFilters:[...(config.android?.intentFilters ?? []),{action:'VIEW',autoVerify:true,category:['BROWSABLE','DEFAULT'],data:[{scheme:'https',host:links.host,pathPrefix:'/g/'}]}]} : {}) },
   plugins: [
     ...(config.plugins ?? []),
     [
@@ -37,7 +41,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     [
       'expo-image-picker',
       {
-        photosPermission: 'Choose a photo for your Squad Beacon profile.',
+        photosPermission: 'Choose photos or videos for your profile, Beacon icons and shared memories.',
         cameraPermission: false,
         microphonePermission: false,
       },

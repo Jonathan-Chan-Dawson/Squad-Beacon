@@ -4,10 +4,11 @@ import { Action, Screen, Txt, useTheme } from "@/src/shared/ui";
 export default function Legal() {
   const { styles } = useTheme();
 
-  const support = process.env.EXPO_PUBLIC_SUPPORT_EMAIL;
+  const support = process.env.EXPO_PUBLIC_SUPPORT_EMAIL?.trim() || "jon.dawson.world@gmail.com";
+  const site = process.env.EXPO_PUBLIC_AUTH_ORIGIN?.trim().replace(/\/$/, "") || "https://squad-beacon.vercel.app";
   return (
     <Screen
-      title="Your trust comes first."
+      title="Privacy & support"
       eyebrow="PRIVACY & COMMUNITY"
       create={false}
     >
@@ -29,8 +30,7 @@ export default function Legal() {
         <Text style={styles.h2}>Your choices</Text>
         <Txt>
           Choose who sees each beacon. Stop location sharing at any time. Block
-          accounts and report concerns from a profile or activity. Delete your
-          account in Profile.
+          accounts and report concerns from a profile or activity. To delete your account, open Profile, then Settings and choose Delete account under Account.
         </Txt>
         <Txt>
           Deleted accounts lose their app data. Safety reports are retained for
@@ -55,22 +55,16 @@ export default function Legal() {
       </View>
       <View style={styles.card}>
         <Text style={styles.h2}>Support & safety reports</Text>
-        {support ? (
-          <Action
-            title={support}
-            secondary
-            run={() => Linking.openURL("mailto:" + support)}
-          />
-        ) : (
-          <Txt>
-            Operator support contact must be configured before a public pilot.
-            In-app reports are available to the appointed moderation team.
-          </Txt>
-        )}
-        <Txt muted>
-          These pilot disclosures must be reviewed and completed with operator
-          and provider details before public distribution.
-        </Txt>
+        <Action title={support} secondary run={() => Linking.openURL("mailto:" + support)} />
+        <Txt muted>Never send a password or sign-in code. For account deletion, use your registered email address.</Txt>
+        {[
+          ["Privacy policy", "/privacy"],
+          ["Support", "/support"],
+          ["Community & child safety", "/safety"],
+          ["Request account deletion", "/delete-account"],
+        ].map(([title, path]) => (
+          <Action key={path} title={title} secondary run={() => Linking.openURL(site + path)} />
+        ))}
       </View>
     </Screen>
   );

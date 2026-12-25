@@ -1,136 +1,103 @@
-import { BeaconMark } from "@/src/shared/BeaconMark";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { router } from "expo-router";
-import { Pressable, Text, View } from "react-native";
-import Animated, {
-  FadeInUp,
-  FadeIn,
-  ReduceMotion,
-} from "react-native-reanimated";
-import { X } from "lucide-react-native";
-import { Button, IconButton, useTheme } from "@/src/shared/ui";
-import { BeaconCardArtwork } from "../beacons/components/BeaconCardArtwork";
-import {
-  finishVisitorWelcome,
-  noteVisitorWelcomeSeen,
-  visitorWelcomeHandled,
-} from "./visitorEntry";
+import { Pressable, Text, View, useWindowDimensions } from "react-native";
+import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, Rect, Stop } from "react-native-svg";
+import Animated, { FadeIn, ReduceMotion } from "react-native-reanimated";
+import { ArrowRight, Radio, X } from "lucide-react-native";
+import { useTheme } from "@/src/shared/ui";
+import { enableGuestTips, finishVisitorWelcome, noteVisitorWelcomeSeen, visitorWelcomeHandled } from "./visitorEntry";
 
-const appear = FadeIn.duration(180).reduceMotion(ReduceMotion.System);
-const arrive = FadeInUp.delay(120)
-  .duration(320)
-  .reduceMotion(ReduceMotion.System);
-const meet = FadeIn.delay(320).duration(360).reduceMotion(ReduceMotion.System);
+function Evening() {
+  const id = useId().replace(/[^a-zA-Z0-9]/g, "");
+  return (
+    <View pointerEvents="none" aria-hidden style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: 186 }}>
+      <Svg width="100%" height="100%" viewBox="0 0 400 186" preserveAspectRatio="xMidYMax slice">
+        <Defs>
+          <LinearGradient id={id} x1="0" x2="0" y1="0" y2="1">
+            <Stop offset="0" stopColor="#192247" /><Stop offset=".5" stopColor="#534E98" />
+            <Stop offset=".8" stopColor="#EC998D" /><Stop offset="1" stopColor="#FADEAD" />
+          </LinearGradient>
+        </Defs>
+        <Rect width="400" height="186" fill={"url(#" + id + ")"} />
+        <Circle cx="303" cy="115" r="35" fill="#FFDBB1" />
+        <Path d="M0 102 Q45 86 96 110 T195 120 Q260 95 319 129 T421 91 V186 H0Z" fill="#665A88"/>
+        <Path d="M0 158V72H18V91H26V109H43V57H49V48H55V23H57V48H66V57H70V81H76V105H84V120H94V94H112V131H135V110H149V142H181V126H195V142H230V132H242V148H400V186H0" fill="#303663"/>
+        <Path d="M0 139H20V117H34V128H48V145H91V125H99V136H126V145H156V158H400V186H0" fill="#151D39"/>
+        {[12, 42, 78, 95, 118, 139, 168].map((x,i) => <Rect key={x} x={x} y={i % 2 ? 149 : 153} width={4} height={2} fill="#FFCCA2" />)}
+        <Path d="M0 160H400V186H0Z" fill="#283059"/>
+        <Path d="M243 162h91m-50 4h38m-56 3h53m-25 4h20m-44 6h33" stroke="#F3B5AB" strokeWidth="1.5" opacity=".8" />
+        <Path d="M400 122 Q356 127 319 147 Q275 157 198 163 L400 169Z" fill="#151D39" />
+        {[17,32,49].map((radius,i) => <Ellipse key={radius} cx={198} cy={159} rx={radius} ry={radius/5} stroke="#76F7D9" strokeWidth={1.6} opacity={1-i*.26}/>)}
+        <Path d="M198 156L185 94H211Z" fill="#9AFBE3" opacity=".38"/>
+        <Circle cx={198} cy={94} r={23} fill="#182345" stroke="#8DFADF" strokeWidth={2} />
+        <Path d="M188 91h15v6q0 6-7 6h-1q-7 0-7-6zM203 92q9 0 1 6m-11-11v-3m5 3v-3" fill="none" stroke="#ABFFEB" strokeWidth={2} strokeLinecap="round"/>
+      </Svg>
+    </View>
+  );
+}
 
 export function VisitorInvitation() {
-  const { styles, tokens, semanticColors: colors } = useTheme();
+  const { semanticColors: colors } = useTheme();
+  const { width } = useWindowDimensions();
   const [show, setShow] = useState(() => !visitorWelcomeHandled());
-  useEffect(() => {
-    if (show) noteVisitorWelcomeSeen();
-  }, [show]);
+  useEffect(() => { if (show) noteVisitorWelcomeSeen(); }, [show]);
   function dismiss() {
     finishVisitorWelcome();
     setShow(false);
   }
-  const signIn = (
-    <Pressable
-      accessibilityRole="button"
-      onPress={() => {
-        dismiss();
-        router.push("/auth/sign-in");
-      }}
-      style={{ minHeight: 44, paddingHorizontal: 12, justifyContent: "center" }}
-    >
-      <Text
-        style={{
-          ...tokens.type.secondary,
-          fontWeight: "600",
-          color: colors.accent,
-        }}
-      >
-        Sign in
-      </Text>
-    </Pressable>
-  );
-  if (!show)
-    return (
-      <View style={styles.between}>
-        <Text style={[styles.muted, { flex: 1 }]}>
-          Make plans with your people
-        </Text>
-        {signIn}
-      </View>
-    );
-  return (
-    <View testID="visitor-invitation" style={[styles.card, { gap: 12 }]}>
-      <View style={{ flexDirection: "row", alignItems: "flex-start" }}>
-        <Text
-          accessibilityRole="header"
-          style={[tokens.type.title, { color: colors.textPrimary, flex: 1 }]}
-        >
-          See who’s free.{"\n"}Make a plan.
-        </Text>
-        <IconButton label="Dismiss introduction" onPress={dismiss}>
-          <X color={colors.textSecondary} size={18} />
-        </IconButton>
-      </View>
-      <Animated.View
-        entering={appear}
-        style={{
-          backgroundColor: colors.surfaceRaised,
-          padding: 16,
-          gap: 12,
-          borderRadius: 14,
-          overflow: "hidden",
-        }}
-      >
-        <BeaconCardArtwork category="Social" variant="Orbit" integrated />
-        <View style={styles.row}>
-          <Animated.View entering={arrive}><BeaconMark size={42} /></Animated.View>
-          <Text style={[styles.muted, { flex: 1 }]}>Example Beacon</Text>
-        </View>
-        <Text style={styles.h2}>Saturday lakefront walk</Text>
-        <View style={styles.row}>
-          <Animated.View entering={meet} accessible={false} style={styles.row}>
-            {["M", "J"].map((name, i) => (
-              <View
-                key={name}
-                style={{
-                  marginStart: i ? -14 : 0,
-                  backgroundColor: i ? colors.primary : colors.success,
-                  width: 30,
-                  height: 30,
-                  borderRadius: 15,
-                  borderWidth: 2,
-                  borderColor: colors.surfaceRaised,
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <Text
-                  style={{
-                    color: i ? colors.onPrimary : colors.surface,
-                    fontWeight: "600",
-                  }}
-                >
-                  {name}
-                </Text>
-              </View>
-            ))}
-          </Animated.View>
-          <Text style={[styles.muted, { flex: 1 }]}>10 AM · 2 going</Text>
-        </View>
-      </Animated.View>
-      <View style={[styles.row, { flexWrap: "wrap" }]}>
-        <Button
-          title="Explore Beacons"
-          onPress={() => {
-            dismiss();
-            router.push("/browse-beacons");
-          }}
-        />
-        {signIn}
-      </View>
+  if (!show) return (
+    <View testID="guest-landing" style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+      <Radio size={22} color={colors.accent} />
+      <Text style={{ flexGrow: 1, fontSize: 17, fontWeight: "700", color: colors.textPrimary }}>Squad Beacon</Text>
+      <Pressable accessibilityRole="button" onPress={() => router.push("/auth/sign-in")}
+        style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 6 }}>
+        <Text style={{ color: colors.accent, fontWeight: "600" }}>Sign in</Text>
+      </Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel="Create account"
+        onPress={() => router.push({ pathname: "/auth/sign-in", params: { mode: "create" } })}
+        style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 14, borderRadius: 12, backgroundColor: colors.accent }}>
+        <Text style={{ color: colors.onAccent, fontWeight: "700" }}>Join</Text>
+      </Pressable>
     </View>
+  );
+  return (
+    <Animated.View entering={FadeIn.duration(260).reduceMotion(ReduceMotion.System)}
+      testID="visitor-invitation" style={{ gap: 14 }}>
+      <View style={{ borderRadius: 24, overflow: "hidden", backgroundColor: "#192247", padding: 20, paddingBottom: width > 420 ? 208 : 162 }}>
+        <Evening />
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <Radio color="#91F5DB" size={22} />
+          <Text style={{ color: "#AEF8E7", fontSize: 16, flex: 1, fontWeight: "700" }}>Squad Beacon</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel="Dismiss introduction" onPress={dismiss}
+            style={{ width: 44, height: 44, margin: -10, alignItems: "center", justifyContent: "center" }}>
+            <X color="#D5DBF6" size={20} />
+          </Pressable>
+        </View>
+        <Text accessibilityRole="header" style={{ color: "white", fontWeight: "800", letterSpacing: -1,
+          fontSize: width < 355 ? 29 : 35, marginTop: 18 }}>
+          {"See who’s free.\nMake a plan."}
+        </Text>
+        <Text style={{ color: "#D7DBF4", fontSize: 15, lineHeight: 21, marginTop: 9 }}>
+          Send a Ping to see who’s in. Start a Beacon when you’ve picked a time.
+        </Text>
+      </View>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Create account" onPress={() => { dismiss(); router.push({ pathname: "/auth/sign-in", params: { mode: "create" } }); }}
+          style={({ pressed }) => ({ flexGrow: 2, padding: 12, minHeight: 50, borderRadius: 12, backgroundColor: colors.accent,
+            flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, opacity: pressed ? 0.7 : 1 })}>
+          <Text style={{ color: colors.onAccent, fontWeight: "700", fontSize: 15 }}>Create account</Text>
+          <ArrowRight size={18} color={colors.onAccent} />
+        </Pressable>
+        <Pressable accessibilityRole="button" onPress={() => { dismiss(); router.push("/auth/sign-in"); }}
+          style={({ pressed }) => ({ flexGrow: 1, padding: 12, minHeight: 50, borderRadius: 12, backgroundColor: colors.surfaceRaised,
+            alignItems: "center", justifyContent: "center", opacity: pressed ? 0.7 : 1 })}>
+          <Text style={{ color: colors.textPrimary, fontWeight: "600", fontSize: 15 }}>Sign in</Text>
+        </Pressable>
+      </View>
+      <Pressable accessibilityRole="button" onPress={() => { enableGuestTips(); dismiss(); router.navigate({ pathname: "/(tabs)", params: { mapDiscovery: "yes" } }); }}
+        style={{ minHeight: 44, alignItems: "center", justifyContent: "center" }}>
+        <Text style={{ color: colors.accent, fontWeight: "600" }}>Take a quick tour</Text>
+      </Pressable>
+    </Animated.View>
   );
 }

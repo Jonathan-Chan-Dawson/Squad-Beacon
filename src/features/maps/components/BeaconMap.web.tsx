@@ -158,6 +158,7 @@ export default function BeaconMap(props: MapProps) {
   const { colors, resolvedAppearance } = useTheme();
   const { categories } = useDesignTheme();
   const { data: identityData, userId: identityViewer } = useBeacon();
+  const guestAtMount = useRef(!identityViewer);
   const mapNow = useNow();
   const availabilityNow = useAvailabilityNow(nextAvailabilityExpiry(identityData.viewer_id === identityViewer ? identityData.presence : undefined, mapNow), focusedRoute);
   const now = Math.max(mapNow, availabilityNow);
@@ -256,7 +257,7 @@ export default function BeaconMap(props: MapProps) {
         zoomControl: false,
         maxZoom: MAP_MAX_ZOOM,
         tapHold: false,
-      }).setView([41.885, -87.642], 13);
+      }).setView([41.885, -87.642], guestAtMount.current && latest.current.fullScreen && !latest.current.onPick ? 9 : 13);
       map.current = m;
       L.control.scale({ position: "bottomleft" }).addTo(m);
       layer.current = L.layerGroup().addTo(m);
@@ -405,8 +406,9 @@ export default function BeaconMap(props: MapProps) {
         container.removeEventListener("touchcancel", endHold);
         container.removeEventListener("click", suppressHoldClick, true);
       };
-      const commitCamera = () => {
+      const commitCamera = (initial = false) => {
         cameraFrame = undefined;
+        if (!active || map.current !== m) return;
         updateAnchor();
         settleCameraCommand();
         const bounds = m.getBounds();
@@ -428,6 +430,7 @@ export default function BeaconMap(props: MapProps) {
               ),
             },
             gestureActive.current && !programmaticMove.current,
+            initial,
           );
         m.getContainer().classList.remove("beacon-map-moving");
         gestureActive.current = false;
@@ -436,7 +439,7 @@ export default function BeaconMap(props: MapProps) {
         setViewVersion((version) => version + 1);
       };
       m.on("moveend zoomend resize", () => {
-        if (cameraFrame == null) cameraFrame = requestAnimationFrame(commitCamera);
+        if (active && cameraFrame == null) cameraFrame = requestAnimationFrame(() => commitCamera());
       });
       m.on("click", (e) => {
         if (Date.now() < suppressClickUntil) return;
@@ -465,6 +468,8 @@ export default function BeaconMap(props: MapProps) {
           });
         }
       });
+      // Leaflet emits its initial move before the listener is attached.
+      commitCamera(true);
       setReady(true);
     });
     const resize = new ResizeObserver(() => {
@@ -1280,9 +1285,9 @@ export default function BeaconMap(props: MapProps) {
             }).addTo(decorations),
         );
       } else {
-        if (!renderedSingletonIds.has(point.id)) continue;
+        if (!point.ideaRecipe && !renderedSingletonIds.has(point.id)) continue;
         const contextKey = `context:${point.id}`;
-        const art = planningMarkerArtwork[point.planningKind ?? "ping"];
+        const art = planningMarkerArtwork[point.ideaRecipe ? "idea" : point.planningKind ?? "ping"];
         const cosmetic = beaconMapLook(point.threadId ? identityData.equipped_looks?.[point.threadId] : undefined);
         const planningSelected = selectedPlanningPointId === point.id;
         const deadlineSoon = planningDeadlineSoon(point.planningDeadline, now);
@@ -1293,7 +1298,7 @@ export default function BeaconMap(props: MapProps) {
           () => {
             const node = document.createElement("button");
             node.type = "button";
-            node.setAttribute("aria-label", `${art.label}: ${point.title}${deadlineSoon ? ", decision deadline soon" : ""}`);
+            node.setAttribute("aria-label", `${art.label}${point.ideaCity ? " in " + point.ideaCity : ""}: ${point.title}${deadlineSoon ? ", decision deadline soon" : ""}`);
             node.style.cssText = `position:relative;width:44px;height:48px;padding:0;border:0;background:transparent;color:${tintMapColor(colors.ink, art.color, 0.48)};cursor:pointer;`;
             const projection = planningProjectionDimensions(faceSize);
             appendMapProjector(node, cosmetic.beam ?? art.color, 16 + faceSize / 2 - 4, projection.height, projection.width, projection.opacity, "planning");
@@ -1313,6 +1318,12 @@ export default function BeaconMap(props: MapProps) {
               lens.append(timer);
             }
             node.append(lens);
+            if (point.showIdeaName) {
+              const label = document.createElement("span");
+              label.textContent = point.title;
+              label.style.cssText = "position:absolute;top:45px;left:50%;transform:translateX(-50%);max-width:92px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:2px 4px;border-radius:4px;color:#dbfffc;background:#102432ed;font:600 11px system-ui";
+              node.append(label);
+            }
             L.DomEvent.disableClickPropagation(node);
             node.onclick = () => markerCache.activate(contextKey);
             return L.marker([point.latitude, point.longitude], {
@@ -1322,8 +1333,8 @@ export default function BeaconMap(props: MapProps) {
               icon: L.divIcon({
                 html: node,
                 className: "beacon-marker",
-                iconSize: [88, 46],
-                iconAnchor: [44, 23],
+                iconSize: point.ideaRecipe ? [44, 48] : [88, 46],
+                iconAnchor: point.ideaRecipe ? [22, 16] : [44, 23],
               }),
             }).addTo(group);
           },

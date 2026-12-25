@@ -1,3 +1,3 @@
 Static web files
 
-- index-support.html: static web support document used by the exported web app.
+- index-support.html: support and contact information. privacy.html, safety.html and delete-account.html share trust.css and have public routes in vercel.json.

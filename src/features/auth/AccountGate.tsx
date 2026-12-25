@@ -5,6 +5,7 @@ import { accountReadiness } from "@/src/shared/accountReadiness";
 import { Action, Loading, Screen, Txt } from "@/src/shared/ui";
 import { Onboard } from "./Auth";
 import { LoginToUse } from "./LoginToUse";
+import { tutorialHandled } from "@/src/features/onboarding/visitorEntry";
 import { SectionTutorial, type Tutorial } from "@/src/features/onboarding/SectionTutorial";
 
 const InitialHome = React.createContext<boolean | null>(false);
@@ -64,7 +65,8 @@ export function AccountGate({
     return (
       <>
         {children}
-        {tutorial && !account.demo && <SectionTutorial item={tutorial} />}
+        {tutorial && focused && !account.demo && (!signedOutBrowsing || tutorialHandled("guided")) &&
+          Object.keys(params).every(key => key === "mapDiscovery") && <SectionTutorial item={tutorial} />}
       </>
     );
   }

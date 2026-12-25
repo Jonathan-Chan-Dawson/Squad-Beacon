@@ -148,7 +148,7 @@ export default function SettingsScreen() {
 
 function SettingsForm({ profile }: { profile: Profile }) {
   const { colors, styles } = useTheme();
-  const { data, userId, demo, act, signOut, session, getCurrentProfile } =
+  const { data, userId, demo, act, signOut, session, getCurrentProfile, getViewerEpoch } =
     useBeacon();
   const preferences = usePreferences();
   const reducedMotion = useReducedMotion();
@@ -1014,11 +1014,20 @@ function SettingsForm({ profile }: { profile: Profile }) {
                   requireViewer();
                   if (deleteText !== "DELETE" || !supabase || demo)
                     throw new Error("Account deletion is unavailable.");
+                  const epoch = getViewerEpoch();
+                  const token = session?.access_token;
+                  if (!token || session.user.id !== viewer) throw new Error("Please sign in again.");
                   await act("stop_location");
                   await stopDeviceLocation();
-                  const { error } =
-                    await supabase.functions.invoke("delete-account");
-                  if (error) throw error;
+                  requireViewer();
+                  if (epoch !== getViewerEpoch()) throw new Error("Sign in again to confirm deletion.");
+                  const { data: receipt, error } = await supabase.functions.invoke("delete-account", {
+                    headers: { Authorization: "Bearer " + token },
+                  });
+                  if (error || receipt?.deleted !== true) {
+                    throw new Error("Deletion could not be confirmed. Check your connection or contact support.");
+                  }
+                  if (epoch !== getViewerEpoch()) return;
                   await supabase.auth.signOut({ scope: "local" });
                 }}
               />

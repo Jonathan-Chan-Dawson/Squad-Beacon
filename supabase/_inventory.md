@@ -1,5 +1,7 @@
 Supabase database and functions
 
+- 20261225080210_account_memory_paths.sql grants only the service role access to the memory path lookup used by functions/delete-account before Auth removal.
+
 - `20261120205048_beacon_score.sql`: private award ledger, idempotent tap streams, and permission-scoped tier badge. Profile sync settles eligible post-launch rewards. Apply in order before using live Beacon Score.
 - `20261122160000_beacon_note_score.sql`: daily note publication awards and deduplicated note reaction XP.
 - `20261122160100_beacon_shop.sql`: earned Coin ledger, provisional catalog and atomic ownership unlocks. Purchases start disabled.

@@ -21,6 +21,59 @@ const summary = () => ({
   viewer_response: null,
 });
 
+test("city ideas work without an account or public results", async ({ page }) => {
+  await guest(page, { empty: true });
+  await page.setViewportSize({width:320,height:720});
+  await page.goto("/activities");
+  const ideas = page.getByTestId("suggested-beacons");
+  await expect(ideas).toBeVisible();
+  const before = await ideas.innerText();
+  await ideas.getByRole("button",{name:"Shuffle suggestions"}).click();
+  await expect.poll(() => ideas.innerText()).not.toBe(before);
+  await page.getByRole("button",{name:"Dismiss introduction"}).click();
+  await expect(page.getByTestId("guest-landing")).toBeVisible();
+  await page.screenshot({path:".expo/launch-review/return.png"});
+  await page.goto("/?mapDiscovery=yes");
+  const pins = page.getByRole("button",{name:/^Suggested Beacon in /});
+  await expect(pins.first()).toBeVisible({timeout:12000});
+  expect(await pins.count()).toBeLessThanOrEqual(14);
+  await page.screenshot({path:".expo/launch-review/map.png"});
+  await pins.first().click();
+  await expect(ideas).toBeVisible();
+  await expect(page.getByText("All templates", {exact:true})).toBeInViewport();
+  await page.screenshot({path:".expo/launch-review/sheet.png"});
+  const start = ideas.getByRole("button",{name:/^Start /}).first();
+  const title = (await start.getAttribute("aria-label"))!.slice(6);
+  await start.click();
+  await expect(page).toHaveURL(/auth\/sign-in/);
+  await enterAccount(page);
+  await expect(page.getByLabel("Activity title", {exact:true})).toHaveValue(title, {timeout:15000});
+});
+
+test("tour tips are optional, interactive and skippable at 320px", async ({page}) => {
+  await guest(page, {sectionTutorials:true});
+  await page.setViewportSize({width:320,height:650});
+  await page.goto("/activities");
+  await page.getByRole("button",{name:"Take a quick tour"}).click();
+  const dialog = page.getByRole("dialog",{name:"Welcome to the Map!"});
+  await expect(dialog).toBeVisible();
+  await page.screenshot({path:".expo/launch-review/tour.png"});
+  await dialog.getByRole("button",{name:"Close tip"}).click();
+  await page.goto("/create");
+  const example = page.getByRole("dialog",{name:"Make something happen."});
+  await example.getByRole("button",{name:"Beacon",exact:true}).click();
+  await expect(example.getByText(/Coffee at the park/)).toBeVisible();
+  await page.screenshot({path:".expo/launch-review/create.png"});
+  await example.getByRole("button",{name:"Skip all tips"}).click();
+  expect(await page.evaluate(()=>localStorage.getItem("sb.tutorial-profile.v1"))).toBe("yes");
+  await page.goto("/beacon-templates");
+  await page.getByRole("button",{name:"How templates work"}).click();
+  await expect(page.getByText(/Pick an activity to start a draft/)).toBeVisible();
+  await page.goto("/browse-beacons");
+  await page.getByRole("button",{name:"How public plans work"}).click();
+  await expect(page.getByText(/The host may need to approve/)).toBeVisible();
+});
+
 async function guest(
   page: Page,
   options: { empty?: boolean; fail?: boolean; noProfile?: boolean; sectionTutorials?: boolean } = {},
@@ -111,13 +164,20 @@ test("the first visit opens Beacons and the tours stay replayable", async ({ pag
   await expect(page).toHaveURL(/\/activities$/);
   const welcome = page.getByTestId("visitor-invitation");
   await expect(welcome).toBeVisible();
-  await welcome.getByRole("button", { name: "Dismiss introduction" }).click();
+  await page.setViewportSize({width:768,height:960});
+  await page.screenshot({path:".expo/launch-review/wide.png"});
+  await page.setViewportSize({width:320,height:720});
+  await page.screenshot({path:".expo/launch-review/welcome.png"});
+  await welcome.getByRole("button", { name: "Take a quick tour" }).click();
+  await expect(page.getByRole("dialog", {name:"Welcome to the Map!"})).toBeVisible();
+  await page.getByRole("button",{ name:"Got it" }).click();
+  await page.goto("/activities");
   await expect(page.getByTestId("home-explore-beacons").getByText("Coffee in the neighborhood")).toBeVisible();
-  await expect(page.getByTestId("saved-tools-entry")).toBeVisible();
+  await expect(page.getByTestId("saved-tools-entry")).toHaveCount(0);
+  await expect(page.getByTestId("suggested-beacons")).toBeVisible();
   await page.getByRole("tab", { name: "Map", exact: true }).click();
-  await expect(page).toHaveURL(/\/$/);
   const mapTip = page.getByRole("dialog", { name: "Welcome to the Map!" });
-  await mapTip.getByRole("button", { name: "Got it" }).click();
+  await expect(mapTip).toHaveCount(0);
   await expect(page.getByTestId("full-map-screen")).toBeVisible();
   await page.goto("/activities");
   await expect(page.getByTestId("home-explore-beacons")).toBeVisible();
@@ -132,7 +192,7 @@ test("signing in from the visitor welcome does not show a second welcome", async
   const { account } = await guest(page);
   await page.goto("/activities");
   const welcome = page.getByTestId("visitor-invitation");
-  await expect(welcome).toContainText("Saturday lakefront walk");
+  await expect(welcome).toContainText("Send a Ping");
   await welcome.getByRole("button", { name: "Sign in", exact: true }).click();
   await enterAccount(page);
   await expect(page).toHaveURL(/\/activities$/);

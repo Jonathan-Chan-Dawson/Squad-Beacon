@@ -47,7 +47,7 @@ test("new signed-out account signs in, completes only required setup and enters 
   });
   await page.goto("/activities");
   const welcome = page.getByTestId("visitor-invitation");
-  await expect(welcome).toContainText("Example Beacon");
+  await expect(welcome).toContainText("Send a Ping");
   await welcome.getByRole("button", { name: "Sign in", exact: true }).click();
   await signIn(page);
   await expect(

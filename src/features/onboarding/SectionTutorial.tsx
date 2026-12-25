@@ -1,6 +1,7 @@
-import { SignalScout } from "@/src/shared/SignalScout";
+import { BeaconMark } from "@/src/shared/BeaconMark";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
-import { Text, View } from "react-native";
+import { CircleHelp, X } from "lucide-react-native";
+import { Pressable, Text, View } from "react-native";
 import { useIsFocused } from "expo-router";
 import { Button, Txt, useTheme } from "@/src/shared/ui";
 import { Dialog } from "@/src/shared/Dialogs";
@@ -11,6 +12,7 @@ import {
   noteVisitorWelcomeSeen,
   tutorialHandled,
   finishTutorial,
+  skipSectionTips,
   visitorWelcomeHandled,
 } from "./visitorEntry";
 
@@ -19,7 +21,7 @@ export const tutorials = {
     label: "Welcome",
     title: "Welcome to Squad Beacon!",
     art: "welcome",
-    copy: "I’m Scout. Give me a “we should hang out” and I’ll help you turn it into Saturday at three.",
+    copy: "A Ping asks who’s interested. A Beacon gives everyone a time and place.",
     tips: [
       ["Explore Beacons", "Browse public activities or see them on the Map."],
       ["Your Activity", "Find your current and upcoming plans here when you’re signed in."],
@@ -29,7 +31,7 @@ export const tutorials = {
     label: "Map",
     title: "Welcome to the Map!",
     art: "discovery",
-    copy: "Discover activities and see what’s happening around you.",
+    copy: "The turquoise spark marks an idea you can host. Tap it to choose a time and place.",
     tips: [
       [
         "Beacon markers",
@@ -95,25 +97,65 @@ export const tutorials = {
 
 export type Tutorial = keyof typeof tutorials;
 
+const guestCopy: Record<Tutorial, string> = {
+  welcome: tutorials.welcome.copy,
+  map: "A turquoise spark is an idea you can host. Tap a Beacon to see a plan, or a Ping to see who’s interested.",
+  squads: "A Squad keeps one group’s plans and chat together. Sign in to start one or join your friends.",
+  profile: "Set yourself to Free when you want company. You choose who can see your status and location.",
+  create: "Tap each example to see how an idea becomes a plan. Nothing here gets sent.",
+};
+
+export function SectionHint({ templates = false }: { templates?: boolean }) {
+  const [expanded, setExpanded] = useState(false);
+  const { semanticColors: colors } = useTheme();
+  const Icon = expanded ? X : CircleHelp;
+  return <View>
+    <Pressable accessibilityRole="button" accessibilityState={{ expanded }} onPress={() => setExpanded(!expanded)}
+      style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44 }}>
+      <Icon size={17} color={colors.accent} />
+      <Text style={{ color: colors.accent, fontWeight: "600" }}>{templates ? "How templates work" : "How public plans work"}</Text>
+    </Pressable>
+    {expanded && <Txt muted>{templates ? "Pick an activity to start a draft. You can change the details and choose who gets invited before you share." : "Open a public Beacon to preview the plan. Sign in to join or request a spot. The host may need to approve you."}</Txt>}
+  </View>;
+}
+
 export function TutorialDialog({
   item,
   close,
+  automatic = false,
   visible = true,
 }: {
   item: Tutorial;
   close: () => void;
+  automatic?: boolean;
   visible?: boolean;
 }) {
-  const { styles, tokens } = useTheme();
+  const { styles, tokens, semanticColors: colors } = useTheme();
+  const [example, setExample] = useState("Ping");
   const tutorial = tutorials[item];
   return (
-    <Dialog title={tutorial.title} visible={visible} onClose={close}>
+    <Dialog closeLabel="Close tip" title={tutorial.title} visible={visible} onClose={close}>
       <View style={{ gap: tokens.space.sm }}>
         <View style={{ alignItems: "center" }}>
-          {item === "welcome" ? <SignalScout size={86} /> : <BeaconIllustration name={tutorial.art} size={62} />}
+          {item === "welcome" ? <BeaconMark size={62} /> : <BeaconIllustration name={tutorial.art} size={62} />}
         </View>
-        <Txt muted>{tutorial.copy}</Txt>
-        {tutorial.tips.length > 0 && (
+        {automatic ? (
+          <>
+            <Txt>{guestCopy[item]}</Txt>
+            {item === "create" && <>
+              <View style={{ flexDirection: "row" }}>
+                {["Ping", "Beacon"].map(name => <Pressable key={name} accessibilityRole="button"
+                  accessibilityState={{selected: name === example}} onPress={() => setExample(name)}
+                  style={{ flex: 1, minHeight: 44, alignItems: "center", justifyContent: "center",
+                    borderBottomWidth: 2, borderColor: example === name ? colors.accent : colors.border }}>
+                  <Text style={{ color: example === name ? colors.accent : colors.textSecondary }}>{name}</Text>
+                </Pressable>)}
+              </View>
+              <Txt muted>{example === "Ping" ? "Anyone up for coffee later?" : "Coffee at the park · Saturday at 10 am"}</Txt>
+            </>}
+          </>
+        ) : <Txt muted>{tutorial.copy}</Txt>}
+        {!automatic && tutorial.tips.length > 0 && (
           <View style={{ gap: tokens.space.sm }}>
             {tutorial.tips.map(([label, description]) => (
               <View key={label} style={{ gap: tokens.space.xxs, paddingVertical: 4 }}>
@@ -128,6 +170,10 @@ export function TutorialDialog({
           title={item === "welcome" ? "Let’s explore" : "Got it"}
           onPress={close}
         />
+        {automatic && <Pressable accessibilityRole="button" onPress={() => { skipSectionTips(); close(); }}
+          style={{ minHeight: 44, alignItems: "center", justifyContent: "center" }}>
+          <Text style={{ color: colors.textSecondary }}>Skip all tips</Text>
+        </Pressable>}
         {item === "welcome" && (
           <Button compact secondary title="Skip introduction" onPress={close} />
         )}
@@ -164,5 +210,5 @@ export function SectionTutorial({ item }: { item: Tutorial }) {
     }, 500);
     return () => clearTimeout(timer);
   }, [focused, hasOverlay, item, open]);
-  return <TutorialDialog item={item} close={close} visible={open && focused} />;
+  return <TutorialDialog automatic item={item} close={close} visible={open && focused} />;
 }
