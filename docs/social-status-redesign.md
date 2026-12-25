@@ -1,6 +1,6 @@
 # Beacons social status redesign
 
-Implemented order: Your Activity → Your Status → Friends Right Now → existing discovery. Four friends appear initially, expanding inline to at most 12; the full searchable selector uses a virtualized list. Availability, notes, approved Beacon participation, and authorized Pings remain independent.
+The Beacons home shows Your People. See all opens the Friends page. Availability, notes, approved Beacon participation and authorized Pings remain independent.
 
 ## Compact homepage revision
 
@@ -31,7 +31,7 @@ Status details retain full text, supported linked profile goals, expiration, exi
 
 ## Beacon discovery overhaul — October 17, 2026
 
-The homepage now orders Your Status, Your Activity, Friends Right Now, and Explore Beacons. Activity is one personal timeline container with up to two slim rows, with a My Activity link to the complete timeline. Explore has one Explore all link and one Map shortcut, capped at two current and two upcoming previews.
+The home screen provides previews of personal activity and discovery. See the [Beacons inventory](../src/features/beacons/_inventory.md) for the current layout.
 
 Homepage and Browse share editorial discovery rows: category/decoration artwork on the left, title and timing/location context on the right, authorized attendance in the upper-right, and one compact integrated action. Direct joining says “I’m In”; membership, requests, closed/full behavior, saved state, menus, and all action handlers remain intact. There is no image-presentation consent field in the current product, so Memory viewing permission is deliberately not used as permission to display cover artwork. No media or database contracts changed.
 
@@ -74,7 +74,7 @@ Quick availability explicitly targets the current record. Available and Busy pre
 
 ## Dedicated Friends page — October 17, 2026
 
-Friends Right Now now stays at four rows. A top-right people icon and View all arrow open the normal `/friends` stack page; the 12-row inline expansion and All friends bottom sheet are removed. The section heading can wrap without shrinking. `/find-friends` retains its separate discovery/invitation purpose.
+Your People offers a carousel and a list. The list shows your own card plus up to three friends. Show more expands it to six friends. See all opens the full list at `/friends`. Use `/find-friends` to discover or invite people.
 
 The Friends page has a back arrow, a mint people emblem, authorized summary counts, full-network search, the existing availability/Beacon/Favorites filters, and private-list filters. A virtualized list shares the homepage row, status detail, avatar preference, and planning controller. Existing detail sheets remain, with navigation queued until dismissal completes. Back restores the prior screen; direct entry falls back to Beacons.
 

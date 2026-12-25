@@ -6,7 +6,7 @@ Current outstanding work comes first. Completed entries retain their original va
 
 ## October 14 — Your Activity and Beacon browsing
 
-Locally implemented: the Beacons homepage has one compact featured commitment and no permanent History shortcut. Your Activity and Browse Beacons now have separate routes and datasets, compact cards, search, and chronological sections. The obsolete period tabs, pager, and inline weekly calendar were removed; legacy period links redirect to the modern destinations. Calendar scheduling remains available from the homepage header.
+Locally implemented: the Beacons homepage has one compact featured commitment and no permanent History shortcut. Plans and Calendar open tabs in Your Activity. Browse Beacons has its own route and discovery dataset. The obsolete period tabs, pager, and inline weekly calendar were removed; legacy period links redirect to the modern destinations. Calendar scheduling remains available from the homepage header.
 
 Past Experiences collapses inline when current/upcoming commitments exist, otherwise reveals three recent entries. Search finds older history even while collapsed; Show More requests twenty additional records. Canceled, completed, and elapsed commitments have distinct labels. Existing detail, memories, tools, and Repeat flows remain the entry points for Beacon content.
 
@@ -18,10 +18,10 @@ Validation: TypeScript, zero-warning ESLint, and web export passed. All 378 app/
 
 ### P0 — Deploy backend and Routine scheduler
 
-- Current: organization/Routine/Space migrations are local only; hosted accounts require the new contracts.
+- Review the target environment’s migration history and scheduler configuration before deployment. This checkpoint records local work only.
 - Dependency: operator approval and actual remote/scheduler configuration.
 - Files: `supabase/migrations/202610040001_organization_audience_type.sql`, `202610040002_organizations_group_chat.sql`, `202610040003_plan_routines.sql`; plans inventory; README.
-- Next: apply in filename order, committing the enum migration before organization use; verify deployed RPC/snapshot access; activate the documented due-Routine scheduler. No remote migration/deployment performed here.
+- After approval, apply only missing migrations in filename order. Commit the enum migration before organization use. Verify deployed RPC and snapshot access and check the due-Routine scheduler against the README.
 
 ### P0 — Native widgets, map and push acceptance
 
@@ -133,7 +133,7 @@ Latest remaining boundaries: public decision discovery needs an authorized proje
 
 ### CARTO key wiring and centered web Beacon ripple - 2026-10-13
 
-- Existing web CARTO light/dark styles and attribution are retained. `app.config.ts` reads the actual value from the exact environment variable `CARTO_BASEMAPS_API_KEY` into `extra.cartoBasemapsApiKey`; the web renderer passes that value to the tile URL as an encoded `key` query parameter. No key value was printed, and tests use only a dummy value. Native providers are unchanged.
+- Existing web CARTO light/dark styles and attribution are retained. `app.config.ts` reads the actual value from the exact environment variable `EXPO_PUBLIC_CARTO_BASEMAPS_API_KEY` into `extra.cartoBasemapsApiKey`; the web renderer passes that value to the tile URL as an encoded `key` query parameter. No key value was printed, and tests use only a dummy value. Native providers are unchanged.
 - The web Beacon ripple now belongs to the visible badge face, rather than the whole marker button. Percentage centering and explicit border-box halo dimensions account for badge borders, zoomed-out dots, time chips and selected scaling; Leaflet anchors, click targets and reduced-motion behavior are retained. Friend markers remain without a Beacon ripple.
 - Validation: 25 focused basemap/cluster/discovery unit tests passed; typecheck and targeted zero-warning lint passed. One Chrome geometry fixture using the actual marker factory/stylesheet passed eight dot/full, chip/no-chip and selected/unselected variants, three animation times per variant, click handling and reduced motion. Existing local preview was reused; no export, build, actual API-key tile request or full-suite rerun was performed. This verifies fixture geometry, not live provider or native acceptance.
 

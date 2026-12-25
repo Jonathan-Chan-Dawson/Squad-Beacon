@@ -1,5 +1,7 @@
 # Squad Beacon release review
 
+For the most recent local measurements, see [Follow-up for master](#follow-up-for-master). Use the [device checklist](DEVICE_ACCEPTANCE.md) for phone testing and the [store checklist](STORE_RELEASE.md) for submission.
+
 Local checkout on master at 21eb685c, Node 24.19.0. The supplied Astra playbook was untracked at intake. No deployment, service activation, external messaging or purchases in this review. Older reports describe past builds.
 
 ## Priorities and boundaries
