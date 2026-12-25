@@ -53,8 +53,8 @@ Validation: TypeScript, zero-warning ESLint, and web export passed. All 378 app/
 
 ### P1 — Discovery/search/filter coverage
 
-- Current: authorized map places, Beacons, people/chats, recipes and library searchable. Google Places Text Search is implemented through an authenticated, rate-limited server proxy but awaits operator configuration/deployment. There is no anonymous public feed.
-- Dependency: public server projection/pagination; Google server credentials/deployment and the remaining web/iOS map-provider choice.
+- Signed-in place searches use the authenticated, rate-limited places-search function. Guests can browse public Beacons separately.
+- Verify the deployed function and platform configuration against the [provider setup](supabase/functions/places-search/README.md).
 - Files: discovery feature, MapScreen, shared search/AudiencePicker, OrganizationDirectory.
 - Next: organization/private-list/audience search over visible fields first. Design external/anonymous discovery separately; map visibility never grants profile/GPS access. Public/Open/Time/Momentum filters need explicit semantics.
 
@@ -91,7 +91,7 @@ Validation: TypeScript, zero-warning ESLint, and web export passed. All 378 app/
 | Public reach and notification targets | Local/Wider reach must be independent of join mode and audience; no nearby broadcast. Explicit notification target schema/validation remains separate work. | P1 |
 | Social-first multi-source filters and structured category refinements | Current audience/category/time filters exist. Add OR-based source filters and only refinements backed by real fields; never infer cuisine/skill from descriptions. | P1 |
 | Organization announcements and fine-grained Squad roles/settings | Shared Owner/Co-owner/Admin/Elder/Member hierarchy and policy settings are implemented for all three community types. Elder organizes but cannot moderate or escalate roles. Announcement feeds and ownership-transfer workflows remain separate work. | P1 (announcements/transfer) |
-| Search/provider native acceptance | Configure Places API (New), server secret/origins, billing quotas and deploy; validate Google attribution and map-provider choice on Android/iOS/web. | P0 |
+| Search/provider native acceptance | Verify Google Places credentials, quotas and attribution on Android. Check Photon results and OpenStreetMap attribution on web and iOS. | P0 |
 
 Latest remaining boundaries: public decision discovery needs an authorized projection and anchor contract; DM-associated Pings, structured chat/system messages, Voice and music playback need integration contracts. PlanStep module persistence, ownership transfer/archive workflows, optional creation policies, and full roster pagination remain outstanding. Hosted migration deployment and real-account/native-device acceptance remain required.
 
@@ -284,13 +284,13 @@ Later completed entries take precedence over older presentation descriptions, in
 
 ### Part 2 and Part 3 reconciliation
 
-The subsequently supplied Final Product Architecture brief (Part 2) and Map/Discovery brief (Part 3) extend this ledger. A document proposal is not an instruction to expose private data or fabricate unfinished features. Direct user choices take precedence: profiles remain Public by default, utilities stay in Past, worldwide search uses the user's Google Places key, and fresh installs start in Midnight/Dark.
+The subsequently supplied Final Product Architecture brief (Part 2) and Map/Discovery brief (Part 3) extend this ledger. A document proposal is not an instruction to expose private data or fabricate unfinished features. Direct user choices take precedence: profiles remain Public by default, utilities stay in Past, and fresh installs start in Midnight/Dark.
 
 - Chats: two primary sections, Chats and Communities. Existing planning records power compact Needs your response cards and Interested/Maybe/Pass actions; Squad prompts jump to the exact canonical card in chat. Other invitations/decisions remain reachable in a secondary sheet. Search and filters appear only when requested; a contextual plus starts messages, Squads, friend requests or Spaces. Avatar/name opens the matching preview; the rest of the row opens chat.
 - Spaces: independent lightweight hubs containing linked Squads, with creation, invitations, membership hierarchy and settings. Organizations and Squads do not require a Space. A link never enrolls someone in a Squad or grants access to private chat, profiles or location. Local migration `202610040006_spaces.sql` must be applied for hosted accounts.
 - Appearance: each palette needs independently selectable Light/Dark/Device behavior, persisted per device; legacy saved palettes keep their former appearance. Status bar follows resolved appearance, not palette name.
 - Exploration: a shared area/query/filter context connects Map and Upcoming. The Map has a compact search/Compass header, inline quick filters, progressive advanced sections with a sticky result action, separate map options, and one Sharing/My Beacon control. Search this area follows user gestures without snapping the camera. Past ignores geographic browsing. Search/pan changes do not start Sonar, grant profile access, or enroll anyone in groups.
-- Google Places: server-only key, authenticated explicit query, bounded response, quota guard and no durable query/result cache. Operator setup is documented in `supabase/functions/places-search/README.md`. No key, billing change or remote deployment has been performed. Google Places results cannot be plotted on existing OSM/Apple maps; Google-map migration versus separate results is awaiting the user's choice.
+- Android uses Google Places with a server-only key. Web and iOS use Photon. Both providers handle explicit queries with bounded results and no durable query or result cache.
 - Public discovery: safe summaries must be separate from full authorized snapshots. Backend opt-in/join work is restricted to private/friends/list Beacons in this tranche; Squad/Organization public publishing stays unavailable until narrow per-Beacon provenance and revocation are permission-tested. Discovery is not a notification audience or group membership grant.
 
 ### Historical verification
