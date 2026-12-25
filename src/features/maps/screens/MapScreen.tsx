@@ -1,5 +1,5 @@
-import { MapIdeas, type IdeaSelection } from "../BeaconIdeas";
-import { cityIdeas } from "../ideaCatalog";
+import { MapIdeaPreview } from "../BeaconIdeas";
+import { areaIdea, cityIdeas, ideaFocusZoom, nextIdea } from "../ideaCatalog";
 import { recordRewardDiscovery } from "@/src/features/beacons/rewardLooks";
 import { SurprisePreviewActions } from "../SurprisePreviewActions";
 import {
@@ -280,7 +280,7 @@ function validPhysicalPlace(
 export default function MapScreen() {
   const mapIsFocused = usePathname() === "/";
   const [askGroupViewerKey, setAskGroupViewerKey] = useState<string | null>(null);
-  const [planningPinSelection, setPlanningPinSelection] = useState<{ viewer: string | null; id: string } | null>(null);
+  const [planningPinSelection, setPlanningPinSelection] = useState<{ viewer: string | null; id: string; idea?: MapContextPoint } | null>(null);
   const { colors, styles } = useTheme();
   const { showAvatars } = usePreferences();
   const reducedMotion = useReducedMotion();
@@ -1578,23 +1578,30 @@ export default function MapScreen() {
   const ordinaryPlanning = useMemo(() => ordinaryPlanningEnabled
     ? ordinaryPlanningPoints(data, userId, now) : [],
   [ordinaryPlanningEnabled, data, userId, now]);
-  const [idea, setIdea] = useState<IdeaSelection | null>(null);
+  const selectedIdea = planningPinSelection?.viewer === userId && ordinaryPlanningEnabled &&
+    !selected && !person && !selectedPublic && !pulsePlace && !searchOverlayOpen && !clusterActivityIds &&
+    !optionsOpen && !advancedFiltersOpen && !contextPoint && mapIsFocused
+    ? planningPinSelection?.idea : undefined;
   const ideaDay = Math.floor(now / 86400000);
   const visibleContextPoints = useMemo<MapContextPoint[]>(() => {
     if (activeContext) return contextPoints;
     const planning = viewport
       ? ordinaryPlanning.filter((point) => coordinateInBounds(point, viewport.bounds))
       : [];
-    const suggested = ordinaryPlanningEnabled && viewport && !planning.length &&
-      !publicPoints.some((p) => coordinateInBounds(p, viewport.bounds)) &&
-      !mapLocations.some((p) => p.latitude != null && p.longitude != null && coordinateInBounds({ latitude: p.latitude, longitude: p.longitude }, viewport.bounds)) &&
-      !safePlaces.some((p) => validPhysicalPlace(p) && coordinateInBounds({ latitude: p.latitude!, longitude: p.longitude! }, viewport.bounds))
-      ? cityIdeas(viewport, mapSize.width, mapSize.height, ideaDay) : [];
+    const occupied: Coordinate[] = [...publicPoints, ...planning];
+    if (ordinaryPlanningEnabled && viewport && !selectedIdea) {
+      for (const p of [...mapLocations, ...safePlaces]) {
+        if (p.latitude != null && p.longitude != null && coordinateInBounds({ latitude: p.latitude, longitude: p.longitude }, viewport.bounds))
+          occupied.push({ latitude: p.latitude, longitude: p.longitude });
+      }
+    }
+    const suggested = selectedIdea ? [selectedIdea] : ordinaryPlanningEnabled && viewport
+      ? cityIdeas(viewport, mapSize.width, mapSize.height, ideaDay, occupied) : [];
     return [...contextPoints, ...publicPoints, ...planning, ...suggested];
   }, [contextPoints, activeContext, publicPoints, ordinaryPlanning, viewport, ordinaryPlanningEnabled,
-    mapLocations, safePlaces, mapSize.width, mapSize.height, ideaDay]);
+    mapLocations, safePlaces, mapSize.width, mapSize.height, ideaDay, selectedIdea]);
   const planningPin = planningPinSelection?.viewer === userId
-    ? visibleContextPoints.find((point) => point.id === planningPinSelection?.id && point.threadId)
+    ? selectedIdea ?? visibleContextPoints.find((point) => point.id === planningPinSelection?.id && point.threadId)
     : undefined;
   const nearbyPlanningPoints = useMemo(() => clusterActivityIds && clusterPersonIds
     ? visibleContextPoints.filter((point) => point.threadId && !point.activityId && clusterPlanningIds.includes(point.id))
@@ -1635,8 +1642,23 @@ export default function MapScreen() {
     nearbyPlanningPoints,
   ]);
 
+  function openIdea(point: MapContextPoint) {
+    if (!ordinaryPlanningEnabled || !point.ideaRecipe || !viewport || selectedIdea?.id === point.id) return;
+    cancelSurprise();
+    clearRouteSelection();
+    setPulsePlace(null);
+    setContextPoint(null);
+    setPlaceSearchOpen(false);
+    openPlanningPin(point);
+    setControlCommand(previous => ({
+      kind: "focus", coordinates: [{ latitude: point.latitude, longitude: point.longitude }],
+      zoom: ideaFocusZoom(viewport.zoom), animate: true, durationMs: 320,
+      revision: (previous?.revision ?? 0) + 1,
+    }));
+  }
+
   function openPlanningPin(point: MapContextPoint) {
-    if (pickMode || !point.threadId || !visibleContextPoints.some((row) => row.id === point.id)) return;
+    if (pickMode || (!point.ideaRecipe && (!point.threadId || !visibleContextPoints.some((row) => row.id === point.id)))) return;
     closePopovers();
     setSelected(null);
     setPerson(null);
@@ -1645,7 +1667,8 @@ export default function MapScreen() {
     setClusterActivityIds(null);
     setClusterPersonIds(null);
     setClusterPlanningIds([]);
-    setPlanningPinSelection({ viewer: userId, id: point.id });
+    setPlanningPinSelection({ viewer: userId, id: point.id,
+      idea: point.ideaRecipe ? { ...point, showIdeaName: false } : undefined });
     setMapAnchor(null);
   }
 
@@ -2298,6 +2321,10 @@ export default function MapScreen() {
   function handleViewportChange(next: MapViewport, userMoved = true, initial = false) {
     setViewport(next);
     if (initial) return;
+    // A programmatic zoom can emit gesture events. Keep the preview tied to
+    // the pin until a pan actually takes it out of view.
+    if (userMoved && selectedIdea && !coordinateInBounds(selectedIdea, next.bounds))
+      setPlanningPinSelection(null);
     if (userMoved) {
       cancelSurprise();
       surpriseCycle.reset();
@@ -2985,7 +3012,7 @@ export default function MapScreen() {
             onContextPoint={(point) => {
               if (pickMode) return;
               if (point.ideaRecipe) {
-                setIdea({ city: point.ideaCity, recipe: point.ideaRecipe });
+                openIdea(point);
                 return;
               }
               if (point.publicBeaconId) {
@@ -3176,6 +3203,7 @@ export default function MapScreen() {
               }
             }}
             onMapTap={() => {
+              setPlanningPinSelection(null);
               if (pickMode) {
                 if (!pickingDraft && selectedPlace?.phase !== "placement")
                   cancelPicking();
@@ -3211,7 +3239,7 @@ export default function MapScreen() {
           />
         ) : null}
 
-        {idea && <MapIdeas selection={idea} close={() => setIdea(null)} />}
+
         <SocialDirectorySummaryPreview
           summary={selectedDirectory}
           visible={!!selectedDirectory}
@@ -3694,7 +3722,15 @@ export default function MapScreen() {
           </View>
         ) : null}
 
-        {mapIsFocused && planningPin && !pickMode && mapAnchor && (
+        {selectedIdea && mapAnchor && (
+          <MapIdeaPreview key={selectedIdea.id} point={selectedIdea} anchor={mapAnchor}
+            bounds={{ ...mapSize, top: headerTop + headerHeight + 12, bottom: mapBottomClearance + 8 }}
+            close={() => setPlanningPinSelection(null)}
+            shuffle={() => setPlanningPinSelection(current => current?.idea
+              ? { ...current, idea: nextIdea(current.idea) } : current)}
+          />
+        )}
+        {mapIsFocused && planningPin && !selectedIdea && !pickMode && mapAnchor && (
           <MapPlanningPreview
             key={`${userId}:${planningPin.id}`}
             point={planningPin}
@@ -3960,6 +3996,7 @@ export default function MapScreen() {
         !selected &&
         !person &&
         !selectedPublic &&
+        !planningPin &&
         !pulsePlace &&
         !optionsOpen &&
         !myBeaconsOpen &&
@@ -3983,14 +4020,11 @@ export default function MapScreen() {
               zIndex: 21,
             }}
           >
-            {!activeContext && !planningPin && !selectedPlace && (
-              <Pressable accessibilityRole="button" accessibilityLabel="Suggested Beacons" onPress={() => setIdea({})}
-                style={({ pressed }) => ({ minHeight: 44, paddingHorizontal: 12, flexDirection: "row", gap: 6,
-                  alignItems: "center", borderRadius: 12, backgroundColor: colors.white, borderColor: colors.line, borderWidth: 1,
-                  opacity: pressed ? 0.7 : 1 })}>
-                <IdeaIcon size={17} color={colors.green} />
-                <Text style={{ color: colors.green, fontWeight: "600", fontSize: 14 }}>Beacon ideas</Text>
-              </Pressable>
+            {ordinaryPlanningEnabled && viewport && !planningPin && !selectedPlace && (
+              <MapControl label="Suggested Beacons" hint="Preview an idea to host" onPress={() =>
+                openIdea(visibleContextPoints.find(point => point.ideaRecipe) ?? areaIdea(viewport.center, ideaDay))}>
+                <IdeaIcon size={21} color={colors.green} />
+              </MapControl>
             )}
             <MapControl label="Choose a place" onPress={startPickingLocation}>
               <MapPinPlus size={21} color={colors.green} />

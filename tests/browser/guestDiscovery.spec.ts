@@ -39,11 +39,17 @@ test("city ideas work without an account or public results", async ({ page }) =>
   expect(await pins.count()).toBeLessThanOrEqual(14);
   await page.screenshot({path:".expo/launch-review/map.png"});
   await pins.first().click();
-  await expect(ideas).toBeVisible();
-  await expect(page.getByText("All templates", {exact:true})).toBeInViewport();
-  await page.screenshot({path:".expo/launch-review/sheet.png"});
-  const start = ideas.getByRole("button",{name:/^Start /}).first();
-  const title = (await start.getAttribute("aria-label"))!.slice(6);
+  const preview = page.getByTestId("map-idea-preview");
+  await expect(preview).toBeVisible();
+  await expect(preview.getByRole("button",{name:"Close idea"})).toBeInViewport();
+  await expect(page.getByText("All templates", {exact:true})).toHaveCount(0);
+  const start = preview.getByRole("button",{name:/^Plan /});
+  const beforeShuffle = await start.getAttribute("aria-label");
+  await preview.getByRole("button", {name:"Try another idea"}).click();
+  await expect(start).not.toHaveAttribute("aria-label", beforeShuffle!);
+  await expect(start).toBeInViewport();
+  await page.screenshot({path:".expo/launch-review/idea.png"});
+  const title = (await start.getAttribute("aria-label"))!.slice(5);
   await start.click();
   await expect(page).toHaveURL(/auth\/sign-in/);
   await enterAccount(page);
@@ -73,6 +79,43 @@ test("tour tips are optional, interactive and skippable at 320px", async ({page}
   await page.getByRole("button",{name:"How public plans work"}).click();
   await expect(page.getByText(/The host may need to approve/)).toBeVisible();
 });
+
+for (const width of [320,390,768]) {
+  test("signed-in map ideas at " + width, async ({page}) => {
+    await page.setViewportSize({width,height:width === 320 ? 568 : 844});
+    await mockOnboardingAccount(page);
+    await page.addInitScript(w => {
+      localStorage.setItem("beacon.appearance", w === 390 ? "light" : "dark");
+      localStorage.setItem("beacon.map-device.v2", JSON.stringify({hintsSeen:3,
+        camera:{center:{latitude:41.885,longitude:-87.642},zoom:13,
+          bounds:{north:41.94,south:41.83,east:-87.59,west:-87.7}}}));
+    },width);
+    await page.goto("/activities");
+    await page.getByRole("tab",{name:"Map",exact:true}).click();
+    const pin = page.getByRole("button",{name:/^Suggested Beacon(?: in |:)/}).first();
+    await expect(pin).toBeVisible({timeout:12000});
+    await pin.click();
+    const preview = page.getByTestId("map-idea-preview");
+    await expect(preview).toBeVisible();
+    await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem("beacon.map-device.v2") ?? "{}").camera?.zoom)).toBeGreaterThan(13);
+    for (const name of [/^Plan /,/^Try another idea$/,/^Close idea$/])
+      await expect(preview.getByRole("button",{name})).toBeInViewport({ratio:0.98});
+    await page.screenshot({path:".expo/launch-review/idea"+width+".png"});
+    await preview.getByRole("button",{name:"Close idea"}).click();
+    await expect(preview).toHaveCount(0);
+    await page.getByRole("button",{name:"Suggested Beacons",exact:true}).click();
+    await expect(preview).toBeVisible();
+    if (width === 390) {
+      const start = preview.getByRole("button",{name:/^Plan /});
+      const title = (await start.getAttribute("aria-label"))!.slice(5);
+      await start.click();
+      await expect(page.getByLabel("Activity title", {exact:true})).toHaveValue(title);
+    } else {
+      await page.keyboard.press("Escape");
+      await expect(preview).toHaveCount(0);
+    }
+  });
+}
 
 async function guest(
   page: Page,

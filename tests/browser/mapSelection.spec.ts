@@ -5,31 +5,26 @@ test.beforeEach(async ({ page }) => {
   await page.routeWebSocket("**/message", () => {});
 });
 
-async function enter(page: Page, dark: boolean) {
-  await page.addInitScript((dark) => {
-    const small = innerWidth <= 320;
+async function enter(page: Page, dark: boolean, mixed = false) {
+  await page.addInitScript(({dark, mixed}) => {
     localStorage.setItem(
       "beacon.map-device.v2",
       JSON.stringify({
         hintsSeen: 3,
         camera: {
           center: {
-            latitude: small ? 41.8835 : 41.883,
-            longitude: small ? -87.6357 : -87.636,
+            latitude: mixed ? 41.8835 : 41.883,
+            longitude: mixed ? -87.6357 : -87.636,
           },
-          // At 17 the demo friends share a cluster. Keep one friend and one cluster in view.
-          zoom: small ? 16 : 17,
-          bounds: {
-            north: small ? 41.8885 : 41.888,
-            south: small ? 41.8785 : 41.878,
-            east: small ? -87.6307 : -87.631,
-            west: small ? -87.6407 : -87.641,
-          },
+          // The denser demo now groups every nearby friend at the former zoom-17 center.
+          zoom: mixed ? 16 : 17,
+          bounds: mixed ? { north: 41.8885, south: 41.8785, east: -87.6307, west: -87.6407 }
+            : { north: 41.888, south: 41.878, east: -87.631, west: -87.641 },
         },
       }),
     );
     localStorage.setItem("beacon.appearance", dark ? "dark" : "light");
-  }, dark);
+  }, {dark, mixed});
   await page.goto("/auth/sign-in");
   const demo = page.getByRole("button", { name: /Explore the demo/ });
   await expect
@@ -171,7 +166,7 @@ for (const [width, height, dark] of [
     test.setTimeout(120000);
     await page.setViewportSize({ width, height });
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await enter(page, dark);
+    await enter(page, dark, true);
     let before = await camera(page);
     // Leaflet moves the marker to its final position after the avatar loads.
     const friends = page.locator('.leaflet-container button[aria-label^="Map friend:"]');
@@ -225,7 +220,9 @@ for (const [width, height, dark] of [
 
     const cluster = await exposedMarker(
       page,
-      page.locator('[data-testid="map-constellation"][role="button"]'),
+      // At 375px this case searches a people-and-Beacons cluster, not a planning cluster.
+      page.locator('[data-testid="map-constellation"][role="button"]' +
+        (width === 375 ? ':not([aria-label*="planning items"])' : '')),
     );
     if (width === 430) {
       await cluster.focus();

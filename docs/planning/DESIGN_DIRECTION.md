@@ -1,0 +1,27 @@
+# Squad Beacon design direction
+
+Help someone answer three questions at a glance. Who’s free? What could we do? How do I join or start it?
+
+## Design for the next tap
+
+- Lead with the person, plan or place. Give the main action a short verb and a visible label. Use familiar icons for supporting actions, with accessible names.
+- Start each screen by sketching the shortest path from intent to action. Remove repeated headings, empty tools, stacked cards and filler descriptions. Use one clear focal point, aligned type and open space.
+- Draw on the look of a modern navigation instrument. Use crisp lines, small precise glyphs, a restrained glow around live signals and one strong accent per action. Preserve contrast in daylight and at night. Respect reduced motion.
+- Keep status and identity distinct. A turquoise spark is an idea, a Ping asks for interest, and a Beacon represents a plan. Pair color with shape or words.
+- Use familiar language. Prefer “Start a plan” over “Configure this suggested activity”. Keep detail available when someone asks for it.
+
+## The map is the workspace
+
+Tap a spark → zoom closer → preview the activity at the pin → start a draft. Keep the place and time up to the host. Shuffle changes the activity in place. Closing the card leaves the camera where the user put it.
+
+- Preserve real plans and people first. Suppress overlapping suggestions and exclude them from real cluster counts. Avoid implying attendance, venue availability or permission to meet.
+- Show city ideas at a distance. At neighborhood scale show at most one area idea. At street detail keep ideas available through the spark control. Respect searches, filters, focused plans and place picking.
+- Keep the preview attached to its marker. Use one clear next step. Keep controls reachable above the tab bar, away from floating controls and within safe areas.
+
+## Before shipping
+
+Check signed-out and signed-in use, light and dark, 320 px and larger phones, long titles, keyboard dismissal, screen reader names, large text and slow networks. Aim for 44–48 point touch targets around smaller artwork. Verify a tap changes the intended state once, a dismissal really dismisses, and a draft survives sign-in.
+
+## Research behind these choices
+
+[Google Maps collision priorities](https://developers.google.com/maps/documentation/javascript/examples/marker-collision-management) inform when to hide secondary pins. [Zoom-dependent clustering](https://developers.google.com/maps/documentation/javascript/marker-clustering) keeps dense maps readable. [Nielsen Norman Group on icon usability](https://www.nngroup.com/articles/icon-usability/) informs action labels. [WCAG target sizing](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html) explains the minimum and spacing exceptions. Our larger mobile target is a product choice.
