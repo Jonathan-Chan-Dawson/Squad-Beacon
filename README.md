@@ -25,6 +25,8 @@ npm start
 
 ### Android development startup
 
+Use a fresh native build after updating `react-native-screens`. We pin 4.28.0 for the [Android startup race fix](https://github.com/software-mansion/react-native-screens/pull/4413). The Expo install exception applies only while the SDK recommends 4.26.x. Revisit it on the next SDK upgrade.
+
 With a development build already installed and an emulator running (or a USB-debugging phone connected), run:
 
 ```sh
@@ -32,6 +34,8 @@ npm run start:android
 ```
 
 This starts Metro on IPv4 localhost and opens the development build through ADB. IPv4 is selected explicitly because ADB forwards to `127.0.0.1`, while Windows may otherwise bind Metro only to IPv6 `::1`. Keep the terminal running. `npm run android` builds and installs the native app when needed; `start:android` reconnects an existing build without rebuilding it.
+
+To check repeated cold starts, use a signed-out test emulator with the development build installed, Metro running and its port forwarded. Open the app once and dismiss Expo's developer tutorial if it appears. Run `node scripts/android-cold-start.cjs emulator-5554 8081 10` with the emulator serial, forwarded port and launch count. This stops the app between runs and checks for a fresh process, React startup and the welcome screen.
 
 For a physical phone over Wi-Fi, or when Metro runs in WSL, use:
 
