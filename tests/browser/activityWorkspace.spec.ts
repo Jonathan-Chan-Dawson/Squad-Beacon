@@ -1,10 +1,68 @@
 import { startDemoFromEntry } from "./demoEntry";
 import { test, expect } from "@playwright/test";
+import { DEMO_ID, makeDemo } from "@/src/shared/demo";
+import { mockOnboardingAccount } from "./onboardingAccount";
 
 test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.routeWebSocket("**/hot", () => {});
   await page.routeWebSocket("**/message", () => {});
+});
+
+test("Calendar mini cards keep long titles accessible within two lines", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  const title = "Saturday coffee and a walk along the river with the whole neighborhood photography club";
+  await mockOnboardingAccount(page, {
+    viewer: DEMO_ID, eligible: false, surveyStatus: "skipped",
+    configureSnapshot(data) {
+      const activity = makeDemo().activities.find(item => item.id === "demo-tools")!;
+      data.activities = [{
+        ...activity, title, viewer_can_access: true,
+        starts_at: "2026-12-26T17:00:00Z",
+        ends_at: "2026-12-26T18:00:00Z",
+      }];
+      data.profiles[0].onboarding_survey_status = "skipped";
+    },
+  });
+  await page.goto("/calendar?date=2026-12-26");
+  const card = page.getByRole("button", { name: new RegExp(title) });
+  await expect(card).toBeVisible();
+  const heading = card.getByText(title, { exact: true });
+  const size = await heading.evaluate(el => ({
+    lines: el.clientHeight / parseFloat(getComputedStyle(el).lineHeight),
+    clipped: el.scrollHeight > el.clientHeight,
+  }));
+  expect(size).toEqual({ lines: 2, clipped: true });
+});
+
+test("Activity toolbars stay on one row and open the right controls at 320px", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.goto("/your-activity");
+  await startDemoFromEntry(page);
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  async function checkRow(names: string[]) {
+    const boxes = await Promise.all(names.map(name => button(name).boundingBox()));
+    for (const box of boxes) {
+      expect(box!.height).toBeGreaterThanOrEqual(44);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(320);
+      expect(Math.abs(box!.y - boxes[0]!.y)).toBeLessThan(1);
+    }
+  }
+  await checkRow(["Create Beacon", "Browse Beacons"]);
+  const search = page.getByRole("textbox", { name: "Search your activities" });
+  await search.fill("coffee");
+  await button("Clear activity search").click();
+  await expect(search).toHaveValue("");
+  await page.getByRole("tab", { name: "Plans", exact: true }).click();
+  await checkRow(["+ New Plan", "Routines", "Templates"]);
+  await button("Templates").click();
+  await expect(page.getByText("Plan templates", { exact: true })).toBeVisible();
+  await button("Close").last().click();
+  await button("Squad").click();
+  await button("The training crew").click();
+  await expect(button("Squad")).toHaveAttribute("aria-pressed", "true");
+  await button("All").click();
+  await expect(button("All")).toHaveAttribute("aria-pressed", "true");
 });
 
 for (const appearance of ["light", "dark"] as const) {

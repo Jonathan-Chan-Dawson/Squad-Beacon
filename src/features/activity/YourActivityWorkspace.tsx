@@ -64,7 +64,7 @@ function Workspace({ initialTab }: { initialTab: ActivityTab }) {
             flexDirection: "row",
             alignItems: "center",
             paddingHorizontal: tokens.layout.screenGutter,
-            minHeight: 48,
+            minHeight: 54,
           }}
         >
           <Pressable
@@ -95,7 +95,6 @@ function Workspace({ initialTab }: { initialTab: ActivityTab }) {
             maxWidth: tokens.layout.contentMaxWidth,
             alignSelf: "center",
             paddingHorizontal: tokens.layout.screenGutter,
-            paddingBottom: tokens.space.sm,
           }}
         >
           <View
@@ -104,9 +103,10 @@ function Workspace({ initialTab }: { initialTab: ActivityTab }) {
             accessibilityLabel="Your Activity views"
             style={{
               flexDirection: "row",
-              alignSelf: "flex-start",
-              maxWidth: "100%",
-              gap: tokens.space.sm,
+              alignSelf: "center",
+              width: "100%",
+              maxWidth: 360,
+              justifyContent: "space-around",
             }}
           >
             {tabs.map((tab) => (

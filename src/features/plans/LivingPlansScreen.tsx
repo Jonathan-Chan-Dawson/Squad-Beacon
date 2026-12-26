@@ -2,7 +2,7 @@ import { DiscoveryBeaconCard } from "@/src/features/discovery/DiscoveryBeaconCar
 import { connectedPlanningEnabled } from "@/src/features/planning/connected";
 import { planningCreationModes } from "@/src/features/planning/PlanningKindSelector";
 import { PremiumPreview } from "@/src/features/profile/settings/PremiumUI";
-import { ActivityActionBar } from "@/src/features/activity/ActivityActionBar";
+import { ActivityActionBar, ActivityViewSwitch } from "@/src/features/activity/ActivityActionBar";
 import { GuestShareButton } from "@/src/features/sharing/GuestShareSheet";
 import {
   pendingPlanCreation,
@@ -25,7 +25,7 @@ import {
 import PlanDateField from "./PlanDateField";
 import { ConnectedPlanningActions } from "@/src/features/planning/ConnectedPlanningActions";
 import React, { useEffect, useRef, useState } from "react";
-import { View } from "react-native";
+import { View, Text } from "react-native";
 import ZonedTimeField from "@/src/features/planning/ZonedTimeField";
 import {
   Eye,
@@ -94,7 +94,7 @@ export function LivingPlansScreen() {
     viewerEpoch,
     demo,
   } = useBeacon();
-  const { styles } = useTheme();
+  const { styles, semanticColors: colors, tokens } = useTheme();
   const params = useLocalSearchParams<{
     create?: string;
     planSeed?: string;
@@ -142,6 +142,7 @@ export function LivingPlansScreen() {
         ? params.squadId!
         : "Personal",
   );
+  const [choosingSquad, setChoosingSquad] = useState(false);
   const [filter, setFilter] = useState("All");
   const [revealSequence, setRevealSequence] = useState(0);
   const [optional, setOptional] = useState(false);
@@ -150,7 +151,7 @@ export function LivingPlansScreen() {
   const [creationPending, setCreationPending] = useState(!!recovering);
   const creationLock = useRef(false);
   const now = useNow();
-  const continuing = continuePlanning(data, userId, now);
+  const availableTemplates = data.plan_templates.filter(t => t.owner_id === userId || t.squad_id === squad);
   const [date, setDate] = useState(
     typeof recovering?.payload.start_date === "string"
       ? recovering.payload.start_date
@@ -201,6 +202,10 @@ export function LivingPlansScreen() {
       (filter === "All" ||
         (filter === "Personal" ? !p.squad_id : p.squad_id === filter)),
   );
+  const continuing = plans.length > 3 && filter === "All"
+    ? continuePlanning(data, userId, now).filter(item => plans.some(plan => plan.id === item.id))
+    : [];
+  const remaining = plans.filter(plan => !continuing.some(item => item.id === plan.id));
   const creationGuard = useDraftProtection(
     creating && (!!title.trim() || !!date || creationPending),
     () => {
@@ -242,28 +247,8 @@ export function LivingPlansScreen() {
         revealSequence ? { y: 0, sequence: revealSequence } : undefined
       }
     >
-      <ContextTip name="plan" proactive />
-      <Chips
-        value={filter === "All" || filter === "Personal" ? filter : "Squad"}
-        options={["All", "Personal", "Squad"]}
-        onChange={(value) =>
-          setFilter(value === "Squad" ? (squads[0]?.id ?? "Squad") : value)
-        }
-      />
-      {filter !== "All" && filter !== "Personal" && (
-        <View style={[styles.row, { flexWrap: "wrap" }]}>
-          {squads.map((s) => (
-            <Button
-              key={s.id}
-              compact
-              secondary={filter !== s.id}
-              title={s.name}
-              onPress={() => setFilter(s.id)}
-            />
-          ))}
-        </View>
-      )}
-      <ActivityActionBar
+      <View style={{paddingTop: 6}}>
+      <ActivityActionBar toolbar
         items={[
           {
             label: "New Plan",
@@ -285,22 +270,43 @@ export function LivingPlansScreen() {
           },
         ]}
       />
-      {templates &&
-        data.plan_templates
-          .filter((t) => t.owner_id === userId || t.squad_id === squad)
-          .map((t) => (
-            <Button
-              key={t.id}
-              secondary
-              title={t.title}
-              onPress={() => {
-                if(data.is_demo || data.capabilities?.plan_editor){router.push(("/plan-editor?template="+encodeURIComponent(t.id)) as Href);return;}
-                setTemplateId(t.id);
-                setTitle(t.title);
-                setCreating(true);
-              }}
-            />
-          ))}
+      </View>
+      <ActivityViewSwitch
+        label="Plan audience"
+        value={filter === "All" || filter === "Personal" ? filter : "Squad"}
+        options={["All", "Personal", "Squad"]}
+        onChange={(value) => {
+          if (value !== "Squad") setFilter(value);
+          else if (squads.length > 1) setChoosingSquad(true);
+          else setFilter(squads[0]?.id ?? "Squad");
+        }}
+      />
+      {filter !== "All" && filter !== "Personal" && squads.length > 0 && (
+        <PlanChoice title={squads.find(s => s.id === filter)?.name ?? "Choose Squad"}
+          icon={Route} detail="Choose Squad" onPress={() => setChoosingSquad(true)} />
+      )}
+      <Sheet title="Choose Squad" visible={choosingSquad} onClose={() => setChoosingSquad(false)}>
+        {squads.map(s => <PlanChoice key={s.id} title={s.name} detail="View Plans" icon={Route}
+          selected={filter === s.id} onPress={() => {setFilter(s.id); setChoosingSquad(false);}} />)}
+      </Sheet>
+      <Sheet title="Plan templates" visible={templates} onClose={() => setTemplates(false)}>
+        {!availableTemplates.length && <Txt muted>No saved templates yet. Save a Plan as a template to reuse it here.</Txt>}
+        {availableTemplates.map(t => (
+          <PlanChoice key={t.id} icon={Sparkles} title={t.title} detail="Start a Plan"
+            onPress={() => {
+              setTemplates(false);
+              if (data.is_demo || data.capabilities?.plan_editor) {
+                router.push(("/plan-editor?template=" + encodeURIComponent(t.id)) as Href);
+                return;
+              }
+              setTemplateId(t.id);
+              setTitle(t.title);
+              setCreating(true);
+            }}
+          />
+        ))}
+      </Sheet>
+      <ContextTip name="plan" proactive />
       {loading ? (
         <View accessibilityLabel="Loading your Plans">
           <Skeleton height={56} />
@@ -312,22 +318,6 @@ export function LivingPlansScreen() {
           <Action title="Retry Plans" run={refresh} />
         </>
       ) : null}
-      {continuing.length > 0 && plans.length > 3 && filter === "All" && (
-        <View>
-          <Txt>Continue Planning</Txt>
-          {continuing.map((plan) => (
-            <PlanChoice
-              key={plan.id}
-              title={plan.title}
-              detail={`${planListPresentation(data, plan, userId, now).date} · ${planListPresentation(data, plan, userId, now).context}`}
-              icon={Lightbulb}
-              onPress={() =>
-                router.push({ pathname: "/plan/[id]", params: { id: plan.id } })
-              }
-            />
-          ))}
-        </View>
-      )}
       {!loading && !error && !plans.length && (
         <SemanticEmpty
           name={filter === "All" ? "empty.plans" : "empty.planFilter"}
@@ -336,25 +326,32 @@ export function LivingPlansScreen() {
           personality
           action={
             filter === "All"
-              ? { label: "New Plan", onPress: openNewPlan }
+              ? undefined
               : { label: "Show all Plans", onPress: () => setFilter("All") }
           }
         />
       )}
-      {plans.map((plan) => {
-        const summary = planListPresentation(data, plan, userId, now);
-        return (
-          <PlanChoice
-            key={plan.id}
-            title={plan.title}
-            icon={Route}
-            detail={`${summary.date} · ${summary.context}\n${summary.progress}`}
-            onPress={() =>
-              router.push({ pathname: "/plan/[id]", params: { id: plan.id } })
-            }
-          />
-        );
-      })}
+      {[continuing, remaining].map((group, index) => group.length > 0 && (
+        <View key={index}>
+          {continuing.length > 0 && (
+            <Text accessibilityRole="header" style={{...tokens.type.titleSmall, color: colors.textPrimary}}>
+              {index === 0 ? "Continue Planning" : "Other Plans"}
+            </Text>
+          )}
+          {group.map(plan => {
+            const summary = planListPresentation(data, plan, userId, now);
+            return (
+              <PlanChoice
+                key={plan.id}
+                title={plan.title}
+                icon={index === 0 ? Lightbulb : plan.squad_id ? Route : CalendarDays}
+                detail={[summary.date, filter === "All" ? summary.context : ""].filter(Boolean).join(" · ") + "\n" + summary.progress}
+                onPress={() => router.push({ pathname: "/plan/[id]", params: { id: plan.id } })}
+              />
+            );
+          })}
+        </View>
+      ))}
       <Sheet
         title="New Plan"
         visible={creating && !data.is_demo && !data.capabilities?.plan_editor}

@@ -1,3 +1,4 @@
+import { ActivityViewSwitch } from "@/src/features/activity/ActivityActionBar";
 import { RowChevron } from "@/src/shared/RowChevron";
 import { DiscoveryBeaconCard } from "@/src/features/discovery/DiscoveryBeaconCard";
 import { PlanChoice } from "@/src/features/plans/PlanPresentation";
@@ -206,7 +207,7 @@ export default function CalendarScreen() {
                 ? colors.surfaceRaised
                 : colors.surface,
             borderWidth: 1,
-            borderColor: selected || current ? colors.accent : colors.border,
+            borderColor: current ? colors.accent : "transparent",
           }}
         >
           <Text
@@ -254,7 +255,7 @@ export default function CalendarScreen() {
       eyebrow="MAKE TIME TOGETHER"
       create={false}
     >
-      <View style={{ gap: 4 }}>
+      <View style={{ gap: 6, paddingTop: 4 }}>
         <View
           style={{
             flexDirection: "row",
@@ -334,52 +335,12 @@ export default function CalendarScreen() {
             flexWrap: "wrap",
           }}
         >
-          <View
-            accessibilityLabel="Calendar view"
-            style={{
-              flexDirection: "row",
-              backgroundColor: colors.surfaceRaised,
-              borderRadius: 12,
-            }}
-          >
-            {(["Month", "Week"] as const).map((label) => {
-              const selected = monthOpen === (label === "Month");
-              return (
-                <Pressable
-                  key={label}
-                  accessibilityRole="button"
-                  accessibilityLabel={label}
-                  accessibilityState={{ selected }}
-                  aria-pressed={selected}
-                  onPress={() => setMonthOpen(label === "Month")}
-                  style={{
-                    minHeight: 44,
-                    justifyContent: "center",
-                    padding: 3,
-                  }}
-                >
-                  <View
-                    style={{
-                      paddingHorizontal: 10,
-                      paddingVertical: 8,
-                      borderRadius: 9,
-                      backgroundColor: selected ? colors.bg : "transparent",
-                    }}
-                  >
-                    <Text
-                      style={{
-                        ...tokens.type.secondary,
-                        color: selected ? colors.accent : colors.textSecondary,
-                        fontWeight: "600",
-                      }}
-                    >
-                      {label}
-                    </Text>
-                  </View>
-                </Pressable>
-              );
-            })}
-          </View>
+          <ActivityViewSwitch
+            label="Calendar view"
+            options={["Month", "Week"]}
+            value={monthOpen ? "Month" : "Week"}
+            onChange={value => setMonthOpen(value === "Month")}
+          />
           <View
             style={{
               flexDirection: "row",
@@ -401,7 +362,7 @@ export default function CalendarScreen() {
             </Text>
           </View>
         </View>
-        <View style={{ flexDirection: "row", marginTop: 8, marginBottom: 2 }}>
+        <View style={{ flexDirection: "row", marginTop: 4 }}>
           {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day) => (
             <Text
               key={day}
@@ -433,14 +394,16 @@ export default function CalendarScreen() {
             flexDirection: "row",
             justifyContent: "center",
             flexWrap: "wrap",
-            gap: 16,
+            columnGap: 12,
+            rowGap: 6,
             paddingVertical: 8,
           }}
         >
-          {kinds.map((kind) => (
+          {kinds.map((kind, index) => (
             <View
               key={kind}
-              style={{ flexDirection: "row", alignItems: "center", gap: 5 }}
+              style={{ flexDirection: "row", alignItems: "center", gap: 5,
+                borderLeftWidth: index ? 1 : 0, borderLeftColor: colors.border, paddingLeft: index ? 12 : 0 }}
             >
               <View
                 style={{

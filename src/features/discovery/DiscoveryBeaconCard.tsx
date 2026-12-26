@@ -149,6 +149,7 @@ export function DiscoveryBeaconCard({
     <Text
       accessibilityRole="header"
       numberOfLines={fontScale > 1.25 ? undefined : nearby ? 1 : 2}
+      ellipsizeMode="tail"
       style={{
         ...tokens.type.titleSmall,
         fontSize: mini || nearby ? 15 : mapPreview ? 16 : compact ? 17 : 18,
@@ -249,9 +250,9 @@ export function DiscoveryBeaconCard({
       gap: 8,
       minHeight: nearby ? 52 : mini ? 60 : 68,
       borderRadius: 12,
-      paddingHorizontal: nearby ? 8 : mini ? 16 : 12,
+      paddingHorizontal: nearby ? 8 : 12,
       paddingVertical: nearby ? 5 : 8,
-      backgroundColor: colors.surfaceRaised,
+      backgroundColor: mini ? colors.surface : colors.surfaceRaised,
     };
     const content = (
       <>

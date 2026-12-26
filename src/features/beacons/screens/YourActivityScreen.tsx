@@ -30,6 +30,9 @@ import {
   ChevronUp,
   Compass,
   History,
+  Search,
+  X,
+  Radio,
 } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useBeacon } from "@/src/shared/store";
@@ -622,11 +625,11 @@ export default function YourActivityScreen() {
             maxWidth: tokens.layout.contentMaxWidth,
             alignSelf: "center",
             paddingHorizontal: tokens.layout.screenGutter,
-            paddingTop: tokens.space.xs,
-            paddingBottom: tokens.space.xxs,
+            paddingTop: 14,
+            paddingBottom: 2,
           }}
         >
-          <ActivityActionBar
+          <ActivityActionBar toolbar
             items={[
               {
                 label: "Create Beacon",
@@ -653,7 +656,7 @@ export default function YourActivityScreen() {
           maxWidth: tokens.layout.contentMaxWidth,
           alignSelf: "center",
           paddingHorizontal: tokens.layout.screenGutter,
-          paddingTop: tokens.space.md,
+          paddingTop: 10,
           paddingBottom: insets.bottom + tokens.layout.scrollClearance,
           gap: tokens.space.md,
         }}
@@ -671,13 +674,12 @@ export default function YourActivityScreen() {
             minHeight: 46,
             flexDirection: "row",
             alignItems: "center",
-            borderWidth: 1,
-            borderColor: colors.border,
-            borderRadius: tokens.radius.button,
+            borderRadius: 12,
             backgroundColor: colors.surface,
-            paddingHorizontal: tokens.space.md,
+            gap: 8, paddingLeft: 12, paddingRight: 4,
           }}
         >
+          <Search size={17} color={colors.textSecondary} />
           <TextInput
             testID="your-activity-search"
             accessibilityLabel="Search your activities"
@@ -709,34 +711,28 @@ export default function YourActivityScreen() {
                 justifyContent: "center",
               }}
             >
-              <Text
-                style={{
-                  color: colors.accent,
-                  ...tokens.type.caption,
-                  fontWeight: "700",
-                }}
-              >
-                Clear
-              </Text>
+              <X size={18} color={colors.textSecondary} />
             </Pressable>
           ) : null}
         </View>
-        <View
-          style={{ gap: tokens.space.sm, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: tokens.space.sm }}
-          testID="your-activity-now-section"
-        >
-          <Text accessibilityRole="header" style={{ color: colors.textPrimary, ...tokens.type.titleSmall }}>
-            Current Activity
-          </Text>
+        <View style={{ gap: 10 }} testID="your-activity-now-section">
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <Radio size={17} color={colors.accent} />
+            <Text accessibilityRole="header" style={{ color: colors.textPrimary, ...tokens.type.titleSmall }}>
+              Current Activity
+            </Text>
+            <Text style={{ color: colors.textSecondary, ...tokens.type.secondary }}>{searchedPeriods.active.length}</Text>
+          </View>
           {searchedPeriods.active.map(activity => renderPersonalCard(activity.id))}
         </View>
-        <View
-          style={{ gap: tokens.space.sm, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: tokens.space.sm }}
-          testID="your-activity-upcoming-section"
-        >
-          <Text accessibilityRole="header" style={{ color: colors.textPrimary, ...tokens.type.titleSmall }}>
-            Up Next
-          </Text>
+        <View style={{ gap: 10 }} testID="your-activity-upcoming-section">
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <CalendarDays size={17} color={colors.accent} />
+            <Text accessibilityRole="header" style={{ color: colors.textPrimary, ...tokens.type.titleSmall }}>
+              Up Next
+            </Text>
+            <Text style={{ color: colors.textSecondary, ...tokens.type.secondary }}>{searchedPeriods.upcoming.length}</Text>
+          </View>
           {searchedPeriods.upcoming.map(activity => renderPersonalCard(activity.id))}
           {!searchedPeriods.active.length && !searchedPeriods.upcoming.length && !loading && (
             <Text testID={allEmpty ? "your-activity-empty" : undefined}
@@ -800,11 +796,7 @@ export default function YourActivityScreen() {
                   flexDirection: "row",
                   alignItems: "center",
                   gap: tokens.space.md,
-                  paddingHorizontal: tokens.space.md,
-                  borderWidth: 1,
-                  borderColor: colors.border,
-                  borderRadius: tokens.radius.card,
-                  backgroundColor: colors.surface,
+                  paddingHorizontal: 2,
                   opacity: pressed ? 0.84 : 1,
                 })}
               >
