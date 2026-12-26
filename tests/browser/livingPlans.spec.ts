@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { startDemoFromEntry } from "./demoEntry";
 
 for (const appearance of ["dark", "light"] as const) {
   test(`start an undated Plan, evolve its timeline, and reopen it · ${appearance}`, async ({
@@ -11,8 +12,8 @@ for (const appearance of ["dark", "light"] as const) {
     if (appearance === "light")
       await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/plans");
-    await page.getByRole("button", { name: /Explore the demo/ }).click();
-    await page.getByRole("button", { name: "+ New Plan", exact: true }).click();
+    await startDemoFromEntry(page);
+    await page.getByRole("button", { name: /New Plan/ }).first().click();
     await page
       .getByLabel("Plan name", { exact: true })
       .fill("Saturday tiny adventure");

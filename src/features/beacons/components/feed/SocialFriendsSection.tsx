@@ -20,7 +20,7 @@ import { router, useFocusEffect, useIsFocused } from "expo-router";
 import {
   X,
   Star,
-  CircleHelp,
+  Radar,
   Radio,
   Check,
   ChevronDown,
@@ -255,16 +255,6 @@ export function useSocialFriendsController(includeActivityPreview = false) {
       <View style={{ flexDirection: "row", gap: 8 }}>
         <View style={{ flex: 1 }}>
           <HomeAction
-            title="Ping"
-            prominent
-            icon={<CircleHelp size={18} color={colors.textSecondary} />}
-            stretch
-            outlined
-            onPress={ping}
-          />
-        </View>
-        <View style={{ flex: 1 }}>
-          <HomeAction
             title="Beacon"
             outlined
             prominent
@@ -277,13 +267,6 @@ export function useSocialFriendsController(includeActivityPreview = false) {
           />
         </View>
       </View>
-      <Text
-        testID="ping-audience-explanation"
-        style={{ color: colors.textSecondary, ...tokens.type.caption }}
-      >
-        Ping audience is chosen in its editor. Selected people are kept for a
-        Beacon.
-      </Text>
     </View>
   ) : null;
   const row = (friend: SocialFriend) => (
@@ -647,8 +630,6 @@ export function SocialFriendsSection() {
   const { peopleLayout, setPeopleLayout, ready: preferencesReady } = usePreferences();
   const list = peopleLayout === "list";
   const [railWidth, setRailWidth] = useState(0);
-  // At narrow widths leave the next person peeking into view instead of squeezing three columns.
-  const cardWidth = Math.max(124, Math.floor((railWidth - 16) / 3));
 
   const controller = useSocialFriendsController(true);
   const { friends, scoped, loading, userId, browse, updateBrowse, now } = controller;
@@ -700,6 +681,9 @@ export function SocialFriendsSection() {
   const ordered = prioritizeFreeFriends(orderedIds.filter((id) => allowed.has(id)).map((id) => current.get(id)!));
   if (!list) ordered.sort((a, b) => Number(!!b.activityPreview) - Number(!!a.activityPreview));
   const compactSelf = list || !ordered.length;
+  // Share the row with a single friend. Keep the rail scrollable on smaller phones.
+  const columns = ordered.length === 1 ? 2 : 3;
+  const cardWidth = Math.max(124, Math.floor((railWidth + 8) / columns) - 8);
   const selfCard = userId && data.viewer_id === userId ? (
     <View testID="your-people-self" style={{
       width: compactSelf ? undefined : cardWidth, minHeight: compactSelf ? 72 : 138,
@@ -831,12 +815,17 @@ export function SocialFriendsSection() {
           paddingHorizontal: 9, borderRadius: 12, backgroundColor: colors.surfaceRaised,
         }}>
           <Text accessibilityLiveRegion="polite" style={{ ...tokens.type.caption, color: colors.textPrimary, fontWeight: "700", flexGrow: 1 }}>
-            {selected.size} selected
+            {selected.size ? `${selected.size} selected` : "Select friends for a Beacon"}
           </Text>
-          <HomeAction title="Clear" label="Clear selection" plain disabled={!controller.selectedIds.length}
-            onPress={controller.clearPlanning} />
-          <HomeAction title="Ping" outlined disabled={!selected.size} onPress={controller.ping} />
-          <HomeAction title="Beacon" primary disabled={!selected.size} onPress={() => controller.plan([...selected])} />
+          {selected.size ? (
+            <>
+              <HomeAction title="Clear" label="Clear selection" plain onPress={controller.clearPlanning} />
+              <HomeAction title="Beacon" primary onPress={() => controller.plan([...selected])} />
+            </>
+          ) : (
+            <HomeAction title="Ping friends" plain
+              icon={<Radar size={16} color={colors.accent} />} onPress={controller.ping} />
+          )}
         </View>
       )}
       {!!friends.length && <ScrollView horizontal showsHorizontalScrollIndicator={false}

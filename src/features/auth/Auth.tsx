@@ -12,7 +12,14 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
-import { Compass, Eye, EyeOff, ArrowRight, Mail, ShieldCheck } from "lucide-react-native";
+import {
+  Compass,
+  Eye,
+  EyeOff,
+  ArrowRight,
+  Mail,
+  ShieldCheck,
+} from "lucide-react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useBeacon } from "@/src/shared/store";
 import { supabase } from "@/src/shared/supabase";
@@ -96,10 +103,10 @@ export function Auth({
         });
         if (error) throw error;
         if (!data.session && active.current) {
+          setEmail(address);
+          setPassword("");
+          setVisible(false);
           setNeedsConfirmation(true);
-          setMessage(
-            "Check your email, then select Confirm and continue on the page that opens.",
-          );
         }
       } else {
         if (!password) throw new Error("Enter your password.");
@@ -117,7 +124,11 @@ export function Auth({
   const reducedMotion = useReducedMotion();
   const resetting = mode === "Reset password";
   const registering = mode === "Create account";
-  const heading = resetting ? "Reset your password" : mode;
+  const heading = needsConfirmation
+    ? "Check your email"
+    : resetting
+      ? "Reset your password"
+      : mode;
 
   return (
     <ChatKeyboardFrame>
@@ -154,21 +165,42 @@ export function Auth({
                   />
                 ))}
               </View>
-              <View style={[entryStyles.brand, wide && { flexDirection: "column", alignItems: "flex-start" }]}>
+              <View
+                style={[
+                  entryStyles.brand,
+                  wide && { flexDirection: "column", alignItems: "flex-start" },
+                ]}
+              >
                 <View style={wide ? undefined : { flex: 1 }}>
                   <Text style={entryStyles.brandName}>Squad Beacon</Text>
-                  <Text accessibilityRole="header" style={{ color: "white", fontWeight: "800", letterSpacing: -0.6,
-                    fontSize: wide ? 36 : 24, lineHeight: wide ? 42 : 29 }}>
+                  <Text
+                    accessibilityRole="header"
+                    style={{
+                      color: "white",
+                      fontWeight: "800",
+                      letterSpacing: -0.6,
+                      fontSize: wide ? 36 : 24,
+                      lineHeight: wide ? 42 : 29,
+                    }}
+                  >
                     {supabase ? heading : "Take a look around"}
                   </Text>
                 </View>
-                <Animated.View entering={reducedMotion ? undefined : FadeInDown.duration(440)}>
+                <Animated.View
+                  entering={
+                    reducedMotion ? undefined : FadeInDown.duration(440)
+                  }
+                >
                   <BeaconMark size={wide ? 106 : 54} />
                 </Animated.View>
               </View>
-              {wide && <Text style={{ color: "#D1D3FF", fontSize: 17, lineHeight: 24 }}>
-                See who’s free. Make a plan.
-              </Text>}
+              {wide && (
+                <Text
+                  style={{ color: "#D1D3FF", fontSize: 17, lineHeight: 24 }}
+                >
+                  See who’s free. Make a plan.
+                </Text>
+              )}
             </View>
             <View style={entryStyles.main}>
               {supabase ? (
@@ -179,91 +211,125 @@ export function Auth({
                     wide && entryStyles.wideForm,
                   ]}
                 >
-                  {resetting ? (
-                      <Txt muted>
-                        Enter your email and we’ll send you a reset link.
-                      </Txt>
-                    ) : reason ? (
-                      <Txt muted>{reason}</Txt>
-                  ) : null}
-                  <View style={entryStyles.fields}>
-                    <Field
-                      label="Email"
-                      value={email}
-                      onChangeText={setEmail}
-                      editable={!busy}
-                      autoCapitalize="none"
-                      autoCorrect={false}
-                      keyboardType="email-address"
-                      autoComplete="email"
-                      style={entryStyles.input}
-                    />
-                    {!resetting && (
-                      <View style={entryStyles.heading}>
-                        <View>
-                          <Field
-                            label="Password"
-                            value={password}
-                            onChangeText={setPassword}
-                            editable={!busy}
-                            secureTextEntry={!visible}
-                            autoCapitalize="none"
-                            autoCorrect={false}
-                            autoComplete={
-                              registering ? "new-password" : "current-password"
-                            }
-                            style={[
-                              entryStyles.input,
-                              entryStyles.passwordInput,
-                            ]}
-                          />
-                          <View style={entryStyles.passwordToggle}>
-                            <IconButton
-                              label={
-                                visible ? "Hide password" : "Show password"
-                              }
-                              onPress={() => setVisible((shown) => !shown)}
-                            >
-                              {visible ? (
-                                <EyeOff size={20} color={colors.ink} />
-                              ) : (
-                                <Eye size={20} color={colors.ink} />
-                              )}
-                            </IconButton>
+                  {needsConfirmation ? (
+                    <View style={{ gap: 12 }}>
+                      <Text
+                        accessibilityLiveRegion="polite"
+                        style={styles.body}
+                      >
+                        Open the link we sent to{" "}
+                        <Text style={{ fontWeight: "700" }}>{email}</Text> and
+                        select Confirm and continue.
+                      </Text>
+                      <ResendAuthEmail email={email} />
+                      <Pressable
+                        accessibilityRole="button"
+                        onPress={() => changeMode("Create account")}
+                        style={entryStyles.textAction}
+                      >
+                        <Text
+                          style={{ color: colors.green, fontWeight: "600" }}
+                        >
+                          Use a different email
+                        </Text>
+                      </Pressable>
+                    </View>
+                  ) : (
+                    <>
+                      {resetting ? (
+                        <Txt muted>
+                          Enter your email and we’ll send you a reset link.
+                        </Txt>
+                      ) : reason ? (
+                        <Txt muted>{reason}</Txt>
+                      ) : null}
+                      <View style={entryStyles.fields}>
+                        <Field
+                          label="Email"
+                          value={email}
+                          onChangeText={setEmail}
+                          editable={!busy}
+                          autoCapitalize="none"
+                          autoCorrect={false}
+                          keyboardType="email-address"
+                          autoComplete="email"
+                          style={entryStyles.input}
+                        />
+                        {!resetting && (
+                          <View style={entryStyles.heading}>
+                            <View>
+                              <Field
+                                label="Password"
+                                value={password}
+                                onChangeText={setPassword}
+                                editable={!busy}
+                                secureTextEntry={!visible}
+                                autoCapitalize="none"
+                                autoCorrect={false}
+                                autoComplete={
+                                  registering
+                                    ? "new-password"
+                                    : "current-password"
+                                }
+                                style={[
+                                  entryStyles.input,
+                                  entryStyles.passwordInput,
+                                ]}
+                              />
+                              <View style={entryStyles.passwordToggle}>
+                                <IconButton
+                                  label={
+                                    visible ? "Hide password" : "Show password"
+                                  }
+                                  onPress={() => setVisible((shown) => !shown)}
+                                >
+                                  {visible ? (
+                                    <EyeOff size={20} color={colors.ink} />
+                                  ) : (
+                                    <Eye size={20} color={colors.ink} />
+                                  )}
+                                </IconButton>
+                              </View>
+                            </View>
+                            {registering && (
+                              <Txt muted>Use at least 10 characters.</Txt>
+                            )}
                           </View>
-                        </View>
-                        {registering && (
-                          <Txt muted>Use at least 10 characters.</Txt>
                         )}
                       </View>
-                    )}
-                  </View>
-                  <Action
-                    key={mode}
-                    icon={resetting ? <Mail size={18} /> : <ArrowRight size={18} />}
-                    title={
-                      busy
-                        ? "Please wait…"
-                        : resetting
-                          ? "Send reset link"
-                          : mode
-                    }
-                    disabled={busy}
-                    run={submit}
-                  />
-                  {!!message && (
-                    <View
-                      accessibilityLiveRegion="polite"
-                      style={[
-                        entryStyles.notice,
-                        { backgroundColor: semanticColors.primaryContainer },
-                      ]}
-                    >
-                      <Txt>{message}</Txt>
-                    </View>
-                  )}
-                  {needsConfirmation && registering && (
-                    <ResendAuthEmail email={email} />
+                      <Action
+                        key={mode}
+                        icon={
+                          resetting ? (
+                            <Mail size={18} />
+                          ) : (
+                            <ArrowRight size={18} />
+                          )
+                        }
+                        title={
+                          busy
+                            ? "Please wait…"
+                            : resetting
+                              ? "Send reset link"
+                              : mode
+                        }
+                        disabled={busy}
+                        run={submit}
+                      />
+                      {!!message && (
+                        <View
+                          accessibilityLiveRegion="polite"
+                          style={[
+                            entryStyles.notice,
+                            {
+                              backgroundColor: semanticColors.primaryContainer,
+                            },
+                          ]}
+                        >
+                          <Txt>{message}</Txt>
+                        </View>
+                      )}
+                    </>
                   )}
                   {!registering && (
                     <Pressable
@@ -321,7 +387,8 @@ export function Auth({
               ) : (
                 <View style={styles.card}>
                   <Txt muted>
-                    Accounts are unavailable right now. Try the demo to explore Squad Beacon.
+                    Accounts are unavailable right now. Try the demo to explore
+                    Squad Beacon.
                   </Txt>
                 </View>
               )}
@@ -361,8 +428,14 @@ export function Auth({
                 <Text style={[styles.muted, entryStyles.center]}>
                   For ages 16+. Location sharing is optional.
                 </Text>
-                <Pressable accessibilityRole="button" style={entryStyles.textAction} onPress={() => router.push("/legal")}>
-                  <Text style={[styles.label, { color: colors.green }]}>Privacy, safety &amp; support</Text>
+                <Pressable
+                  accessibilityRole="button"
+                  style={entryStyles.textAction}
+                  onPress={() => router.push("/legal")}
+                >
+                  <Text style={[styles.label, { color: colors.green }]}>
+                    Privacy, safety &amp; support
+                  </Text>
                 </Pressable>
               </View>
             </View>
@@ -407,7 +480,12 @@ const entryStyles = StyleSheet.create({
   },
   ring: { position: "absolute", borderWidth: 1 },
   brand: { flexDirection: "row", alignItems: "center", gap: 10 },
-  brandName: { color: "#83F7D6", fontSize: 15, marginBottom: 7, fontWeight: "700" },
+  brandName: {
+    color: "#83F7D6",
+    fontSize: 15,
+    marginBottom: 7,
+    fontWeight: "700",
+  },
   main: { flex: 1, minWidth: 0, gap: 12 },
   form: { paddingVertical: 6, gap: 10 },
   wideForm: { padding: 24, gap: 18 },
@@ -475,7 +553,9 @@ export function Onboard() {
       >
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
           <BeaconMark size={48} />
-          <Text style={[styles.h2, { flex: 1 }]}>What should friends call you?</Text>
+          <Text style={[styles.h2, { flex: 1 }]}>
+            What should friends call you?
+          </Text>
         </View>
         <View style={{ gap: 12 }}>
           <Field
@@ -496,11 +576,24 @@ export function Onboard() {
             maxLength={24}
             editable={!busy}
           />
-          <Text style={styles.muted}>3–24 letters, numbers, or underscores.</Text>
-          <PickerField label="Date of birth" mode="birth" value={birth} onChange={setBirth} disabled={busy} />
-          <View style={{ flexDirection: "row", gap: 8, alignItems: "flex-start" }}>
+          <Text style={styles.muted}>
+            3–24 letters, numbers, or underscores.
+          </Text>
+          <PickerField
+            label="Date of birth"
+            mode="birth"
+            value={birth}
+            onChange={setBirth}
+            disabled={busy}
+          />
+          <View
+            style={{ flexDirection: "row", gap: 8, alignItems: "flex-start" }}
+          >
             <ShieldCheck size={18} color={semanticColors.success} />
-            <Text style={[styles.muted, { flex: 1 }]}>For ages 16+. Your birth date stays private. Location sharing starts off.</Text>
+            <Text style={[styles.muted, { flex: 1 }]}>
+              For ages 16+. Your birth date stays private. Location sharing
+              starts off.
+            </Text>
           </View>
           <Action
             title={busy ? "Creating profile…" : "Enter Squad Beacon"}
@@ -508,7 +601,13 @@ export function Onboard() {
             run={submit}
           />
           <View style={{ alignSelf: "center" }}>
-            <Action title="Sign out" secondary compact disabled={busy} run={signOut} />
+            <Action
+              title="Sign out"
+              secondary
+              compact
+              disabled={busy}
+              run={signOut}
+            />
           </View>
         </View>
       </Screen>

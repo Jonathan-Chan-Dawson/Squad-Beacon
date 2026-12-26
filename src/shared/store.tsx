@@ -211,7 +211,9 @@ export function BeaconProvider({ children }: { children: React.ReactNode }) {
       setData(emptyData());
       setError(failure.message);
     } else {
-      if (next?.capabilities?.living_activity === true) {
+      // First sign-in can precede profile creation. Presence needs an existing owner.
+      if (next?.capabilities?.living_activity === true &&
+          next.profiles?.some((profile: { id: string }) => profile.id === session.user.id)) {
         const result=await supabase.rpc("beacon_action",{action:"reconcile_current_activity",payload:{},request_id:randomUUID()});
         if (generation !== epoch.current || sequence !== fetchId.current) return;
         if (!result.error) {

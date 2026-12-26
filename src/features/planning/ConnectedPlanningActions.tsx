@@ -28,7 +28,7 @@ import { useNow } from "@/src/shared/useNow";
 import { Action, Button, Field, Txt, useTheme } from "@/src/shared/ui";
 import { useConfirmation } from "@/src/shared/Dialogs";
 import { beaconParticipation } from "@/src/features/beacons/participation";
-import { canReadBeaconActivity } from "@/src/features/beacons/beaconModules";
+import { canReadActivityPreview, canReadBeaconActivity } from "@/src/features/beacons/beaconModules";
 import type { PlanningThread } from "./types";
 import { canManagePlanningThread, canReadPlanningThread } from "./domain";
 import {
@@ -63,10 +63,11 @@ export function LinkedPlanningBeacon({
   const { styles, tokens, semanticColors: c, resolvedAppearance } = useTheme();
   if (!thread.materialized_activity_id) return null;
   const activity = data.activities.find((row) => row.id === thread.materialized_activity_id);
-  if (!activity || !userId || !canReadBeaconActivity(data, activity, userId))
+  if (!activity || !userId || !canReadActivityPreview(data, activity, userId))
     return <Txt muted>{reviewConflict
       ? "This plan became a Beacon while you were reviewing. Its details are private."
       : "Beacon created · Details are private"}</Txt>;
+  const previewOnly = !canReadBeaconActivity(data, activity, userId);
   const state = beaconParticipation(data, userId, activity.id, now);
   const tone = tokens.categories[activity.category] ?? tokens.categories.Other;
   const role = activity.status === "cancelled" ? "Cancelled" : state?.ended ? "Ended" :
@@ -77,12 +78,12 @@ export function LinkedPlanningBeacon({
   });
   const place = canViewBeaconMeetingDetails(data, activity.id, userId) &&
     data.places.find((row) => row.activity_id === activity.id)?.label;
-  const people = !compact ? cardSocialPreview(data, userId, activity.id) : null;
+  const people = !compact && !previewOnly ? cardSocialPreview(data, userId, activity.id) : null;
   const avatars = people?.rosterAllowed ? people.attendeeAvatars : people?.friendAvatars;
   const canFeature = showFeature && eligibleStatusAttachments(data, userId, now)
     .some((candidate) => candidate.type === "beacon" && candidate.id === activity.id);
   const open = () => router.push({ pathname: "/activity/[id]", params: { id: activity.id } });
-  if (compact) return (
+  if (compact || previewOnly) return (
     <Pressable accessibilityRole="button" accessibilityLabel="View Beacon" accessibilityHint={activity.title}
       onPress={open} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, minHeight: 68,
         borderRadius: 12, backgroundColor: c.surfaceRaised, borderWidth: 1, borderColor: c.border }}>
@@ -382,12 +383,12 @@ export function ConnectedPlanningActions({
             }
           />
         )}
-      {owner && ((thread.kind === "ping" && thread.status === "open" && phase !== "collecting") ||
+      {owner && ((thread.kind === "ping" && thread.status === "open" && (showSecondary || phase !== "collecting")) ||
         (thread.kind === "time" && thread.selected_slot_id)) && (
         <Button title="Review & Create Beacon"
           onPress={() => openPlanningReview(data, userId, thread, {returnPlanId})} />
       )}
-      {owner && thread.kind === "ping" && !child && phase !== "collecting" && (
+      {owner && thread.kind === "ping" && !child && (showSecondary || phase !== "collecting") && (
         <PlanningLink title="Find a Time" onPress={() => router.push(findTimeRoute(thread.id))} />
       )}
       {child && (
@@ -501,11 +502,6 @@ export function ConnectedPlanningActions({
           {thread.kind === "time" && <>
             {phase === "collecting" && <TimeFinalization thread={thread} onBeforeAction={onBeforeAction} />}
             <AmendTimeSlots thread={thread} />
-          </>}
-          {owner && thread.kind === "ping" && phase === "collecting" && <>
-            <Button title="Review & Create Beacon"
-              onPress={() => openPlanningReview(data, userId, thread, {returnPlanId})} />
-            {!child && <PlanningLink title="Find a Time" onPress={() => router.push(findTimeRoute(thread.id))} />}
           </>}
           {owner && (
             <PlanningToggle

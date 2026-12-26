@@ -614,7 +614,9 @@ export function PlanningComposer({ sessionId }: { sessionId: string }) {
               </View>
             )}
             <Text style={[styles.muted, { fontSize: 13, lineHeight: 18 }]}>
-              Replies show interest. You can confirm plans later.
+              {draft.audience === "friends"
+                ? "All friends can reply. Set a time later."
+                : "Replies show interest. Confirm plans later."}
             </Text>
           </>
         ) : (

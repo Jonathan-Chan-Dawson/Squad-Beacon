@@ -695,7 +695,7 @@ function Editor({
       ],
     });
     setIdea("");
-    ideaInput.current?.focus();
+    setAddingIdea(false);
   };
   const removeStop = (id: string) => {
     const latest = current.current;

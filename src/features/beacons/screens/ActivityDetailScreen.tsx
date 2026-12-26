@@ -18,6 +18,7 @@ import {
 import { AttendanceControls } from "@/src/features/beacons/AttendanceControls";
 import { BeaconMemories } from "@/src/features/beacons/BeaconMemories";
 import {
+  canReadActivityPreview,
   canReadBeaconActivity,
   canReadBeaconModuleEntry,
   canReadBeaconNote,
@@ -69,6 +70,7 @@ import { friendIds, validateActivity } from "@/src/shared/domain";
 import { pageAnimation } from "@/src/shared/mobilePresentation";
 import { useCommunityTopics } from "@/src/features/discovery/useCommunityTopics";
 import { BeaconMapIconEditor } from "../components/BeaconMapIconEditor";
+import { BeaconIcon } from "../components/BeaconIcon";
 import { creationScheduleSummary } from "../createTiming";
 import { planningTimezone } from "@/src/features/planning/creationTiming";
 import { useBeacon } from "@/src/shared/store";
@@ -78,6 +80,7 @@ import {
   Button,
   Empty,
   Field,
+  Screen,
   Sheet,
   Txt,
   uiHaptics,
@@ -415,6 +418,45 @@ export default function ActivityDetail() {
 
   const canRead = !!userId && canReadBeaconActivity(data, activity, userId);
   if (!canRead) {
+    // A friend can RSVP before gaining access to the participant workspace.
+    if (
+      userId && activity.mode !== "solo" && participation.state &&
+      canReadActivityPreview(data, activity, userId)
+    ) {
+      const host = data.profiles.find((profile) => profile.id === activity.owner_id);
+      return (
+        <Screen title="Beacon" eyebrow="" compactHeader create={false}>
+          <Stack.Screen options={{ animation: detailAnimation }} />
+          <View style={{ paddingTop: 16, gap: 18 }}>
+            <View style={{ flexDirection: "row", gap: 12, alignItems: "center" }}>
+              <BeaconIcon category={activity.category} mapIcon={activity.map_icon} size={44} />
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text accessibilityRole="header" style={[styles.body, { fontSize: 21, lineHeight: 27, fontWeight: "700" }]}>
+                  {activity.title}
+                </Text>
+                {host && safeProfile(data, host, userId) && <Txt muted>Hosted by {host.name}</Txt>}
+              </View>
+            </View>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+              <CalendarClock size={18} color={colors.green} />
+              <View style={{ flex: 1 }}>
+                <Txt>{creationScheduleSummary(Date.parse(activity.starts_at), activity.ends_at, planningTimezone())}</Txt>
+              </View>
+            </View>
+            <View style={{ borderTopWidth: 1, borderColor: colors.line, paddingTop: 14, gap: 10 }}>
+              {participation.state.allowed.includes("join") && (
+                <Txt muted>Meeting details appear once you’re confirmed.</Txt>
+              )}
+              <View style={{ flexDirection: "row" }}>
+                <ParticipationButtons controller={participation} onOpen={refresh} prominent stretch />
+              </View>
+              {participation.feedback}
+            </View>
+          </View>
+          {participation.dialogs}
+        </Screen>
+      );
+    }
     return (
       <>
         <Stack.Screen options={{ animation: detailAnimation }} />
