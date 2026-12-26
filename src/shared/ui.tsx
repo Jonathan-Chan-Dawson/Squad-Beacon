@@ -1549,7 +1549,7 @@ export function AudiencePicker({
           setQuery(text);
           setLimit(8);
         }}
-        placeholder="Friends, lists, Squads or Networks"
+        placeholder="Find an audience"
       />
       {choices.slice(0, inline ? limit : choices.length).map((g) => {
         const chosen = value === g.audience && (g.id === null || id === g.id);
@@ -1562,6 +1562,7 @@ export function AudiencePicker({
               ? "All accepted friends"
               : g.audience === "list" ? "Everyone in this private list" : g.kind}
             multiple={false}
+            showAddIndicator={false}
             selected={chosen}
             icon={
               g.audience === "list" ? (

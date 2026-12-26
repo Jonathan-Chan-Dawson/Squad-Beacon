@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { build } from "esbuild";
 import path from "node:path";
+import { startDemoFromEntry } from "./demoEntry";
 
 let harnessScript = "";
 
@@ -252,8 +253,8 @@ test("actual community choices render in both themes across phone and desktop si
 test("list confirmation isolates its parent sheet and cancellation preserves the unsaved name", async ({
   page,
 }) => {
-  await page.goto("/");
-  await page.getByRole("button", { name: /Explore the demo/ }).click();
+  await page.goto("/auth/sign-in");
+  await startDemoFromEntry(page);
   await page.getByRole("tab", { name: "Squads", exact: true }).click();
   await page
     .getByRole("button", { name: "Private Lists", exact: true })

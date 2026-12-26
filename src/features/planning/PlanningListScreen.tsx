@@ -1,19 +1,20 @@
 import { randomUUID } from "expo-crypto";
 import React from "react";
 import { RowChevron } from "@/src/shared/RowChevron";
-import { PlanningTypeIcon } from "./PlanningKindSelector";
+import { PlanningTypeIcon, PlanningModeMenu } from "./PlanningKindSelector";
 import { planningKindLabels } from "./planningLabels";
-import { Inbox } from "lucide-react-native";
+import { Inbox, Plus } from "lucide-react-native";
 import { Pressable, View, Text } from "react-native";
 import { router } from "expo-router";
 import { useBeacon } from "@/src/shared/store";
 import { useNow } from "@/src/shared/useNow";
-import { Button, Empty, Screen, useTheme } from "@/src/shared/ui";
+import { Button, Empty, Screen, Sheet, useTheme } from "@/src/shared/ui";
 import { planningInbox, planningDestination } from "./inbox";
 
 export default function PlanningListScreen() {
   const { data, userId } = useBeacon();
   const now = useNow();
+  const [creating, setCreating] = React.useState(false);
   const { styles, colors } = useTheme();
   const items = planningInbox(data, userId, now).filter(
     (item) =>
@@ -24,30 +25,21 @@ export default function PlanningListScreen() {
       ),
   );
   return (
-    <Screen title="Planning management" eyebrow="" compactHeader create={false} showDemoNotice={false}>
-      <Button
-        compact
-        secondary
-        icon={<Inbox size={17} color={colors.ink} />}
-        title="Responses & Invitations"
-        onPress={() => router.push("/responses")}
-      />
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-        {(["ping", "vote", "draw"] as const).map((kind) => (
-          <Button
-            key={kind}
-            compact
-            secondary
-            title={`New ${kind}`}
-            onPress={() =>
-              router.push({
-                pathname: "/planning/create",
-                params: { kind, sessionId: randomUUID() },
-              })
-            }
-          />
-        ))}
-      </View>
+    <Screen title="Planning" eyebrow="" compactHeader create={false} showDemoNotice={false}
+      headerAction={<Button title="New" compact icon={<Plus size={16} color={colors.onPrimary} />} onPress={() => setCreating(true)} />}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Responses & Invitations"
+        style={{flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48}}
+        onPress={() => router.push("/responses")}>
+        <Inbox size={18} color={colors.green} />
+        <Text style={[styles.body, {flex: 1, fontWeight: "600"}]}>Responses & Invitations</Text>
+        <RowChevron color={colors.muted} />
+      </Pressable>
+      <Sheet title="Ask your group" visible={creating} onClose={() => setCreating(false)}>
+        <PlanningModeMenu onSelect={kind => {
+          setCreating(false);
+          router.push({pathname: "/planning/create", params: {kind, sessionId: randomUUID()}});
+        }} />
+      </Sheet>
       {!items.length ? (
         <Empty
           title="No decisions to manage"

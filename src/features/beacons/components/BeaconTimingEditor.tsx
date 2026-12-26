@@ -77,9 +77,10 @@ function TimingSession({
   };
   return (
     <Sheet
-      title="When shall we?"
+      title="Date & time"
       visible
       centered
+      snapHeight={quickStarts ? undefined : 500}
       onClose={onClose}
       footer={
         <View style={{ flexDirection: "row", gap: 8 }}>

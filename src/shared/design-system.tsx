@@ -444,8 +444,9 @@ function DesignButton({
   const { colors, tokens: themeTokens } = useDesignTheme();
   const isDisabled = disabled ?? false;
   const primary = variant === "primary";
-  const foreground = primary ? colors.onAccent : colors.textPrimary;
   const content = children ?? title;
+  const cancel = !primary && content === "Cancel";
+  const foreground = primary ? colors.onAccent : cancel ? colors.cancel : colors.textPrimary;
   const busy = loading;
   return (
     <MotionPressable
@@ -485,7 +486,7 @@ function DesignButton({
       {busy ? (
         <ActivityIndicator color={foreground} />
       ) : (
-        tintIcon(icon, primary ? foreground : colors.accent)
+        tintIcon(icon, primary || cancel ? foreground : colors.accent)
       )}
       {content && typeof content === "string" ? (
         <Text

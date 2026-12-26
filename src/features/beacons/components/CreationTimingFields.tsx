@@ -60,12 +60,13 @@ export function CreationTimingFields({
       .find((part) => part.type === "timeZoneName")?.value ?? timezone;
   return (
     <View style={{ gap: 8 }} testID="inline-beacon-timing">
-      <Text style={styles.label}>When?</Text>
+      <Text style={styles.label}>Starts</Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
         {creationStartChoices.map((choice) => (
           <Chip
             key={choice}
             label={choice}
+            style={{ flexGrow: 1, justifyContent: "center", borderBottomWidth: 0 }}
             accessibilityLabel={`Start time: ${choice}`}
             selected={
               choice === when ||
@@ -141,7 +142,7 @@ export function CreationTimingFields({
         <Text
           style={[
             styles.body,
-            tokens.type.title,
+            tokens.type.titleSmall,
             { fontWeight: "500", fontVariant: ["tabular-nums"] },
           ]}
         >

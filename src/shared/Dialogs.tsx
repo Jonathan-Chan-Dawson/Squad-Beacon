@@ -230,6 +230,7 @@ function DialogButton({
   disabled,
   destructive = false,
   primary = false,
+  cancel = false,
   buttonRef,
 }: {
   label: string;
@@ -237,6 +238,7 @@ function DialogButton({
   disabled?: boolean;
   destructive?: boolean;
   primary?: boolean;
+  cancel?: boolean;
   buttonRef?: React.RefObject<View | null>;
 }) {
   const { semanticColors: colors } = useTheme();
@@ -267,7 +269,7 @@ function DialogButton({
             ? colors.danger
             : primary
               ? colors.onAccent
-              : colors.textPrimary,
+              : cancel ? colors.cancel : colors.textPrimary,
           fontSize: 16,
           fontWeight: primary ? "600" : "500",
           textAlign: "center",
@@ -342,6 +344,7 @@ export function ConfirmDialog({
           <DialogButton
             buttonRef={safeAction}
             label={cancelLabel}
+            cancel={!destructive && cancelLabel === "Cancel"}
             disabled={busy}
             onPress={() => {
               if (props.visible && !submitting.current) props.onClose();
@@ -432,7 +435,7 @@ export function QuickChoiceDialog({
         onDismiss?.();
         action?.();
       }}
-      footer={<DialogButton label="Cancel" onPress={props.onClose} />}
+      footer={<DialogButton cancel label="Cancel" onPress={props.onClose} />}
     >
       {description ? (
         <Text style={{ color: colors.textSecondary }}>{description}</Text>

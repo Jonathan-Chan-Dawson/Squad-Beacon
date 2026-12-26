@@ -31,7 +31,7 @@ export function DurationControl({
   presets?: number[];
   label?: string;
 }) {
-  const { styles, semanticColors: colors } = useTheme();
+  const { styles, tokens, semanticColors: colors } = useTheme();
   const [custom, setCustom] = useState(!presets.includes(value));
   const [unit, setUnit] = useState<"Hours" | "Minutes" | null>(null);
   const [offset, setOffset] = useState(0);
@@ -56,7 +56,7 @@ export function DurationControl({
       <View
         accessibilityRole="radiogroup"
         accessibilityLabel="Duration"
-        style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}
+        style={{ flexDirection: "row", flexWrap: "wrap", gap: 4 }}
       >
         {[...presets, -1].map((amount) => {
           const checked = amount === -1 ? custom : !custom && value === amount;
@@ -75,14 +75,17 @@ export function DurationControl({
               }}
               style={{
                 minHeight: 44,
-                paddingHorizontal: 10,
+                flexGrow: 1,
+                minWidth: 48,
+                paddingHorizontal: 4,
+                alignItems: "center",
                 justifyContent: "center",
-                borderBottomWidth: 2,
-                borderColor: checked ? colors.accent : colors.border,
+                borderRadius: 10,
+                backgroundColor: checked ? colors.surfaceRaised : "transparent",
               }}
             >
               <Text
-                style={[styles.body, { fontWeight: checked ? "700" : "400" }]}
+                style={{ ...tokens.type.secondary, color: checked ? colors.accent : colors.textPrimary, fontWeight: checked ? "700" : "500" }}
               >
                 {amount === -1 ? "Custom" : durationSummary(amount)}
               </Text>

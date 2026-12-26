@@ -33,7 +33,7 @@ test.beforeEach(async ({ page }) => {
       const group = {id:'fixture',latitude:41.88,longitude:-87.64,members};
       const presentation = constellations.nativePresentation(group,mode,{},new Set(owned ? ['beacon:0'] : []));
       const rendered = constellations.webConstellation(presentation, {
-        member: point => {const button=document.createElement('button');button.textContent=point.id;button.setAttribute('aria-label','Open '+point.id);button.onclick=()=>window.selected.push(point.id);button.style.cssText='width:64px;height:52px;background:white;border:1px solid green';return button},
+        member: point => {const button=document.createElement('button');button.textContent=point.id;button.setAttribute('aria-label','Open '+point.id);button.onclick=()=>window.selected.push(point.id);button.style.cssText='box-sizing:border-box;width:64px;height:52px;background:white;border:1px solid green';return button},
         open:()=>window.explorers++,ink:'#183d37',surface:'#fff',line:'#ddd',ownership:'#168578',categoryColor:()=> '#168578',reducedMotion:true,
         beaconState: () => squadHosted ? { squadHosted: true, friendHosted: true } : undefined,
       });
@@ -43,25 +43,13 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test("small stacks expand, select exact members and collapse with Escape", async ({
-  page,
-}) => {
+test("small stacks open one chooser without selecting a preview", async ({ page }) => {
   await page.evaluate(() => (window as any).renderConstellation(5));
   const stack = page.getByTestId("map-constellation");
-  await stack.locator('[data-member-id="beacon:0"]').click();
-  await expect(stack).toHaveAttribute("data-expanded", "true");
+  await expect(stack).toHaveAccessibleName(/5 beacons.*Open nearby cluster explorer/);
+  await stack.click();
+  expect(await page.evaluate(() => (window as any).explorers)).toBe(1);
   expect(await page.evaluate(() => (window as any).selected)).toEqual([]);
-  await stack
-    .getByRole("button", { name: "Open beacon:3", exact: true })
-    .click();
-  expect(await page.evaluate(() => (window as any).selected)).toEqual([
-    "beacon:3",
-  ]);
-  expect(await page.evaluate(() => (window as any).explorers)).toBe(0);
-  await stack
-    .getByRole("button", { name: "Open beacon:1", exact: true })
-    .press("Escape");
-  await expect(stack).not.toHaveAttribute("data-expanded");
 });
 
 test("distant Beacon constellations use a pearl signal and retain the exact count", async ({ page }) => {
@@ -83,7 +71,8 @@ test("distant Beacon constellations use a pearl signal and retain the exact coun
   const badge = constellation.getByTestId("map-cluster-count");
   await expect(badge.locator("[data-count-kind]")).toHaveText(["0", "13", "12"]);
   const starBox = (await signal.boundingBox())!;
-  const countBox = (await badge.boundingBox())!;
+  const countBox = (await badge.locator("[data-count-content]").boundingBox())!;
+  expect((await badge.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   expect(countBox.x + countBox.width / 2).toBeCloseTo(starBox.x + starBox.width / 2);
   expect(countBox.y).toBeCloseTo(starBox.y + starBox.height);
   await expect(signal.locator('stop[stop-color="#d2a1ae"]')).toHaveCount(1);
@@ -101,24 +90,21 @@ test("distant Beacon constellations use a pearl signal and retain the exact coun
 });
 
 for (const count of [6, 10, 11, 14, 25])
-  test(`${count} items open the explorer and count only hidden previews`, async ({
+  test(`${count} items show the full total and open the explorer`, async ({
     page,
   }) => {
     await page.evaluate((n) => (window as any).renderConstellation(n), count);
     const stack = page.getByTestId("map-constellation");
-    await expect(stack.locator(".map-petal-item")).toHaveCount(
-      Math.min(count, 10),
-    );
-    const overflow = page.getByTestId("map-constellation-overflow");
-    if (count > 10) await expect(overflow).toHaveText(`+${count - 10}`);
-    else await expect(overflow).toHaveCount(0);
-    await stack.click({ position: { x: 44, y: 44 } });
+    await expect(stack.locator(".map-petal-item")).toHaveCount(3);
+    const badge = stack.getByTestId("map-cluster-count");
+    await expect(badge.locator("[data-count-kind]")).toHaveText([String(count)]);
+    await badge.click({ position: { x: 12, y: 3 } });
     await stack.press("Enter");
     expect(await page.evaluate(() => (window as any).explorers)).toBe(2);
     expect(await page.evaluate(() => (window as any).selected)).toEqual([]);
   });
 
-test("swarm and atmosphere use geographic summary actions with visible ownership", async ({
+test("swarm and atmosphere use geographic summary actions with a full count", async ({
   page,
 }) => {
   for (const mode of ["swarm", "atmosphere"]) {
@@ -128,49 +114,29 @@ test("swarm and atmosphere use geographic summary actions with visible ownership
     );
     const stack = page.getByTestId("map-constellation");
     await expect(stack).toHaveAttribute("data-mode", mode);
-    await expect(page.getByTestId("cluster-ownership-star")).toHaveCount(1);
-    await expect(page.getByTestId("map-constellation-overflow")).toHaveCount(0);
-    await expect(page.getByTestId("map-constellation-spark")).toHaveCount(
-      mode === "swarm" ? 14 : 0,
-    );
+    await expect(stack.getByTestId("map-cluster-count")).toHaveAccessibleName(/14 Beacons/);
+    await expect(stack.locator(".map-petal-item")).toHaveCount(mode === "swarm" ? 3 : 1);
     await stack.press("Space");
   }
   expect(await page.evaluate(() => (window as any).explorers)).toBe(2);
 });
 
-test("expanded touch rectangles do not overlap, including identical source locations", async ({
-  page,
-}) => {
-  await page.evaluate(() => (window as any).renderConstellation(5));
-  await page
-    .getByTestId("map-constellation")
-    .locator('[data-member-id="beacon:0"]')
-    .click();
-  const boxes = await page.locator(".map-petal-item").evaluateAll((items) =>
-    items.map((item) => {
-      const r = item.getBoundingClientRect();
-      return { x: r.x, y: r.y, width: r.width, height: r.height };
-    }),
-  );
-  for (let a = 0; a < boxes.length; a++)
-    for (let b = a + 1; b < boxes.length; b++) {
-      const left = boxes[a],
-        right = boxes[b];
-      expect(
-        left.x + left.width <= right.x ||
-          right.x + right.width <= left.x ||
-          left.y + left.height <= right.y ||
-          right.y + right.height <= left.y,
-      ).toBe(true);
-    }
+test("the full count width accepts taps beyond the visible label", async ({ page }) => {
+  await page.evaluate(() => (window as any).renderConstellation(25, "micro", false, "mixed"));
+  const badge = page.getByTestId("map-cluster-count");
+  const box = (await badge.boundingBox())!;
+  for (const x of [4, box.width - 4])
+    await badge.click({ position: { x, y: box.height - 4 } });
+  expect(await page.evaluate(() => (window as any).explorers)).toBe(2);
 });
+
 for (const count of [2, 5, 6, 10, 11, 25])
   test(`${count} petals use a contained shared circular footprint`, async ({
     page,
   }) => {
     await page.evaluate((n) => (window as any).renderConstellation(n), count);
     const stack = page.getByTestId("map-constellation"),
-      size = count < 6 ? 72 : 88;
+      size = count === 2 ? 92 : 106;
     await expect(stack).toHaveCSS("width", `${size}px`);
     await expect(stack).toHaveCSS("height", `${size}px`);
     const geometry = await stack.evaluate((node) => {
@@ -189,20 +155,16 @@ for (const count of [2, 5, 6, 10, 11, 25])
         };
       });
     });
+    expect(geometry).toHaveLength(Math.min(count, 3));
     for (const petal of geometry) {
-      expect(petal.width).toBe(32);
-      expect(petal.height).toBe(32);
+      expect(petal.width).toBeCloseTo(23);
+      expect(petal.height).toBeCloseTo(23);
       expect(petal.radius).toBeLessThanOrEqual(size / 2);
     }
     await expect(page.getByTestId("cluster-circle-shadow")).toHaveCSS(
-      "opacity",
-      "0.22",
+      "background-image",
+      /radial-gradient/,
     );
-    if (count > 10) {
-      const badge = page.getByTestId("map-constellation-overflow");
-      await expect(badge).toHaveCSS("right", "0px");
-      await expect(badge).toHaveCSS("bottom", "0px");
-      await badge.click();
-      expect(await page.evaluate(() => (window as any).explorers)).toBe(1);
-    }
+    await stack.getByTestId("map-cluster-count").click();
+    expect(await page.evaluate(() => (window as any).explorers)).toBe(1);
   });

@@ -130,6 +130,7 @@ export type SemanticColors = {
   accent: string;
   onAccent: string;
   danger: string;
+  cancel: string;
   scrim: string;
   transparent: string;
 };
@@ -303,6 +304,7 @@ export function getDesignColorTheme(
     accent: palette.green,
     onAccent: palette.onPrimary,
     danger: palette.red,
+    cancel: blend(palette.red, palette.ink, 0.6),
     scrim: "rgba(0, 0, 0, 0.48)",
     transparent: "transparent",
   };

@@ -1,12 +1,11 @@
 import React, { useState } from "react";
-import { Text, View } from "react-native";
-import { CalendarClock, SlidersHorizontal, Users } from "lucide-react-native";
+import { Pressable, Text, View } from "react-native";
+import { CalendarClock, CalendarDays, Clock3, ChevronRight, Check, SlidersHorizontal, Users } from "lucide-react-native";
 import DateField from "@/components/DateField";
 import { CreationRow, CreationRowIcon } from "@/src/features/beacons/components/CreationControls";
 import { CreationDisclosure } from "@/src/features/beacons/components/CreationDisclosure";
 import { CreationPicker } from "@/src/features/beacons/components/CreationPicker";
 import { eligibleDefaultTargets } from "@/src/features/profile/settings/beaconDefaults";
-import { Chip } from "@/src/shared/design-system";
 import { localDate } from "@/src/shared/domain";
 import { useBeacon } from "@/src/shared/store";
 import type { Audience } from "@/src/shared/types";
@@ -108,7 +107,7 @@ export function PlanningAudienceField({
         {open && (
           <View style={{ gap: 10 }}>
             <Txt muted>
-              Choose one audience. Everyone in it can see and respond.
+              Only this audience can see and respond.
             </Txt>
             <AudiencePicker
               inline
@@ -147,7 +146,7 @@ export function PlanningDateField({
   allowFlexible?: boolean;
   onChange: (value: string) => void;
 }) {
-  const { styles } = useTheme();
+  const { styles, semanticColors: colors, tokens } = useTheme();
   const [open, setOpen] = useState(false);
   const [custom, setCustom] = useState(false);
   const [pending, setPending] = useState("");
@@ -190,11 +189,11 @@ export function PlanningDateField({
         label={label}
         summary={
           value
-            ? planningTimeSummary(value, planningTimezone(), now)
+            ? planningTimeSummary(value, planningTimezone(timezone), now)
             : "Flexible"
         }
         icon={
-          <CreationRowIcon icon={CalendarClock} />
+          <CreationRowIcon icon={allowFlexible ? CalendarDays : Clock3} />
         }
         onPress={() => {
           setPending(
@@ -215,29 +214,36 @@ export function PlanningDateField({
         {open && (
           <View style={{ gap: 12 }}>
             {!!zoneLabel && <Txt muted>{zoneLabel}</Txt>}
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-              {allowFlexible && (
-                <Chip
-                  label="Flexible"
-                  selected={!value && !custom}
-                  onPress={() => apply("")}
-                />
-              )}
-              {presets
-                .filter((preset) => allowed(preset.value))
-                .map((preset) => (
-                  <Chip
-                    key={preset.label}
-                    label={preset.label}
-                    selected={!custom && value === preset.value}
+            <View>
+              {[
+                ...(allowFlexible ? [{ label: "Flexible", value: "" }] : []),
+                ...presets.filter(preset => allowed(preset.value)),
+              ].map(preset => {
+                const selected = !custom && (value || "") === preset.value;
+                return (
+                  <Pressable key={preset.label} accessibilityRole="button" accessibilityLabel={preset.label}
+                    accessibilityState={{ selected }} aria-pressed={selected}
                     onPress={() => apply(preset.value)}
-                  />
-                ))}
-              <Chip
-                label="Custom date & time"
-                selected={custom}
-                onPress={() => setCustom(true)}
-              />
+                    style={({ pressed }) => ({
+                      flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8,
+                      minHeight: 48, paddingVertical: 6, borderBottomColor: colors.border, borderBottomWidth: 1,
+                      opacity: pressed ? 0.6 : 1,
+                    })}>
+                    <Text style={{ ...tokens.type.body, color: colors.textPrimary, flexGrow: 1 }}>{preset.label}</Text>
+                    {!!preset.value && <Text style={{ ...tokens.type.secondary, color: colors.textSecondary }}>
+                      {new Date(preset.value).toLocaleTimeString([], {timeZone: timezone, hour: "numeric", minute: "2-digit"})}
+                    </Text>}
+                    {selected && <Check size={17} color={colors.accent} />}
+                  </Pressable>
+                );
+              })}
+              <Pressable accessibilityRole="button" accessibilityState={{ expanded: custom }} aria-expanded={custom}
+                accessibilityLabel="Custom date & time" onPress={() => setCustom(!custom)}
+                style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 48 }}>
+                <CalendarClock size={17} color={colors.accent} />
+                <Text style={{ ...tokens.type.secondary, flex: 1, color: colors.accent, fontWeight: "600" }}>Custom date & time</Text>
+                <ChevronRight size={16} color={colors.accent} style={{transform: [{ rotate: custom ? "90deg" : "0deg" }]}} />
+              </Pressable>
             </View>
             {custom && (
               <>

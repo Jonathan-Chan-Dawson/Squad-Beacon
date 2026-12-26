@@ -89,6 +89,9 @@ import {
   BellRing,
   Bookmark,
   CalendarClock,
+  MapPin,
+  Hash,
+  ChevronRight,
   CalendarDays,
   Camera,
   Check,
@@ -1899,7 +1902,7 @@ export default function ActivityDetail() {
                 {
                   label: "Edit Beacon",
                   icon: <Pencil size={20} color={colors.green} />,
-                  description: "Update the activity, location, or schedule.",
+                  description: "Change the title or time.",
                   onPress: () => {
                     setTitle(activity.title);
                     setStarts(activity.starts_at);
@@ -1911,24 +1914,22 @@ export default function ActivityDetail() {
             : []),
           ...(mine && activity.status === "scheduled" && (activityTopics.length || currentTopic) ? [{
             label: "Topic",
-            icon: <Pencil size={20} color={colors.green} />,
+            icon: <Hash size={20} color={colors.green} />,
             onPress: () => setEditTopic(true),
           }] : []),
           ...(mine && activity.mode !== "solo" && (demo || data.capabilities?.beacon_map_icons) ? [{
             label: "Map icon",
-            icon: <Pencil size={20} color={colors.green} />,
+            icon: <MapPin size={20} color={colors.green} />,
             onPress: () => setMapIconDraft({ id: activity.id, icon: activity.map_icon ?? null, shared: activity.map_icon_public === true }),
           }] : []),
           {
             label: "People & invitations",
             icon: <UsersRound size={20} color={colors.green} />,
-            description: "See who’s going and review join requests.",
             onPress: () => selectTab("People"),
           },
-          { label: "Tools & appearance", icon: <Wrench size={20} color={colors.green} />, description: "Manage tools, appearance, and host options.", onPress: () => selectTab("Activity") },
+          { label: "Tools & appearance", icon: <Wrench size={20} color={colors.green} />, onPress: () => selectTab("Activity") },
           ...((data.is_demo || data.capabilities?.repeatable_plans) && activity.mode !== "solo" && activity.status !== "cancelled"
             ? [{ label: "Repeat settings", icon: <Repeat2 size={20} color={colors.green} />,
-                description: "Set or adjust the schedule for future Beacons.",
                 onPress: () => { selectTab("Overview"); setRepeatOpenRequest(Date.now()); } }]
             : []),
         ]}
@@ -1962,22 +1963,27 @@ export default function ActivityDetail() {
       ) : null}
 
       <Sheet
-        title="Update the Beacon"
+        title="Edit Beacon"
         visible={edit}
         onClose={() => { setEdit(false); setEditTiming(false); }}
       >
         <Field label="Title" value={title} onChangeText={setTitle} />
-        <View style={{ gap: 8 }}>
-          <Txt muted>
-            {creationScheduleSummary(Date.parse(starts), ends, planningTimezone(activity.timezone))}
-          </Txt>
-          <Button
-            secondary
-            title="Change date & time"
-            icon={<CalendarClock size={18} color={colors.green} />}
-            onPress={() => setEditTiming(true)}
-          />
-        </View>
+        <Pressable accessibilityRole="button" accessibilityLabel="Change date & time"
+          accessibilityHint={creationScheduleSummary(Date.parse(starts), ends, planningTimezone(activity.timezone))}
+          onPress={() => setEditTiming(true)}
+          style={({pressed}) => ({
+            minHeight: 60, flexDirection: "row", alignItems: "center", gap: 12,
+            paddingVertical: 8, opacity: pressed ? 0.65 : 1,
+          })}>
+          <CalendarClock size={20} color={colors.green} />
+          <View style={{ flex: 1, gap: 3 }}>
+            <Text style={styles.label}>Date & time</Text>
+            <Text style={styles.body}>
+              {creationScheduleSummary(Date.parse(starts), ends, planningTimezone(activity.timezone))}
+            </Text>
+          </View>
+          <ChevronRight size={18} color={colors.muted} />
+        </Pressable>
         <Action
           title="Save and notify attendees"
           icon={<BellRing size={18} color={colors.onPrimary} />}

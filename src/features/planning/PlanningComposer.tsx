@@ -570,7 +570,7 @@ export function PlanningComposer({ sessionId }: { sessionId: string }) {
           }
           placeholder={
             kind === "ping"
-              ? "Anyone down for basketball tonight?"
+              ? "Basketball tonight?"
               : kind === "vote"
                 ? "Where should we eat?"
                 : "What should we play?"
@@ -589,7 +589,6 @@ export function PlanningComposer({ sessionId }: { sessionId: string }) {
           <>
             {(!draft.title.trim() || pingStarters.some((row) => row.title === draft.title)) && (
               <View>
-                <Text style={styles.label}>Start with an idea</Text>
                 <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 10 }}>
                   {pingStarters.map((starter) => {
                     const Icon = { free: UsersRound, try: Lightbulb, nearby: Coffee }[starter.id];
@@ -615,7 +614,7 @@ export function PlanningComposer({ sessionId }: { sessionId: string }) {
               </View>
             )}
             <Text style={[styles.muted, { fontSize: 13, lineHeight: 18 }]}>
-              People can reply Interested, Maybe or Pass.
+              Replies show interest. You can confirm plans later.
             </Text>
           </>
         ) : (

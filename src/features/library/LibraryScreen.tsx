@@ -318,12 +318,8 @@ export function LibraryScreen() {
   return (
     <Screen title="Your library" eyebrow="" compactHeader create={false}>
       <JournalReflectionSearch/>
-      <View style={styles.card}>
-        <Txt>
-          Your journal entries and saved lists are private to you. Shared Beacon
-          history is kept separate. Folders only organize your view; they never
-          change who can open a Beacon.
-        </Txt>
+      <View style={{gap: 8}}>
+        <Txt muted>Only you can see your journal and lists. Folders don’t change Beacon access.</Txt>
         <View style={{ flexDirection: "row", gap: 8 }}>
           {tabs.map(({ kind: tabKind, label }) => {
             const selected = kind === tabKind;
@@ -338,10 +334,8 @@ export function LibraryScreen() {
                 style={({ pressed }) => ({
                   minHeight: 48,
                   flex: 1,
-                  borderRadius: 16,
-                  borderWidth: 1,
-                  borderColor: selected ? colors.ink : colors.line,
-                  backgroundColor: selected ? colors.ink : colors.white,
+                  borderBottomWidth: 2,
+                  borderBottomColor: selected ? colors.green : colors.line,
                   flexDirection: "row",
                   alignItems: "center",
                   justifyContent: "center",
@@ -351,11 +345,11 @@ export function LibraryScreen() {
               >
                 <Icon
                   size={17}
-                  color={selected ? colors.white : colors.green}
+                  color={selected ? colors.green : colors.muted}
                 />
                 <Text
                   style={{
-                    color: selected ? colors.white : colors.ink,
+                    color: selected ? colors.green : colors.muted,
                     fontWeight: "700",
                   }}
                 >
@@ -390,16 +384,14 @@ export function LibraryScreen() {
                 minHeight: 44,
                 justifyContent: "center",
                 paddingHorizontal: 14,
-                borderRadius: 24,
-                borderWidth: 1,
-                borderColor: selected ? colors.ink : colors.line,
-                backgroundColor: selected ? colors.ink : colors.white,
+                borderRadius: 10,
+                backgroundColor: selected ? colors.surfaceSelected : "transparent",
                 opacity: pressed ? 0.78 : 1,
               })}
             >
               <Text
                 style={{
-                  color: selected ? colors.white : colors.muted,
+                  color: selected ? colors.green : colors.muted,
                   fontSize: 13,
                   fontWeight: "700",
                 }}

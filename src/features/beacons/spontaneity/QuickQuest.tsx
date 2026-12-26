@@ -1,6 +1,6 @@
 import { Dices, RotateCw } from "lucide-react-native";
 import { useState } from "react";
-import { Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { Button, useTheme } from "@/src/shared/ui";
 import { BeaconCardArtwork } from "../components/BeaconCardArtwork";
 import { QuestPreview } from "./QuestPreview";
@@ -25,15 +25,16 @@ export function QuickQuest({
 
   if (!quest) {
     return (
-      <View style={{ alignSelf: "flex-start" }}>
-        <Button title="Surprise me" compact secondary onPress={roll}
-          icon={<Dices size={16} color={colors.accent} />} />
-      </View>
+      <Pressable accessibilityRole="button" accessibilityLabel="Surprise me" onPress={roll}
+        style={{ flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44 }}>
+        <Dices size={16} color={colors.accent} />
+        <Text style={{ color: colors.accent, fontWeight: "600" }}>Surprise me</Text>
+      </Pressable>
     );
   }
   return (
     <View testID="quick-quest-preview" style={{
-      gap: tokens.space.sm, padding: tokens.space.md, borderRadius: tokens.radius.md,
+      width: "100%", gap: tokens.space.sm, padding: tokens.space.md, borderRadius: tokens.radius.md,
       backgroundColor: colors.surfaceRaised, borderColor: colors.border, borderWidth: 1,
     }}>
       <BeaconCardArtwork category={quest.category} integrated quiet radius={tokens.radius.md} />

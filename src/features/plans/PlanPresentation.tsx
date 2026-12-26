@@ -92,6 +92,7 @@ export function PlanPreview({
 
 export function PlanChoice({
   title,
+  accessibilityLabel,
   detail,
   icon: Icon,
   onPress,
@@ -99,6 +100,7 @@ export function PlanChoice({
   selected,
 }: {
   title: string;
+  accessibilityLabel?: string;
   detail: string;
   icon: LucideIcon;
   onPress: () => void;
@@ -119,7 +121,7 @@ export function PlanChoice({
   return (
     <MotionPressable
       accessibilityRole="button"
-      accessibilityLabel={title}
+      accessibilityLabel={accessibilityLabel ?? title}
       accessibilityHint={detail.replace(/\n/g, ", ")}
       accessibilityState={{ expanded, selected }}
       aria-expanded={expanded}

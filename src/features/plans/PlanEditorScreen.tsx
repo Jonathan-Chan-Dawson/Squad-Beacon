@@ -26,6 +26,10 @@ import {
 import { randomUUID } from "expo-crypto";
 import {
   ArrowDown,
+  ArrowUpRight,
+  Copy,
+  Link2,
+  Trash2,
   ArrowUp,
   Check,
   Lightbulb,
@@ -41,6 +45,7 @@ import { useBeacon } from "@/src/shared/store";
 import { Action, Button, Field, Screen, Txt, useTheme } from "@/src/shared/ui";
 import { MotionPressable } from "@/src/shared/MotionPressable";
 import { PlanChoice } from "./PlanPresentation";
+import { mapBeaconTitle } from "@/src/features/discovery/discoveryCardPresentation";
 import { CreationPicker } from "@/src/features/beacons/components/CreationPicker";
 import { PlanningDisclosure } from "@/src/features/planning/PlanningControls";
 import {
@@ -91,10 +96,12 @@ import { RoutineScheduleSheet } from "./RoutineScheduleSheet";
 import { PlanPreparation } from "./PlanPreparation";
 function InlineLink({
   label,
+  destructive = false,
   onPress,
   icon,
 }: {
   label: string;
+  destructive?: boolean;
   onPress: () => void;
   icon?: React.ReactNode;
 }) {
@@ -112,7 +119,7 @@ function InlineLink({
       }}
     >
       {icon}
-      <Text style={{ color: c.accent, fontWeight: "600" }}>{label}</Text>
+      <Text style={{ color: destructive ? c.danger : c.accent, fontSize: 13, fontWeight: "600", flexShrink: 1 }}>{label}</Text>
     </Pressable>
   );
 }
@@ -136,7 +143,7 @@ function PlanAddAction({
       style={({ pressed }) => ({
         flex: 1,
         minWidth: 0,
-        minHeight: 62,
+        minHeight: 52,
         paddingHorizontal: 4,
         paddingVertical: 8,
         alignItems: "center",
@@ -145,7 +152,7 @@ function PlanAddAction({
         borderRadius: 12,
         backgroundColor: pressed
           ? colors.surfaceSelected
-          : colors.surfaceRaised,
+          : colors.surface,
       })}
     >
       <Icon size={17} color={colors.accent} />
@@ -1249,12 +1256,7 @@ function Editor({
                   }
                 />
                 <View style={{ gap: 2 }} testID="plan-items">
-                  <Text style={styles.label}>Plan items</Text>
-                  {!visibleStops.length && (
-                    <View style={{ paddingVertical: 10 }}>
-                      <Txt muted>Add an idea to start your list.</Txt>
-                    </View>
-                  )}
+                  {!!visibleStops.length && <Text style={styles.label}>Itinerary</Text>}
                   {visibleStops.map((stop, index) => {
                     const expanded = selected === stop.id;
                     const linked = data.activities.find(
@@ -1330,7 +1332,8 @@ function Editor({
                           )}
                           <View style={{ flex: 1, minWidth: 0 }}>
                             <PlanChoice
-                              title={title}
+                              accessibilityLabel={title}
+                              title={mapBeaconTitle(title, !!activity).title}
                               detail={detail}
                               icon={Icon}
                               expanded={expanded}
@@ -1343,7 +1346,7 @@ function Editor({
                         </View>
                         {expanded && (
                           <View
-                            style={{ paddingLeft: 12, paddingTop: 8, gap: 4 }}
+                            style={{ paddingHorizontal: 10, paddingVertical: 4, backgroundColor: c.surface, borderRadius: 12 }}
                           >
                             {stop.kind === "idea" && editing === stop.id && (
                               <>
@@ -1410,6 +1413,7 @@ function Editor({
                               {activity && (
                                 <InlineLink
                                   label="Open Beacon"
+                                  icon={<ArrowUpRight size={16} color={c.accent} />}
                                   onPress={() =>
                                     router.push({
                                       pathname: "/activity/[id]",
@@ -1441,9 +1445,28 @@ function Editor({
                                         ? "Duplicate"
                                         : "Copy as draft"
                                     }
+                                    icon={<Copy size={15} color={c.accent} />}
                                     onPress={() => duplicate(stop)}
                                   />
                                 )}
+                              {!locked && before && (
+                                <InlineLink
+                                  label="Move up"
+                                  icon={
+                                    <ArrowUp size={15} color={c.accent} />
+                                  }
+                                  onPress={() => moveStop(stop.id, before.id)}
+                                />
+                              )}
+                              {!locked && after && (
+                                <InlineLink
+                                  label="Move down"
+                                  icon={
+                                    <ArrowDown size={15} color={c.accent} />
+                                  }
+                                  onPress={() => moveStop(stop.id, after.id)}
+                                />
+                              )}
                               {!locked && (
                                 <InlineLink
                                   label={
@@ -1452,38 +1475,11 @@ function Editor({
                                       ? "Remove from Plan"
                                       : "Remove"
                                   }
+                                  destructive icon={<Trash2 size={15} color={c.danger} />}
                                   onPress={() => removeStop(stop.id)}
                                 />
                               )}
                             </View>
-                            {visibleStops.length > 1 && !locked && (
-                              <View
-                                style={{
-                                  flexDirection: "row",
-                                  flexWrap: "wrap",
-                                  columnGap: 16,
-                                }}
-                              >
-                                {before && (
-                                  <InlineLink
-                                    label="Move up"
-                                    icon={
-                                      <ArrowUp size={15} color={c.accent} />
-                                    }
-                                    onPress={() => moveStop(stop.id, before.id)}
-                                  />
-                                )}
-                                {after && (
-                                  <InlineLink
-                                    label="Move down"
-                                    icon={
-                                      <ArrowDown size={15} color={c.accent} />
-                                    }
-                                    onPress={() => moveStop(stop.id, after.id)}
-                                  />
-                                )}
-                              </View>
-                            )}
                           </View>
                         )}
                       </View>
@@ -1491,7 +1487,7 @@ function Editor({
                   })}
                 </View>
                 <View style={{ gap: 8 }}>
-                  <Text style={styles.label}>Add to Plan</Text>
+                  {!locked && !full && !addingIdea && <Text style={styles.label}>{visibleStops.length ? "Add a stop" : "Start with a stop"}</Text>}
                   {full ? (
                     <Txt muted>This Plan has 30 items.</Txt>
                   ) : (
@@ -1502,7 +1498,7 @@ function Editor({
                             label="Idea"
                             accessibilityLabel="Add Idea"
                             icon={Lightbulb}
-                            onPress={() => setAddingIdea(true)}
+                            onPress={() => { setAddingIdea(true); ideaInput.current?.focus(); }}
                           />
                           <PlanAddAction
                             label="Beacon"
@@ -1550,6 +1546,7 @@ function Editor({
                           </View>
                         )}
                         <InlineLink
+                          icon={<Link2 size={16} color={c.accent} />}
                           label="Add existing"
                           onPress={() => openPicker("existing")}
                         />

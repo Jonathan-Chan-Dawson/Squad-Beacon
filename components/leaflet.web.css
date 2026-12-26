@@ -448,7 +448,30 @@ svg.leaflet-image-layer.leaflet-interactive path {
   line-height: 1.4;
 }
 .leaflet-control-attribution a {
+  display: inline-block;
+  min-height: 28px;
+  line-height: 28px;
   text-decoration: none;
+}
+.leaflet-container.map-midnight .leaflet-control-attribution,
+.leaflet-container.map-midnight .leaflet-control-scale-line {
+  color: #c5ccda;
+  background: rgba(23, 29, 40, 0.94);
+  text-shadow: none;
+  border-color: #8792a6;
+}
+.leaflet-container.map-midnight .leaflet-control-attribution a {
+  color: #bccbff;
+}
+@media (max-width: 600px) {
+  .leaflet-container .leaflet-bottom .leaflet-control-scale {
+    margin-bottom: 52px;
+  }
+  .leaflet-container .leaflet-control-attribution {
+    margin-bottom: 19px;
+    border-radius: 6px 0 0 6px;
+    font-size: 11px;
+  }
 }
 .leaflet-control-attribution a:hover,
 .leaflet-control-attribution a:focus {

@@ -1902,15 +1902,9 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
       create={false}
       headerAction={
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-        <Button
-          compact
-          secondary
-          accessibilityLabel={savingDraft ? "Saving…" : "Save Draft"}
-          title={savingDraft ? "Saving…" : "Draft"}
-          icon={<Save size={15} color={colors.green} />}
-          disabled={savingDraft}
-          onPress={() => void saveDraft()}
-        />
+        <IconButton label={savingDraft ? "Saving…" : "Save Draft"} onPress={() => { if (!savingDraft) void saveDraft(); }}>
+          <Save size={18} color={savingDraft ? colors.muted : colors.green} />
+        </IconButton>
         {!templateEditor && (
           <View ref={headerAnchor} collapsable={false}>
             <IconButton label="More creation actions" onPress={() => setHeaderMenu(true)}>
@@ -1975,9 +1969,8 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
       ) : null}
       <View
         onLayout={(event) => recordSection("description", event.nativeEvent.layout.y)}
-        style={[styles.card, { padding: 14, gap: 6 }]}
+        style={{ gap: 8, paddingTop: 6 }}
       >
-      <Text accessibilityRole="header" style={styles.h2}>What are we doing?</Text>
       <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 12 }}>
         <Pressable
           accessibilityRole="button"
@@ -1991,10 +1984,9 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
           }}
         >
           <BeaconIcon category={category} mapIcon={mapIcon} emoji={beaconControls.decoration_emoji} size={56} />
-          <Text style={[styles.muted, { fontSize: 11 }]}>Appearance</Text>
+          <Text style={[styles.muted, { fontSize: 11 }]}>{category}</Text>
         </Pressable>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Txt muted>{category}</Txt>
           <Field
             label="Activity title"
             style={{ minHeight: 56, borderRadius: 12, paddingVertical: 16 }}
@@ -2024,12 +2016,31 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
           multiline
           maxLength={templateEditor ? 1000 : 2000}
         />
-      ) : (
-        <Button compact secondary title="Add a description" icon={<AlignLeft size={16} color={colors.green} />} onPress={() => {
-          setDescriptionOpen(true);
-          requestAnimationFrame(() => descriptionInput.current?.focus());
-        }} />
+      ) : null}
+      <View style={{flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8}}>
+        {!descriptionOpen && !description && <Pressable accessibilityRole="button" accessibilityLabel="Add a description"
+          style={{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: 8 }}
+          onPress={() => {
+            setDescriptionOpen(true);
+            requestAnimationFrame(() => descriptionInput.current?.focus());
+          }}>
+          <AlignLeft size={16} color={colors.green} />
+          <Text style={{ color: colors.green, fontWeight: "600" }}>Description</Text>
+        </Pressable>}
+      {kind === "Beacon" && !templateEditor && !params.planningOptionId && !pendingPublication && (
+        <QuickQuest
+          replacesText={!!(title.trim() || description.trim())}
+          onApply={(idea) => {
+            textEdited.current = { title: true, description: true, category: true };
+            setTitle(idea.title);
+            setDescription(idea.description);
+            setCategory(idea.category);
+            setDuration(idea.duration);
+            setFieldError((current) => current?.field === "title" ? null : current);
+          }}
+        />
       )}
+      </View>
           {selectedRecipe?.prepPrompts?.map((prompt, index) => (
             <Field
               key={prompt}
@@ -2045,22 +2056,9 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
               maxLength={240}
             />
           ))}
-      {kind === "Beacon" && !templateEditor && !params.planningOptionId && !pendingPublication && (
-        <QuickQuest
-          replacesText={!!(title.trim() || description.trim())}
-          onApply={(idea) => {
-            textEdited.current = { title: true, description: true, category: true };
-            setTitle(idea.title);
-            setDescription(idea.description);
-            setCategory(idea.category);
-            setDuration(idea.duration);
-            setFieldError((current) => current?.field === "title" ? null : current);
-          }}
-        />
-      )}
       </View>
       <View onLayout={(event) => recordSection("timing", event.nativeEvent.layout.y)} style={{ gap: 8 }}>
-        <Text accessibilityRole="header" style={styles.h2}>When and where?</Text>
+        <Text accessibilityRole="header" style={styles.h2}>Schedule</Text>
         <CreationTimingFields
           now={currentTime}
           starts={effectiveStartAt()}

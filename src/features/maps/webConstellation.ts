@@ -217,31 +217,22 @@ export function webConstellation(
     appendFriendAvatar(dot, point);
     node.append(dot);
   });
-  const badge = (text: string, side: "left" | "right", label: string) => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.setAttribute("aria-label", label);
-    button.style.cssText = `position:absolute;${side}:0;bottom:0;min-width:24px;height:20px;padding:0 4px;border:1px solid ${options.line};border-radius:12px;background:${options.surface};color:${options.ink};font:700 10px/18px system-ui;z-index:40;cursor:pointer;pointer-events:auto;`;
-    // An invisible 44px target preserves small artwork without shrinking touch targets.
-    const target = document.createElement("span");
-    target.style.cssText =
-      "position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%);";
-    button.append(target, document.createTextNode(text));
-    return button;
-  };
   const renderCount = (
     button: HTMLButtonElement,
     parts: ReturnType<typeof clusterCountParts>,
     fontSize: number,
+    height: number,
   ) => {
     button.querySelector("[data-count-content]")?.remove();
-    for (const child of Array.from(button.childNodes))
-      if (child.nodeType === 3) child.remove();
+
     const content = document.createElement("span");
     content.dataset.countContent = "true";
     content.setAttribute("aria-hidden", "true");
     content.style.cssText =
-      "display:inline-flex;align-items:center;justify-content:center;height:100%;pointer-events:none;font-variant-numeric:tabular-nums;";
+      "display:inline-flex;align-items:center;justify-content:center;width:100%;box-sizing:border-box;pointer-events:none;font-variant-numeric:tabular-nums;border-radius:12px;";
+    content.style.height = height + "px";
+    content.style.backgroundColor = clusterCountPaint.surface;
+    content.style.border = "1px solid " + clusterCountPaint.line;
     parts.forEach((part, index) => {
       if (index) {
         const separator = document.createElement("span");
@@ -284,25 +275,26 @@ export function webConstellation(
       clusterBadge.style.display = "none";
       return;
     }
-    clusterBadge.style.display = "block";
-    clusterBadge.style.backgroundColor = clusterCountPaint.surface;
-    clusterBadge.style.borderColor = clusterCountPaint.line;
+    clusterBadge.style.display = "flex";
     clusterBadge.style.color = clusterCountPaint.ink;
     clusterBadge.style.left = `${center + anchor.offset.x - anchor.width / 2}px`;
-    clusterBadge.style.top = `${center + anchor.offset.y - anchor.height / 2}px`;
+    clusterBadge.style.top = `${center + anchor.offset.y - Math.max(44, anchor.height) / 2}px`;
     clusterBadge.style.right = "auto";
     clusterBadge.style.bottom = "auto";
     clusterBadge.style.width = `${anchor.width}px`;
-    clusterBadge.style.height = `${anchor.height}px`;
+    clusterBadge.style.height = `${Math.max(44, anchor.height)}px`;
     clusterBadge.style.font = `700 ${anchor.fontSize}px/${anchor.height - 2}px system-ui`;
-    renderCount(clusterBadge, anchor.parts, anchor.fontSize);
+    renderCount(clusterBadge, anchor.parts, anchor.fontSize, anchor.height);
     clusterBadge.setAttribute(
       "aria-label",
       `${clusterCountAccessibilityLabel(anchor.peopleCount, anchor.beaconTotal, anchor.planningTotal)}. Nearby does not mean attending. ${presentation.group.members.length <= 5 ? "Choose from nearby items" : "Open searchable cluster explorer"}`,
     );
   };
   if (geometry.countBadge) {
-    clusterBadge = badge(geometry.countBadge.text, "right", "Explore cluster");
+    clusterBadge = document.createElement("button");
+    clusterBadge.type = "button";
+    // Keep the painted count anchored while the whole row accepts taps.
+    clusterBadge.style.cssText = "position:absolute;align-items:center;justify-content:center;border:0;background:transparent;z-index:40;cursor:pointer;pointer-events:auto;";
     clusterBadge.dataset.testid = "map-cluster-count";
     clusterBadge.dataset.clusterCount = "true";
     clusterBadge.style.minWidth = "0";
