@@ -315,6 +315,42 @@ test("a Squad Plan is saved under its audience and immediately visible from All"
   ).toBeVisible();
 });
 
+test("Calendar keeps dates aligned on small screens across the new year", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto("/calendar?date=2026-12-31");
+  await startDemoFromEntry(page);
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const dates = page.getByRole("button", { name: /calendar items?/ });
+  await expect(dates).toHaveCount(31);
+  // Partial weeks must line up with the full weeks between them.
+  const centers = await dates.evaluateAll(nodes => nodes.map(node => {
+    const { x, width } = node.getBoundingClientRect();
+    return x + width / 2;
+  }));
+  for (let day = 7; day < centers.length; day++) {
+    expect(Math.abs(centers[day] - centers[day - 7])).toBeLessThan(1);
+  }
+  await button("Week").click();
+  await expect(dates).toHaveCount(7);
+  const cells = await dates.evaluateAll(nodes => nodes.map(node => {
+    const { y, right } = node.getBoundingClientRect();
+    const range = document.createRange();
+    const text = document.createTreeWalker(node, NodeFilter.SHOW_TEXT).nextNode()!;
+    range.selectNodeContents(text);
+    return { y, right, numberY: range.getBoundingClientRect().y };
+  }));
+  expect(new Set(cells.map(cell => cell.y)).size).toBe(1);
+  expect(new Set(cells.map(cell => cell.numberY)).size).toBe(1);
+  expect(Math.max(...cells.map(cell => cell.right))).toBeLessThanOrEqual(320);
+  await page.getByRole("button", { name: /^Friday, January 1,/ }).click();
+  await expect(page.getByText("January 2027", { exact: true })).toBeVisible();
+  await button("Month").click();
+  await expect(dates).toHaveCount(31);
+  await expect(page.getByRole("button", { name: /^Friday, January 1,/, pressed: true })).toBeVisible();
+  await button("Today").click();
+  await expect(page.getByRole("button", { name: /, today,/, pressed: true })).toBeVisible();
+});
+
 test("Calendar scheduling uses compact choices and preserves selected date and timezone", async ({
   page,
 }) => {
@@ -357,7 +393,7 @@ test("Calendar itineraries open individual Beacons and restore their expanded st
   await page.getByRole("button", { name: "Open Plan", exact: true }).click();
   await expect(page).toHaveURL(/\/plan\//);
   const planUrl = page.url();
-  await page.getByRole("button", { name: /^1\. / }).click();
+  await page.getByRole("button", { name: /^Plan stop 1:/ }).click();
   await page
     .getByRole("button", { name: "Open Beacon", exact: true })
     .first()

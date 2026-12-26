@@ -1,14 +1,14 @@
 import { RowChevron } from "@/src/shared/RowChevron";
 import { DiscoveryBeaconCard } from "@/src/features/discovery/DiscoveryBeaconCard";
-import { PremiumPreview } from "@/src/features/profile/settings/PremiumUI";
 import { PlanChoice } from "@/src/features/plans/PlanPresentation";
 import { ActivityFrame } from "@/src/features/activity/ActivityFrame";
-import { SemanticEmpty } from "@/src/features/onboarding/OnboardingUI";
 import { useRoutineCalendar } from "../useRoutineCalendar";
 import React, { useMemo, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, Text, View, useWindowDimensions } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import {
+  Globe,
+  Plus,
   ChevronLeft,
   ChevronDown,
   ChevronRight,
@@ -20,14 +20,7 @@ import { useBeacon } from "@/src/shared/store";
 import { useNow } from "@/src/shared/useNow";
 import { localDate } from "@/src/shared/domain";
 import { addLocalDays, isLocalDate } from "@/src/features/plans/routines";
-import {
-  Action,
-  Button,
-  IconButton,
-  Sheet,
-  Txt,
-  useTheme,
-} from "@/src/shared/ui";
+import { Action, Button, Sheet, Txt, useTheme } from "@/src/shared/ui";
 import {
   calendarMonthDates,
   calendarScheduleStart,
@@ -39,10 +32,11 @@ import {
 } from "../calendarSelectors";
 
 export default function CalendarScreen() {
-  const { data, userId, loading } = useBeacon();
+  const { data, userId, loading, act } = useBeacon();
   const { date } = useLocalSearchParams<{ date?: string }>();
   const { styles, semanticColors: colors, tokens } = useTheme();
   const now = useNow();
+  const { width } = useWindowDimensions();
   const timezone = calendarTimezone(
     data,
     userId,
@@ -66,7 +60,6 @@ export default function CalendarScreen() {
   const [scheduleError, setScheduleError] = useState("");
   const [expanded, setExpanded] = useState<string | null>(null);
   const [projected, setProjected] = useState<CalendarItem | null>(null);
-  const { act } = useBeacon();
   const projectionRange = useMemo(() => {
     if (monthOpen) {
       const { first, last } = calendarMonthDates(month);
@@ -107,13 +100,27 @@ export default function CalendarScreen() {
     ],
   );
   const monthDates = calendarMonthDates(month);
-  const agenda = items.filter((item) => item.date === selectedDate);
+  const byDate = useMemo(() => {
+    const days = new Map<string, CalendarItem[]>();
+    for (const item of items) {
+      const rows = days.get(item.date);
+      if (rows) rows.push(item);
+      else days.set(item.date, [item]);
+    }
+    return days;
+  }, [items]);
+  const agenda = byDate.get(selectedDate) ?? [];
+  const dateLabel = useMemo(
+    () =>
+      new Intl.DateTimeFormat(undefined, {
+        weekday: "long",
+        month: "long",
+        day: "numeric",
+      }),
+    [],
+  );
   const heading = (value: string) =>
-    new Date(`${value}T12:00:00`).toLocaleDateString([], {
-      weekday: "long",
-      month: "long",
-      day: "numeric",
-    });
+    dateLabel.format(new Date(value + "T12:00:00"));
   const selectDay = (value: string) => {
     setSelectedDate(value);
     setMonth(value.slice(0, 7));
@@ -150,61 +157,87 @@ export default function CalendarScreen() {
   };
   const dotColors = {
     beacon: colors.accent,
-    plan: tokens.categories.Study.color,
+    plan: colors.success,
     routine: tokens.categories.Creative.color,
   };
+  const kinds = ["beacon", "plan", "routine"] as const;
   const renderDate = (value: string | null, index: number) => {
-    if (!value)
-      return (
-        <View
-          key={`empty:${index}`}
-          style={{ width: `${100 / 7}%`, minHeight: 44 }}
-        />
-      );
-    const rows = items.filter((item) => item.date === value),
-      kinds = [...new Set(rows.map((item) => item.kind))];
+    if (!value) return <View key={index} style={{ flex: 1 }} />;
+    const rows = byDate.get(value) ?? [];
+    const selected = value === selectedDate;
+    const current = value === today;
+    const markers = kinds.filter((kind) =>
+      rows.some((row) => row.kind === kind),
+    );
     return (
       <Pressable
         key={value}
         accessibilityRole="button"
-        accessibilityLabel={`${heading(value)}${value === today ? ", today" : ""}, ${rows.length} calendar items`}
-        accessibilityState={{ selected: value === selectedDate }}
+        accessibilityLabel={[
+          heading(value),
+          current && "today",
+          rows.length +
+            (rows.length === 1 ? " calendar item" : " calendar items"),
+          ...markers,
+        ]
+          .filter(Boolean)
+          .join(", ")}
+        accessibilityState={{ selected }}
+        aria-pressed={selected}
         onPress={() => selectDay(value)}
-        style={{
-          width: `${100 / 7}%`,
-          minHeight: 44,
-          alignItems: "center",
-          justifyContent: "center",
-          gap: 5,
-          borderRadius: tokens.radius.button,
-          backgroundColor:
-            value === selectedDate ? colors.surfaceRaised : "transparent",
-          borderWidth: 1,
-          borderColor: value === selectedDate ? colors.accent : "transparent",
-        }}
+        style={({ pressed }) => ({
+          flex: 1,
+          minHeight: 46,
+          opacity: pressed ? 0.7 : 1,
+        })}
       >
-        <Text
+        <View
           style={{
-            color: value === today ? colors.accent : colors.textPrimary,
-            ...tokens.type.secondary,
-            fontWeight:
-              value === today || value === selectedDate ? "700" : "400",
+            flex: 1,
+            alignItems: "center",
+            justifyContent: "center",
+            margin: 2,
+            paddingTop: 5,
+            paddingBottom: 11,
+            borderRadius: 10,
+            backgroundColor: selected
+              ? colors.accent
+              : rows.length
+                ? colors.surfaceRaised
+                : colors.surface,
+            borderWidth: 1,
+            borderColor: selected || current ? colors.accent : colors.border,
           }}
         >
-          {Number(value.slice(8))}
-        </Text>
-        <View style={{ flexDirection: "row", gap: 3, height: 5 }}>
-          {kinds.map((kind) => (
-            <View
-              key={kind}
-              style={{
-                width: 4,
-                height: 4,
-                borderRadius: 2,
-                backgroundColor: dotColors[kind],
-              }}
-            />
-          ))}
+          <Text
+            style={{
+              ...tokens.type.secondary,
+              fontSize: 15,
+              lineHeight: 20,
+              fontVariant: ["tabular-nums"],
+              color: selected
+                ? colors.onAccent
+                : current
+                  ? colors.accent
+                  : colors.textPrimary,
+              fontWeight: selected || current ? "700" : "500",
+            }}
+          >
+            {Number(value.slice(8))}
+          </Text>
+          <View style={{ position: "absolute", bottom: 5, flexDirection: "row", gap: 3 }}>
+            {markers.map((kind) => (
+              <View
+                key={kind}
+                style={{
+                  width: kind === "plan" ? 8 : 5,
+                  height: 5,
+                  borderRadius: kind === "routine" ? 1 : 3,
+                  backgroundColor: selected ? colors.onAccent : dotColors[kind],
+                }}
+              />
+            ))}
+          </View>
         </View>
       </Pressable>
     );
@@ -221,122 +254,210 @@ export default function CalendarScreen() {
       eyebrow="MAKE TIME TOGETHER"
       create={false}
     >
-      <Txt muted>Times shown in {timezone}</Txt>
-      {data.plan_routines.some(r => r.premium_pause_reason) && <Txt muted>Multi-Beacon repeats paused for BEACON+. Existing dates remain on your Calendar.</Txt>}
-      <View style={[styles.row, { justifyContent: "space-between" }]}>
-        <IconButton
-          label={monthOpen ? "Previous month" : "Previous week"}
-          onPress={() => changeMonth(-1)}
-        >
-          <ChevronLeft size={22} color={colors.textPrimary} />
-        </IconButton>
-        <Text style={styles.h2}>
-          {new Date(`${month}-01T12:00:00`).toLocaleDateString([], {
-            month: "long",
-            year: "numeric",
-          })}
-        </Text>
-        <IconButton
-          label={monthOpen ? "Next month" : "Next week"}
-          onPress={() => changeMonth(1)}
-        >
-          <ChevronRight size={22} color={colors.textPrimary} />
-        </IconButton>
-      </View>
-      <View style={[styles.row, { justifyContent: "space-between" }]}>
-        <Button
-          compact
-          secondary
-          title="Today"
-          onPress={() => selectDay(today)}
-        />
+      <View style={{ gap: 4 }}>
         <View
-          accessibilityLabel="Calendar view"
           style={{
             flexDirection: "row",
-            gap: tokens.space.xxs,
-            padding: tokens.space.xxs,
-            borderRadius: tokens.radius.button,
-            borderWidth: 1,
-            borderColor: colors.border,
-            backgroundColor: colors.surfaceRaised,
+            alignItems: "center",
+            flexWrap: "wrap",
           }}
         >
-          {(["Month", "Week"] as const).map((label) => {
-            const selected = monthOpen === (label === "Month");
-            return (
-              <Pressable
-                key={label}
-                accessibilityRole="button"
-                accessibilityLabel={label}
-                accessibilityState={{ selected }}
-                aria-pressed={selected}
-                onPress={() => setMonthOpen(label === "Month")}
-                style={{
-                  minHeight: tokens.layout.minTapTarget,
-                  paddingHorizontal: tokens.space.sm,
-                  justifyContent: "center",
-                  borderRadius: tokens.radius.sm,
-                  backgroundColor: selected
-                    ? colors.surfaceSelected
-                    : "transparent",
-                }}
-              >
-                <Text
-                  style={{
-                    ...tokens.type.secondary,
-                    color: selected ? colors.primary : colors.textSecondary,
-                    fontWeight: selected ? "600" : "400",
-                  }}
-                >
-                  {label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      </View>
-      <View style={{ flexDirection: "row" }}>
-        {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day) => (
           <Text
-            key={day}
+            accessibilityRole="header"
+            style={[styles.h2, { flexGrow: 1, fontSize: width < 360 ? 17 : 20, lineHeight: 26 }]}
+          >
+            {new Date(month + "-01T12:00:00").toLocaleDateString([], {
+              month: "long",
+              year: "numeric",
+            })}
+          </Text>
+          <View
             style={{
-              width: `${100 / 7}%`,
-              textAlign: "center",
-              color: colors.textSecondary,
-              ...tokens.type.caption,
+              flexDirection: "row",
+              alignItems: "center",
+              marginLeft: "auto",
             }}
           >
-            {day}
-          </Text>
-        ))}
-      </View>
-      <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
-        {visibleDates.map(renderDate)}
-      </View>
-      <View style={[styles.row, { flexWrap: "wrap" }]}>
-        {(["beacon", "plan", "routine"] as const).map((kind) => (
-          <View
-            key={kind}
-            style={{ flexDirection: "row", alignItems: "center", gap: 4 }}
-          >
-            <View
-              style={{
-                width: 5,
-                height: 5,
-                borderRadius: 3,
-                backgroundColor: dotColors[kind],
-              }}
-            />
-            <Txt muted>
-              {kind === "beacon"
-                ? "Your Beacons"
-                : kind === "plan"
-                  ? "Plan schedule"
-                  : "Projected Routine"}
-            </Txt>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => selectDay(today)}
+              style={({ pressed }) => ({
+                minHeight: 44,
+                paddingHorizontal: 6,
+                justifyContent: "center",
+                opacity: pressed ? 0.6 : 1,
+              })}
+            >
+              <Text
+                style={{
+                  ...tokens.type.secondary,
+                  fontWeight: "700",
+                  color: colors.accent,
+                }}
+              >
+                Today
+              </Text>
+            </Pressable>
+            {([-1, 1] as const).map((delta) => {
+              const Arrow = delta < 0 ? ChevronLeft : ChevronRight;
+              return (
+                <Pressable
+                  key={delta}
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    (delta < 0 ? "Previous " : "Next ") +
+                    (monthOpen ? "month" : "week")
+                  }
+                  onPress={() => changeMonth(delta)}
+                  style={({ pressed }) => ({
+                    width: 44,
+                    height: 44,
+                    alignItems: "center",
+                    justifyContent: "center",
+                    backgroundColor: pressed
+                      ? colors.surfaceRaised
+                      : "transparent",
+                    borderRadius: 12,
+                  })}
+                >
+                  <Arrow size={21} color={colors.textPrimary} />
+                </Pressable>
+              );
+            })}
           </View>
-        ))}
+        </View>
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+          }}
+        >
+          <View
+            accessibilityLabel="Calendar view"
+            style={{
+              flexDirection: "row",
+              backgroundColor: colors.surfaceRaised,
+              borderRadius: 12,
+            }}
+          >
+            {(["Month", "Week"] as const).map((label) => {
+              const selected = monthOpen === (label === "Month");
+              return (
+                <Pressable
+                  key={label}
+                  accessibilityRole="button"
+                  accessibilityLabel={label}
+                  accessibilityState={{ selected }}
+                  aria-pressed={selected}
+                  onPress={() => setMonthOpen(label === "Month")}
+                  style={{
+                    minHeight: 44,
+                    justifyContent: "center",
+                    padding: 3,
+                  }}
+                >
+                  <View
+                    style={{
+                      paddingHorizontal: 10,
+                      paddingVertical: 8,
+                      borderRadius: 9,
+                      backgroundColor: selected ? colors.bg : "transparent",
+                    }}
+                  >
+                    <Text
+                      style={{
+                        ...tokens.type.secondary,
+                        color: selected ? colors.accent : colors.textSecondary,
+                        fontWeight: "600",
+                      }}
+                    >
+                      {label}
+                    </Text>
+                  </View>
+                </Pressable>
+              );
+            })}
+          </View>
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 5,
+              maxWidth: "100%",
+            }}
+          >
+            <Globe size={14} color={colors.textSecondary} />
+            <Text
+              accessibilityLabel={"Times shown in " + timezone}
+              style={{
+                ...tokens.type.caption,
+                color: colors.textSecondary,
+                flexShrink: 1,
+              }}
+            >
+              {timezone.split("/").pop()?.replace(/_/g, " ")} time
+            </Text>
+          </View>
+        </View>
+        <View style={{ flexDirection: "row", marginTop: 8, marginBottom: 2 }}>
+          {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day) => (
+            <Text
+              key={day}
+              style={{
+                flex: 1,
+                textAlign: "center",
+                color: colors.textSecondary,
+                ...tokens.type.caption,
+              }}
+            >
+              {day}
+            </Text>
+          ))}
+        </View>
+        <View>
+          {Array.from(
+            { length: Math.ceil(visibleDates.length / 7) },
+            (_, week) => (
+              <View key={week} style={{ flexDirection: "row" }}>
+                {Array.from({ length: 7 }, (_, day) =>
+                  renderDate(visibleDates[week * 7 + day] ?? null, day),
+                )}
+              </View>
+            ),
+          )}
+        </View>
+        <View
+          style={{
+            flexDirection: "row",
+            justifyContent: "center",
+            flexWrap: "wrap",
+            gap: 16,
+            paddingVertical: 8,
+          }}
+        >
+          {kinds.map((kind) => (
+            <View
+              key={kind}
+              style={{ flexDirection: "row", alignItems: "center", gap: 5 }}
+            >
+              <View
+                style={{
+                  width: kind === "plan" ? 9 : 6,
+                  height: 6,
+                  borderRadius: kind === "routine" ? 1 : 3,
+                  backgroundColor: dotColors[kind],
+                }}
+              />
+              <Text
+                style={{ ...tokens.type.caption, color: colors.textSecondary }}
+              >
+                {{ beacon: "Beacon", plan: "Plan", routine: "Routine" }[kind]}
+              </Text>
+            </View>
+          ))}
+        </View>
       </View>
       {routineCalendar.loading ? (
         <Txt muted>Loading Routine dates...</Txt>
@@ -360,7 +481,14 @@ export default function CalendarScreen() {
           smaller range.
         </Txt>
       ) : null}
-      <View style={{ gap: tokens.space.sm }}>
+      <View
+        style={{
+          gap: tokens.space.sm,
+          paddingTop: 10,
+          borderTopWidth: 1,
+          borderColor: colors.border,
+        }}
+      >
         <View style={[styles.row, { justifyContent: "space-between" }]}>
           <Text accessibilityRole="header" style={[styles.h2, { flex: 1 }]}>
             {heading(selectedDate)}
@@ -368,7 +496,9 @@ export default function CalendarScreen() {
           {selectedDate >= today ? (
             <Button
               compact
-              title="+ Schedule"
+              title="Schedule"
+              accessibilityLabel="+ Schedule"
+              icon={<Plus size={16} color={colors.onAccent} />}
               onPress={() => {
                 setScheduleError("");
                 setScheduleOpen(true);
@@ -382,7 +512,7 @@ export default function CalendarScreen() {
           ) : selectedDate < today ? (
             <Txt muted>No activity history on this day.</Txt>
           ) : (
-            <SemanticEmpty name="empty.calendar" density="inline" />
+            <Txt muted>Nothing scheduled yet. Pick a time to get together.</Txt>
           )
         ) : null}
         {agenda.map((item) => {
@@ -404,12 +534,21 @@ export default function CalendarScreen() {
           if (item.kind === "beacon") {
             const activity = data.activities.find((row) => row.id === item.id);
             return (
-              <DiscoveryBeaconCard key={item.key} density="mini" activityId={item.id}
-                title={item.title} category={activity?.category ?? "Other"}
-                mapIcon={activity?.map_icon} decorationEmoji={activity?.decoration_emoji}
-                whenLabel={time} statusLabel={item.label}
-                detailsLabel={[item.title, time, item.label].filter(Boolean).join(", ")}
-                onDetails={() => openItem(item)} />
+              <DiscoveryBeaconCard
+                key={item.key}
+                density="mini"
+                activityId={item.id}
+                title={item.title}
+                category={activity?.category ?? "Other"}
+                mapIcon={activity?.map_icon}
+                decorationEmoji={activity?.decoration_emoji}
+                whenLabel={time}
+                statusLabel={item.label}
+                detailsLabel={[item.title, time, item.label]
+                  .filter(Boolean)
+                  .join(", ")}
+                onDetails={() => openItem(item)}
+              />
             );
           }
           return (
@@ -497,14 +636,25 @@ export default function CalendarScreen() {
                       activityId={activity.id}
                       density="mini"
                       title={activity.title}
-                      category={data.activities.find((row) => row.id === activity.id)?.category ?? "Other"}
-                      whenLabel={new Date(activity.startsAt).toLocaleTimeString([], {
-                        timeZone: timezone,
-                        hour: "numeric",
-                        minute: "2-digit",
-                      })}
+                      category={
+                        data.activities.find((row) => row.id === activity.id)
+                          ?.category ?? "Other"
+                      }
+                      whenLabel={new Date(activity.startsAt).toLocaleTimeString(
+                        [],
+                        {
+                          timeZone: timezone,
+                          hour: "numeric",
+                          minute: "2-digit",
+                        },
+                      )}
                       detailsLabel={`Open Beacon: ${activity.title}`}
-                      onDetails={() => router.push({ pathname: "/activity/[id]", params: { id: activity.id } })}
+                      onDetails={() =>
+                        router.push({
+                          pathname: "/activity/[id]",
+                          params: { id: activity.id },
+                        })
+                      }
                     />
                   ))}
                   <Pressable
@@ -540,26 +690,44 @@ export default function CalendarScreen() {
           );
         })}
       </View>
-      <PremiumPreview />
-      <Pressable
-        accessibilityRole="link"
-        accessibilityLabel="Aspirations in Profile"
-        onPress={() => router.push("/(tabs)/profile")}
-        style={{ minHeight: 44, justifyContent: "center" }}
+      <View
+        style={{ borderTopWidth: 1, borderColor: colors.border, paddingTop: 6 }}
       >
-        <Text style={{ color: colors.textSecondary, ...tokens.type.secondary }}>
-          View aspirations in Profile
-        </Text>
-      </Pressable>
-      <View style={[styles.row, { flexWrap: "wrap" }]}>
-        <Button
-          compact
-          secondary
-          title="Routines"
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Routines"
           onPress={() => router.push("/routines")}
-        />
+          style={({ pressed }) => ({
+            flexDirection: "row",
+            gap: 10,
+            alignItems: "center",
+            minHeight: 48,
+            opacity: pressed ? 0.6 : 1,
+          })}
+        >
+          <Repeat2 size={18} color={dotColors.routine} />
+          <Text
+            style={{
+              ...tokens.type.secondary,
+              color: colors.textPrimary,
+              fontWeight: "600",
+              flex: 1,
+            }}
+          >
+            Routines
+          </Text>
+          <RowChevron color={colors.textSecondary} />
+        </Pressable>
+        {data.plan_routines.some((r) => r.premium_pause_reason) && (
+          <Txt muted>
+            Multi-Beacon repeats paused for BEACON+. Existing dates stay on your
+            calendar.
+          </Txt>
+        )}
+        <Text style={{ ...tokens.type.caption, color: colors.textSecondary }}>
+          Routine dates use each Routine’s timezone.
+        </Text>
       </View>
-      <Txt muted>Routine dates use each Routine’s timezone.</Txt>
       <Sheet
         title={projected?.title ?? "Projected repeat"}
         visible={!!projected}
