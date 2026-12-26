@@ -95,10 +95,10 @@ function ReorderHandle({
   );
 }
 
-export default function PlansScreen() {
+export default function PlansScreen({ newPlan }: { newPlan?: React.Ref<() => void> }) {
   const params = useLocalSearchParams();
   const { data } = useBeacon();
-  if (livingPlansEnabled(data)) return <LivingPlansScreen />;
+  if (livingPlansEnabled(data)) return <LivingPlansScreen newPlan={newPlan} />;
   return (
     <PlanBuilderScreen
       key={JSON.stringify(

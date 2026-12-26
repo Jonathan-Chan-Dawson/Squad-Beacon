@@ -1,4 +1,5 @@
 import type { Data, Plan } from "@/src/shared/types";
+import { mapBeaconTitle } from "@/src/features/discovery/discoveryCardPresentation";
 import {
   planPermissions,
   planStops,
@@ -34,19 +35,28 @@ export function planListPresentation(
       date: "Date unavailable",
       context: "Plan unavailable",
       progress: "",
+      preview: [] as string[],
+      showProgress: false,
+      dateKey: null,
     };
   const stops = planStops(data, plan, viewer).filter(
     (stop) => stop.state === "active",
   );
-  const linked = stops.filter(
-    (stop) => !!stopActivity(data, stop, viewer),
-  ).length;
+  const preview: string[] = [];
+  let linked = 0;
+  let decisions = 0;
+  for (const stop of stops) {
+    const beacon = stopActivity(data, stop, viewer);
+    const thread = !beacon && stop.thread_id ? stopThread(data, stop, viewer) : null;
+    if (beacon) linked++;
+    else if (thread) decisions++;
+    if (stop.approval !== "approved" || preview.length === 3) continue;
+    const title = beacon?.title ?? thread?.title ??
+      (!stop.activity_id && !stop.thread_id ? stop.title : undefined);
+    if (title) preview.push(mapBeaconTitle(title, !!beacon).title);
+  }
   const ideas = stops.filter(
     (stop) => !stop.activity_id && !stop.thread_id,
-  ).length;
-  const decisions = stops.filter(
-    (stop) =>
-      !!stopThread(data, stop, viewer) && !stopActivity(data, stop, viewer),
   ).length;
   const pending = stops.filter((stop) => stop.approval === "pending").length;
   const progress =
@@ -63,6 +73,10 @@ export function planListPresentation(
       .filter(Boolean)
       .join(" · ") || (stops.length ? "Stops unavailable" : "No stops yet");
   return {
+    preview,
+    showProgress: !preview.length || plan.status === "cancelled" || pending > 0 ||
+      decisions > 0 || ideas > 0 || stops.length > preview.length,
+    dateKey: plan.start_date && isLocalDate(plan.start_date) ? plan.start_date : null,
     date: planDateLabel(plan.start_date, now),
     context: plan.squad_id
       ? (data.squads.find((squad) => squad.id === plan.squad_id)?.name ??

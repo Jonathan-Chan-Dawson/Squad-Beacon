@@ -1,5 +1,5 @@
 import React from "react";
-import { Pressable, Text, View, useWindowDimensions } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import type { LucideIcon } from "lucide-react-native";
 import {
   PrimaryButton,
@@ -55,8 +55,6 @@ export function ActivityActionBar({
   }[];
 }) {
   const { colors, tokens } = useDesignTheme();
-  const { width, fontScale } = useWindowDimensions();
-  const showIcons = items.length < 3 || width / fontScale >= 380;
   return (
     <View
       style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: toolbar ? 8 : tokens.space.xs }}
@@ -86,7 +84,7 @@ export function ActivityActionBar({
                   opacity: pressed ? 0.6 : 1,
                 })}
               >
-                {showIcons && <Icon size={16} color={colors.accent} />}
+                <Icon size={16} color={colors.accent} />
                 <Text style={{ ...tokens.type.secondary, color, fontWeight: "600",
                   textDecorationLine: selected ? "underline" : "none" }}>{label}</Text>
               </Pressable>

@@ -1,4 +1,3 @@
-import { ActivityActionBar } from "@/src/features/activity/ActivityActionBar";
 import { ActivityEmbedded } from "@/src/features/activity/ActivityFrame";
 import React, {
   useCallback,
@@ -23,7 +22,6 @@ import { router, useLocalSearchParams } from "expo-router";
 import { shareBeaconInvitation } from "@/src/features/sharing/shareBeacon";
 import {
   ArrowLeft,
-  Plus,
   CalendarDays,
   ChevronDown,
   ChevronRight,
@@ -125,6 +123,7 @@ export default function YourActivityScreen() {
   const historyExpanded =
     historyExpandedOverride ??
     initialHistoryExpanded(hasCurrentOrUpcoming, loading);
+  const [expandedPeriods, setExpandedPeriods] = useState({ active: false, upcoming: false });
   const [historyQuery, setHistoryQuery] = useState("");
   const [settledSearch, setSettledSearch] = useState({
     query: "",
@@ -483,7 +482,7 @@ export default function YourActivityScreen() {
   );
 
   const renderPersonalCard = (activityId: string) => {
-    const activity = data.activities.find((row) => row.id === activityId);
+    const activity = currentActivitiesById.get(activityId);
     if (!activity || !userId) return null;
     const response = data.rsvps.find(
       (row) => row.activity_id === activity.id && row.user_id === userId,
@@ -617,37 +616,6 @@ export default function YourActivityScreen() {
         </View>
       )}
 
-      {embedded && (
-        <View
-          testID="activity-actions-column"
-          style={{
-            width: "100%",
-            maxWidth: tokens.layout.contentMaxWidth,
-            alignSelf: "center",
-            paddingHorizontal: tokens.layout.screenGutter,
-            paddingTop: 14,
-            paddingBottom: 2,
-          }}
-        >
-          <ActivityActionBar toolbar
-            items={[
-              {
-                label: "Create Beacon",
-                accessibilityLabel: "Create Beacon",
-                icon: Plus,
-                primary: true,
-                onPress: createBeacon,
-              },
-              {
-                label: "Browse",
-                accessibilityLabel: "Browse Beacons",
-                icon: Compass,
-                onPress: exploreBeacons,
-              },
-            ]}
-          />
-        </View>
-      )}
       <ScrollView
         testID="your-activity-scroll"
         style={{ flex: 1 }}
@@ -669,8 +637,10 @@ export default function YourActivityScreen() {
         }
         keyboardShouldPersistTaps="handled"
       >
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
         <View
           style={{
+            flex: 1,
             minHeight: 46,
             flexDirection: "row",
             alignItems: "center",
@@ -685,7 +655,7 @@ export default function YourActivityScreen() {
             accessibilityLabel="Search your activities"
             value={historyQuery}
             onChangeText={onHistorySearch}
-            placeholder="Search your activities"
+            placeholder="Search Beacons"
             placeholderTextColor={colors.textSecondary}
             returnKeyType="search"
             style={
@@ -715,32 +685,58 @@ export default function YourActivityScreen() {
             </Pressable>
           ) : null}
         </View>
-        <View style={{ gap: 10 }} testID="your-activity-now-section">
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-            <Radio size={17} color={colors.accent} />
-            <Text accessibilityRole="header" style={{ color: colors.textPrimary, ...tokens.type.titleSmall }}>
-              Current Activity
-            </Text>
-            <Text style={{ color: colors.textSecondary, ...tokens.type.secondary }}>{searchedPeriods.active.length}</Text>
-          </View>
-          {searchedPeriods.active.map(activity => renderPersonalCard(activity.id))}
-        </View>
-        <View style={{ gap: 10 }} testID="your-activity-upcoming-section">
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-            <CalendarDays size={17} color={colors.accent} />
-            <Text accessibilityRole="header" style={{ color: colors.textPrimary, ...tokens.type.titleSmall }}>
-              Up Next
-            </Text>
-            <Text style={{ color: colors.textSecondary, ...tokens.type.secondary }}>{searchedPeriods.upcoming.length}</Text>
-          </View>
-          {searchedPeriods.upcoming.map(activity => renderPersonalCard(activity.id))}
-          {!searchedPeriods.active.length && !searchedPeriods.upcoming.length && !loading && (
-            <Text testID={allEmpty ? "your-activity-empty" : undefined}
-              style={{ color: colors.textSecondary, ...tokens.type.secondary }}>
-              {isSearching ? "No current or upcoming activities match this search." : "Nothing scheduled right now."}
-            </Text>
+          {embedded && (
+            <Pressable accessibilityRole="button" accessibilityLabel="Browse Beacons"
+              onPress={exploreBeacons}
+              style={({ pressed }) => ({
+                minHeight: 44, flexDirection: "row", alignItems: "center", gap: 5, opacity: pressed ? 0.6 : 1,
+              })}>
+              <Compass size={17} color={colors.accent} />
+              <Text style={{ ...tokens.type.secondary, fontWeight: "600", color: colors.accent }}>Browse</Text>
+            </Pressable>
           )}
         </View>
+        {(["active", "upcoming"] as const).map(period => {
+          const rows = searchedPeriods[period];
+          const current = period === "active";
+          const label = current ? "Current Activity" : "Up Next";
+          const Icon = current ? Radio : CalendarDays;
+          const expanded = expandedPeriods[period];
+          const canExpand = rows.length > 3 && !isSearching;
+          const empty = !searchedPeriods.active.length && !searchedPeriods.upcoming.length;
+          if (!rows.length && !empty) return null;
+          return (
+            <View key={period} style={{ gap: 8 }}
+              testID={current ? "your-activity-now-section" : "your-activity-upcoming-section"}>
+              {(!empty || current) && (
+                <View style={{flexDirection: "row", alignItems: "center", gap: 8}}>
+                  <Icon size={17} color={colors.accent} />
+                  <Text accessibilityRole="header" style={{ flex: 1, color: colors.textPrimary, ...tokens.type.titleSmall }}>
+                    {empty ? "Your Beacons" : label}
+                  </Text>
+                  {canExpand && (
+                    <Pressable accessibilityRole="button"
+                      accessibilityLabel={(expanded ? "Show fewer " : "See all ") + label}
+                      accessibilityState={{ expanded }} aria-expanded={expanded}
+                      onPress={() => setExpandedPeriods(previous => ({ ...previous, [period]: !previous[period] }))}
+                      style={{ minHeight: 44, minWidth: 44, justifyContent: "center" }}>
+                      <Text style={{...tokens.type.secondary, color: colors.accent, fontWeight: "600"}}>
+                        {expanded ? "Show less" : "See all"}
+                      </Text>
+                    </Pressable>
+                  )}
+                </View>
+              )}
+              {(canExpand && !expanded ? rows.slice(0, 3) : rows).map(activity => renderPersonalCard(activity.id))}
+              {!current && empty && !loading && (
+                <Text testID={allEmpty ? "your-activity-empty" : undefined}
+                  style={{ color: colors.textSecondary, ...tokens.type.secondary }}>
+                  {isSearching ? "No current or upcoming activities match this search." : "Nothing scheduled right now."}
+                </Text>
+              )}
+            </View>
+          );
+        })}
 
           <View
             style={{ gap: tokens.space.sm, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: tokens.space.sm }}

@@ -1,8 +1,10 @@
 import { RowChevron } from "@/src/shared/RowChevron";
 import React from "react";
-import { Text, View } from "react-native";
+import { Text, View, useWindowDimensions } from "react-native";
+import type { planListPresentation } from "./planWorkspaceSelectors";
 import {
   Check,
+  CalendarDays,
   ChevronDown,
   ChevronRight,
   Clock3,
@@ -14,6 +16,79 @@ import {
 } from "lucide-react-native";
 import { MotionPressable } from "@/src/shared/MotionPressable";
 import { useTheme } from "@/src/shared/ui";
+
+export function PlanPreview({
+  title, summary, showContext, onPress,
+}: {
+  title: string;
+  summary: ReturnType<typeof planListPresentation>;
+  showContext: boolean;
+  onPress: () => void;
+}) {
+  const { semanticColors: c, tokens } = useTheme();
+  const { fontScale } = useWindowDimensions();
+  const date = summary.dateKey ? new Date(summary.dateKey + "T12:00:00Z") : null;
+  const stops = summary.preview;
+  const detail = [summary.date, showContext && summary.context].filter(Boolean).join(" · ");
+  return (
+    <MotionPressable
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      accessibilityHint={[detail, summary.progress, ...stops].join(", ")}
+      onPress={onPress}
+      style={{ backgroundColor: c.surface, borderRadius: 16, padding: 14, gap: 12 }}
+    >
+      <View style={{ flexDirection: "row", gap: 11, alignItems: "center" }}>
+        {fontScale <= 1.25 && (
+          <View style={{ minWidth: 44, minHeight: 50, paddingHorizontal: 4, borderRadius: 11,
+            alignItems: "center", justifyContent: "center", backgroundColor: c.surfaceRaised }}>
+            {date ? (
+              <>
+                <Text style={{ color: c.accent, fontWeight: "700", fontSize: 11, letterSpacing: 0.6 }}>
+                  {date.toLocaleString(undefined, {month: "short", timeZone: "UTC"}).toLocaleUpperCase()}
+                </Text>
+                <Text style={{ color: c.textPrimary, fontSize: 20, fontWeight: "700" }}>{date.getUTCDate()}</Text>
+                {date.getUTCFullYear() !== new Date().getFullYear() && (
+                  <Text style={{ fontSize: 11, color: c.textSecondary }}>{date.getUTCFullYear()}</Text>
+                )}
+              </>
+            ) : <CalendarDays size={21} color={c.accent} />}
+          </View>
+        )}
+        <View style={{ flex: 1, gap: 3 }}>
+          <Text numberOfLines={fontScale > 1.25 ? undefined : 2}
+            style={{ ...tokens.type.titleSmall, fontSize: 16, lineHeight: 21, color: c.textPrimary }}>{title}</Text>
+          <Text style={{ ...tokens.type.caption, color: c.textSecondary }}>
+            {date && fontScale <= 1.25
+              ? [date.toLocaleString(undefined, { weekday: "long", timeZone: "UTC" }),
+                 showContext && summary.context].filter(Boolean).join(" · ")
+              : detail}
+          </Text>
+        </View>
+        <ChevronRight size={17} color={c.textSecondary} />
+      </View>
+      {stops.length > 0 && (
+        <View>
+          {stops.map((stop, i) => (
+            <View key={i} style={{ flexDirection: "row", alignItems: "center", minHeight: 25, gap: 11 }}>
+              <View style={{ width: 44, alignSelf: "stretch", alignItems: "center", justifyContent: "center" }}>
+                <View style={{ position: "absolute", width: 1, top: i === 0 ? "50%" : 0,
+                  bottom: i === stops.length - 1 ? "50%" : 0, backgroundColor: c.border }} />
+                <View style={{ width: 8, height: 8, borderRadius: 4, borderWidth: 2,
+                  borderColor: c.accent, backgroundColor: i === 0 ? c.accent : c.surface }} />
+              </View>
+              <Text numberOfLines={fontScale > 1.25 ? undefined : 1}
+                style={{ ...tokens.type.secondary, flex: 1, color: c.textSecondary }}>{stop}</Text>
+            </View>
+          ))}
+        </View>
+      )}
+      {summary.showProgress && (
+        <Text style={{ ...tokens.type.caption, color: c.textSecondary }}>{summary.progress}</Text>
+      )}
+    </MotionPressable>
+  );
+}
 
 export function PlanChoice({
   title,

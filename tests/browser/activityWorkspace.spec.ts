@@ -48,21 +48,33 @@ test("Activity toolbars stay on one row and open the right controls at 320px", a
       expect(Math.abs(box!.y - boxes[0]!.y)).toBeLessThan(1);
     }
   }
-  await checkRow(["Create Beacon", "Browse Beacons"]);
+  await checkRow(["Back to Beacons", "Create Beacon"]);
+  await button("See all Current Activity").click();
+  await button("Show fewer Current Activity").click();
+  await expect(button("Browse Beacons")).toBeVisible();
   const search = page.getByRole("textbox", { name: "Search your activities" });
   await search.fill("coffee");
   await button("Clear activity search").click();
   await expect(search).toHaveValue("");
   await page.getByRole("tab", { name: "Plans", exact: true }).click();
-  await checkRow(["+ New Plan", "Routines", "Templates"]);
+  await checkRow(["Back", "+ New Plan"]);
+  await checkRow(["Routines", "Templates"]);
+  await expect(page.getByText("Coffee together", { exact: true }).filter({ visible: true })).toBeVisible();
+  await expect(button("Dismiss plan tip")).toHaveCount(0);
   await button("Templates").click();
   await expect(page.getByText("Plan templates", { exact: true })).toBeVisible();
   await button("Close").last().click();
-  await button("Squad").click();
+  await button("Filter plans: All plans").click();
   await button("The training crew").click();
-  await expect(button("Squad")).toHaveAttribute("aria-pressed", "true");
+  await button("Filter plans: The training crew").click();
   await button("All").click();
-  await expect(button("All")).toHaveAttribute("aria-pressed", "true");
+  await expect(button("Filter plans: All plans")).toBeVisible();
+  await button("Filter plans: All plans").click();
+  await button("The training crew").click();
+  await button("+ New Plan").click();
+  await expect(page).toHaveURL(/plan-editor\?squadId=.+/);
+  await button("Plan details").click();
+  await expect(button("The training crew")).toBeVisible();
 });
 
 for (const appearance of ["light", "dark"] as const) {
@@ -92,6 +104,7 @@ for (const appearance of ["light", "dark"] as const) {
       page.getByText("Tuesday, November 17", { exact: true }),
     ).toBeVisible();
     await page.getByRole("tab", { name: "Plans", exact: true }).click();
+    await page.getByRole("button", { name: "Filter plans: All plans" }).click();
     await page.getByRole("button", { name: "Personal", exact: true }).click();
     await page.getByRole("tab", { name: "Beacons", exact: true }).click();
     await page
@@ -125,6 +138,7 @@ for (const appearance of ["light", "dark"] as const) {
       page.getByRole("textbox", { name: "Search your activities" }),
     ).toHaveValue("walk");
     await page.getByRole("tab", { name: "Plans", exact: true }).click();
+    await page.getByRole("button", { name: "Filter plans: Personal" }).click();
     await page.getByRole("button", { name: "All", exact: true }).click();
     await page.setViewportSize({ width: 390, height: 844 });
     await page.screenshot({

@@ -202,6 +202,8 @@ test("Plan summaries show only meaningful progress and retain private audience b
   plan = data.plans.find((p) => p.id === plan.id)!;
   const summary = planListPresentation(data, plan, viewer, Date.now());
   assert.equal(summary.progress, "1 idea");
+  assert.deepEqual(summary.preview, ["First idea"]);
+  assert.deepEqual(planListPresentation({ ...data, viewer_id: "other" }, plan, viewer, Date.now()).preview, []);
   assert.equal(summary.context, "Personal");
   assert.equal(
     planListPresentation(

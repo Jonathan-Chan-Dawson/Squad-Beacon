@@ -38,7 +38,10 @@ export function PrimaryTab({
       aria-selected={role === "tab" ? selected : undefined}
       aria-pressed={role === "button" ? selected : undefined}
       onPress={onPress}
-      onFocus={() => setFocused(true)}
+      onFocus={(event) => {
+        const target = event.currentTarget as { matches?: (selector: string) => boolean };
+        setFocused(target.matches?.(":focus-visible") ?? true);
+      }}
       onBlur={() => setFocused(false)}
       style={{
         borderWidth: 2,

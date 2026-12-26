@@ -41,8 +41,9 @@ for (const appearance of ["light", "dark"] as const) {
       });
       await demo(page, "/your-activity");
       const header = await column(page, "activity-header-column");
-      const actions = await column(page, "activity-actions-column");
-      expect(Math.abs(header.x - actions.x)).toBeLessThan(2);
+      const create = await page.getByRole("button", { name: "Create Beacon", exact: true }).boundingBox();
+      expect(create!.y).toBeGreaterThanOrEqual(header.y);
+      expect(create!.y + create!.height).toBeLessThanOrEqual(header.y + header.height);
       const tabs = await page
         .getByTestId("activity-segmented-tabs")
         .boundingBox();
@@ -51,7 +52,7 @@ for (const appearance of ["light", "dark"] as const) {
         .getByRole("textbox", { name: "Search your activities" })
         .locator("..")
         .boundingBox();
-      expect(Math.abs(search!.x - actions.x - 16)).toBeLessThan(2);
+      expect(Math.abs(search!.x - header.x - 16)).toBeLessThan(2);
       for (const tab of ["Beacons", "Plans", "Calendar"]) {
         await page.getByRole("tab", { name: tab, exact: true }).click();
         await expect(
@@ -121,7 +122,7 @@ for (const appearance of ["light", "dark"] as const) {
       });
       await demo(page, `${baseURL}/your-activity`);
       await column(page, "activity-header-column");
-      await column(page, "activity-actions-column");
+      await expect(page.getByRole("button", { name: "Create Beacon", exact: true })).toBeVisible();
       await page.getByRole("tab", { name: "Calendar", exact: true }).click();
       await page.screenshot({
         path: `test-results/visual-captures/activity-consistency-2026-10-30/${appearance}-desktop-75-calendar.png`,

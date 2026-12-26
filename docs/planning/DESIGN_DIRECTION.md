@@ -4,6 +4,10 @@ Help someone answer three questions at a glance. Who’s free? What could we do?
 
 ## Design for the next tap
 
+- Start with what someone came to see. On mobile, show useful content before a stack of controls or a tutorial. Give creation a consistent home in the header and keep secondary tools together.
+- A preview should help someone recognize the item. Show actual itinerary stops when permitted. Skip unexplained counts, repeated metadata and tips that restate a populated screen.
+- For prompts, ask for one decision at a time. Say what will change, name the action and provide a clear way back. Check the first screen at 320 pixels and with larger text.
+
 - Lead with the person, plan or place. Give the main action a short verb and a visible label. Use familiar icons for supporting actions, with accessible names.
 - Start each screen by sketching the shortest path from intent to action. Remove repeated headings, empty tools, stacked cards and filler descriptions. Use one clear focal point, aligned type and open space.
 - Draw on the look of a modern navigation instrument. Use crisp lines, small precise glyphs, a restrained glow around live signals and one strong accent per action. Preserve contrast in daylight and at night. Respect reduced motion.
