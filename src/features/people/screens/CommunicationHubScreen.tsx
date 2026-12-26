@@ -726,56 +726,71 @@ export function CommunicationHub({
   function controls(pageName: Section) {
     const value = queries?.[pageName] ?? query;
     return (
-      <View style={{ gap: 8, paddingBottom: 10 }}>
-        <View
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            borderRadius: 18,
-            backgroundColor: colors.white,
-            paddingHorizontal: 12,
-            gap: 8,
-          }}
-        >
-          <Search size={17} color={colors.muted} aria-hidden />
-          <TextInput
-            maxLength={pageName === "Communities" ? 80 : undefined}
-            accessibilityLabel={
-              pageName === "Chats"
-                ? "Search conversations"
-                : "Search communities"
-            }
-            placeholder={
-              pageName === "Chats"
-                ? "Search chats, friends, or squads"
-                : "Search your communities"
-            }
-            placeholderTextColor={colors.muted}
-            value={value}
-            onChangeText={(value) => onQueryChange(value, pageName)}
+      <View style={{ gap: 6, paddingBottom: 4 }}>
+        <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
+          <View
             style={{
-              flex: 1,
-              minWidth: 0,
-              minHeight: 44,
-              fontSize: 14,
-              color: colors.ink,
+              flexDirection: "row",
+              alignItems: "center",
+              flex: 1, minWidth: 0, borderRadius: 12,
+              backgroundColor: colors.white,
+              paddingHorizontal: 12,
+              gap: 8,
             }}
-          />
-          {value ? (
+          >
+            <Search size={17} color={colors.muted} aria-hidden />
+            <TextInput
+              maxLength={pageName === "Communities" ? 80 : undefined}
+              accessibilityLabel={
+                pageName === "Chats"
+                  ? "Search conversations"
+                  : "Search communities"
+              }
+              placeholder={
+                pageName === "Chats"
+                  ? "Search chats or people"
+                  : "Search your communities"
+              }
+              placeholderTextColor={colors.muted}
+              value={value}
+              onChangeText={(value) => onQueryChange(value, pageName)}
+              style={{
+                flex: 1,
+                minWidth: 0,
+                minHeight: 44,
+                fontSize: 14,
+                color: colors.ink,
+              }}
+            />
+            {value ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Clear search"
+                onPress={() => onQueryChange("", pageName)}
+                style={{
+                  minWidth: 44,
+                  minHeight: 44,
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <X size={18} color={colors.muted} />
+              </Pressable>
+            ) : null}
+          </View>
+          {pageName === "Chats" && (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Clear search"
-              onPress={() => onQueryChange("", pageName)}
-              style={{
-                minWidth: 44,
-                minHeight: 44,
-                alignItems: "center",
-                justifyContent: "center",
-              }}
+              accessibilityLabel="New conversation"
+              onPress={() => onNewMenuOpenChange(true)}
+              style={({ pressed }) => ({
+                width: 44, height: 44, alignItems: "center", justifyContent: "center",
+                borderRadius: 12, backgroundColor: colors.lime, opacity: pressed ? 0.65 : 1,
+              })}
             >
-              <X size={18} color={colors.muted} />
+              <SquarePen size={20} color={colors.green} />
             </Pressable>
-          ) : null}
+          )}
         </View>
         {pageName === "Chats" ? (
           <>
@@ -815,52 +830,8 @@ export function CommunicationHub({
               testID="chat-list-divider"
               accessibilityElementsHidden
               importantForAccessibility="no"
-              style={{ height: 1, backgroundColor: colors.line, marginTop: 4 }}
+              style={{ height: 1, backgroundColor: colors.line }}
             />
-            <View
-              testID="conversations-heading"
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                justifyContent: "space-between",
-                minHeight: 44,
-                gap: 8,
-              }}
-            >
-              <Text
-                accessibilityRole="header"
-                style={{ color: colors.ink, fontSize: 16, fontWeight: "700" }}
-              >
-                Conversations
-              </Text>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="New conversation"
-                onPress={() => onNewMenuOpenChange(true)}
-                style={({ pressed }) => ({
-                  flexDirection: "row",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  minHeight: 44,
-                  gap: 6,
-                  paddingHorizontal: 12,
-                  borderRadius: 10,
-                  backgroundColor: colors.lime,
-                  opacity: pressed ? 0.65 : 1,
-                })}
-              >
-                <SquarePen size={18} color={colors.green} />
-                <Text
-                  style={{
-                    color: colors.green,
-                    fontSize: 14,
-                    fontWeight: "600",
-                  }}
-                >
-                  New chat
-                </Text>
-              </Pressable>
-            </View>
           </>
         ) : !focusedType ? (
           <View

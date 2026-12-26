@@ -84,11 +84,13 @@ export function PrimaryTab({
 
 export function NavigationFilterChip({
   label,
+  accessibilityLabel = label,
   selected,
   onPress,
   testID,
 }: {
   label: string;
+  accessibilityLabel?: string;
   selected: boolean;
   onPress: () => void;
   testID?: string;
@@ -98,7 +100,7 @@ export function NavigationFilterChip({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel}
       accessibilityState={{ selected }}
       aria-pressed={selected}
       onPress={onPress}

@@ -81,7 +81,7 @@ export function HomeAction({
         {title ? (
           <Text
             style={{
-              color: link ? colors.accent : plan ? colors.textPrimary :
+              color: plan && selected ? colors.cancel : link || plan ? colors.accent :
                 tone?.color ??
                 (primary ? colors.onAccent : colors.textSecondary),
               flexShrink: 1,

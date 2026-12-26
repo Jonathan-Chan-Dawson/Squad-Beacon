@@ -2,7 +2,7 @@ import { BeaconMark } from "@/src/shared/BeaconMark";
 import React, { useCallback, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
-import { Info, X } from "lucide-react-native";
+import { ArrowRight, Compass, Info, Plus, X } from "lucide-react-native";
 import { EmptyState, Toast, useDesignTheme } from "@/src/shared/design-system";
 import { actionNoticeMessage } from "@/src/shared/actionNotice";
 import { useBeacon } from "@/src/shared/store";
@@ -12,24 +12,48 @@ import { getCopy, type CopyKey } from "./copy";
 import { useOnboarding } from "./runtime";
 import type { OnboardingKey } from "./progress";
 
-export function WelcomeCard({ onExplore, onTour, onDismiss }: {
-  onExplore: () => void;
-  onTour: () => void;
-  onDismiss: () => void;
-}) {
+function WelcomeCard({ onDismiss }: { onDismiss(): void }) {
   return (
-    <EmptyState
-      density="section"
-      alignment="start"
-      title="Make a plan. Bring your people."
-      body="Send a Ping to check interest, or start with a plan nearby."
-      icon={<BeaconMark size={50} />}
-      action={{ label: "Explore Beacons", onPress: onExplore }}
-      secondaryActions={[
-        { label: "Show me around", onPress: onTour },
-        { label: "Not now", onPress: onDismiss },
-      ]}
-    />
+    <View style={{ backgroundColor: "#192247", overflow: "hidden", borderRadius: 20, padding: 16, gap: 12 }}>
+      <View pointerEvents="none" aria-hidden style={{ position: "absolute", right: -16, top: -36, width: 160, height: 160, alignItems: "center", justifyContent: "center" }}>
+        {[76, 116, 156].map(size => (
+          <View key={size} style={{
+            position: "absolute", width: size, height: size, borderRadius: size / 2,
+            borderWidth: 1, borderColor: "#9AB9FF28",
+          }} />
+        ))}
+      </View>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+        <BeaconMark size={38} />
+        <Text style={{ flex: 1, color: "#9DF4DF", fontSize: 14, fontWeight: "700" }}>Squad Beacon</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Dismiss welcome" onPress={onDismiss}
+          style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center", marginRight: -8 }}>
+          <X size={19} color="#DDE6FF" />
+        </Pressable>
+      </View>
+      <Text accessibilityRole="header" style={{ color: "white", fontSize: 24, lineHeight: 29, letterSpacing: -0.6, fontWeight: "800" }}>
+        {"Make a plan.\nBring your people."}
+      </Text>
+      <Text style={{ fontSize: 15, lineHeight: 21, color: "#DAE3FA" }}>
+        Send a Ping to see who’s free. When you pick a time, create a Beacon.
+      </Text>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Explore Beacons" onPress={() => router.push("/browse-beacons")}
+          style={({ pressed }) => ({
+            flexGrow: 1, flexDirection: "row", justifyContent: "center", alignItems: "center",
+            minHeight: 46, gap: 5, paddingHorizontal: 9, borderRadius: 12, backgroundColor: pressed ? "#99D8CE" : "#A2F2DB",
+          })}>
+          <Text style={{ color: "#112442", fontSize: 14, fontWeight: "700", flexShrink: 1 }}>Explore Beacons</Text>
+          <ArrowRight size={16} color="#112442" />
+        </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="Show me around"
+          onPress={() => router.push({ pathname: "/help", params: { tour: "yes" } })}
+          style={({ pressed }) => ({ flexDirection: "row", flexGrow: 1, gap: 5, minHeight: 44, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.7 : 1 })}>
+          <Compass size={16} color="#DDE6FF" />
+          <Text style={{ color: "#DDE6FF", fontWeight: "600", flexShrink: 1 }}>Tour</Text>
+        </Pressable>
+      </View>
+    </View>
   );
 }
 
@@ -69,53 +93,25 @@ export function SemanticEmpty({
     />
   );
 }
-export function HomeInvitation({
-  welcome,
-  friends,
-}: {
-  welcome: boolean;
-  friends: boolean;
-}) {
+export function HomeInvitation({ welcome }: { welcome: boolean }) {
   const { mark, status, retry } = useOnboarding();
   const { colors, tokens } = useDesignTheme();
-  const intro = welcome;
   return (
-    <View
-      testID={intro ? "onboarding-welcome" : "onboarding-returning"}
-      style={{
-        position: "relative",
-        borderRadius: tokens.radius.card,
-        backgroundColor: colors.surface,
-        padding: intro ? 4 : 8,
-      }}
-    >
-      {intro ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Dismiss welcome"
-          onPress={() => void mark("welcome.dismissed.v1")}
-          style={{
-            position: "absolute",
-            right: 4,
-            top: 4,
-            minWidth: 44,
-            minHeight: 44,
-            alignItems: "center",
-            justifyContent: "center",
-            zIndex: 1,
-          }}
-        >
-          <X size={18} color={colors.textSecondary} />
-        </Pressable>
-      ) : null}
-      {intro ? (
-        <WelcomeCard
-          onExplore={() => router.push("/browse-beacons")}
-          onTour={() => router.push({ pathname: "/help", params: { tour: "yes" } })}
-          onDismiss={() => void mark("welcome.dismissed.v1")}
-        />
+    <View testID={welcome ? "onboarding-welcome" : "onboarding-returning"}>
+      {welcome ? (
+        <WelcomeCard onDismiss={() => void mark("welcome.dismissed.v1")} />
       ) : (
-        <ReturningInvitation friends={friends} />
+        <View style={{ gap: 4 }}>
+          <Text style={{ ...tokens.type.secondary, color: colors.textSecondary }}>No upcoming Beacons</Text>
+          <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+            <Button compact secondary title="Create Beacon" icon={<Plus size={16} />}
+              onPress={() => router.push({ pathname: "/create", params: { editor: "yes" } })} />
+            <Pressable accessibilityRole="button" onPress={() => router.push("/browse-beacons")}
+              style={({ pressed }) => ({ minHeight: 44, justifyContent: "center", paddingHorizontal: 6, opacity: pressed ? 0.65 : 1 })}>
+              <Text style={{ color: colors.accent, fontWeight: "600" }}>Explore Beacons</Text>
+            </Pressable>
+          </View>
+        </View>
       )}
       {status === "error" ? (
         <Text
@@ -132,51 +128,6 @@ export function HomeInvitation({
       {status === "error" ? (
         <Button secondary compact title="Retry saving tips" onPress={retry} />
       ) : null}
-    </View>
-  );
-}
-function ReturningInvitation({ friends }: { friends: boolean }) {
-  const { tone, quips } = useOnboarding();
-  const { userId } = useBeacon();
-  const content = getCopy("empty.upcoming", tone, userId ?? "beacon", quips);
-  return (
-    <View
-      style={{
-        flexDirection: "row",
-        alignItems: "flex-start",
-        gap: 4,
-        padding: 4,
-      }}
-    >
-      <View style={{ paddingTop: 8 }}>
-        <BeaconIllustration name="emptyUpcoming" size={36} />
-      </View>
-      <EmptyState
-        density="inline"
-        alignment="start"
-        style={{ flex: 1 }}
-        title={friends ? "Plan something together" : "Find an activity"}
-        body={friends ? content.body : "Browse public Beacons or start your own."}
-        secondaryActions={
-          friends
-            ? [
-                {
-                  label: "Plan with friends",
-                  onPress: () => router.push("/friends"),
-                },
-                {
-                  label: "Explore Beacons",
-                  onPress: () => router.push("/browse-beacons"),
-                },
-              ]
-            : [
-                {
-                  label: "Explore Beacons",
-                  onPress: () => router.push("/browse-beacons"),
-                },
-              ]
-        }
-      />
     </View>
   );
 }

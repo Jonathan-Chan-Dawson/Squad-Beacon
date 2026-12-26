@@ -1,9 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
+import { startDemoFromEntry } from "./demoEntry";
 import { openConversation } from "./chatHelpers";
 
 async function openHub(page: Page) {
-  await page.goto("/");
-  await page.getByRole("button", { name: /Explore the demo/ }).click();
+  await page.goto("/auth/sign-in");
+  await startDemoFromEntry(page);
   await page.getByRole("tab", { name: "Squads", exact: true }).click();
   await expect(
     page.getByRole("textbox", { name: "Search conversations", exact: true }),
@@ -42,14 +43,12 @@ for (const appearance of ["light", "dark"] as const)
       expect(listsBounds.x).toBeGreaterThanOrEqual(
         tabsBounds.x + tabsBounds.width,
       );
-      const heading = page.getByTestId("conversations-heading");
-      const divider = (await page
-        .getByTestId("chat-list-divider")
-        .boundingBox())!;
-      expect((await heading.boundingBox())!.y).toBeGreaterThanOrEqual(
-        divider.y + divider.height,
-      );
-      await heading
+      const search = (await page.getByRole("textbox", { name: "Search conversations" }).boundingBox())!;
+      const compose = (await page.getByRole("button", { name: "New conversation" }).boundingBox())!;
+      expect(Math.abs(search.y - compose.y)).toBeLessThanOrEqual(2);
+      expect(compose.x).toBeGreaterThanOrEqual(search.x + search.width);
+      expect(compose.width).toBeGreaterThanOrEqual(44);
+      await page
         .getByRole("button", { name: "New conversation", exact: true })
         .click();
       await expect(

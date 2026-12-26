@@ -38,6 +38,25 @@ for (const status of ["pending", "skipped", "completed"] as const) {
   });
 }
 
+test("a small phone shows one welcome and one empty schedule after dismissal", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await mockOnboardingAccount(page, { surveyStatus: "pending" });
+  await page.goto("/activities");
+  const intro = page.getByTestId("onboarding-welcome");
+  await expect(intro.getByRole("button", { name: "Explore Beacons" })).toBeInViewport();
+  await expect(intro.getByRole("button", { name: "Show me around" })).toBeInViewport();
+  await intro.getByRole("button", { name: "Dismiss welcome" }).click();
+  await expect(intro).toHaveCount(0);
+  const schedule = page.getByTestId("up-next");
+  await expect(schedule.getByTestId("onboarding-returning")).toBeVisible();
+  await expect(page.getByText("No upcoming Beacons", { exact: true })).toHaveCount(1);
+  await expect(schedule.getByRole("button", { name: "Create Beacon" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await schedule.getByRole("button", { name: "Explore Beacons" }).click();
+  await expect(page).toHaveURL(/\/browse-beacons/);
+});
+
 test("new signed-out account signs in, completes only required setup and enters directly", async ({
   page,
 }) => {

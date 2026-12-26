@@ -230,7 +230,7 @@ export function HubConversationRow({
                   numberOfLines={1}
                   style={[
                     styles.muted,
-                    { flex: 1, fontSize: 14, color: chat.unread > 0 ? colors.ink : colors.muted, fontWeight: chat.unread > 0 ? "600" : "400" },
+                    { flex: 1, fontSize: 14, color: chat.unread > 0 ? colors.ink : colors.muted, fontWeight: "400" },
                   ]}
                 >
                   {chat.pingId ? chat.preview.replace(/^Ping:\s*/i, "") : chat.preview}

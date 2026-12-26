@@ -92,4 +92,17 @@ The CSV index records source candidates including inherited callbacks. Each row 
 - Reduced repeated profile and membership checks in Chats. Responses now shares a clock across rows and defers the rest of long lists after the initial batch. The chat author name has a taller tap target.
 - Typecheck, lint, 642 selected tests and 193 additional tests passed. The focused rerun passed 119 tests. The 49-case browser run passed, including persistence after dragging and reloading, guest and signed-in maps, and bookmark camera stability. Browser runs use local fixtures. Physical devices and production services remain outside this check.
 - New final web export, 390 × 844 Chrome demo, 11 mounted Save buttons. Six alternating clicks measured 51, 24, 25, 38, 21 and 25 ms to two animation frames (median 25 ms, previous sample 600 ms). All six accessible states changed by the sample and held 1.3 seconds later. This tests local feedback only. Mini Beacon recorded a median 14 ms over 21 browser taps, with one 193 ms outlier.
-- Updated walkthrough across 57 route scenarios and 84 captured states found no document overflow. All 870 enabled controls reached by center hit-testing had labels. Three small measurements remain on the map, including two attribution links and the cluster label within its larger target. This does not exercise every action. Some heavy demo navigations still took over a second under concurrent browser checks.
+- The earlier walkthrough covered 57 route scenarios and 84 captured states. It found three small map targets. Some heavy demo navigations took over a second under concurrent browser checks.
+
+## Mobile review · December 25, 2026
+
+The follow-up walkthrough captured 84 states with no document overflow. All 874 enabled controls reached by center hit-testing had labels. This does not exercise every action. The map follow-up checked the cluster count at 44 px and all three attribution links at 28 px, including OpenStreetMap above the raised Create control. Their centers were reachable at 320 and 390 px.
+
+| Flow | Check | Browser coverage |
+| --- | --- | --- |
+| Sign-in and profile | A guest can browse or sign in. Failed saves retain the form. Duplicate taps submit once. | [Account entry](../tests/browser/accountEntry.spec.ts), [guest discovery](../tests/browser/guestDiscovery.spec.ts) |
+| First visit | Dismissing the introduction leaves one empty schedule. Explore opens the directory. | [Account entry](../tests/browser/accountEntry.spec.ts) |
+| Friends and chats | Enlarged text keeps the directory and planning actions reachable. Compose sits beside search. | [Your People](../tests/browser/yourPeople.spec.ts), [chat controls](../tests/browser/messagingHubPrompt1.spec.ts) |
+| Map and editors | Edge taps open a cluster once. Cancel preserves the draft and original duration. | [Map clusters](../tests/browser/mapConstellations.spec.ts), [editor popups](../tests/browser/editorClarity.spec.ts) |
+
+These checks used Chrome with demo or intercepted account data. The physical-device and staging checks above remain open.

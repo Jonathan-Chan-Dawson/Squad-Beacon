@@ -28,6 +28,7 @@ import {
   LayoutList,
   Columns2,
   CalendarPlus,
+  UserPlus,
 } from "lucide-react-native";
 import { HomeAction } from "../HomeAction";
 import { useDesignTheme } from "@/src/shared/design-system";
@@ -698,14 +699,15 @@ export function SocialFriendsSection() {
   ), [browse, data, friends, scoped, userId]);
   const ordered = prioritizeFreeFriends(orderedIds.filter((id) => allowed.has(id)).map((id) => current.get(id)!));
   if (!list) ordered.sort((a, b) => Number(!!b.activityPreview) - Number(!!a.activityPreview));
+  const compactSelf = list || !ordered.length;
   const selfCard = userId && data.viewer_id === userId ? (
     <View testID="your-people-self" style={{
-      width: list || !ordered.length ? undefined : cardWidth, minHeight: list ? 72 : 138,
+      width: compactSelf ? undefined : cardWidth, minHeight: compactSelf ? 72 : 138,
       flexGrow: 1, borderRadius: 18,
       backgroundColor: rewardTint(data.equipped_looks?.[userId]?.profile_card) ?? colors.surfaceSelected,
     }}>
-      <CollectionArt item={data.equipped_looks?.[userId]?.profile_card} size={list ? 48 : 56} />
-      <SharedStatusControl card={list ? "list" : "carousel"} />
+      <CollectionArt item={data.equipped_looks?.[userId]?.profile_card} size={compactSelf ? 48 : 56} />
+      <SharedStatusControl card={compactSelf ? "list" : "carousel"} />
     </View>
   ) : null;
   const renderFriend = (item: SocialFriend) => (
@@ -735,32 +737,29 @@ export function SocialFriendsSection() {
       onPress={() => controller.openDetail(item.id)}
     />
   );
-  const emptyFriends = (
+  const emptyFriends = !loading && !friends.length ? (
+    <HomeAction title="Find Friends" icon={<UserPlus size={18} color={colors.onAccent} />}
+      primary prominent stretch onPress={() => router.push("/find-friends")} />
+  ) : (
     <View style={{ gap: 4 }}>
       <Txt muted>
         {loading
           ? "Loading your people…"
-          : !friends.length
-            ? "Good plans start with your people."
-            : browse.scope === "favorites"
+          : browse.scope === "favorites"
               ? "No favorites yet."
               : "No friends match this filter."}
       </Txt>
       {!loading && (
         <HomeAction
-          title={friends.length ? "View All Friends" : "Find Friends"}
+          title="View All Friends"
           plain
-          onPress={() =>
-            friends.length
-              ? updateBrowse({ scope: "friends", filter: "All" })
-              : router.push("/find-friends")
-          }
+          onPress={() => updateBrowse({ scope: "friends", filter: "All" })}
         />
       )}
     </View>
   );
   return (
-    <View testID="friends-right-now" style={{ gap: 2, paddingVertical: 6 }}>
+    <View testID="friends-right-now" style={{ gap: 4 }}>
       <View
         style={{
           flexDirection: "row",
@@ -769,35 +768,30 @@ export function SocialFriendsSection() {
           columnGap: 5,
         }}
       >
-        <Text
-          accessibilityRole="header"
-          style={{
-            flexGrow: 1,
-            color: colors.textPrimary,
-            fontSize: 17,
-            lineHeight: 24,
-            fontWeight: "600",
-          }}
-        >
-          Your People
-        </Text>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 5, flexWrap: "wrap", maxWidth: "100%", marginLeft: "auto" }}>
-        <HomeAction
-          title="See all"
-          label={userId ? "See all " + friends.length + " friends" : "See all friends"}
-          header="link"
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={userId ? `See all ${friends.length} friends` : "See all friends"}
           onPress={() => router.push("/friends")}
-        />
+          style={({ pressed }) => ({
+            minHeight: 44, flexGrow: 1, maxWidth: "100%", flexDirection: "row",
+            alignItems: "center", gap: 4, opacity: pressed ? 0.65 : 1,
+          })}
+        >
+          <Text accessibilityRole="header" style={{
+            ...tokens.type.titleSmall, color: colors.textPrimary, fontWeight: "600", flexShrink: 1,
+          }}>Your People</Text>
+          <RowChevron color={colors.accent} />
+        </Pressable>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 5, flexWrap: "wrap", maxWidth: "100%", marginLeft: "auto" }}>
         {userId && (!!friends.length || planning) && (
           <HomeAction title={planning ? "Cancel" : "Plan"}
             label={planning ? "Cancel planning" : "Plan with friends"}
-            icon={planning ? undefined : <CalendarPlus size={17} color={colors.textPrimary} />}
-            header="plan" outlined selected={planning}
+            icon={planning ? undefined : <CalendarPlus size={17} color={colors.accent} />}
+            header="plan" plain selected={planning}
             onPress={() => setPlanning((active) => !active)} />
         )}
         {userId && !!friends.length && (
           <View style={{ flexDirection: "row", alignItems: "center" }}>
-            <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, height: 36, borderRadius: 10, backgroundColor: colors.surfaceRaised }} />
             {([
               { value: "carousel", label: "Horizontal cards", Icon: Columns2 },
               { value: "list", label: "Vertical list", Icon: LayoutList },
@@ -850,7 +844,8 @@ export function SocialFriendsSection() {
         {filters.map(({ label, count, scope, filter }) => {
           const selected = browse.scope === scope && browse.filter === filter;
           return (
-            <NavigationFilterChip key={label} label={label === "All" ? label : `${label} · ${count}`} selected={selected}
+            <NavigationFilterChip key={label} label={label}
+              accessibilityLabel={label === "All" ? label : `${label} · ${count}`} selected={selected}
               onPress={() => {
                 setListExpanded(false);
                 updateBrowse({ scope, filter });

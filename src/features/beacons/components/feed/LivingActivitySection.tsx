@@ -846,6 +846,7 @@ export function LivingActivitySection({
   divider = false,
   dashboard = false,
   suggestIdeas = false,
+  emptyUpcoming,
 }: {
   personId: string;
   showLower?: boolean;
@@ -854,6 +855,7 @@ export function LivingActivitySection({
   divider?: boolean;
   dashboard?: boolean;
   suggestIdeas?: boolean;
+  emptyUpcoming?: React.ReactNode;
 }) {
   const { data, userId, act, getViewerEpoch, getCurrentData } = useBeacon();
   const now = useNow(1000);
@@ -1244,7 +1246,7 @@ export function LivingActivitySection({
         </View>
       )}
       {own && sonar && <ProfileSonarCard compact row />}
-      {showLower && <UpNextCard personId={personId} divider={dashboard} />}
+      {showLower && <UpNextCard personId={personId} divider={dashboard} emptyUpcoming={emptyUpcoming} />}
       {dashboard && suggestIdeas && own && (
         <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 6 }}>
           <PersonalActivityLink
@@ -1416,7 +1418,9 @@ function PersonalActivityLink({ title, detail, Icon, accessibilityLabel, onPress
   );
 }
 
-export function UpNextCard({ personId, divider = false }: { personId: string; divider?: boolean }) {
+export function UpNextCard({ personId, divider = false, emptyUpcoming }: {
+  personId: string; divider?: boolean; emptyUpcoming?: React.ReactNode;
+}) {
   const { data, userId } = useBeacon();
   const { styles, colors } = useTheme();
   const now = useNow();
@@ -1425,7 +1429,7 @@ export function UpNextCard({ personId, divider = false }: { personId: string; di
 
   return (
     <View testID="up-next" style={{ gap: 6, borderTopWidth: divider ? 1 : 0, borderTopColor: colors.border, paddingTop: divider ? 8 : 0 }}>
-      <Text style={styles.label}>Up Next</Text>
+      {next && <Text style={styles.label}>Up Next</Text>}
       {next ? (
         <DiscoveryBeaconCard
           density="mini" activityId={next.id}
@@ -1437,7 +1441,7 @@ export function UpNextCard({ personId, divider = false }: { personId: string; di
           })}
           onDetails={() => router.push({ pathname: "/activity/[id]", params: { id: next.id } })}
         />
-      ) : (
+      ) : emptyUpcoming ?? (
         <PersonalActivityLink
           title="Create Beacon"
           detail="No upcoming Beacons"

@@ -76,10 +76,6 @@ import {
   Txt,
   uiHaptics,
 } from "@/src/shared/ui";
-import {
-  confirmedHubActivities,
-  personalHubPreview,
-} from "@/src/features/beacons/hubSelectors";
 export default function ActivitiesScreen() {
   const { colors: designColors, tokens } = useDesignTheme();
   const {
@@ -127,17 +123,15 @@ export default function ActivitiesScreen() {
     loading,
     storeError || simulatedError,
   ), [data, userId, now, progress.keys, progress.status, loading, storeError, simulatedError]);
-  const confirmed = useMemo(() => confirmedHubActivities(data, userId), [data, userId]);
   const currentId = useMemo(
     () => userId && data.viewer_id === userId
       ? currentActivity(data, userId, userId, now)?.activity.id
       : undefined,
     [data, userId, now],
   );
-  const hasPersonal = useMemo(
-    () => !!currentId || personalHubPreview(confirmed, now).length > 0,
-    [confirmed, currentId, now],
-  );
+  const emptyUpcoming = userId && !currentId && home.kind === "compact"
+    ? <HomeInvitation welcome={false} />
+    : undefined;
   const params = useLocalSearchParams<{
     filter?: string;
     participation?: string;
@@ -569,31 +563,21 @@ export default function ActivitiesScreen() {
         )}
         {!userId && home.kind !== "loading" && <><VisitorInvitation /><HomeIdeas /></>}
         {userId && home.kind === "welcome" && (
-          <HomeInvitation welcome friends={home.friends} />
+          <HomeInvitation welcome />
         )}
-          {userId && <View
-            testID="home-friends-section"
-            style={{
-              borderTopWidth: 1,
-              borderTopColor: designColors.border,
-              paddingTop: 16,
-            }}
-          >
+        {userId && <View testID="home-friends-section">
             <SocialFriendsSection key={userId ?? "signed-out"} />
-          </View>}
+        </View>}
         {userId && data.viewer_id === userId && (
           <View testID="home-personal-timeline" style={{ gap: 8, borderTopWidth: 1, borderTopColor: designColors.border, paddingTop: 12 }}>
             {hubHeading("Your Activity", "See all", () => router.push("/your-activity" as Href))}
             {data.is_demo || data.capabilities?.living_activity ? (
-              <LivingActivitySection key={userId} personId={userId} compact dashboard suggestIdeas />
+              <LivingActivitySection key={userId} personId={userId} compact dashboard suggestIdeas emptyUpcoming={emptyUpcoming} />
             ) : (
-              <UpNextCard personId={userId} />
+              <UpNextCard personId={userId} emptyUpcoming={emptyUpcoming} />
             )}
           </View>
         )}
-        {userId && !hasPersonal && home.kind === "compact" ? (
-          <HomeInvitation welcome={false} friends={home.friends} />
-        ) : null}
         {home.kind === "loading" ? (
           <Skeleton height={160} borderRadius={12} />
         ) : null}

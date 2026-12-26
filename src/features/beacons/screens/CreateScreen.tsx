@@ -2611,10 +2611,9 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
             mapIcon={mapIcon}
             title={title.trim() || "Untitled Beacon"}
             category={category}
-            subtitle="Unpublished draft"
+            subtitle={templateEditor ? "Template preview" : "Unpublished draft"}
             emoji={beaconControls.decoration_emoji}
           />
-          <Txt muted>Card background · Preview only</Txt>
           <Txt>
             {creationScheduleSummary(effectiveStartAt(), resolveActivityEndAt(effectiveStartAt(), duration, ends), creationTimezone, currentTime)}
           </Txt>
@@ -2625,43 +2624,44 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
           </Txt>
           {!!descriptionWithPrep().trim() && <Txt>{descriptionWithPrep()}</Txt>}
         </View>
-        <Text style={styles.h2}>Who can see it</Text>
-        <Txt>
-          {audienceName}
-          {audienceId
-            ? ` · ${eligibleDefaultTargets(data, userId ?? "", audience).find((target) => target.id === audienceId)?.name ?? "Selected target"}`
-            : ""}
-        </Txt>
-        <Text style={styles.h2}>Invitations & notifications</Text>
-        <Txt>
-          {inviteeIds.length
-            ? inviteeIds.map(inviteeLabel).join(", ")
-            : "No invitations selected"}
-        </Txt>
-        <Txt muted>
-          {inviteeIds.length
-            ? "Invitations send when publication succeeds."
-            : "Visibility alone does not send invitations."}
-        </Txt>
-        <Text style={styles.h2}>Joining</Text>
-        <Txt>
-          {approval}
-          {beaconControls.capacity_limit
-            ? ` · ${beaconControls.capacity_limit} spots · ${beaconControls.capacity_policy === "strict" ? "Maximum enforced" : "Advisory"}`
-            : " · No limit"}
-        </Txt>
-        <Text style={styles.h2}>What will be created</Text>
-        <Txt>
-          {primaryAction}
-          {templateEditor
-            ? " · A reusable template; no Beacon is published"
-            : addTo === "Plan"
-              ? ` · ${ownPlans.find((row) => row.id === selectedPlanId)?.title ?? "Choose a Plan"}`
-              : addTo === "Vote / Draw"
-                ? ` · ${decision?.title || decisionTitle || "New Council and proposed option"}`
-                : " · A new Beacon"}
-        </Txt>
-        <Txt muted>{moduleNames.join(" · ")}</Txt>
+        <View style={{ gap: 4 }}>
+          <Text style={styles.label}>Who can see it</Text>
+          <Txt>
+            {audienceName}
+            {audienceId
+              ? ` · ${eligibleDefaultTargets(data, userId ?? "", audience).find((target) => target.id === audienceId)?.name ?? "Selected target"}`
+              : ""}
+          </Txt>
+        </View>
+        <View style={{ gap: 4 }}>
+          <Text style={styles.label}>Invitations & notifications</Text>
+          <Txt>
+            {inviteeIds.length
+              ? inviteeIds.map(inviteeLabel).join(", ")
+              : "No invitations will be sent."}
+          </Txt>
+          {!!inviteeIds.length && !templateEditor && <Txt muted>Invitations go out when you publish.</Txt>}
+        </View>
+        <View style={{ gap: 4 }}>
+          <Text style={styles.label}>Joining</Text>
+          <Txt>
+            {approval}
+            {beaconControls.capacity_limit
+              ? ` · ${beaconControls.capacity_limit} spots · ${beaconControls.capacity_policy === "strict" ? "Maximum enforced" : "Advisory"}`
+              : " · No limit"}
+          </Txt>
+        </View>
+        {templateEditor || params.planDraftKey || params.planningOptionId || addTo === "Plan" || addTo === "Vote / Draw" ? (
+          <View style={{ gap: 4 }}>
+            <Text style={styles.label}>{primaryAction}</Text>
+            <Txt>{templateEditor ? "Saved for reuse. Nothing will be published."
+              : params.planDraftKey ? "Returns to your Plan for review."
+              : params.planningOptionId ? "Updates this option in your draft."
+              : addTo === "Plan" ? ownPlans.find((row) => row.id === selectedPlanId)?.title ?? "Choose a Plan"
+              : decision?.title || decisionTitle || "Proposed option"}</Txt>
+          </View>
+        ) : null}
+        {!!moduleNames.length && <Txt muted>{moduleNames.join(" · ")}</Txt>}
       </CreationPicker>
       <ConfirmDialog
         title="Invite more than 50 people?"

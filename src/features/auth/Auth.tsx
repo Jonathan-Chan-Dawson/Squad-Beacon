@@ -12,7 +12,7 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
-import { Compass, Eye, EyeOff, ArrowRight, Mail } from "lucide-react-native";
+import { Compass, Eye, EyeOff, ArrowRight, Mail, ShieldCheck } from "lucide-react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useBeacon } from "@/src/shared/store";
 import { supabase } from "@/src/shared/supabase";
@@ -131,7 +131,7 @@ export function Auth({
               style={[
                 entryStyles.intro,
                 wide && entryStyles.wideIntro,
-                { backgroundColor: "#202149" },
+                { backgroundColor: "#192247" },
               ]}
             >
               <View
@@ -157,8 +157,9 @@ export function Auth({
               <View style={[entryStyles.brand, wide && { flexDirection: "column", alignItems: "flex-start" }]}>
                 <View style={wide ? undefined : { flex: 1 }}>
                   <Text style={entryStyles.brandName}>Squad Beacon</Text>
-                  <Text style={{ color: "white", fontWeight: "800", fontSize: wide ? 37 : width < 360 ? 19 : 23, lineHeight: wide ? 44 : width < 360 ? 24 : 28 }}>
-                    See who’s free.{"\n"}Make a plan.
+                  <Text accessibilityRole="header" style={{ color: "white", fontWeight: "800", letterSpacing: -0.6,
+                    fontSize: wide ? 36 : 24, lineHeight: wide ? 42 : 29 }}>
+                    {supabase ? heading : "Take a look around"}
                   </Text>
                 </View>
                 <Animated.View entering={reducedMotion ? undefined : FadeInDown.duration(440)}>
@@ -166,30 +167,25 @@ export function Auth({
                 </Animated.View>
               </View>
               {wide && <Text style={{ color: "#D1D3FF", fontSize: 17, lineHeight: 24 }}>
-                Send a Ping, pick a time, and get out of the group chat.
+                See who’s free. Make a plan.
               </Text>}
             </View>
             <View style={entryStyles.main}>
               {supabase ? (
                 <View
                   style={[
-                    styles.card,
+                    wide && styles.card,
                     entryStyles.form,
                     wide && entryStyles.wideForm,
                   ]}
                 >
-                  <View style={entryStyles.heading}>
-                    <Text accessibilityRole="header" style={styles.h2}>
-                      {heading}
-                    </Text>
-                    {resetting ? (
+                  {resetting ? (
                       <Txt muted>
                         Enter your email and we’ll send you a reset link.
                       </Txt>
                     ) : reason ? (
                       <Txt muted>{reason}</Txt>
-                    ) : null}
-                  </View>
+                  ) : null}
                   <View style={entryStyles.fields}>
                     <Field
                       label="Email"
@@ -324,10 +320,8 @@ export function Auth({
                 </View>
               ) : (
                 <View style={styles.card}>
-                  <Text style={styles.h2}>Take a look around</Text>
                   <Txt muted>
-                    Explore the demo now. Real accounts become available once
-                    the app’s backend is configured.
+                    Accounts are unavailable right now. Try the demo to explore Squad Beacon.
                   </Txt>
                 </View>
               )}
@@ -415,7 +409,7 @@ const entryStyles = StyleSheet.create({
   brand: { flexDirection: "row", alignItems: "center", gap: 10 },
   brandName: { color: "#83F7D6", fontSize: 15, marginBottom: 7, fontWeight: "700" },
   main: { flex: 1, minWidth: 0, gap: 12 },
-  form: { padding: 20, gap: 12 },
+  form: { paddingVertical: 6, gap: 10 },
   wideForm: { padding: 24, gap: 18 },
   modeText: { fontWeight: "700", textAlign: "center" },
   pressed: { opacity: 0.72 },
@@ -432,12 +426,12 @@ const entryStyles = StyleSheet.create({
     paddingHorizontal: 12,
     marginVertical: 0,
   },
-  footer: { gap: 9 },
+  footer: { gap: 4 },
   center: { textAlign: "center" },
 });
 
 export function Onboard() {
-  const { styles } = useTheme();
+  const { styles, semanticColors } = useTheme();
   const { act, signOut } = useBeacon();
   const [name, setName] = useState("");
   const [username, setUsername] = useState("");
@@ -483,7 +477,7 @@ export function Onboard() {
           <BeaconMark size={48} />
           <Text style={[styles.h2, { flex: 1 }]}>What should friends call you?</Text>
         </View>
-        <View style={styles.card}>
+        <View style={{ gap: 12 }}>
           <Field
             label="Your name"
             value={name}
@@ -502,24 +496,20 @@ export function Onboard() {
             maxLength={24}
             editable={!busy}
           />
-          <Txt muted>3–24 letters, numbers, or underscores.</Txt>
+          <Text style={styles.muted}>3–24 letters, numbers, or underscores.</Text>
           <PickerField label="Date of birth" mode="birth" value={birth} onChange={setBirth} disabled={busy} />
-          <Txt muted>
-            For ages 16+. Your birth date stays private, and location sharing
-            starts off.
-          </Txt>
+          <View style={{ flexDirection: "row", gap: 8, alignItems: "flex-start" }}>
+            <ShieldCheck size={18} color={semanticColors.success} />
+            <Text style={[styles.muted, { flex: 1 }]}>For ages 16+. Your birth date stays private. Location sharing starts off.</Text>
+          </View>
           <Action
             title={busy ? "Creating profile…" : "Enter Squad Beacon"}
             disabled={busy}
             run={submit}
           />
-          <Action
-            title="Sign out"
-            secondary
-            compact
-            disabled={busy}
-            run={signOut}
-          />
+          <View style={{ alignSelf: "center" }}>
+            <Action title="Sign out" secondary compact disabled={busy} run={signOut} />
+          </View>
         </View>
       </Screen>
     </ChatKeyboardFrame>

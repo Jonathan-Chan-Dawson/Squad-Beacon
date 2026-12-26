@@ -62,8 +62,8 @@ export function VisitorInvitation() {
   );
   return (
     <Animated.View entering={FadeIn.duration(260).reduceMotion(ReduceMotion.System)}
-      testID="visitor-invitation" style={{ gap: 14 }}>
-      <View style={{ borderRadius: 24, overflow: "hidden", backgroundColor: "#192247", padding: 20, paddingBottom: width > 420 ? 208 : 162 }}>
+      testID="visitor-invitation" style={{ gap: 10 }}>
+      <View style={{ borderRadius: 24, overflow: "hidden", backgroundColor: "#192247", padding: 18, paddingBottom: width > 420 ? 194 : 158 }}>
         <Evening />
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           <Radio color="#91F5DB" size={22} />
@@ -74,11 +74,11 @@ export function VisitorInvitation() {
           </Pressable>
         </View>
         <Text accessibilityRole="header" style={{ color: "white", fontWeight: "800", letterSpacing: -1,
-          fontSize: width < 355 ? 29 : 35, marginTop: 18 }}>
+          fontSize: width < 355 ? 29 : 35, marginTop: 12 }}>
           {"See who’s free.\nMake a plan."}
         </Text>
         <Text style={{ color: "#D7DBF4", fontSize: 15, lineHeight: 21, marginTop: 9 }}>
-          Send a Ping to see who’s in. Start a Beacon when you’ve picked a time.
+          Send a Ping to see who’s in. Pick a time and start a Beacon.
         </Text>
       </View>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>

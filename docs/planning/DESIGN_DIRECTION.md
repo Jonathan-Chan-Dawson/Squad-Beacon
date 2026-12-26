@@ -4,6 +4,11 @@ Help someone answer three questions at a glance. Who’s free? What could we do?
 
 ## Design for the next tap
 
+- Give every first visit a useful exit. A guest can browse, a new member can explore or take the tour, and someone coming back sees their own plans. Keep dismissal reachable with the keyboard and one thumb.
+- Use one invitation per empty section. The schedule owns the empty schedule prompt. Chats owns one compose action beside search. Keep these actions in the same place when data refreshes.
+- Use accent color for the next step and muted rose for Cancel. In a destructive confirmation, keep Cancel neutral and reserve red for the destructive choice. Never rely on color alone.
+- Check both the painted size and the interactive area. Count labels can stay visually small. Test their edges, the attribution links, and the space above the raised Create button at phone widths.
+
 - Start with what someone came to see. On mobile, show useful content before a stack of controls or a tutorial. Give creation a consistent home in the header and keep secondary tools together.
 - A preview should help someone recognize the item. Show actual itinerary stops when permitted. Skip unexplained counts, repeated metadata and tips that restate a populated screen.
 - For prompts, ask for one decision at a time. Say what will change, name the action and provide a clear way back. Check the first screen at 320 pixels and with larger text.
