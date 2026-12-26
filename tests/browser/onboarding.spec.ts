@@ -43,7 +43,7 @@ test("fresh home has one useful introduction; dismissal and account context rema
   await scenario(page, "fresh");
   await expect(
     visibleId(page, "onboarding-welcome").getByText(
-      "Make a plan. Bring your people.",
+      "Your first plan",
       { exact: true },
     ),
   ).toBeVisible();
@@ -234,7 +234,7 @@ test("phone compositions, themes and restrained personality", async ({
     fullPage: true,
   });
   await page
-    .getByText("Make a plan. Bring your people.", { exact: true })
+    .getByText("Your first plan", { exact: true })
     .evaluate((node) => {
       node.textContent =
         "Your next unforgettable shared adventure begins with a little possibility right here.";

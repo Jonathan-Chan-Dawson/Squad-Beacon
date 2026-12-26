@@ -91,7 +91,6 @@ export function TimedAvailabilitySheet({
       title="Availability & sharing"
       visible={visible}
       onClose={onClose}
-      snapHeight={710}
       footer={
         <Button
           title={busy ? "Saving…" : "Save availability"}
@@ -335,7 +334,7 @@ export function TimedAvailabilitySheet({
       </View>
       {duration === "Custom" && editingCustomEnd && (
         <DateField
-          label="End date and time"
+          label="End"
           value={customEnd}
           onChange={setCustomEnd}
           showTimezone={false}

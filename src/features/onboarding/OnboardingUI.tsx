@@ -14,7 +14,7 @@ import type { OnboardingKey } from "./progress";
 
 function WelcomeCard({ onDismiss }: { onDismiss(): void }) {
   return (
-    <View style={{ backgroundColor: "#192247", overflow: "hidden", borderRadius: 20, padding: 16, gap: 12 }}>
+    <View style={{ backgroundColor: "#192247", overflow: "hidden", borderRadius: 16, paddingHorizontal: 14, paddingTop: 6, paddingBottom: 12, gap: 7 }}>
       <View pointerEvents="none" aria-hidden style={{ position: "absolute", right: -16, top: -36, width: 160, height: 160, alignItems: "center", justifyContent: "center" }}>
         {[76, 116, 156].map(size => (
           <View key={size} style={{
@@ -24,18 +24,15 @@ function WelcomeCard({ onDismiss }: { onDismiss(): void }) {
         ))}
       </View>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-        <BeaconMark size={38} />
-        <Text style={{ flex: 1, color: "#9DF4DF", fontSize: 14, fontWeight: "700" }}>Squad Beacon</Text>
+        <BeaconMark size={28} />
+        <Text accessibilityRole="header" style={{ flex: 1, color: "white", fontSize: 19, lineHeight: 24, fontWeight: "700" }}>Your first plan</Text>
         <Pressable accessibilityRole="button" accessibilityLabel="Dismiss welcome" onPress={onDismiss}
           style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center", marginRight: -8 }}>
           <X size={19} color="#DDE6FF" />
         </Pressable>
       </View>
-      <Text accessibilityRole="header" style={{ color: "white", fontSize: 24, lineHeight: 29, letterSpacing: -0.6, fontWeight: "800" }}>
-        {"Make a plan.\nBring your people."}
-      </Text>
-      <Text style={{ fontSize: 15, lineHeight: 21, color: "#DAE3FA" }}>
-        Send a Ping to see who’s free. When you pick a time, create a Beacon.
+      <Text style={{ fontSize: 14, lineHeight: 20, color: "#DAE3FA" }}>
+        Add friends below. Send a Ping to see who’s in, then turn it into a Beacon.
       </Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
         <Pressable accessibilityRole="button" accessibilityLabel="Explore Beacons" onPress={() => router.push("/browse-beacons")}

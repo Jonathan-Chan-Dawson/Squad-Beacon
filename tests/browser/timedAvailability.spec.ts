@@ -37,7 +37,8 @@ test("availability can be timed, extended, cleared, and set until cleared", asyn
   await page.screenshot({ path: testInfo.outputPath("timed-availability-320.png"), animations: "disabled" });
   await details().click();
   await editor.getByRole("radio", { name: "Custom time", exact: true }).click();
-  await expect(editor.getByLabel("End date and time", { exact: true })).toBeVisible();
+  await expect(editor.getByRole("button", { name: "End date", exact: true })).toBeVisible();
+  await expect(editor.getByRole("button", { name: "End time", exact: true })).toBeVisible();
   await editor.getByRole("button", { name: "+30 min", exact: true }).click();
   await expect(editor).toBeHidden();
 

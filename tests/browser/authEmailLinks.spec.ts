@@ -107,6 +107,16 @@ test("prefetch does not consume a token; confirmation exchanges once across acco
   expect(page.url()).not.toContain("token_hash");
 });
 
+test("a code opened in another browser offers sign-in without claiming the link expired", async ({ page }) => {
+  await mockOnboardingAccount(page, { signedOut: true });
+  await page.goto("/auth/confirm?code=other-browser");
+  await page.getByRole("button", { name: "Confirm and continue" }).click();
+  await expect(page.getByText(/can’t finish sign-in automatically/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Resend confirmation email" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page.getByLabel("Password", { exact: true })).toBeVisible();
+});
+
 test("a fresh browser without a verifier can confirm and complete only the required profile", async ({
   page,
 }) => {

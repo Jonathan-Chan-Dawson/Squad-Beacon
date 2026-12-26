@@ -6,6 +6,7 @@ import React, {
 } from "react";
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import Head from "expo-router/head";
+import { isAuthPKCECodeVerifierMissingError } from "@supabase/supabase-js";
 import { supabase } from "@/src/shared/supabase";
 import { useBeacon } from "@/src/shared/store";
 import { Action, Button, Field, Screen, Txt } from "@/src/shared/ui";
@@ -67,6 +68,7 @@ function AuthCallbackBody({
   const usable = hydrated && usableAuthLink(params);
   const [ready, setReady] = useState(false);
   const [finished, setFinished] = useState(false);
+  const [needsSignIn, setNeedsSignIn] = useState(false);
   const [password, setPassword] = useState("");
   const lock = useRef(false);
   const owner = useRef<{ id: string; epoch: number } | null>(null);
@@ -101,8 +103,18 @@ function AuthCallbackBody({
           setMessage("Choose a new password with at least 10 characters.");
         } else router.replace(consumeEntryIntent() as Href);
       })
-      .catch(() => {
+      .catch((error) => {
         if (active) {
+          // Only the browser that started a PKCE flow holds its verifier.
+          // A missing verifier tells us nothing about whether the email expired.
+          if (params.code && isAuthPKCECodeVerifierMissingError(error)) {
+            setNeedsSignIn(true);
+            setMessage(
+              "This browser can’t finish sign-in automatically. Sign in with your email and password. If you’re resetting your password, request a new reset link in this browser.",
+            );
+            setFinished(true);
+            return;
+          }
           setMessage(
             "This link could not be used. It may be invalid, expired, or already used. Request a fresh link below.",
           );
@@ -120,7 +132,9 @@ function AuthCallbackBody({
     <ChatKeyboardFrame>
       <Screen
         title={
-          ready
+          needsSignIn
+            ? "Continue to Squad Beacon"
+            : ready
             ? "Reset password"
             : requireConfirmation
               ? "Confirm account"
@@ -150,7 +164,7 @@ function AuthCallbackBody({
             }}
           />
         )}
-        {(finished || invalid) && (
+        {!needsSignIn && (finished || invalid) && (
           <ResendAuthEmail recovery={params.type === "recovery"} />
         )}
         {ready && (
@@ -202,9 +216,9 @@ function AuthCallbackBody({
         )}
         {(finished || ready || invalid) && (
           <Button
-            secondary
-            compact
-            title={ready ? "Cancel password reset" : "Return to sign in"}
+            secondary={!needsSignIn}
+            compact={!needsSignIn}
+            title={needsSignIn ? "Sign in" : ready ? "Cancel password reset" : "Return to sign in"}
             onPress={() => router.replace((ready ? consumeEntryIntent() : "/auth/sign-in") as Href)}
           />
         )}

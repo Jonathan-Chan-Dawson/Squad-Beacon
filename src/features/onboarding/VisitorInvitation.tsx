@@ -13,9 +13,9 @@ function Evening() {
     <View pointerEvents="none" aria-hidden style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: 186 }}>
       <Svg width="100%" height="100%" viewBox="0 0 400 186" preserveAspectRatio="xMidYMax slice">
         <Defs>
-          <LinearGradient id={id} x1="0" x2="0" y1="0" y2="1">
-            <Stop offset="0" stopColor="#192247" /><Stop offset=".5" stopColor="#534E98" />
-            <Stop offset=".8" stopColor="#EC998D" /><Stop offset="1" stopColor="#FADEAD" />
+          <LinearGradient id={id} x1="0%" x2="0%" y1="0%" y2="100%">
+            <Stop offset="0%" stopColor="#192247" /><Stop offset="50%" stopColor="#534E98" />
+            <Stop offset="80%" stopColor="#EC998D" /><Stop offset="100%" stopColor="#FADEAD" />
           </LinearGradient>
         </Defs>
         <Rect width="400" height="186" fill={"url(#" + id + ")"} />
@@ -27,7 +27,7 @@ function Evening() {
         <Path d="M0 160H400V186H0Z" fill="#283059"/>
         <Path d="M243 162h91m-50 4h38m-56 3h53m-25 4h20m-44 6h33" stroke="#F3B5AB" strokeWidth="1.5" opacity=".8" />
         <Path d="M400 122 Q356 127 319 147 Q275 157 198 163 L400 169Z" fill="#151D39" />
-        {[17,32,49].map((radius,i) => <Ellipse key={radius} cx={198} cy={159} rx={radius} ry={radius/5} stroke="#76F7D9" strokeWidth={1.6} opacity={1-i*.26}/>)}
+        {[17,32,49].map((radius,i) => <Ellipse key={radius} cx={198} cy={159} rx={radius} ry={radius/5} fill="none" stroke="#76F7D9" strokeWidth={1.6} opacity={1-i*.26}/>)}
         <Path d="M198 156L185 94H211Z" fill="#9AFBE3" opacity=".38"/>
         <Circle cx={198} cy={94} r={23} fill="#182345" stroke="#8DFADF" strokeWidth={2} />
         <Path d="M188 91h15v6q0 6-7 6h-1q-7 0-7-6zM203 92q9 0 1 6m-11-11v-3m5 3v-3" fill="none" stroke="#ABFFEB" strokeWidth={2} strokeLinecap="round"/>
@@ -63,7 +63,7 @@ export function VisitorInvitation() {
   return (
     <Animated.View entering={FadeIn.duration(260).reduceMotion(ReduceMotion.System)}
       testID="visitor-invitation" style={{ gap: 10 }}>
-      <View style={{ borderRadius: 24, overflow: "hidden", backgroundColor: "#192247", padding: 18, paddingBottom: width > 420 ? 194 : 158 }}>
+      <View style={{ borderRadius: 20, overflow: "hidden", backgroundColor: "#192247", padding: 16, paddingBottom: 186 }}>
         <Evening />
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           <Radio color="#91F5DB" size={22} />
@@ -74,7 +74,7 @@ export function VisitorInvitation() {
           </Pressable>
         </View>
         <Text accessibilityRole="header" style={{ color: "white", fontWeight: "800", letterSpacing: -1,
-          fontSize: width < 355 ? 29 : 35, marginTop: 12 }}>
+          fontSize: width < 355 ? 28 : 31, lineHeight: width < 355 ? 33 : 36, marginTop: 12 }}>
           {"See who’s free.\nMake a plan."}
         </Text>
         <Text style={{ color: "#D7DBF4", fontSize: 15, lineHeight: 21, marginTop: 9 }}>

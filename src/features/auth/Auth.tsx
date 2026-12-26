@@ -218,8 +218,8 @@ export function Auth({
                         style={styles.body}
                       >
                         Open the link we sent to{" "}
-                        <Text style={{ fontWeight: "700" }}>{email}</Text> and
-                        select Confirm and continue.
+                        <Text style={{ fontWeight: "700" }}>{email}</Text>.
+                        Then return here to sign in if prompted.
                       </Text>
                       <ResendAuthEmail email={email} />
                       <Pressable
