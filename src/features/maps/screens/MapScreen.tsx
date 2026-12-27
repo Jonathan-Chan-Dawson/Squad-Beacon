@@ -65,7 +65,7 @@ import {
   CloudFog,
   CloudRain,
   CloudLightning,
-  Sparkles as IdeaIcon,
+  Lightbulb,
   Snowflake,
   Layers,
   Globe2,
@@ -157,6 +157,7 @@ import { canOpenSquadProfile } from "@/src/features/people/squadProfile";
 import { SpaceProfilePreview } from "@/src/features/spaces/SpaceProfilePreview";
 import { activeOrganizationRole } from "@/src/features/organizations/domain";
 import { uiHaptics, useReducedMotion } from "@/src/shared/design-system";
+import { GlassLayer } from "@/src/shared/NavigationGlass";
 import { tabBarClearance, tokens } from "@/src/theme";
 import { MapSearchOverlay } from "@/src/features/maps/MapSearchOverlay";
 import { SonarSharingIndicator } from "@/src/features/maps/SonarSharingIndicator";
@@ -253,15 +254,16 @@ function MapControl({
         alignItems: "center",
         justifyContent: "center",
         borderRadius: 22,
-        borderWidth: 1,
-        borderColor: selected ? colors.green : colors.line + "99",
-        backgroundColor: selected ? colors.lime + "66" : colors.white + "E8",
+        borderWidth: selected ? 1 : 0,
+        borderColor: colors.green,
+        backgroundColor: selected ? colors.lime : "transparent",
         boxShadow: "0 2px 6px #132d291A",
         opacity: disabled ? 0.55 : pressed ? 0.78 : 1,
         transform: [{ scale: pressed ? 0.96 : 1 }],
       })}
     >
-      {children}
+      {!selected && <GlassLayer radius={22} />}
+      <View>{children}</View>
     </Pressable>
   );
 }
@@ -4053,13 +4055,14 @@ export default function MapScreen() {
                 style={({ pressed }) => ({
                   minHeight: 44, maxWidth: Math.max(90, mapSize.width - 108), paddingHorizontal: 12, gap: 6,
                   flexDirection: "row", alignItems: "center", justifyContent: "center",
-                  borderRadius: 14, borderWidth: 1, borderColor: generatedIdeas.length ? colors.green : colors.line,
-                  backgroundColor: colors.white, opacity: pressed ? 0.7 : 1,
+                  borderRadius: 22, borderWidth: generatedIdeas.length ? 1 : 0, borderColor: colors.green,
+                  backgroundColor: generatedIdeas.length ? colors.lime : "transparent", opacity: pressed ? 0.7 : 1,
                   boxShadow: "0 2px 6px #132d291A",
                 })}>
-                {generatedIdeas.length || emptyIdeas
+                {!generatedIdeas.length && <GlassLayer radius={22} />}
+                <View>{generatedIdeas.length || emptyIdeas
                   ? <X size={18} color={colors.ink} />
-                  : <IdeaIcon size={18} color={colors.green} />}
+                  : <Lightbulb size={19} color={colors.green} />}</View>
                 <Text style={{ flexShrink: 1, color: colors.ink, fontWeight: "600", fontSize: 13 }}>
                   {generatedIdeas.length ? "Clear ideas" : emptyIdeas ? "No cities here. Zoom out." : "Ideas"}
                 </Text>

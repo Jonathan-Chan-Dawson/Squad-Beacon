@@ -7,7 +7,7 @@ import { View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { GroupChatThread } from "@/src/features/organizations/GroupChatThread";
-import { ChatIdentityHeader } from "@/src/features/people/previews/ChatIdentityHeader";
+import { ChatHeaderBar, ChatIdentityHeader } from "@/src/features/people/previews/ChatIdentityHeader";
 import { activeSquadMembership } from "@/src/features/people/squadProfile";
 import { useBeacon } from "@/src/shared/store";
 import { BackButton, Sheet, Txt, useTheme } from "@/src/shared/ui";
@@ -42,9 +42,7 @@ export default function SquadChatRoute() {
       <View style={[styles.content, { flex: 1, minHeight: 0, gap: 8 }]}>
         {squad && squadId ? (
           <>
-            <View
-              style={{ flexDirection: "row", alignItems: "center", gap: 4 }}
-            >
+            <ChatHeaderBar>
               <BackButton iconOnly />
               <View style={{ flex: 1, minWidth: 0 }}>
                 <ChatIdentityHeader
@@ -63,7 +61,7 @@ export default function SquadChatRoute() {
                 />
               </View>
               <NotificationMenu compact scope="squad_chat" target={squadId} />
-            </View>
+            </ChatHeaderBar>
             <GroupChatThread
               key={`${userId}:${squadId}`}
               scope="squad"

@@ -25,6 +25,7 @@ Feature-specific business rules belong under src/features/; keep only true cross
 - dateTime.ts and DurationControl.tsx: timezone-aware local date/time conversion and shared hours/minutes presets/validation. ChoiceStrip.tsx presents wrapping preset and radio choices for start time, duration and location. components/DateField(.native).tsx supplies labeled platform controls.
 
 - NavigationTabs.tsx: theme-aware underlined primary tabs and compact filter chips, with focus and reduced-motion support.
+- NavigationGlass.tsx: shared frosted navigation bars, Android blur targets and reduced-transparency fallback.
 
 - Explicitly centered Sheet and Dialog surfaces use short reduced-motion-aware fades; non-centered sheets retain their existing spring presentation. Long centered/anchored web menus retain thin theme-colored scrollbars.
 

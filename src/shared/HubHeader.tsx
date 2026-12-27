@@ -13,18 +13,21 @@ export function HubHeader({ title, showActions, testID }: {
   const { colors, tokens } = useDesignTheme();
   const { width, fontScale } = useWindowDimensions();
   return (
-    <GlassBar style={{ borderRadius: 0, borderWidth: 0, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+    <GlassBar style={{
+      marginHorizontal: 8, marginVertical: 4, borderRadius: 20,
+      boxShadow: "0 2px 9px rgba(0,0,0,0.09)",
+    }}>
       <View
         testID={testID}
         style={{
           width: "100%",
           maxWidth: tokens.layout.contentMaxWidth,
           alignSelf: "center",
-          minHeight: 56,
+          minHeight: 52,
           flexDirection: "row",
           alignItems: "center",
           gap: tokens.space.sm,
-          paddingHorizontal: tokens.layout.screenGutter,
+          paddingHorizontal: tokens.layout.screenGutter - 8,
         }}
       >
         <Text accessibilityRole="header" style={{ flex: 1, color: colors.textPrimary, ...tokens.type.title }}>

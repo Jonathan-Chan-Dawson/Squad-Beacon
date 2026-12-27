@@ -27,6 +27,7 @@ import { ExplorationProvider } from "@/src/shared/exploration";
 import { OnboardingProvider } from "@/src/features/onboarding/runtime";
 import { FirstSuccessNotice } from "@/src/features/onboarding/OnboardingUI";
 import { ChatKeyboardProvider } from "@/src/features/messages/ChatKeyboard";
+import { NavigationGlassProvider } from "@/src/shared/NavigationGlass";
 // Keep lab controls out of production dependency graphs.
 const DeveloperLab = __DEV__
   ? // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -90,7 +91,9 @@ export default function RootLayout() {
             <SystemBarsProvider>
               <BeaconProvider>
                 <LaunchProvider>
-                  <AppRuntime />
+                  <NavigationGlassProvider>
+                    <AppRuntime />
+                  </NavigationGlassProvider>
                 </LaunchProvider>
               </BeaconProvider>
             </SystemBarsProvider>

@@ -1,12 +1,5 @@
 import React, { useEffect, useState } from "react";
-import {
-  AccessibilityInfo,
-  Animated,
-  Platform,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { Animated, Platform, StyleSheet, Text, View } from "react-native";
 import { Tabs, router, usePathname } from "expo-router";
 import {
   Map,
@@ -16,7 +9,11 @@ import {
   Plus,
 } from "lucide-react-native";
 import { useTheme } from "@/src/shared/ui";
-import { BlurView } from "expo-blur";
+import {
+  GlassContent,
+  GlassLayer,
+  useGlass,
+} from "@/src/shared/NavigationGlass";
 import { MotionPressable } from "@/src/shared/MotionPressable";
 import { accountReadiness } from "@/src/shared/accountReadiness";
 import { useBeacon } from "@/src/shared/store";
@@ -24,12 +21,6 @@ import { useNow } from "@/src/shared/useNow";
 import { selectAttention } from "@/src/features/people/attention";
 import { useReducedMotion } from "react-native-reanimated";
 import { AccountGate } from "@/src/features/auth/AccountGate";
-
-const tabScreenLayout: NonNullable<
-  React.ComponentProps<typeof Tabs>["screenLayout"]
-> = ({ route, children }) => (
-  <AccountGate name={route.name}>{children}</AccountGate>
-);
 
 let createPulseConsumedThisSession = false;
 
@@ -40,64 +31,29 @@ const items = [
   { name: "profile", label: "Profile", Icon: CircleUserRound },
 ];
 
-const reduceTransparency = "(prefers-reduced-transparency: reduce)";
-
-function webSurface() {
-  if (Platform.OS !== "web") return "native";
-  if (/Android/i.test(navigator.userAgent)) return "android";
-  return !window.matchMedia(reduceTransparency).matches &&
-    (CSS.supports("backdrop-filter", "blur(1px)") ||
-      CSS.supports("-webkit-backdrop-filter", "blur(1px)"))
-    ? "glass"
-    : "solid";
-}
-
-function subscribeSurface(update: () => void) {
-  if (Platform.OS !== "web") return () => {};
-  const query = window.matchMedia(reduceTransparency);
-  query.addEventListener("change", update);
-  return () => query.removeEventListener("change", update);
-}
-
-function useTabSurface() {
-  const web = React.useSyncExternalStore(
-    subscribeSurface,
-    webSurface,
-    () => "solid",
-  );
-  const [glass, setGlass] = useState(false);
-
-  useEffect(() => {
-    if (Platform.OS !== "ios") return;
-    let initialPending = true;
-    const subscription = AccessibilityInfo.addEventListener(
-      "reduceTransparencyChanged",
-      (reduced) => {
-        initialPending = false;
-        setGlass(!reduced);
-      },
-    );
-    void AccessibilityInfo.isReduceTransparencyEnabled()
-      .then((reduced) => {
-        if (initialPending) setGlass(!reduced);
-      })
-      .catch(() => {
-        /* Keep the opaque surface if the preference is unavailable. */
-      });
-    return () => {
-      initialPending = false;
-      subscription.remove();
-    };
-  }, []);
-  return {
-    android: Platform.OS === "android" || web === "android",
-    glass: glass || web === "glass",
-  };
-}
-
 export default function TabLayout() {
-  const { semanticColors, tokens, resolvedAppearance } = useTheme();
-  const { android, glass } = useTabSurface();
+  const { semanticColors, tokens } = useTheme();
+  const { android, enabled } = useGlass();
+  // Google Maps draws a separate Android surface. Keep the map out of the blur target.
+  const targets = React.useMemo(
+    () =>
+      new globalThis.Map(
+        items
+          .slice(1)
+          .map(({ name }) => [name, React.createRef<View>()] as const),
+      ),
+    [],
+  );
+  const tabScreenLayout = React.useCallback<
+    NonNullable<React.ComponentProps<typeof Tabs>["screenLayout"]>
+  >(
+    ({ route, children }) => (
+      <AccountGate name={route.name}>
+        <GlassContent target={targets.get(route.name)}>{children}</GlassContent>
+      </AccountGate>
+    ),
+    [targets],
+  );
   const dockRadius = android ? 22 : tokens.layout.tabBarHeight / 2;
   const account = useBeacon();
   const { data, userId } = account;
@@ -175,47 +131,18 @@ export default function TabLayout() {
                   flexDirection: "row",
                   alignItems: "center",
                   paddingHorizontal: 5,
-                  backgroundColor: glass
+                  backgroundColor: enabled
                     ? "transparent"
                     : semanticColors.surface,
                   boxShadow:
                     "0 4px 18px rgba(0, 0, 0, 0.20), 0 1px 4px rgba(0, 0, 0, 0.08)",
                 }}
               >
-                <View
-                  pointerEvents="none"
-                  style={{
-                    ...StyleSheet.absoluteFill,
-                    borderRadius: dockRadius,
-                    overflow: "hidden",
-                    borderWidth: 1,
-                    borderColor:
-                      resolvedAppearance === "dark"
-                        ? "rgba(255,255,255,0.17)"
-                        : "rgba(255,255,255,0.86)",
-                  }}
-                >
-                  {glass && (
-                    <BlurView
-                      testID="tab-glass"
-                      style={StyleSheet.absoluteFill}
-                      intensity={78}
-                      tint={
-                        resolvedAppearance === "dark"
-                          ? "systemMaterialDark"
-                          : "systemMaterialLight"
-                      }
-                    >
-                      <View
-                        style={{
-                          flex: 1,
-                          backgroundColor: semanticColors.surface,
-                          opacity: 0.32,
-                        }}
-                      />
-                    </BlurView>
-                  )}
-                </View>
+                <GlassLayer
+                  testID="tab-glass"
+                  radius={dockRadius}
+                  target={targets.get(state.routes[state.index].name)}
+                />
                 {items.map(({ name, label, Icon }, index) => {
                   const route = state.routes.find(
                     (item) => item.name === name,

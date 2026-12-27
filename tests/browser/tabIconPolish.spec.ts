@@ -36,8 +36,12 @@ for (const [width, height, device] of [
         const dock = page.getByTestId("tab-dock");
         await expect(dock).toBeVisible();
         const glass = page.getByTestId("tab-glass");
-        if (device === "Pixel 7") await expect(glass).toHaveCount(0);
-        else await expect(glass).toHaveCSS("backdrop-filter", /blur/);
+        // Chromium can blur on both mobile layouts. Native Android uses a separate target.
+        await expect(glass).toHaveCSS("backdrop-filter", /blur/);
+        const search = page.getByTestId("map-search-bar");
+        await expect(
+          search.locator('[style*="backdrop-filter"]').first(),
+        ).toBeVisible();
         const bounds = (await dock.boundingBox())!;
         expect(bounds.x).toBeGreaterThanOrEqual(10);
         expect(bounds.y + bounds.height).toBeLessThanOrEqual(height - 10);
@@ -47,7 +51,37 @@ for (const [width, height, device] of [
         expect(attribution.y + attribution.height).toBeLessThan(bounds.y);
         const ideas = page.getByRole("button", { name: "Generate ideas" });
         await expect(ideas).toBeVisible();
+        // The glass is positioned. An unpositioned input or SVG can paint underneath it.
+        for (const control of [
+          ideas.locator("svg"),
+          search.getByRole("textbox"),
+        ]) {
+          expect(
+            await control.evaluate((el) => {
+              const button = el.closest(
+                '[role="button"],[data-testid="map-search-bar"]',
+              );
+              for (
+                let node: Element | null = el;
+                node && node !== button;
+                node = node.parentElement
+              ) {
+                if (getComputedStyle(node).position !== "static") return true;
+              }
+              return false;
+            }),
+          ).toBe(true);
+        }
         const action = (await ideas.boundingBox())!;
+        await expect(ideas).toHaveText("Ideas");
+        const place = page.getByRole("button", {
+          name: "Choose a place",
+          exact: true,
+        });
+        expect(action.x + action.width).toBeLessThan(
+          (await place.boundingBox())!.x,
+        );
+        expect(action.height).toBeGreaterThanOrEqual(44);
         expect(action.y + action.height).toBeLessThanOrEqual(attribution.y);
         for (const tab of [map, beacons, squads, profile]) {
           await expect(tab).toBeVisible();
@@ -110,6 +144,9 @@ for (const [width, height, device] of [
         await expect(squads).toHaveAttribute("aria-selected", "true");
         await profile.click();
         await expect(profile).toHaveAttribute("aria-selected", "true");
+        await expect(
+          page.getByTestId("screen-glass-header").last(),
+        ).toBeVisible();
       });
     }
   });
@@ -162,4 +199,53 @@ test("reduced transparency keeps the dock opaque", async ({ page }) => {
   await expect(dock).toBeVisible();
   await expect(page.getByTestId("tab-glass")).toHaveCount(0);
   await expect(dock).toHaveCSS("background-color", /^rgb\(/);
+  await page.getByRole("tab", { name: "Map", exact: true }).click();
+  const search = page.getByTestId("map-search-bar");
+  await expect(search).toBeVisible();
+  await expect(search.locator('[style*="backdrop-filter"]')).toHaveCount(0);
 });
+
+for (const width of [320, 390]) {
+  test(`Create Beacon keeps the footer clear at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: width === 320 ? 568 : 844 });
+    await page.emulateMedia({
+      reducedMotion: "reduce",
+      colorScheme: width === 320 ? "light" : "dark",
+    });
+    await page.addInitScript(
+      (mode) => localStorage.setItem("beacon.appearance", mode),
+      width === 320 ? "light" : "dark",
+    );
+    await page.goto("/auth/sign-in");
+    await startDemoFromEntry(page);
+    await page.getByRole("button", { name: "Create", exact: true }).click();
+    await page.getByRole("button", { name: "New Beacon", exact: true }).click();
+    const title = page.getByLabel("Activity title", { exact: true });
+    await expect(title).toBeVisible();
+    const footer = page.getByTestId("screen-glass-footer");
+    await expect(footer).toBeVisible();
+    await expect(
+      footer.getByRole("button", { name: "Preview", exact: true }),
+    ).toBeVisible();
+    await expect(
+      footer.getByRole("button", { name: "Create Beacon", exact: true }),
+    ).toBeVisible();
+    await page.screenshot({ path: `.expo/tab-polish/create-${width}.png` });
+    const end = await title.evaluate((el) => {
+      let scroller = el.parentElement;
+      while (
+        scroller &&
+        getComputedStyle(scroller).overflowY !== "auto" &&
+        getComputedStyle(scroller).overflowY !== "scroll"
+      )
+        scroller = scroller.parentElement;
+      if (!scroller) throw new Error("No form scroller");
+      scroller.scrollTop = scroller.scrollHeight;
+      return scroller.firstElementChild!.lastElementChild!.getBoundingClientRect()
+        .bottom;
+    });
+    expect(end).toBeLessThanOrEqual((await footer.boundingBox())!.y);
+  });
+}

@@ -31,6 +31,7 @@ import {
 } from "lucide-react-native";
 import { useDesignTheme } from "@/src/theme";
 import { GlassBar } from "@/src/shared/design-system";
+import { GlassLayer } from "@/src/shared/NavigationGlass";
 import { useTheme } from "@/src/shared/ui";
 import type { Category } from "@/src/shared/types";
 import type { ExplorationFilters } from "@/src/shared/exploration";
@@ -178,11 +179,11 @@ export function MapExplorationHeader({
     width: 44,
     height: 44,
     borderRadius: 22,
-    borderWidth: 1,
-    borderColor: selected ? colors.primary : colors.outline + "99",
+    borderWidth: selected ? 1 : 0,
+    borderColor: colors.primary,
     backgroundColor: selected
       ? colors.primaryContainer
-      : colors.surface,
+      : "transparent",
     alignItems: "center" as const,
     justifyContent: "center" as const,
     flexShrink: 0 as const,
@@ -206,11 +207,12 @@ export function MapExplorationHeader({
       onLayout={(event) => onHeightChange(event.nativeEvent.layout.height)}
       style={{
         width: "100%",
-        gap: 2,
+        gap: 6,
         paddingHorizontal: size.width < 360 ? 8 : 16,
       }}
     >
       <GlassBar
+        testID="map-search-bar"
         style={{
           height: 48,
           flexDirection: "row",
@@ -219,9 +221,10 @@ export function MapExplorationHeader({
           paddingLeft: 14,
           paddingRight: 2,
           borderRadius: 24,
+          boxShadow: "0 2px 9px rgba(0,0,0,0.12)",
         }}
       >
-        <Search size={18} color={colors.primary} />
+        <View><Search size={18} color={colors.primary} /></View>
         <TextInput
           accessibilityLabel="Search places, Beacons, people and communities"
           placeholder="Search Beacons, people, places..."
@@ -232,6 +235,7 @@ export function MapExplorationHeader({
           onSubmitEditing={({ nativeEvent }) => onQuerySubmit(nativeEvent.text)}
           returnKeyType="search"
           style={{
+            position: "relative",
             flex: 1,
             minWidth: 0,
             height: 46,
@@ -264,13 +268,17 @@ export function MapExplorationHeader({
           alignItems: "center",
           gap: 6,
           opacity: calm ? 0.65 : 1,
+          borderRadius: 24,
+          padding: 2,
+          boxShadow: "0 2px 9px rgba(0,0,0,0.12)",
         }}
       >
+        <GlassLayer radius={24} />
         <ScrollView
           horizontal
           accessibilityLabel="Map quick filters"
-          showsHorizontalScrollIndicator={size.width < 420}
-          style={{ flex: 1, minWidth: 0, backgroundColor: colors.surface, borderRadius: 22, overflow: "hidden" }}
+          showsHorizontalScrollIndicator={false}
+          style={{ flex: 1, minWidth: 0, borderRadius: 22, overflow: "hidden" }}
           contentContainerStyle={{
             gap: 4,
             alignItems: "center",
@@ -403,8 +411,9 @@ export function MapExplorationHeader({
           style={{
             flexDirection: "row",
             alignItems: "center",
-            gap: size.width < 420 ? 4 : 8,
-            paddingRight: 4,
+            gap: size.width < 420 ? 2 : 6,
+            borderLeftWidth: 1,
+            borderLeftColor: colors.outline,
             flexShrink: 0,
           }}
         >
@@ -440,7 +449,6 @@ export function MapExplorationHeader({
             style={{
               ...iconStyle(nowSelected),
               borderColor: nowSelected ? "#F3C917" : colors.outline,
-              backgroundColor: nowSelected ? colors.primaryContainer : colors.surface,
             }}
           >
             <Zap

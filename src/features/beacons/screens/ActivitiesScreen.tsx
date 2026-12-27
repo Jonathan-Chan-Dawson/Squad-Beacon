@@ -140,6 +140,7 @@ export default function ActivitiesScreen() {
     entryExpired?: string;
   }>();
   const [refreshing, setRefreshing] = useState(false);
+  const [headerHeight, setHeaderHeight] = useState(60);
   const [requestError, setRequestError] = useState("");
   const [reportActivityId, setReportActivityId] = useState<string | null>(null);
   const [reportReason, setReportReason] = useState("");
@@ -492,16 +493,12 @@ export default function ActivitiesScreen() {
     }
   }
   return (
-    <View style={{ flex: 1, backgroundColor: designColors.bg }}>
-      <View
-        style={{ paddingTop: insets.top, backgroundColor: designColors.bg }}
-      >
-        {userId && <HubHeader title="Beacons" showActions testID="beacons-header-column" />}
-      </View>
+    <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: designColors.bg }}>
       <ScrollView
         testID="beacons-home-scroll"
         refreshControl={
           <RefreshControl
+            progressViewOffset={userId ? headerHeight : 0}
             refreshing={refreshing}
             onRefresh={() => void handleRefresh()}
           />
@@ -512,6 +509,7 @@ export default function ActivitiesScreen() {
           maxWidth: tokens.layout.contentMaxWidth,
           alignSelf: "center",
           padding: tokens.layout.screenGutter,
+          paddingTop: tokens.layout.screenGutter + (userId ? headerHeight : 0),
           gap: tokens.space.md,
           paddingBottom: tabBarClearance(insets.bottom) + tokens.layout.scrollClearance,
         }}
@@ -759,6 +757,15 @@ export default function ActivitiesScreen() {
             </Pressable>
           )}
       </ScrollView>
+      {userId && (
+        <View
+          pointerEvents="box-none"
+          style={{ position: "absolute", top: insets.top, left: 0, right: 0 }}
+          onLayout={event => setHeaderHeight(event.nativeEvent.layout.height)}
+        >
+          <HubHeader title="Beacons" showActions testID="beacons-header-column" />
+        </View>
+      )}
       <Sheet
         title="Your response"
         visible={!!rsvpActivityId}

@@ -77,6 +77,7 @@ import {
   organizationActiveMemberCount,
 } from "./domain";
 import { GroupChatThread } from "./GroupChatThread";
+import { ChatHeaderBar } from "@/src/features/people/previews/ChatIdentityHeader";
 import { OrganizationRelatedPreview } from "./OrganizationRelatedPreview";
 import type { Organization, OrganizationMemberRole } from "./types";
 
@@ -1634,7 +1635,7 @@ export default function OrganizationScreen() {
           style={{ flex: 1 }}
         >
           <View style={[styles.content, { flex: 1, paddingBottom: 12 }]}>
-            <View style={styles.between}>
+            <ChatHeaderBar>
               <BackButton />
               <View style={{ flex: 1, gap: 5 }}>
                 <Text style={styles.label}>NETWORK CHAT</Text>
@@ -1650,7 +1651,7 @@ export default function OrganizationScreen() {
                   <Settings2 size={20} color={colors.green} />
                 </Pressable>
               )}
-            </View>
+            </ChatHeaderBar>
             <GroupChatThread
               scope="organization"
               organizationId={organization.id}

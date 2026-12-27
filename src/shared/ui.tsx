@@ -52,6 +52,7 @@ import {
   type BottomSheetFooterProps,
 } from "@gorhom/bottom-sheet";
 import { BlurView } from "expo-blur";
+import { GlassContent, useGlass } from "./NavigationGlass";
 import {
   router,
   useFocusEffect,
@@ -577,6 +578,7 @@ export function Sheet({
   hideHandle?: boolean;
 }) {
   const { semanticColors: colors, resolvedAppearance, tokens } = useTheme();
+  const { enabled: glassEnabled } = useGlass();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const reducedMotion = useReducedMotion();
@@ -723,12 +725,11 @@ export function Sheet({
   const renderBackdrop = useCallback(
     (props: BottomSheetBackdropProps) => (
       <View style={StyleSheet.absoluteFill}>
-        <BlurView
+        {glassEnabled && Platform.OS !== "android" && <BlurView
           intensity={32}
           tint={resolvedAppearance === "dark" ? "dark" : "light"}
-          blurMethod={Platform.OS === "android" ? "none" : undefined}
           style={StyleSheet.absoluteFill}
-        />
+        />}
         <BottomSheetBackdrop
           {...props}
           appearsOnIndex={0}
@@ -742,7 +743,7 @@ export function Sheet({
         />
       </View>
     ),
-    [colors.scrim, requestDismiss, resolvedAppearance],
+    [colors.scrim, glassEnabled, requestDismiss, resolvedAppearance],
   );
   const renderFooter = useCallback(
     (props: BottomSheetFooterProps) =>
@@ -751,12 +752,9 @@ export function Sheet({
           {...props}
           bottomInset={0}
           style={{
-            backgroundColor: colors.bg,
             borderTopWidth: 1,
             borderTopColor: colors.border,
-            paddingHorizontal: tokens.space.md,
-            paddingTop: tokens.space.sm,
-            paddingBottom: tokens.space.sm + safeBottom,
+            overflow: "hidden",
             ...(centered
               ? {
                   borderBottomLeftRadius: tokens.radius.sheet,
@@ -765,11 +763,16 @@ export function Sheet({
               : {}),
           }}
         >
-          {footer}
+          <GlassBar style={{
+            paddingHorizontal: tokens.space.md,
+            paddingTop: tokens.space.sm,
+            paddingBottom: tokens.space.sm + safeBottom,
+          }}>
+            {footer}
+          </GlassBar>
         </BottomSheetFooter>
       ) : null,
     [
-      colors.bg,
       colors.border,
       centered,
       safeBottom,
@@ -1057,6 +1060,9 @@ export function Screen({
   const { error, refresh } = useBeacon();
   const segments = useSegments();
   const inTabs = segments[0] === "(tabs)";
+  const scrollTarget = React.useRef<View>(null);
+  const barTarget = scroll && !inTabs ? scrollTarget : undefined;
+  const [footerHeight, setFooterHeight] = useState(0);
   const back = !inTabs;
   const scrollY = useMemo(() => new Animated.Value(0), []);
   const scrollRef = React.useRef<ScrollView>(null);
@@ -1192,6 +1198,7 @@ export function Screen({
       {immersive && <ImmersiveStatusBar />}
       <View style={{ flex: 1 }}>
         {scroll ? (
+          <GlassContent target={barTarget}>
           <Animated.ScrollView
             ref={scrollRef}
             style={{ flex: 1 }}
@@ -1205,7 +1212,7 @@ export function Screen({
                 paddingTop:
                   (compactHeader ? compactHeaderHeight : expandedHeight) +
                   tokens.space.sm,
-                paddingBottom: bottomContentPadding,
+                paddingBottom: footer ? footerHeight + tokens.space.md : bottomContentPadding,
                 gap: footer ? tokens.space.sm : tokens.space.md,
               },
             ]}
@@ -1223,6 +1230,7 @@ export function Screen({
             )}
             {children}
           </Animated.ScrollView>
+          </GlassContent>
         ) : (
           <View
             style={[
@@ -1254,16 +1262,18 @@ export function Screen({
           </View>
         )}
         <GlassBar
+          testID="screen-glass-header"
+          target={barTarget}
           style={{
             position: "absolute",
-            top: 0,
-            left: 0,
-            right: 0,
+            top: compactHeader ? 4 : 0,
+            left: compactHeader ? 8 : 0,
+            right: compactHeader ? 8 : 0,
             zIndex: 1,
-            borderRadius: 0,
-            borderWidth: 0,
-            borderBottomWidth: 1,
+            borderRadius: compactHeader ? 20 : 0,
+            borderBottomWidth: compactHeader ? 0 : StyleSheet.hairlineWidth,
             borderBottomColor: colors.line,
+            boxShadow: compactHeader ? "0 2px 9px rgba(0,0,0,0.09)" : undefined,
           }}
         >
           <Animated.View
@@ -1272,7 +1282,7 @@ export function Screen({
               width: "100%",
               maxWidth: maxContentWidth,
               alignSelf: "center",
-              paddingHorizontal: tokens.layout.screenGutter,
+              paddingHorizontal: compactHeader ? tokens.layout.screenGutter - 8 : tokens.layout.screenGutter,
               paddingTop: compactHeader
                 ? tokens.space.xs
                 : back
@@ -1432,20 +1442,30 @@ export function Screen({
         {footer ? (
           <SafeAreaView
             edges={["bottom"]}
-            style={{ backgroundColor: colors.bg, zIndex: 2 }}
+            onLayout={event => setFooterHeight(event.nativeEvent.layout.height)}
+            pointerEvents="box-none"
+            style={[
+              { zIndex: 2, paddingHorizontal: 8, paddingBottom: 6 },
+              scroll && { position: "absolute", left: 0, right: 0, bottom: 0 },
+            ]}
           >
-            <View
+            <GlassBar
+              target={barTarget}
+              testID="screen-glass-footer"
               style={[
                 styles.content,
                 {
                   maxWidth: maxContentWidth,
+                  borderRadius: 20,
+                  paddingHorizontal: tokens.layout.screenGutter - 8,
                   paddingTop: tokens.space.sm,
                   paddingBottom: tokens.space.sm,
+                  boxShadow: "0 3px 12px rgba(0,0,0,0.16)",
                 },
               ]}
             >
               {footer}
-            </View>
+            </GlassBar>
           </SafeAreaView>
         ) : null}
       </View>

@@ -7,7 +7,7 @@ import { useBeacon } from "@/src/shared/store";
 import { ChatThread } from "@/src/features/messages/ChatThread";
 import { BackButton, Txt, useTheme } from "@/src/shared/ui";
 import { ProfileAvatar } from "@/src/features/profile/ProfileAvatar";
-import { ChatIdentityHeader } from "@/src/features/people/previews/ChatIdentityHeader";
+import { ChatHeaderBar, ChatIdentityHeader } from "@/src/features/people/previews/ChatIdentityHeader";
 import { selectPersonPreview } from "@/src/features/people/previews/personPreview";
 import { useNow } from "@/src/shared/useNow";
 export default function Messages() {
@@ -26,7 +26,7 @@ export default function Messages() {
       style={{ flex: 1, backgroundColor: colors.bg }}
     >
       <View style={[styles.content, { flex: 1, minHeight: 0, gap: 8 }]}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+        <ChatHeaderBar>
           <BackButton iconOnly />
           <View style={{ flex: 1, minWidth: 0 }}>
             <ChatIdentityHeader
@@ -59,7 +59,7 @@ export default function Messages() {
             />
           </View>
           {selection.canMessage ? <NotificationMenu compact key={`${userId}:${id}`} scope="dm" target={id} /> : null}
-        </View>
+        </ChatHeaderBar>
         {selection.canMessage ? (
           <ChatThread key={`${userId}:${id}`} personId={id} />
         ) : (

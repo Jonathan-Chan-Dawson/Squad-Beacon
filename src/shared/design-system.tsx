@@ -18,7 +18,6 @@ import {
   type ViewProps,
   type ViewStyle,
 } from "react-native";
-import { BlurView } from "expo-blur";
 import * as Haptics from "expo-haptics";
 import {
   FadeIn,
@@ -41,6 +40,7 @@ import { iconSize, motion, radius, space, type } from "@/src/theme/data";
 import { MotionPressable } from "@/src/shared/MotionPressable";
 
 export { useDesignTheme };
+export { GlassBar } from "./NavigationGlass";
 export type { DesignTheme };
 
 export const uiHaptics = {
@@ -146,40 +146,6 @@ export function Card({ children, style, ...props }: CardProps) {
     >
       {children}
     </View>
-  );
-}
-
-export function GlassBar({
-  children,
-  style,
-  ...props
-}: ViewProps & { children?: ReactNode }) {
-  const { colors, appearance } = useDesignTheme();
-  const barStyle: ViewStyle = {
-    overflow: "hidden",
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: radius.xs,
-  };
-  if (Platform.OS !== "ios") {
-    return (
-      <View {...props} style={[barStyle, style]}>
-        {children}
-      </View>
-    );
-  }
-  return (
-    <BlurView
-      {...props}
-      intensity={32}
-      tint={
-        appearance === "dark" ? "systemMaterialDark" : "systemMaterialLight"
-      }
-      style={[barStyle, style]}
-    >
-      {children}
-    </BlurView>
   );
 }
 

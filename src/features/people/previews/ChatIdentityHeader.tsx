@@ -3,6 +3,19 @@ import React, { type ReactNode } from "react";
 import { Keyboard, Text, View } from "react-native";
 import { MotionPressable } from "@/src/shared/MotionPressable";
 import { useTheme } from "@/src/shared/ui";
+import { GlassBar } from "@/src/shared/NavigationGlass";
+
+export function ChatHeaderBar({ children }: React.PropsWithChildren) {
+  return (
+    <GlassBar style={{
+      flexDirection: "row", alignItems: "center", gap: 4,
+      marginHorizontal: -8, paddingHorizontal: 8, minHeight: 52, borderRadius: 20,
+      boxShadow: "0 2px 9px rgba(0,0,0,0.09)",
+    }}>
+      {children}
+    </GlassBar>
+  );
+}
 
 export function ChatIdentityHeader({
   name,
