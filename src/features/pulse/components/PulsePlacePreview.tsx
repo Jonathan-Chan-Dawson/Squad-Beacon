@@ -337,8 +337,7 @@ function PulsePreviewContent({
                   fill="none"
                   strokeDasharray={circumference}
                   animatedProps={ringProps}
-                  rotation={-90}
-                  origin="12,12"
+                  transform="rotate(-90 12 12)"
                 />
               </Svg>
             )}

@@ -1,6 +1,6 @@
 import React, { type ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
-import { ArrowUpRight, CalendarDays, Clock3, MapPin, Navigation } from "lucide-react-native";
+import { ArrowUpRight, CalendarDays, Clock3, Link2, MapPin, Navigation } from "lucide-react-native";
 import { Card, useDesignTheme } from "@/src/shared/design-system";
 import { radius, space, type } from "@/src/theme/data";
 
@@ -219,10 +219,10 @@ export function ActivityDetailInfoContent({
               opacity: pressed ? 0.72 : 1,
             })}
           >
-            <ArrowUpRight size={18} color={colors.accent} />
+            <Link2 size={18} color={colors.accent} />
             <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
               <Text numberOfLines={1} style={{ color: colors.textPrimary, ...type.secondary, fontWeight: type.weight.semibold }}>
-                {place.label || "Online activity"}
+                {place.label || "Open meeting link"}
               </Text>
               <Text numberOfLines={1} style={{ color: colors.textSecondary, ...type.caption }}>
                 {new URL(onlineUrl).hostname}

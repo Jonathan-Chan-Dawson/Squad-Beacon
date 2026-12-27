@@ -17,7 +17,8 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";
 import { useReducedMotion } from "@/src/shared/design-system";
 import { socialFriends } from "../../socialFriends";
-import { UserRoundPlus } from "lucide-react-native";
+import { UserRoundPlus, X } from "lucide-react-native";
+import { CreationRow, CreationRowIcon } from "../CreationControls";
 import { SocialSelector } from "@/src/features/people/components/SocialSelector";
 import { Dialog } from "@/src/shared/Dialogs";
 import { DialogPortal } from "@/src/shared/DialogPortal";
@@ -78,7 +79,9 @@ export function CreationInvitees({
     <>
       <Txt muted>Invitations send when you create the Beacon.</Txt>
       {draftIds.length > 50 && (
-        <Txt muted>Review this list before sending more than 50 invitations.</Txt>
+        <Txt muted>
+          Review this list before sending more than 50 invitations.
+        </Txt>
       )}
       {!!unavailable.length && (
         <PlanningDisclosure
@@ -116,64 +119,72 @@ export function CreationInvitees({
   ) : null;
   return (
     <View>
-      <View
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          gap: 10,
-        }}
-      >
-        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-          {!ids.length ? (
-            <Text style={[styles.muted, { fontSize: 12 }]}>
-              Invitations are sent when you create the Beacon.
-            </Text>
-          ) : null}
-          <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
-            {ids.slice(0, 3).map((id) => (
-              <Pressable
-                key={id}
-                accessibilityRole="button"
-                accessibilityLabel={`Remove ${friends.find((friend) => friend.id === id)?.name ?? "unavailable friend"}`}
-                onPress={() => onChange(ids.filter((value) => value !== id))}
-                style={{
-                  minWidth: 44,
-                  minHeight: 44,
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <ProfileAvatar
-                  profile={data.profiles.find((person) => person.id === id)}
-                  size={30}
-                />
-                <Text
-                  accessible={false}
-                  style={[
-                    styles.muted,
-                    { position: "absolute", right: 0, top: 0 },
-                  ]}
+      {!ids.length ? (
+        <CreationRow
+          title="Add friends"
+          accessibilityLabel="Add friends"
+          detail="Invitations are sent when you create the Beacon."
+          icon={<CreationRowIcon icon={UserRoundPlus} />}
+          onPress={openPicker}
+        />
+      ) : (
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 10,
+            paddingHorizontal: 12,
+            paddingVertical: 8,
+          }}
+        >
+          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+            <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
+              {ids.slice(0, 3).map((id) => (
+                <Pressable
+                  key={id}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Remove ${friends.find((friend) => friend.id === id)?.name ?? "unavailable friend"}`}
+                  onPress={() => onChange(ids.filter((value) => value !== id))}
+                  style={{
+                    minWidth: 44,
+                    minHeight: 44,
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
                 >
-                  ×
-                </Text>
-              </Pressable>
-            ))}
-            {ids.length > 3 ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`Review all ${ids.length} invited people`}
-                onPress={openPicker}
-                style={{
-                  minWidth: 44,
-                  minHeight: 44,
-                  justifyContent: "center",
-                }}
-              >
-                <Txt>+{ids.length - 3}</Txt>
-              </Pressable>
-            ) : null}
-          </View>
-          {ids.length ? (
+                  <ProfileAvatar
+                    profile={data.profiles.find((person) => person.id === id)}
+                    size={30}
+                  />
+                  <View
+                    style={{
+                      position: "absolute",
+                      right: 1,
+                      top: 1,
+                      padding: 2,
+                      backgroundColor: colors.bg,
+                      borderRadius: 8,
+                    }}
+                  >
+                    <X size={12} color={colors.muted} />
+                  </View>
+                </Pressable>
+              ))}
+              {ids.length > 3 ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Review all ${ids.length} invited people`}
+                  onPress={openPicker}
+                  style={{
+                    minWidth: 44,
+                    minHeight: 44,
+                    justifyContent: "center",
+                  }}
+                >
+                  <Txt>+{ids.length - 3}</Txt>
+                </Pressable>
+              ) : null}
+            </View>
             <View>
               {ids.length === 1 && (
                 <Text numberOfLines={1} style={styles.body}>
@@ -185,33 +196,31 @@ export function CreationInvitees({
                 {ids.length} selected
               </Text>
             </View>
-          ) : null}
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Edit invited friends"
+            onPress={openPicker}
+            style={{
+              minHeight: 44,
+              paddingHorizontal: 10,
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 6,
+              borderWidth: 1,
+              borderColor: colors.line,
+              borderRadius: 12,
+              justifyContent: "center",
+              backgroundColor: colors.bg,
+            }}
+          >
+            <UserRoundPlus size={16} color={colors.ink} />
+            <Text style={[styles.body, { fontSize: 13, fontWeight: "500" }]}>
+              Edit
+            </Text>
+          </Pressable>
         </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={
-            ids.length ? "Edit invited friends" : "Add friends"
-          }
-          onPress={openPicker}
-          style={{
-            minHeight: 44,
-            paddingHorizontal: 10,
-            flexDirection: "row",
-            alignItems: "center",
-            gap: 6,
-            borderWidth: 1,
-            borderColor: colors.line,
-            borderRadius: 12,
-            justifyContent: "center",
-            backgroundColor: colors.bg,
-          }}
-        >
-          <UserRoundPlus size={16} color={colors.ink} />
-          <Text style={[styles.body, { fontSize: 13, fontWeight: "500" }]}>
-            {ids.length ? "Edit" : "Add friends"}
-          </Text>
-        </Pressable>
-      </View>
+      )}
       {unavailable.length ? (
         <Txt>
           {unavailable.length} selected friend(s) are no longer eligible. Review

@@ -3,7 +3,7 @@ import { useConfirmation } from "@/src/shared/Dialogs";
 import { canViewProfile } from "@/src/features/profile/privacy";
 import { Images, Image as ImageIcon, Star } from "lucide-react-native";
 import { PlanChoice } from "@/src/features/plans/PlanPresentation";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Image, View } from "react-native";
 import { randomUUID } from "expo-crypto";
 import { useBeacon } from "@/src/shared/store";
@@ -21,7 +21,7 @@ import type { Activity } from "@/src/shared/types";
 import { beaconRoleFor } from "../permissions";
 import { authorizedMemoryIds } from "../premiumTools";
 import { signedBeaconMediaUrl } from "../beaconMedia";
-import { PremiumPreview } from "@/src/features/profile/settings/PremiumUI";
+import { PremiumFeatureHint } from "@/src/features/profile/components/PremiumFeatureHint";
 export function MemoryCollections({
   activity,
   onFilter,
@@ -46,6 +46,18 @@ export function MemoryCollections({
     [limit, setLimit] = useState(8),
     [editing, setEditing] = useState<string | null>(null),
     [revision, setRevision] = useState(-1);
+  // Keep the other tab's draft only for the lifetime of this edit.
+  const draft = {
+    title,
+    intro,
+    selected,
+    highlights,
+    layout,
+    participants,
+    editing,
+    revision,
+  };
+  const otherDraft = useRef<typeof draft | null>(null);
   if (!userId || !(data.is_demo || data.capabilities?.advanced_beacon_tools))
     return null;
   const manager =
@@ -74,7 +86,7 @@ export function MemoryCollections({
       allowed.includes(m.id) &&
       `${m.caption} ${data.activities.find((a) => a.id === m.activity_id)?.title ?? ""}`
         .toLowerCase()
-        .includes(query.toLowerCase()),
+        .includes(query.trim().toLowerCase()),
   );
   const recaps = (data.memory_recaps ?? []).filter(
     (r) => r.activity_id === activity.id,
@@ -94,6 +106,12 @@ export function MemoryCollections({
       : "Consenting participant";
   };
   const begin = () => {
+    otherDraft.current = null;
+    setIntro("");
+    setParticipants([]);
+    setQuery("");
+    setLimit(8);
+    setLayout("album");
     setOpen(!open);
     setEditing(null);
     setMode("Album");
@@ -147,7 +165,13 @@ export function MemoryCollections({
       {manager && (
         <PlanChoice
           title="Create album or recap"
-          detail="Collect photos and build a recap"
+          detail={
+            pro
+              ? "Group memories from one or more Beacons"
+              : plus
+                ? "Choose memories and star the highlights"
+                : "Albums with Plus · Recaps with Pro"
+          }
           icon={Images}
           expanded={open}
           onPress={begin}
@@ -155,32 +179,51 @@ export function MemoryCollections({
       )}
       {open && (
         <View style={{ gap: 10 }}>
-          {!plus && <PremiumPreview />}
-          {plus && (
+          {(!plus || (mode === "Afterglow" && !pro)) && (
+            <PremiumFeatureHint
+              feature={mode === "Album" ? "memory_collections" : "afterglow"}
+              activity={activity}
+            />
+          )}
+          {plus && (mode === "Album" || pro) && (
             <>
               {pro && (
                 <Chips
                   options={["Album", "Afterglow"]}
                   value={mode}
                   onChange={(v) => {
+                    if (v === mode) return;
+                    const restore = otherDraft.current;
+                    otherDraft.current = draft;
                     setMode(v);
-                    setEditing(null);
-                    setRevision(v === "Album" ? (album?.revision ?? -1) : -1);
-                    setSelected([]);
-                    setHighlights([]);
-                    setLayout("album");
-                    setParticipants([]);
+                    const existing = v === "Album" ? album : undefined;
+                    setQuery("");
+                    setLimit(8);
+                    setTitle(
+                      restore?.title ??
+                        existing?.settings.title ??
+                        (v === "Album" ? "" : "A day together"),
+                    );
+                    setIntro(restore?.intro ?? "");
+                    setEditing(restore?.editing ?? null);
+                    setRevision(restore?.revision ?? existing?.revision ?? -1);
+                    setSelected(
+                      restore?.selected ?? existing?.settings.memory_ids ?? [],
+                    );
+                    setHighlights(
+                      restore?.highlights ??
+                        existing?.settings.highlights ??
+                        [],
+                    );
+                    setLayout(restore?.layout ?? "album");
+                    setParticipants(restore?.participants ?? []);
                   }}
                 />
               )}
               {mode === "Afterglow" && (
                 <Chips
                   options={["A day together", "Small moments"]}
-                  value={
-                    title === "Small moments"
-                      ? "Small moments"
-                      : "A day together"
-                  }
+                  value={title}
                   onChange={setTitle}
                 />
               )}
@@ -241,14 +284,31 @@ export function MemoryCollections({
                   multiline
                 />
               )}
-              <Field
-                label="Find authorized memories"
-                value={query}
-                onChangeText={(v) => {
-                  setQuery(v);
-                  setLimit(8);
-                }}
-              />
+              {allowed.length > 0 && (
+                <Field
+                  label="Find memories"
+                  value={query}
+                  onChangeText={(v) => {
+                    setQuery(v);
+                    setLimit(8);
+                  }}
+                />
+              )}
+              {allowed.length > 0 && (
+                <Txt muted>
+                  {selected.length} of 50 selected
+                  {mode === "Album" && !!selected.length
+                    ? " · Star a highlight"
+                    : ""}
+                </Txt>
+              )}
+              {!choices.length && (
+                <Txt muted>
+                  {query.trim()
+                    ? "No memories match your search."
+                    : "Share a memory to include it here."}
+                </Txt>
+              )}
               {choices.slice(0, limit).map((m) => {
                 const included = selected.includes(m.id);
                 const featured = highlights.includes(m.id);
@@ -318,6 +378,14 @@ export function MemoryCollections({
               <Action
                 title={mode === "Album" ? "Save album" : "Save recap"}
                 run={async () => {
+                  if (!title.trim())
+                    throw new Error(
+                      mode === "Album"
+                        ? "Name your album first."
+                        : "Name your recap first.",
+                    );
+                  if (selected.length > 50)
+                    throw new Error("Choose up to 50 memories.");
                   if (mode === "Album")
                     await act("save_tool_config", {
                       activity_id: activity.id,
@@ -390,26 +458,31 @@ export function MemoryCollections({
           )}
           {manager && (
             <BeaconActionRow>
-              <Button
-                compact
-                secondary
-                title={`Edit ${r.title}`}
-                onPress={() => {
-                  setOpen(true);
-                  setMode("Afterglow");
-                  setEditing(r.id);
-                  setRevision(r.revision);
-                  setTitle(r.title);
-                  setIntro(r.introduction);
-                  setLayout(r.layout ?? "album");
-                  setParticipants(
-                    (r.participant_ids ?? []).filter((id) =>
-                      consenting.some((c) => c.user_id === id),
-                    ),
-                  );
-                  setSelected(r.memory_ids);
-                }}
-              />
+              {pro && (
+                <Button
+                  compact
+                  secondary
+                  title={`Edit ${r.title}`}
+                  onPress={() => {
+                    otherDraft.current = null;
+                    setQuery("");
+                    setLimit(8);
+                    setOpen(true);
+                    setMode("Afterglow");
+                    setEditing(r.id);
+                    setRevision(r.revision);
+                    setTitle(r.title);
+                    setIntro(r.introduction);
+                    setLayout(r.layout ?? "album");
+                    setParticipants(
+                      (r.participant_ids ?? []).filter((id) =>
+                        consenting.some((c) => c.user_id === id),
+                      ),
+                    );
+                    setSelected(r.memory_ids);
+                  }}
+                />
+              )}
               <Action
                 secondary
                 title="Remove recap"

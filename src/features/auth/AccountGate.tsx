@@ -65,7 +65,7 @@ export function AccountGate({
     return (
       <>
         {children}
-        {tutorial && focused && !account.demo && (!signedOutBrowsing || tutorialHandled("guided")) &&
+        {tutorial && focused && signedOutBrowsing && tutorialHandled("guided") &&
           Object.keys(params).every(key => key === "mapDiscovery") && <SectionTutorial item={tutorial} />}
       </>
     );

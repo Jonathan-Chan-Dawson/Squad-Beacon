@@ -104,7 +104,8 @@ test("Create Plan opens the full editor without a standalone Routine setup picke
   ).toBeVisible();
 });
 
-test("a Suggested Beacon creates a Vote and can add another suggestion with the Quick Editor", async ({
+for (const kind of ["Vote", "Draw"]) {
+test(`a Suggested Beacon creates a ${kind} and can add another suggestion with the Quick Editor`, async ({
   page,
 }) => {
   await createHome(page);
@@ -121,6 +122,8 @@ test("a Suggested Beacon creates a Vote and can add another suggestion with the 
   await page
     .getByRole("button", { name: "Suggest for a Vote or Draw", exact: true })
     .click();
+  await page.getByRole("dialog", { name: "Suggest for a Vote or Draw", exact: true })
+    .getByRole("button", { name: kind, exact: true }).click();
   await page
     .getByLabel("Decision name (optional)", { exact: true })
     .fill("Friday choices test");
@@ -132,26 +135,33 @@ test("a Suggested Beacon creates a Vote and can add another suggestion with the 
     .getByRole("button", { name: "Submit Council Option", exact: true })
     .click();
   await expect(page).toHaveURL(/\/council\//);
+  const decisionUrl = page.url();
+  const choices = page.getByRole("button", { name: "Eligible choices", exact: true });
+  if (kind === "Draw") await choices.click();
   await expect(
     page.getByText("Coffee suggestion test", { exact: true }).first(),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Add option", exact: true }).click();
+  await page.getByRole("button", { name: "Suggest an option", exact: true }).click();
   await page
     .getByRole("button", { name: "Use Beacon editor", exact: true })
     .click();
+  const decisionId = new URL(decisionUrl).pathname.split("/").pop();
+  await expect.poll(() => new URL(page.url()).searchParams.get("threadId")).toEqual(decisionId);
   await page
     .getByLabel("Activity title", { exact: true })
     .fill("Bowling suggestion test");
   await page
     .getByRole("button", { name: "Submit Council Option", exact: true })
     .click();
-  await expect(page).toHaveURL(/\/council\//);
+  await expect(page).toHaveURL(decisionUrl);
+  if (kind === "Draw") await choices.click();
   await expect(
     page
       .getByText("Bowling suggestion test", { exact: true })
-      .filter({ visible: true }),
+      .filter({ visible: true }).first(),
   ).toBeVisible();
 });
+}
 
 test("launcher preserves blank first, recommendations, search, and compact family navigation", async ({
   page,
@@ -161,7 +171,7 @@ test("launcher preserves blank first, recommendations, search, and compact famil
     name: "New Beacon",
     exact: true,
   });
-  const forYou = page.getByText("RECOMMENDED STARTERS", { exact: true });
+  const forYou = page.getByText("Quick starts", { exact: true });
   expect((await blank.boundingBox())!.y).toBeLessThan(
     (await forYou.boundingBox())!.y,
   );
@@ -321,6 +331,15 @@ test("My Templates saves, reuses, and edits the existing configuration", async (
       exact: true,
     })
     .click();
+  await expect(page.getByRole("switch", { name: "Require host approval" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Visibility", exact: true })).toHaveCount(0);
+  await expect(page.getByTestId("inline-beacon-timing")).toHaveCount(0);
+  await page.getByRole("button", { name: "Preview", exact: true }).click();
+  const review = page.getByRole("dialog", { name: "Review your Beacon", exact: true });
+  await expect(review.getByText("Invitations & notifications")).toHaveCount(0);
+  await expect(review.getByText("Who can see it")).toHaveCount(0);
+  await page.screenshot({ path: ".expo/creation-inline/template-review.png" });
+  await review.getByRole("button", { name: "Back to editor" }).click();
   await page
     .getByLabel("Activity title", { exact: true })
     .fill("Groceries and supplies");
@@ -364,7 +383,6 @@ test("a preset Beacon can join an existing Plan through the same editor", async 
     .getByRole("button", { name: "Add Beacon Step", exact: true })
     .click();
   await expect(page).toHaveURL(/\/plan\//);
-  await expect(
-    page.getByRole("button", { name: "1. Grocery Run", exact: true }),
-  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Grocery Run", exact: true })).toBeVisible();
+  await expect(page.getByRole("slider", { name: /^Reorder / }).first()).toHaveAccessibleName("Reorder Grocery Run");
 });

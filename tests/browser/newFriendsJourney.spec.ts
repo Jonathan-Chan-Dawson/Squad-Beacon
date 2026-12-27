@@ -249,6 +249,9 @@ test("new friends can make plans from a Ping on a phone", async ({
     await expect(
       other.getByText("example.invalid", { exact: true }).first(),
     ).toBeVisible();
+    await expect(other.getByText("Your meeting status", {exact:true})).toBeVisible();
+    await expect(button(other, "Joining soon")).toBeVisible();
+    await expect(other.getByText("Your arrival", {exact:true})).toHaveCount(0);
     await shot(other, "13-joined");
     // Return to the home feed with the friend's confirmed RSVP.
     await page.goto("/activities");

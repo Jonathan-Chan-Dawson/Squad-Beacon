@@ -207,8 +207,7 @@ function ShopArtworkView({
             stroke={color}
             strokeOpacity={0.23}
             strokeWidth={0.7}
-            rotation="-21"
-            origin="100, 65"
+            transform="rotate(-21 100 65)"
             fill="none"
           />
           <Ellipse
@@ -219,8 +218,7 @@ function ShopArtworkView({
             stroke={color}
             strokeOpacity={0.13}
             strokeWidth={0.7}
-            rotation="-21"
-            origin="100, 65"
+            transform="rotate(-21 100 65)"
             fill="none"
           />
           <Circle cx="42" cy="40" r="1.4" fill={color} fillOpacity={0.8} />

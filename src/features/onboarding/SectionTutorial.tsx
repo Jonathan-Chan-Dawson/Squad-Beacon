@@ -31,7 +31,7 @@ export const tutorials = {
     label: "Map",
     title: "Welcome to the Map!",
     art: "discovery",
-    copy: "The turquoise spark marks an idea you can host. Tap it to choose a time and place.",
+    copy: "Tap Ideas to add suggested activities to the map. Tap a spark to make one your own.",
     tips: [
       [
         "Beacon markers",
@@ -73,15 +73,12 @@ export const tutorials = {
     label: "Create",
     title: "Make something happen.",
     art: "plans",
-    copy: "Choose the tool that fits what you need.",
+    copy: "Have a time and place? Start a Beacon. Still figuring it out? Ask your friends first.",
     tips: [
-      ["Beacon", "Make an activity happen."],
-      ["Ping", "See who’s interested."],
-      [
-        "Vote or Find a Time",
-        "Decide together or coordinate availability. Draw can make a random choice.",
-      ],
-      ["Plan", "Organize activities and ideas."],
+      ["Ping", "See who’s interested before you commit."],
+      ["Find a Time", "Compare when everyone is free."],
+      ["Vote or Draw", "Let friends pick a favorite or choose at random."],
+      ["Plan", "Link several Beacons into one outing."],
     ],
   },
 } satisfies Record<
@@ -99,10 +96,10 @@ export type Tutorial = keyof typeof tutorials;
 
 const guestCopy: Record<Tutorial, string> = {
   welcome: tutorials.welcome.copy,
-  map: "A turquoise spark is an idea you can host. Tap a Beacon to see a plan, or a Ping to see who’s interested.",
+  map: "Tap a Beacon to see the plan. Want inspiration? Tap Ideas, then choose a turquoise spark to start a draft.",
   squads: "A Squad keeps one group’s plans and chat together. Sign in to start one or join your friends.",
   profile: "Set yourself to Free when you want company. You choose who can see your status and location.",
-  create: "Tap each example to see how an idea becomes a plan. Nothing here gets sent.",
+  create: "Try both examples. A Ping asks who’s in. A Beacon sets the time and place.",
 };
 
 export function SectionHint({ templates = false }: { templates?: boolean }) {
@@ -167,16 +164,13 @@ export function TutorialDialog({
         )}
         <Button
           compact
-          title={item === "welcome" ? "Let’s explore" : "Got it"}
+          title="Got it"
           onPress={close}
         />
         {automatic && <Pressable accessibilityRole="button" onPress={() => { skipSectionTips(); close(); }}
           style={{ minHeight: 44, alignItems: "center", justifyContent: "center" }}>
           <Text style={{ color: colors.textSecondary }}>Skip all tips</Text>
         </Pressable>}
-        {item === "welcome" && (
-          <Button compact secondary title="Skip introduction" onPress={close} />
-        )}
       </View>
     </Dialog>
   );

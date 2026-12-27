@@ -1295,6 +1295,7 @@ export default function ActivityDetail() {
                 </View>
 
                 {canAccess ? <AttendanceControls key={activity.id + ":" + userId} activity={activity}
+                  online={canSeeMeeting && !!place?.online_url}
                   locationPreview={canSeeMeeting && place && !place.online_url &&
                     place.latitude != null && place.longitude != null ? (
                       <BeaconLocationPreview compact latitude={place.latitude} longitude={place.longitude}

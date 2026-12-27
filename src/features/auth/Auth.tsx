@@ -9,11 +9,14 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  type TextInput,
   View,
   useWindowDimensions,
 } from "react-native";
 import {
   Compass,
+  ArrowLeft,
+  AtSign,
   Eye,
   EyeOff,
   ArrowRight,
@@ -25,6 +28,7 @@ import { useBeacon } from "@/src/shared/store";
 import { supabase } from "@/src/shared/supabase";
 import {
   Action,
+  Button,
   Field,
   IconButton,
   Screen,
@@ -59,9 +63,9 @@ export function Auth({
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [visible, setVisible] = useState(false);
-  const [message, setMessage] = useState("");
   const [needsConfirmation, setNeedsConfirmation] = useState(false);
   const [busy, setBusy] = useState(false);
+  const passwordInput = useRef<TextInput>(null);
   const lock = useRef(false);
   const active = useRef(true);
   useEffect(() => {
@@ -73,7 +77,7 @@ export function Auth({
   function changeMode(next: typeof mode) {
     if (lock.current) return;
     setMode(next);
-    setMessage("");
+    setPassword("");
     setNeedsConfirmation(false);
     setVisible(false);
   }
@@ -81,7 +85,6 @@ export function Auth({
     if (lock.current || !supabase) return;
     lock.current = true;
     setBusy(true);
-    setMessage("");
     try {
       const address = accountEmail(email);
       if (mode === "Reset password") {
@@ -89,10 +92,10 @@ export function Auth({
           redirectTo: authCallbackUrl(true),
         });
         if (error) throw error;
-        if (active.current)
-          setMessage(
-            "If an account uses this email, you’ll receive a password reset link. Check your inbox and spam folder.",
-          );
+        if (active.current) {
+          setEmail(address);
+          setNeedsConfirmation(true);
+        }
       } else if (mode === "Create account") {
         if (password.length < 10)
           throw new Error("Choose a password with at least 10 characters.");
@@ -132,7 +135,7 @@ export function Auth({
 
   return (
     <ChatKeyboardFrame>
-      <SafeAreaView edges={["top", "left", "right"]} style={styles.screen}>
+      <SafeAreaView style={styles.screen}>
         <ScrollView
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={entryStyles.scroll}
@@ -179,8 +182,8 @@ export function Auth({
                       color: "white",
                       fontWeight: "800",
                       letterSpacing: -0.6,
-                      fontSize: wide ? 36 : 24,
-                      lineHeight: wide ? 42 : 29,
+                      fontSize: wide ? 36 : 23,
+                      lineHeight: wide ? 42 : 28,
                     }}
                   >
                     {supabase ? heading : "Take a look around"}
@@ -191,7 +194,7 @@ export function Auth({
                     reducedMotion ? undefined : FadeInDown.duration(440)
                   }
                 >
-                  <BeaconMark size={wide ? 106 : 54} />
+                  <BeaconMark size={wide ? 106 : 44} />
                 </Animated.View>
               </View>
               {wide && (
@@ -202,7 +205,7 @@ export function Auth({
                 </Text>
               )}
             </View>
-            <View style={entryStyles.main}>
+            <View style={[entryStyles.main, wide && { flex: 1 }]}>
               {supabase ? (
                 <View
                   style={[
@@ -213,18 +216,25 @@ export function Auth({
                 >
                   {needsConfirmation ? (
                     <View style={{ gap: 12 }}>
-                      <Text
-                        accessibilityLiveRegion="polite"
-                        style={styles.body}
-                      >
-                        Open the link we sent to{" "}
-                        <Text style={{ fontWeight: "700" }}>{email}</Text>.
-                        Then return here to sign in if prompted.
-                      </Text>
-                      <ResendAuthEmail email={email} />
+                      <View accessibilityLiveRegion="polite" style={{ gap: 6 }}>
+                        <Text style={styles.body}>
+                          {resetting
+                            ? "If an account uses this email, you’ll receive a password reset link."
+                            : "Open the link in your email to finish creating your account."}
+                        </Text>
+                        <Text selectable style={[styles.body, { fontWeight: "700" }]}>{email}</Text>
+                      </View>
+                      <Button
+                        title={resetting ? "Back to sign in" : "Sign in after confirming"}
+                        onPress={() => changeMode("Sign in")}
+                      />
+                      <ResendAuthEmail email={email} recovery={resetting} />
                       <Pressable
                         accessibilityRole="button"
-                        onPress={() => changeMode("Create account")}
+                        onPress={() => {
+                          setEmail("");
+                          changeMode(mode);
+                        }}
                         style={entryStyles.textAction}
                       >
                         <Text
@@ -240,7 +250,7 @@ export function Auth({
                         <Txt muted>
                           Enter your email and we’ll send you a reset link.
                         </Txt>
-                      ) : reason ? (
+                      ) : reason && !registering ? (
                         <Txt muted>{reason}</Txt>
                       ) : null}
                       <View style={entryStyles.fields}>
@@ -252,6 +262,8 @@ export function Auth({
                           autoCapitalize="none"
                           autoCorrect={false}
                           keyboardType="email-address"
+                          returnKeyType={resetting ? "done" : "next"}
+                          onSubmitEditing={() => passwordInput.current?.focus()}
                           autoComplete="email"
                           style={entryStyles.input}
                         />
@@ -260,6 +272,7 @@ export function Auth({
                             <View>
                               <Field
                                 label="Password"
+                                inputRef={passwordInput}
                                 value={password}
                                 onChangeText={setPassword}
                                 editable={!busy}
@@ -291,12 +304,11 @@ export function Auth({
                                 </IconButton>
                               </View>
                             </View>
-                            {registering && (
-                              <Txt muted>Use at least 10 characters.</Txt>
-                            )}
+                            {registering && <Txt muted>Use at least 10 characters.</Txt>}
                           </View>
                         )}
                       </View>
+                      {registering && <Text style={styles.muted}>For ages 16+. Location sharing is optional.</Text>}
                       <Action
                         key={mode}
                         icon={
@@ -316,22 +328,9 @@ export function Auth({
                         disabled={busy}
                         run={submit}
                       />
-                      {!!message && (
-                        <View
-                          accessibilityLiveRegion="polite"
-                          style={[
-                            entryStyles.notice,
-                            {
-                              backgroundColor: semanticColors.primaryContainer,
-                            },
-                          ]}
-                        >
-                          <Txt>{message}</Txt>
-                        </View>
-                      )}
                     </>
                   )}
-                  {!registering && (
+                  {!needsConfirmation && !registering && (
                     <Pressable
                       accessibilityRole="button"
                       disabled={busy}
@@ -354,7 +353,7 @@ export function Auth({
                       </Text>
                     </Pressable>
                   )}
-                  {!resetting && (
+                  {!needsConfirmation && !resetting && (
                     <Pressable
                       accessibilityRole="button"
                       disabled={busy}
@@ -405,29 +404,27 @@ export function Auth({
                       accessibilityRole="button"
                       disabled={busy}
                       onPress={onExplore}
-                      style={entryStyles.textAction}
+                      style={[entryStyles.textAction, entryStyles.link]}
                     >
+                      <ArrowLeft size={16} color={colors.green} />
                       <Text style={[styles.muted, { color: colors.green }]}>
                         Keep exploring
                       </Text>
                     </Pressable>
                   )}
-                  <Pressable
+                  {!needsConfirmation && !resetting && <Pressable
                     accessibilityRole="button"
                     disabled={busy}
                     onPress={startDemo}
                     style={[
                       entryStyles.textAction,
-                      { flexDirection: "row", alignItems: "center", gap: 6 },
+                      entryStyles.link,
                     ]}
                   >
                     <Compass size={16} color={colors.muted} />
                     <Text style={styles.muted}>Explore the demo</Text>
-                  </Pressable>
+                  </Pressable>}
                 </View>
-                <Text style={[styles.muted, entryStyles.center]}>
-                  For ages 16+. Location sharing is optional.
-                </Text>
                 <Pressable
                   accessibilityRole="button"
                   style={entryStyles.textAction}
@@ -451,9 +448,9 @@ const entryStyles = StyleSheet.create({
     flexGrow: 1,
     justifyContent: "center",
     paddingHorizontal: 16,
-    paddingVertical: 20,
+    paddingVertical: 16,
   },
-  layout: { width: "100%", maxWidth: 460, alignSelf: "center", gap: 14 },
+  layout: { width: "100%", maxWidth: 460, alignSelf: "center", gap: 10 },
   wideLayout: {
     flexDirection: "row",
     alignItems: "stretch",
@@ -463,8 +460,8 @@ const entryStyles = StyleSheet.create({
   intro: {
     position: "relative",
     overflow: "hidden",
-    borderRadius: 24,
-    padding: 18,
+    borderRadius: 16,
+    padding: 16,
     gap: 12,
   },
   wideIntro: { flex: 1, justifyContent: "center", padding: 36, gap: 20 },
@@ -486,8 +483,8 @@ const entryStyles = StyleSheet.create({
     marginBottom: 7,
     fontWeight: "700",
   },
-  main: { flex: 1, minWidth: 0, gap: 12 },
-  form: { paddingVertical: 6, gap: 10 },
+  main: { minWidth: 0, gap: 6 },
+  form: { paddingVertical: 6, gap: 8 },
   wideForm: { padding: 24, gap: 18 },
   modeText: { fontWeight: "700", textAlign: "center" },
   pressed: { opacity: 0.72 },
@@ -496,7 +493,7 @@ const entryStyles = StyleSheet.create({
   input: { minHeight: 50, paddingVertical: 11 },
   passwordInput: { paddingRight: 52 },
   passwordToggle: { position: "absolute", right: 3, bottom: 3 },
-  notice: { borderRadius: 12, padding: 12 },
+  link: { flexDirection: "row", alignItems: "center", gap: 6 },
   textAction: {
     alignSelf: "center",
     justifyContent: "center",
@@ -514,6 +511,7 @@ export function Onboard() {
   const [name, setName] = useState("");
   const [username, setUsername] = useState("");
   const [birth, setBirth] = useState("");
+  const usernameInput = useRef<TextInput>(null);
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
   const active = useRef(true);
@@ -552,8 +550,8 @@ export function Onboard() {
         create={false}
       >
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-          <BeaconMark size={48} />
-          <Text style={[styles.h2, { flex: 1 }]}>
+          <BeaconMark size={40} />
+          <Text accessibilityRole="header" style={[styles.h2, { flex: 1 }]}>
             What should friends call you?
           </Text>
         </View>
@@ -563,22 +561,29 @@ export function Onboard() {
             value={name}
             onChangeText={setName}
             autoComplete="name"
+            autoCapitalize="words"
+            returnKeyType="next"
+            onSubmitEditing={() => usernameInput.current?.focus()}
             maxLength={80}
             editable={!busy}
           />
-          <Field
-            label="Username"
-            value={username}
-            onChangeText={setUsername}
-            autoCapitalize="none"
-            autoCorrect={false}
-            autoComplete="username-new"
-            maxLength={24}
-            editable={!busy}
-          />
-          <Text style={styles.muted}>
-            3–24 letters, numbers, or underscores.
-          </Text>
+          <View style={entryStyles.heading}>
+            <Field
+              label="Username"
+              value={username}
+              inputRef={usernameInput}
+              leadingAdornment={<AtSign size={17} color={semanticColors.textSecondary} />}
+              onChangeText={(value) => setUsername(value.replace(/^@/, "").toLowerCase().slice(0, 24))}
+              autoCapitalize="none"
+              autoCorrect={false}
+              autoComplete="username-new"
+              maxLength={25}
+              editable={!busy}
+            />
+            <Text style={styles.muted}>
+              3–24 letters, numbers or underscores.
+            </Text>
+          </View>
           <PickerField
             label="Date of birth"
             mode="birth"
@@ -591,8 +596,7 @@ export function Onboard() {
           >
             <ShieldCheck size={18} color={semanticColors.success} />
             <Text style={[styles.muted, { flex: 1 }]}>
-              For ages 16+. Your birth date stays private. Location sharing
-              starts off.
+              You must be 16 or older. Your birth date stays private.
             </Text>
           </View>
           <Action

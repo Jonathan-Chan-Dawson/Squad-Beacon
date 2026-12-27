@@ -1,9 +1,10 @@
 import React, { useState } from "react";
-import { Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
+import { CalendarDays, Pencil } from "lucide-react-native";
 import DateField from "@/components/DateField";
-import { Chip } from "@/src/shared/design-system";
+import { ChoiceStrip } from "@/src/shared/ChoiceStrip";
 import { DurationControl } from "@/src/shared/DurationControl";
-import { Button, Txt, useTheme } from "@/src/shared/ui";
+import { Button, useTheme } from "@/src/shared/ui";
 import {
   creationPresetStart,
   creationScheduleSummary,
@@ -47,10 +48,9 @@ export function CreationTimingFields({
   onDuration(value: number): void;
   onDateValidity(field: "start" | "end", valid: boolean): void;
 }) {
-  const { styles, tokens } = useTheme();
+  const { styles, colors } = useTheme();
   const [durationRevision, setDurationRevision] = useState(0);
   const schedule = creationScheduleSummary(starts, ends, timezone, now);
-  const dayEnd = schedule.indexOf(" · ");
   const zoneName =
     new Intl.DateTimeFormat(undefined, {
       timeZone: timezone,
@@ -60,40 +60,62 @@ export function CreationTimingFields({
       .find((part) => part.type === "timeZoneName")?.value ?? timezone;
   return (
     <View style={{ gap: 8 }} testID="inline-beacon-timing">
-      <Text style={styles.label}>Starts</Text>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-        {creationStartChoices.map((choice) => (
-          <Chip
-            key={choice}
-            label={choice}
-            style={{ flexGrow: 1, justifyContent: "center", borderBottomWidth: 0 }}
-            accessibilityLabel={`Start time: ${choice}`}
-            selected={
-              choice === when ||
-              (choice === "Choose date" && when === "Pick time")
-            }
-            aria-selected={
-              choice === when ||
-              (choice === "Choose date" && when === "Pick time")
-            }
-            disabled={
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Start time: Choose date"
+        accessibilityValue={{ text: `${schedule}, ${zoneName}` }}
+        aria-expanded={expanded}
+        accessibilityState={{
+          expanded,
+          selected: when === "Choose date" || when === "Pick time",
+        }}
+        onPress={() => onExpand(true)}
+        style={({ pressed }) => ({
+          minHeight: 44,
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 9,
+          opacity: pressed ? 0.72 : 1,
+        })}
+      >
+        <CalendarDays size={19} color={colors.green} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text
+            style={[
+              styles.body,
+              { fontWeight: "700", fontVariant: ["tabular-nums"] },
+            ]}
+          >
+            {schedule}
+          </Text>
+          <Text style={[styles.muted, { fontSize: 12 }]}>
+            {zoneName}
+            {when === "Now" ? " · Starts on creation" : ""}
+          </Text>
+        </View>
+        <Pencil size={16} color={colors.green} />
+      </Pressable>
+      <ChoiceStrip
+        buttons
+        label="Start time"
+        choices={creationStartChoices
+          .filter((choice) => choice !== "Choose date")
+          .map((choice) => ({
+            label: choice,
+            accessibilityLabel: `Start time: ${choice}`,
+            selected: choice === when,
+            disabled:
               choice === "Later today" &&
-              creationPresetStart(choice, now, timezone) == null
-            }
-            onPress={() => {
-              if (choice === "Choose date") {
-                onExpand(true);
-                return;
-              }
+              creationPresetStart(choice, now, timezone) == null,
+            onPress: () => {
               const value = creationPresetStart(choice, Date.now(), timezone);
               if (value != null) {
                 onPreset(choice, value);
                 onExpand(false);
               }
-            }}
-          />
-        ))}
-      </View>
+            },
+          }))}
+      />
       {expanded && (
         <View style={{ gap: 8 }}>
           <DateField
@@ -138,30 +160,6 @@ export function CreationTimingFields({
           {durationError}
         </Text>
       )}
-      <View style={{ gap: 4 }}>
-        <Text
-          style={[
-            styles.body,
-            tokens.type.titleSmall,
-            { fontWeight: "500", fontVariant: ["tabular-nums"] },
-          ]}
-        >
-          {dayEnd < 0 ? (
-            schedule
-          ) : (
-            <>
-              <Text style={{ fontWeight: "700" }}>
-                {schedule.slice(0, dayEnd)}
-              </Text>
-              {schedule.slice(dayEnd)}
-            </>
-          )}
-        </Text>
-        <Txt muted>
-          {zoneName}
-          {when === "Now" ? " · Starts when you create it" : ""}
-        </Txt>
-      </View>
     </View>
   );
 }

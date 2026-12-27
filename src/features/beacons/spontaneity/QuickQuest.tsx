@@ -26,9 +26,11 @@ export function QuickQuest({
   if (!quest) {
     return (
       <Pressable accessibilityRole="button" accessibilityLabel="Surprise me" onPress={roll}
-        style={{ flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44 }}>
-        <Dices size={16} color={colors.accent} />
-        <Text style={{ color: colors.accent, fontWeight: "600" }}>Surprise me</Text>
+        style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 7, minHeight: 44, opacity: pressed ? 0.65 : 1 })}>
+        <View style={{ padding: 5, borderRadius: 8, backgroundColor: colors.surfaceSelected }}>
+          <Dices size={16} color={colors.accent} />
+        </View>
+        <Text style={{ color: colors.accent, fontSize: 13, fontWeight: "600" }}>Surprise me</Text>
       </Pressable>
     );
   }

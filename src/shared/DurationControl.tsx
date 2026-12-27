@@ -1,3 +1,4 @@
+import { ChoiceStrip } from "./ChoiceStrip";
 import { Dialog } from "./Dialogs";
 import React, { useState } from "react";
 import { Pressable, Text, View } from "react-native";
@@ -31,7 +32,7 @@ export function DurationControl({
   presets?: number[];
   label?: string;
 }) {
-  const { styles, tokens, semanticColors: colors } = useTheme();
+  const { styles, semanticColors: colors } = useTheme();
   const [custom, setCustom] = useState(!presets.includes(value));
   const [unit, setUnit] = useState<"Hours" | "Minutes" | null>(null);
   const [offset, setOffset] = useState(0);
@@ -53,46 +54,18 @@ export function DurationControl({
         <Clock3 size={16} color={colors.textSecondary} />
         <Text style={styles.label}>{label}</Text>
       </View>
-      <View
-        accessibilityRole="radiogroup"
-        accessibilityLabel="Duration"
-        style={{ flexDirection: "row", flexWrap: "wrap", gap: 4 }}
-      >
-        {[...presets, -1].map((amount) => {
-          const checked = amount === -1 ? custom : !custom && value === amount;
-          return (
-            <Pressable
-              key={amount}
-              accessibilityRole="radio"
-              accessibilityLabel={
-                amount === -1 ? "Custom duration" : durationSummary(amount)
-              }
-              accessibilityState={{ checked }}
-              aria-checked={checked}
-              onPress={() => {
-                setCustom(amount === -1);
-                if (amount !== -1) onChange(amount);
-              }}
-              style={{
-                minHeight: 44,
-                flexGrow: 1,
-                minWidth: 48,
-                paddingHorizontal: 4,
-                alignItems: "center",
-                justifyContent: "center",
-                borderRadius: 10,
-                backgroundColor: checked ? colors.surfaceRaised : "transparent",
-              }}
-            >
-              <Text
-                style={{ ...tokens.type.secondary, color: checked ? colors.accent : colors.textPrimary, fontWeight: checked ? "700" : "500" }}
-              >
-                {amount === -1 ? "Custom" : durationSummary(amount)}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      <ChoiceStrip
+        label="Duration"
+        choices={[...presets, -1].map((amount) => ({
+          label: amount === -1 ? "Custom" : durationSummary(amount),
+          accessibilityLabel: amount === -1 ? "Custom duration" : durationSummary(amount),
+          selected: amount === -1 ? custom : !custom && value === amount,
+          onPress: () => {
+            setCustom(amount === -1);
+            if (amount !== -1) onChange(amount);
+          },
+        }))}
+      />
       {custom && (
         <View style={{ flexDirection: "row", gap: 10 }}>
           {(["Hours", "Minutes"] as const).map((which) => (

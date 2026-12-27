@@ -4,7 +4,8 @@ import { PlanChoice } from "@/src/features/plans/PlanPresentation";
 import React, { useState } from "react";
 import { Linking, Text, View } from "react-native";
 import { randomUUID } from "expo-crypto";
-import { Action, Chips, Field, Txt, useTheme } from "@/src/shared/ui";
+import { Action, Button, Chips, Field, Txt, useTheme } from "@/src/shared/ui";
+import { localDate } from "@/src/shared/domain";
 import { useBeacon } from "@/src/shared/store";
 import { resolvePremiumFeature } from "@/src/shared/entitlements";
 import { canReadBeaconNote } from "../beaconModules";
@@ -64,10 +65,15 @@ export function JournalEntryDetails({
     [format, setFormat] = useState<"plain" | "markdown">("plain"),
     [tags, setTags] = useState(""),
     [links, setLinks] = useState<string[]>([]),
+    [linkLimit, setLinkLimit] = useState(8),
     [name, setName] = useState(""),
     [expectedRevision, setExpectedRevision] = useState(note.revision);
   if (!userId || !canReadBeaconNote(data, note, userId)) return null;
   const details = data.journal_details?.find((d) => d.note_id === note.id);
+  const personalTemplates = resolvePremiumFeature(
+    data,
+    "journal_templates",
+  ).available;
   const plus = resolvePremiumFeature(
     data,
     "journal_formatting",
@@ -102,7 +108,9 @@ export function JournalEntryDetails({
         (data.is_demo || data.capabilities?.advanced_beacon_tools) && (
           <PlanChoice
             title="Formatting & organization"
-            detail="Plus · Format this entry, add tags or link reflections"
+            detail={
+              pro ? "Format, tag or link entries" : "Format text and add tags"
+            }
             icon={Type}
             expanded={open}
             onPress={() => {
@@ -111,6 +119,7 @@ export function JournalEntryDetails({
               setFormat(details?.format ?? "plain");
               setTags(details?.tags.join(", ") ?? "");
               setLinks(details?.linked_note_ids ?? []);
+              setLinkLimit(8);
               setOpen(!open);
             }}
           />
@@ -120,7 +129,7 @@ export function JournalEntryDetails({
           {!plus ? (
             <PremiumFeatureHint
               feature="journal_formatting"
-              activity={activity}
+              activity={note.visibility === "private" ? undefined : activity}
             />
           ) : (
             <>
@@ -162,14 +171,14 @@ export function JournalEntryDetails({
                 value={tags}
                 onChangeText={setTags}
               />
-              {pro && (
+              {pro && eligible.length > 0 && (
                 <>
-                  <Txt muted>Link an authorized reflection</Txt>
-                  {eligible.slice(0, 12).map((n) => (
+                  <Txt muted>Link another entry</Txt>
+                  {eligible.slice(0, linkLimit).map((n) => (
                     <PlanChoice
                       key={n.id}
                       title={n.section_heading || n.body.slice(0, 60)}
-                      detail="Link this reflection"
+                      detail={new Date(n.created_at).toLocaleDateString()}
                       icon={Link2}
                       selected={links.includes(n.id)}
                       onPress={() =>
@@ -181,6 +190,14 @@ export function JournalEntryDetails({
                       }
                     />
                   ))}
+                  {eligible.length > linkLimit && (
+                    <Button
+                      compact
+                      secondary
+                      title="More entries"
+                      onPress={() => setLinkLimit((n) => n + 8)}
+                    />
+                  )}
                 </>
               )}
               <Action
@@ -200,12 +217,14 @@ export function JournalEntryDetails({
                   setOpen(false);
                 }}
               />
-              <Field
-                label="Entry template name · optional"
-                value={name}
-                onChangeText={setName}
-              />
-              {name.trim() && (
+              {personalTemplates && (
+                <Field
+                  label="Entry template name · optional"
+                  value={name}
+                  onChangeText={setName}
+                />
+              )}
+              {personalTemplates && !!name.trim() && (
                 <Action
                   secondary
                   title="Save personal entry template"
@@ -258,12 +277,14 @@ export function JournalTemplates({
   const { data, userId } = useBeacon();
   const [open, setOpen] = useState(false),
     [query, setQuery] = useState("");
+  const [limit, setLimit] = useState(8);
+  const search = query.trim().toLowerCase();
   const templates =
     data.premium_presets?.filter(
       (p) =>
         p.owner_id === userId &&
         p.kind === "journal" &&
-        p.title.toLowerCase().includes(query.toLowerCase()),
+        p.title.toLowerCase().includes(search),
     ) ?? [];
   const builtins = resolvePremiumFeature(data, "journal_formatting", activity)
     .available
@@ -283,10 +304,10 @@ export function JournalTemplates({
           body: "Highlights\n\nWhat worked\n\nNext time",
           heading: "Activity retrospective",
         },
-      ].filter((t) => t.title.toLowerCase().includes(query.toLowerCase()))
+      ].filter((t) => t.title.toLowerCase().includes(search))
     : [];
   if (
-    (!templates.length && !builtins.length) ||
+    (!open && !templates.length && !builtins.length && !search) ||
     activity.status === "cancelled"
   )
     return null;
@@ -294,31 +315,42 @@ export function JournalTemplates({
     <View style={{ gap: 8 }}>
       <PlanChoice
         title="Use entry template"
-        detail="Start with a saved entry structure"
+        detail="Choose prompts for your notes"
         icon={BookOpen}
         expanded={open}
-        onPress={() => setOpen(!open)}
+        onPress={() => {
+          setOpen(!open);
+          setQuery("");
+          setLimit(8);
+        }}
       />
       {open && (
         <>
           <Field
             label="Find entry template"
             value={query}
-            onChangeText={setQuery}
+            onChangeText={(value) => {
+              setQuery(value);
+              setLimit(8);
+            }}
           />
+          {!builtins.length && !templates.length && (
+            <Txt muted>No matching templates. Try another name.</Txt>
+          )}
           {builtins.map((t) => (
             <PlanChoice
               key={t.title}
               title={t.title}
-              detail="Activity reflection template"
+              detail={t.body.split("\n\n").slice(0, 2).join(" · ")}
               icon={FileText}
               onPress={() => {
                 onApply(t.body, t.heading);
+                setQuery("");
                 setOpen(false);
               }}
             />
           ))}
-          {templates.slice(0, 8).map((p) => (
+          {templates.slice(0, limit).map((p) => (
             <PlanChoice
               key={p.id}
               title={p.title}
@@ -326,10 +358,19 @@ export function JournalTemplates({
               icon={FileText}
               onPress={() => {
                 onApply(p.settings.body ?? "", p.settings.heading ?? "");
+                setQuery("");
                 setOpen(false);
               }}
             />
           ))}
+          {templates.length > limit && (
+            <Button
+              compact
+              secondary
+              title="More entry templates"
+              onPress={() => setLimit((n) => n + 8)}
+            />
+          )}
         </>
       )}
     </View>
@@ -341,22 +382,28 @@ export function JournalReflectionSearch() {
     [tag, setTag] = useState(""),
     [date, setDate] = useState(""),
     [beacon, setBeacon] = useState("");
+  const [limit, setLimit] = useState(12);
   if (!userId || !resolvePremiumFeature(data, "journal_reflections").available)
     return null;
-  const notes = data.beacon_notes.filter(
-    (n) =>
-      canReadBeaconNote(data, n, userId) &&
-      (!date || n.created_at.slice(0, 10) === date) &&
-      (!tag ||
-        data.journal_details
-          ?.find((d) => d.note_id === n.id)
-          ?.tags.some((t) => t.toLowerCase().includes(tag.toLowerCase()))) &&
-      (!beacon ||
-        data.activities
-          .find((a) => a.id === n.activity_id)
-          ?.title.toLowerCase()
-          .includes(beacon.toLowerCase())),
-  );
+  const zone = date ? Intl.DateTimeFormat().resolvedOptions().timeZone : "";
+  const notes = !open
+    ? []
+    : data.beacon_notes.filter(
+        (n) =>
+          canReadBeaconNote(data, n, userId) &&
+          (!date || localDate(new Date(n.created_at), zone) === date) &&
+          (!tag ||
+            data.journal_details
+              ?.find((d) => d.note_id === n.id)
+              ?.tags.some((t) =>
+                t.toLowerCase().includes(tag.trim().toLowerCase()),
+              )) &&
+          (!beacon ||
+            data.activities
+              .find((a) => a.id === n.activity_id)
+              ?.title.toLowerCase()
+              .includes(beacon.trim().toLowerCase())),
+      );
   return (
     <View style={{ gap: 8 }}>
       <PlanChoice
@@ -375,9 +422,30 @@ export function JournalReflectionSearch() {
             onChangeText={setBeacon}
           />
           <PickerField label="Entry date" value={date} onChange={setDate} />
-          {notes.slice(0, 30).map((n) => (
-            <View key={n.id}>
-              <Txt muted>{n.section_heading || "Reflection"}</Txt>
+          {date || tag || beacon ? (
+            <Button
+              compact
+              secondary
+              title="Clear filters"
+              onPress={() => {
+                setDate("");
+                setTag("");
+                setBeacon("");
+                setLimit(12);
+              }}
+            />
+          ) : null}
+          {!notes.length && (
+            <Txt muted>
+              {date || tag || beacon
+                ? "No entries match these filters."
+                : "Your journal entries will appear here."}
+            </Txt>
+          )}
+          {notes.slice(0, limit).map((n) => (
+            <View key={n.id} style={{ gap: 4, paddingVertical: 6 }}>
+              <Txt>{n.section_heading || "Reflection"}</Txt>
+              <Txt muted>{new Date(n.created_at).toLocaleDateString()}</Txt>
               <RichNote
                 body={n.body}
                 rich={
@@ -387,6 +455,14 @@ export function JournalReflectionSearch() {
               />
             </View>
           ))}
+          {notes.length > limit && (
+            <Button
+              compact
+              secondary
+              title="More reflections"
+              onPress={() => setLimit((n) => n + 12)}
+            />
+          )}
         </>
       )}
     </View>

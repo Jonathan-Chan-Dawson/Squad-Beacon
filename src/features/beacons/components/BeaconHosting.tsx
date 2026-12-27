@@ -4,11 +4,21 @@ import { ThemedSwitch } from "@/src/shared/ThemedSwitch";
 import { PremiumFeatureHint } from "@/src/features/profile/components/PremiumFeatureHint";
 import React, { useState } from "react";
 import { Text, View } from "react-native";
+import { Plus, Trash2 } from "lucide-react-native";
 import { randomUUID } from "expo-crypto";
 import type { Activity } from "@/src/shared/types";
 import { useBeacon } from "@/src/shared/store";
-import { Action, Button, Chips, Field, Txt, useTheme } from "@/src/shared/ui";
+import {
+  Action,
+  Button,
+  Chips,
+  Field,
+  IconButton,
+  Txt,
+  useTheme,
+} from "@/src/shared/ui";
 import { resolvePremiumFeature } from "@/src/shared/entitlements";
+import { toolFeature } from "../premiumTools";
 import { PlanningDisclosure } from "@/src/features/planning/PlanningControls";
 import { canUseBeaconModules } from "../beaconModules";
 import {
@@ -92,7 +102,6 @@ export function BeaconHosting({ activity }: { activity: Activity }) {
   return (
     <BeaconSection
       title="Your activity details"
-      description="Your answers and reminder preferences"
       testID="beacon-hosting-workspace"
     >
       <View
@@ -132,7 +141,7 @@ export function BeaconHosting({ activity }: { activity: Activity }) {
           />
         </PlanningDisclosure>
       )}
-      {h?.enabled && (manager || canCheckIn) && (
+      {h?.enabled && canCheckIn && (
         <BeaconSection
           title="Participant coordination"
           description="Check-in and participant groups"
@@ -187,7 +196,7 @@ export function BeaconHosting({ activity }: { activity: Activity }) {
                         : ""}
                     </Txt>
                   </View>
-                  {canCheckIn && h.check_in && (
+                  {h.check_in && (
                     <Action
                       compact
                       secondary
@@ -209,8 +218,6 @@ export function BeaconHosting({ activity }: { activity: Activity }) {
                     userId={id}
                     name={name(id)}
                     hosting={h}
-                    manager={manager}
-                    canCheckIn={false}
                   />
                 )}
               </View>
@@ -273,7 +280,7 @@ export function BeaconHosting({ activity }: { activity: Activity }) {
                 setEdit(false);
                 setDirty(false);
               }}
-              key={`${activity.id}.${userId}`}
+              key={`${activity.id}.${userId}.${data.demo_session_id ?? "live"}`}
               activity={activity}
               initial={
                 editSnapshot?.hosting ??
@@ -341,17 +348,14 @@ function ParticipantRecord({
   userId,
   name,
   hosting,
-  manager,
-  canCheckIn,
 }: {
   activity: Activity;
   userId: string;
   name: string;
   hosting: HostingSettings;
-  manager: boolean;
-  canCheckIn: boolean;
 }) {
   const { data, act } = useBeacon();
+  const canEdit = resolvePremiumFeature(data, "hosting", activity).available;
   const row = data.attendee_details?.find(
     (r) => r.activity_id === activity.id && r.user_id === userId,
   );
@@ -362,16 +366,16 @@ function ParticipantRecord({
       title={`Details for ${name}`}
       summary={`${row?.checked_in_at ? "Checked in" : "Not checked in"}${row?.group_label ? ` · ${row.group_label}` : ""}`}
     >
-      {manager && (
+      <Txt muted>
+        Answers and notes are visible only to authorized organizers.
+      </Txt>
+      {hosting.questions.map((q) => (
+        <Txt key={q.id}>
+          {q.label}: {row?.answers?.[q.id] || "No answer"}
+        </Txt>
+      ))}
+      {canEdit ? (
         <>
-          <Txt muted>
-            Answers and notes are visible only to authorized organizers.
-          </Txt>
-          {hosting.questions.map((q) => (
-            <Txt key={q.id}>
-              {q.label}: {row?.answers?.[q.id] || "No answer"}
-            </Txt>
-          ))}
           <Field
             label={`Organizer note for ${name}`}
             value={note}
@@ -398,20 +402,13 @@ function ParticipantRecord({
             }
           />
         </>
-      )}
-      {canCheckIn && hosting.check_in && (
-        <Action
-          secondary
-          title={`${row?.checked_in_at ? "Undo check-in for" : "Check in"} ${name}`}
-          run={() =>
-            act("save_host_record", {
-              activity_id: activity.id,
-              user_id: userId,
-              checked_in: !row?.checked_in_at,
-              revision: row?.revision ?? -1,
-            })
-          }
-        />
+      ) : (
+        <>
+          {row?.organizer_note && (
+            <Txt>Organizer note · {row.organizer_note}</Txt>
+          )}
+          <PremiumFeatureHint feature="hosting" activity={activity} compact />
+        </>
       )}
     </PlanningDisclosure>
   );
@@ -438,7 +435,10 @@ function HostingEditor({
     rawSetDraft(next);
   };
   const [groups, setGroups] = useState(initial.groups.join(", "));
-  const plus = resolvePremiumFeature(data, "hosting", activity).available;
+  const { requestConfirmation, confirmationDialog } = useConfirmation();
+  const { semanticColors: colors } = useTheme();
+  const feature = toolFeature("hosting", { hosting: draft });
+  const canEdit = resolvePremiumFeature(data, feature, activity).available;
   const pro = resolvePremiumFeature(
     data,
     "hosting_coordination",
@@ -458,136 +458,203 @@ function HostingEditor({
   );
   return (
     <View style={{ gap: 10 }}>
-      <PremiumFeatureHint feature="hosting" activity={activity} />
-      <PremiumFeatureHint feature="hosting_coordination" activity={activity} compact />
-      {!plus && (
-        <Txt muted>
-          BEACON+ enables custom hosting. Saved details are retained.
-        </Txt>
-      )}
-      <Chips
-        options={["Enabled", "Paused"]}
-        value={draft.enabled ? "Enabled" : "Paused"}
-        onChange={(v) => setDraft({ ...draft, enabled: v === "Enabled" })}
-        accessibilityPrefix="Hosting module"
-      />
-      {draft.questions.map((q) => (
-        <View key={q.id} style={{ gap: 4 }}>
-          <Field
-            label="RSVP question"
-            maxLength={160}
-            value={q.label}
-            onChangeText={(label) =>
-              setDraft({
-                ...draft,
-                questions: draft.questions.map((row) =>
-                  row.id === q.id ? { ...row, label } : row,
-                ),
-              })
-            }
+      {confirmationDialog}
+      <PremiumFeatureHint feature={feature} activity={activity} />
+      {!canEdit ? (
+        <>
+          <Txt muted>
+            {feature === "hosting_coordination"
+              ? "Editing a setup with check-in or coordinators requires Pro."
+              : "BEACON+ lets you ask RSVP questions and organize participants into groups."}
+          </Txt>
+          {initial.questions.map((q) => (
+            <Txt key={q.id}>{q.label}</Txt>
+          ))}
+          {!!initial.groups.length && (
+            <Txt muted>Groups · {initial.groups.join(", ")}</Txt>
+          )}
+          {initial.check_in && <Txt muted>Check-in enabled</Txt>}
+        </>
+      ) : (
+        <>
+          <Chips
+            options={["Enabled", "Paused"]}
+            value={draft.enabled ? "Enabled" : "Paused"}
+            onChange={(v) => setDraft({ ...draft, enabled: v === "Enabled" })}
+            accessibilityPrefix="Hosting module"
           />
+          {draft.questions.map((q) => (
+            <View
+              key={q.id}
+              style={{ flexDirection: "row", alignItems: "flex-end", gap: 8 }}
+            >
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Field
+                  label="RSVP question"
+                  maxLength={160}
+                  placeholder="What should organizers know?"
+                  value={q.label}
+                  onChangeText={(label) =>
+                    setDraft({
+                      ...draft,
+                      questions: draft.questions.map((row) =>
+                        row.id === q.id ? { ...row, label } : row,
+                      ),
+                    })
+                  }
+                />
+              </View>
+              <IconButton
+                label={
+                  q.label.trim()
+                    ? `Remove question ${q.label}`
+                    : "Remove empty question"
+                }
+                onPress={() => {
+                  const remove = () =>
+                    setDraft((d) => ({
+                      ...d,
+                      questions: d.questions.filter((row) => row.id !== q.id),
+                    }));
+                  if (
+                    !initial.questions.some((question) => question.id === q.id)
+                  )
+                    return remove();
+                  requestConfirmation({
+                    title: "Remove this question?",
+                    message:
+                      "Once you save, people will no longer see the question or its answers.",
+                    confirmLabel: "Remove question",
+                    destructive: true,
+                    onConfirm: remove,
+                  });
+                }}
+              >
+                <Trash2 color={colors.danger} size={17} />
+              </IconButton>
+            </View>
+          ))}
           <Button
             secondary
-            title={`Remove question ${q.label}`}
+            compact
+            icon={<Plus size={16} />}
+            title="Add RSVP question"
+            disabled={draft.questions.length >= 8}
             onPress={() =>
               setDraft({
                 ...draft,
-                questions: draft.questions.filter((row) => row.id !== q.id),
+                questions: [
+                  ...draft.questions,
+                  { id: randomUUID(), label: "" },
+                ],
+              })
+            }
+          />
+          <Field
+            label="Participant groups · comma separated"
+            placeholder="Beginners, Regulars"
+            value={groups}
+            onChangeText={(value) => {
+              onDirty();
+              setGroups(value);
+            }}
+            maxLength={740}
+          />
+          {pro && (
+            <Chips
+              options={["Check-in off", "Check-in on"]}
+              value={draft.check_in ? "Check-in on" : "Check-in off"}
+              onChange={(v) =>
+                setDraft({ ...draft, check_in: v === "Check-in on" })
+              }
+            />
+          )}
+          {pro && delegate && (
+            <PlanningDisclosure
+              title="Delegate check-in"
+              summary="Coordinators can check people in. Only organizers see private notes."
+            >
+              {!participants.length && (
+                <Txt muted>Once someone joins, you can choose them here.</Txt>
+              )}
+              {participants.map((p) => (
+                <Button
+                  key={p.id}
+                  secondary
+                  compact
+                  disabled={
+                    !draft.coordinators.includes(p.id) &&
+                    draft.coordinators.length >= 12
+                  }
+                  title={`${draft.coordinators.includes(p.id) ? "Remove coordinator" : "Make coordinator"} ${p.name}`}
+                  onPress={() =>
+                    setDraft({
+                      ...draft,
+                      coordinators: draft.coordinators.includes(p.id)
+                        ? draft.coordinators.filter((id) => id !== p.id)
+                        : [...draft.coordinators, p.id],
+                    })
+                  }
+                />
+              ))}
+            </PlanningDisclosure>
+          )}
+          <Action
+            title="Save hosting settings"
+            feedback="success"
+            run={async () => {
+              if (draft.questions.some((q) => !q.label.trim()))
+                throw new Error("Write a question or remove the empty one.");
+              await act("save_tool_config", {
+                activity_id: activity.id,
+                kind: "hosting",
+                settings: {
+                  hosting: validateHosting({
+                    ...draft,
+                    questions: draft.questions.map((q) => ({
+                      ...q,
+                      label: q.label.trim(),
+                    })),
+                    groups: groups
+                      .split(",")
+                      .map((v) => v.trim())
+                      .filter(Boolean),
+                  }),
+                },
+                revision,
+              });
+              onDone();
+            }}
+          />
+        </>
+      )}
+      {revision >= 0 && (
+        <View style={{ alignSelf: "flex-start" }}>
+          <Button
+            secondary
+            compact
+            title="Remove hosting settings"
+            accessibilityLabel="Remove hosting configuration"
+            icon={<Trash2 size={16} color={colors.danger} />}
+            onPress={() =>
+              requestConfirmation({
+                title: "Remove hosting settings?",
+                message:
+                  "This removes the RSVP questions, groups and check-in setup for this Beacon. Participants will no longer see their answers here.",
+                confirmLabel: "Remove settings",
+                destructive: true,
+                onConfirm: async () => {
+                  await act("clear_tool_config", {
+                    activity_id: activity.id,
+                    kind: "hosting",
+                    revision,
+                  });
+                  onDone();
+                },
               })
             }
           />
         </View>
-      ))}
-      {plus && (
-        <Button
-          secondary
-          title="Add RSVP question"
-          disabled={draft.questions.length >= 8}
-          onPress={() =>
-            setDraft({
-              ...draft,
-              questions: [
-                ...draft.questions,
-                { id: randomUUID(), label: "What should organizers know?" },
-              ],
-            })
-          }
-        />
-      )}
-      <Field
-        label="Participant groups · comma separated"
-        value={groups}
-        onChangeText={(value) => {
-          onDirty();
-          setGroups(value);
-        }}
-        maxLength={740}
-      />
-      {pro && (
-        <Chips
-          options={["Check-in off", "Check-in on"]}
-          value={draft.check_in ? "Check-in on" : "Check-in off"}
-          onChange={(v) =>
-            setDraft({ ...draft, check_in: v === "Check-in on" })
-          }
-        />
-      )}
-      {pro && delegate && (
-        <PlanningDisclosure
-          title="Delegate check-in"
-          summary="Coordinators can check people in; private notes stay with organizers"
-        >
-          {participants.map((p) => (
-            <Button
-              key={p.id}
-              secondary
-              title={`${draft.coordinators.includes(p.id) ? "Remove coordinator" : "Make coordinator"} ${p.name}`}
-              onPress={() =>
-                setDraft({
-                  ...draft,
-                  coordinators: draft.coordinators.includes(p.id)
-                    ? draft.coordinators.filter((id) => id !== p.id)
-                    : [...draft.coordinators, p.id],
-                })
-              }
-            />
-          ))}
-        </PlanningDisclosure>
-      )}
-      {plus && (
-        <Action
-          title="Save hosting settings"
-          run={async () => {
-            await act("save_tool_config", {
-              activity_id: activity.id,
-              kind: "hosting",
-              settings: {
-                hosting: validateHosting({
-                  ...draft,
-                  groups: groups
-                    .split(",")
-                    .map((v) => v.trim())
-                    .filter(Boolean),
-                }),
-              },
-              revision,
-            });
-            onDone();
-          }}
-        />
-      )}
-      {revision >= 0 && (
-        <Action
-          secondary
-          title="Remove hosting configuration"
-          run={() =>
-            act("clear_tool_config", {
-              activity_id: activity.id,
-              kind: "hosting",
-              revision,
-            })
-          }
-        />
       )}
     </View>
   );

@@ -24,6 +24,8 @@ test("focus sequences persist locally and a fresh demo session starts clean", as
       exact: true,
     })
     .click();
+  await expect(page).toHaveURL(/settings\/premium\?feature=focus_sequences/);
+  await expect(page.getByTestId("benefit-focus_groups")).toBeVisible();
   await page
     .getByRole("button", { name: "Demo tier: Pro", exact: true })
     .click();

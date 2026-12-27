@@ -182,6 +182,10 @@ export default function PlanningDetailScreen({
   const hasChoices = thread.kind === "vote" || thread.kind === "draw";
   const phase = planningPhase(thread, now);
   const collecting = phase === "collecting";
+  const openBeaconEditor = () => router.push({
+    pathname: "/create",
+    params: { threadId: thread.id, editor: "yes" },
+  });
   const connected = thread.kind === "time" || thread.resolution_policy === "explicit";
   const connectedActions = connectedPlanningEnabled(data);
   const selecting = showsPlanningResolutionList(data, thread, userId, now);
@@ -225,7 +229,13 @@ export default function PlanningDetailScreen({
       <PlanningResults threadId={thread.id} selecting={selecting}>
         {phase !== "materialized" && thread.body && <Txt>{thread.body}</Txt>}
         {collecting && (
-          <PlanningResponseControls threadId={thread.id} compactOptions collapseSaved={embedded} showResults={false} />
+          <PlanningResponseControls
+            threadId={thread.id}
+            compactOptions
+            collapseSaved={embedded}
+            showResults={false}
+            onOpenBeaconEditor={openBeaconEditor}
+          />
         )}
       </PlanningResults>
       {!collecting && phase !== "materialized" && connected && <ConnectedPlanningActions thread={thread} organizerTools={groupOrganizerTools ? councilTools : undefined} />}
@@ -276,10 +286,7 @@ export default function PlanningDetailScreen({
         visible={proposalOpen && collecting && canRespond}
         onClose={() => setProposalOpen(false)}
         onSave={saveProposal}
-        onOpenBeaconEditor={() => router.push({
-          pathname: "/create",
-          params: { threadId: thread.id, editor: "yes" },
-        })}
+        onOpenBeaconEditor={openBeaconEditor}
       />
       <ConfirmDialog
         title="Replace the selected beacon?"

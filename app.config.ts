@@ -52,7 +52,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     ...config.extra,
     cartoBasemapsApiKey:
       process.env.EXPO_PUBLIC_CARTO_BASEMAPS_API_KEY?.trim() || undefined,
-    eas: { projectId: process.env.EXPO_PUBLIC_EAS_PROJECT_ID },
+    eas: { projectId: process.env.EXPO_PUBLIC_EAS_PROJECT_ID?.trim() || 'e29cd10b-5a97-46d3-9803-bbb96cbfade9' },
   },
 });
 };

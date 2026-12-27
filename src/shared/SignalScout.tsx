@@ -7,7 +7,7 @@ export function SignalScout({ size = 84 }: { size?: number }) {
     <Svg width={size} height={size} viewBox="0 0 120 120" aria-hidden pointerEvents="none">
       <Circle cx="60" cy="62" r="55" fill="#8582FF" opacity={0.16} />
       <Circle cx="60" cy="62" r="46" fill="#8582FF" opacity={0.22} />
-      <G rotation="-10" origin="60,60">
+      <G transform="rotate(-10 60 60)">
         <Path d="M60 38V22M20 69l-9 9M98 68l11-15" stroke="#8582FF" strokeWidth={9} strokeLinecap="round" />
         <Path d="M44 28Q36 19 44 10M76 28Q84 19 76 10" stroke="#928EFF" strokeWidth={4} strokeLinecap="round" fill="none" />
         <Circle cx="60" cy="18" r="8" fill="#47E2C3" stroke="#252654" strokeWidth={3} />

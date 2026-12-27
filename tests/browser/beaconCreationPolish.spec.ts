@@ -70,6 +70,21 @@ for (const width of [320, 375, 390, 430])
       await page.screenshot({
         path: `.expo/creation-inline/editor-${width}-${appearance}.png`,
       });
+      const timing = page.getByTestId("inline-beacon-timing");
+      const presets = timing.getByRole("button", { name: /^Start time: (?!Choose date)/ });
+      await expect(presets).toHaveCount(4);
+      const positions = await presets.evaluateAll(nodes => nodes.map(node => {
+        const { top, height, right } = node.getBoundingClientRect();
+        return { top, height, right };
+      }));
+      for (const position of positions) {
+        expect(position.top).toBe(positions[0].top);
+        expect(position.height).toBeGreaterThanOrEqual(44);
+        expect(position.right).toBeLessThanOrEqual(width);
+      }
+      await expect(timing.getByRole("button", {name: "Start time: Now"})).toHaveAttribute("aria-selected", "true");
+      await expect(timing.getByRole("radio", {name: "1 hour", exact: true})).toBeChecked();
+      await expect(page.getByRole("radio", {name: "In person", exact: true})).toBeChecked();
       await page
         .getByLabel("Activity title", { exact: true })
         .fill("A longer basketball activity title with friends");
@@ -122,7 +137,11 @@ for (const width of [320, 375, 390, 430])
       await expect(
         review.getByText("Who can see it", { exact: true }),
       ).toBeVisible();
-      await expect(review.getByText(/Maximum enforced/)).toBeVisible();
+      await expect(review.getByText("Host approval · Limit of 6", { exact: true })).toBeVisible();
+      await expect(review.getByText("Choose a place or a point on the Map.", { exact: true })).toBeVisible();
+      const access = await review.getByText("Who can see it", { exact: true }).boundingBox();
+      const details = await review.getByText(/^Bring water and comfortable shoes/).boundingBox();
+      expect(access!.y).toBeLessThan(details!.y);
       await page.screenshot({
         path: `.expo/creation-inline/review-${width}-${appearance}.png`,
       });
@@ -167,6 +186,8 @@ test("Save Draft returns to the hub and restores title, modules, visibility and 
   ).toBeVisible();
   await page.clock.setFixedTime(new Date("2026-11-22T23:12:00Z"));
   await page.reload();
+  // Signing in restores the original saved-draft route.
+  await page.goto("/auth/sign-in");
   await startDemoFromEntry(page);
   await page
     .getByRole("button", {
@@ -191,7 +212,7 @@ test("Save Draft returns to the hub and restores title, modules, visibility and 
     page.getByRole("switch", { name: "Checklist", exact: true }),
   ).toBeChecked();
 });
-test("multiple draft pills resume exact tokens, confirm removal, and update without duplicates", async ({
+test("multiple draft rows resume exact tokens, confirm removal, and update without duplicates", async ({
   page,
 }) => {
   test.setTimeout(60000);
@@ -213,7 +234,7 @@ test("multiple draft pills resume exact tokens, confirm removal, and update with
   await expect(
     page.getByRole("button", { name: "See all saved drafts", exact: true }),
   ).toBeVisible();
-  await page.screenshot({ path: ".expo/creation-inline/draft-pills.png" });
+  await page.screenshot({ path: ".expo/creation-inline/draft-rows.png" });
   await page
     .getByRole("button", { name: "See all saved drafts", exact: true })
     .click();
@@ -296,6 +317,27 @@ test("failed draft save stays in editor, preserves values, and permits retry", a
     }),
   ).toBeVisible();
 });
+test("a phone user can edit the time and check the public audience before publishing", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await blank(page);
+  await page.getByLabel("Activity title", { exact: true }).fill("Gallery walk");
+  const timing = page.getByTestId("inline-beacon-timing");
+  const exactTime = timing.getByRole("button", { name: "Start time: Choose date", exact: true });
+  await exactTime.click();
+  const starts = timing.getByRole("button", { name: "Start time", exact: true });
+  await expect(starts).toBeVisible();
+  await timing.getByRole("button", { name: "Start time: In 30 min", exact: true }).click();
+  await expect(starts).toHaveCount(0);
+  await page.getByRole("button", { name: "Public listing", exact: true }).click();
+  await page.getByRole("switch", { name: "Show a public preview", exact: true }).check();
+  await page.getByLabel("City or general area", { exact: true }).fill("Chicago");
+  await page.getByRole("button", { name: "Preview", exact: true }).click();
+  const review = page.getByRole("dialog", { name: "Review your Beacon" });
+  await expect(review.getByText("Public preview in Chicago", { exact: true })).toBeVisible();
+  await review.getByRole("button", { name: "Back to editor", exact: true }).click();
+  await expect(page.getByLabel("City or general area", { exact: true })).toHaveValue("Chicago");
+});
+
 test("hidden invalid music reveals its section and focuses the field", async ({
   page,
 }) => {
@@ -308,7 +350,7 @@ test("hidden invalid music reveals its section and focuses the field", async ({
   await page.getByRole("button", { name: /^Beacon tools,/ }).click();
   await page.getByRole("switch", { name: "Music link", exact: true }).check();
   await page
-    .getByRole("textbox", { name: "Music link", exact: true })
+    .getByRole("textbox", { name: "Music URL", exact: true })
     .fill("http://invalid.example");
   const tools = page.getByRole("dialog", { name: "Configure Beacon tools" });
   await tools.getByRole("button", { name: "Done" }).click();
@@ -317,32 +359,35 @@ test("hidden invalid music reveals its section and focuses the field", async ({
     .getByRole("button", { name: "Create Beacon", exact: true })
     .click();
   await expect(tools).toBeVisible();
-  const music = tools.getByRole("textbox", { name: "Music link", exact: true });
+  const music = tools.getByRole("textbox", { name: "Music URL", exact: true });
   await expect.poll(() => music.evaluate((input) => document.activeElement === input)).toBe(true);
 });
 test("required location, templates, real reuse, and independent blank drafts", async ({
   page,
 }) => {
   await blank(page);
+  await page.getByRole("button", { name: "Create Beacon", exact: true }).click();
+  const titleIssue = page.getByText("Give your Beacon a title.", { exact: true });
+  await expect(titleIssue).toBeVisible();
   await page
     .getByLabel("Activity title", { exact: true })
     .fill("Original Beacon for reuse");
+  await expect(titleIssue).toHaveCount(0);
   await page
     .getByRole("button", { name: "Create Beacon", exact: true })
     .click();
-  await expect(
-    page
-      .getByText("Choose a place or a point on the Map.", { exact: true })
-      .first(),
-  ).toBeVisible();
+  const locationIssue = page.getByText("Choose a place or a point on the Map.", { exact: true });
+  await expect(locationIssue).toBeVisible();
   await page.getByRole("radio", { name: "Online", exact: true }).click();
   await page
     .getByLabel("HTTPS meeting link", { exact: true })
     .fill("https://example.com/meeting");
+  await expect(locationIssue).toHaveCount(0);
   await page
     .getByRole("button", { name: "Create Beacon", exact: true })
     .click();
-  await expect(page).toHaveURL(/activity-created|beacon=|activity\//);
+  await page.getByRole("button", { name: "View Beacon", exact: true }).click();
+  await expect(page).toHaveURL(/activity\//);
   await returnToHub(page);
   await page
     .getByRole("button", { name: "Original Beacon for reuse", exact: true })
@@ -480,9 +525,8 @@ test("inline people, community, joining and direct capacity entry remain indepen
     name: "Invite friends",
     exact: true,
   });
-  await friends
-    .getByRole("checkbox", { name: "Select Jordan Ellis", exact: true })
-    .click();
+  await friends.getByRole("textbox", { name: "Search friends", exact: true }).fill("Jordan");
+  await friends.getByRole("checkbox", { name: "Select Jordan Ellis", exact: true }).click();
   await friends.getByRole("button", { name: "Done", exact: true }).click();
   await page.getByRole("button", { name: /^Community, / }).click();
   const communityPicker = page.getByRole("dialog", { name: "Choose a community" });

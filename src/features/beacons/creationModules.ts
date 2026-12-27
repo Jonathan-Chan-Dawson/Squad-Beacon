@@ -1,78 +1,68 @@
 import type { BeaconControlValues } from "./controls";
-export type CreationModuleField = {
+export type CreationModuleField = Extract<{
   [K in keyof BeaconControlValues]: BeaconControlValues[K] extends boolean
     ? K
     : never;
-}[keyof BeaconControlValues];
+}[keyof BeaconControlValues], `enable_${string}`>;
 export const creationModules: {
   field: CreationModuleField;
   name: string;
   family: "Social" | "Collaboration" | "Media";
   description: string;
-  icon: string;
 }[] = [
   {
     field: "enable_chat",
     name: "Chat",
     family: "Social",
-    description: "One conversation for participants.",
-    icon: "◌",
+    description: "Message the group.",
   },
   {
     field: "enable_experiences",
     name: "Beacon Memories",
     family: "Social",
-    description: "Keep photos and short videos together.",
-    icon: "▧",
+    description: "Share photos and short videos.",
   },
   {
     field: "enable_comments",
     name: "Comments",
     family: "Social",
-    description: "Questions and replies in the Overview.",
-    icon: "☷",
+    description: "Ask questions on the overview.",
   },
   {
     field: "enable_reactions",
     name: "Reactions",
     family: "Social",
-    description: "React using the existing emoji picker.",
-    icon: "♡",
+    description: "Respond with emoji.",
   },
   {
     field: "enable_checklist",
     name: "Checklist",
     family: "Collaboration",
-    description: "Shared sections, tasks, and things to bring.",
-    icon: "☑",
+    description: "Track tasks and what to bring.",
   },
   {
     field: "enable_journal",
     name: "Beacon Sketchboard",
     family: "Collaboration",
-    description: "Private notes or intentionally shared ideas.",
-    icon: "✎",
+    description: "Keep notes private or share them.",
   },
   {
     field: "enable_focus",
     name: "Timer",
     family: "Collaboration",
-    description: "A countdown or Pomodoro session.",
-    icon: "◷",
+    description: "Count down or run a Pomodoro.",
   },
   {
     field: "enable_scoreboard",
     name: "Teams / Scoreboard",
     family: "Collaboration",
     description: "Split into teams and keep score.",
-    icon: "⚑",
   },
   {
     field: "enable_music",
     name: "Music link",
     family: "Media",
-    description: "Share a supported music link.",
-    icon: "♫",
+    description: "Share what to listen to.",
   },
 ];
 export function recommendedCreationModules(

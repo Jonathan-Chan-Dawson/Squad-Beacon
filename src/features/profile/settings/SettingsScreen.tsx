@@ -617,6 +617,11 @@ function SettingsForm({ profile }: { profile: Profile }) {
               </SettingsGroup>
             </Animated.View>
           ))}
+        {!query.trim() && (
+          <View style={{ alignItems: "center", paddingVertical: 16 }}>
+            <Txt muted>Made by Organization J</Txt>
+          </View>
+        )}
         {!hasResults ? (
           <Txt muted>
             No settings match “{query}”. Try privacy, location, or appearance.

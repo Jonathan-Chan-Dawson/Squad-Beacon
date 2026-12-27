@@ -12,12 +12,13 @@ import {
   Eye,
   Clock3,
   Zap,
-  Check,
-  Minus,
 } from "lucide-react-native";
 import { useBeacon } from "@/src/shared/store";
 import { Action, Button, Field, Screen, Txt, useTheme } from "@/src/shared/ui";
-import { resolveSquadEntitlements } from "@/src/shared/entitlements";
+import {
+  resolvePremiumFeature,
+  resolveSquadEntitlements,
+} from "@/src/shared/entitlements";
 import { boostBalance } from "../squadBoosts";
 import { PlanChoice } from "@/src/features/plans/PlanPresentation";
 import { canViewProfile } from "@/src/features/profile/privacy";
@@ -93,13 +94,15 @@ export function SquadBoostLink({
           />
         </View>
       )}
-      {!showSquadName && <Text style={styles.muted}>
-        {e.tier === "free"
-          ? "Pool Boosts to share advanced tools with your Squad."
-          : e.tier === "plus"
-            ? "Shared Plus tools are included for eligible Squad Beacons."
-            : "Shared Pro coordination is included for eligible Squad Beacons."}
-      </Text>}
+      {!showSquadName && (
+        <Text style={styles.muted}>
+          {e.tier === "free"
+            ? "Pool Boosts to share advanced tools with your Squad."
+            : e.tier === "plus"
+              ? "Shared Plus tools are included for eligible Squad Beacons."
+              : "Shared Pro coordination is included for eligible Squad Beacons."}
+        </Text>
+      )}
       {e.grace_until && (
         <Txt muted>
           Grace period · current {e.tier === "pro" ? "Pro" : "Plus"} benefits
@@ -124,6 +127,9 @@ export default function SquadBoostScreen() {
         (m) => m.squad_id === s.id && m.user_id === userId,
       ),
   );
+  const matches = joined.filter((s) =>
+    s.name.toLowerCase().includes(query.trim().toLowerCase()),
+  );
   const squad = joined.find((s) => s.id === squadId);
   return (
     <Screen
@@ -139,21 +145,22 @@ export default function SquadBoostScreen() {
       ) : (
         <>
           <Txt muted>
-            Contribute included Boosts to a Squad you belong to. Your personal
-            membership works without allocating Boosts.
+            Choose a Squad to share tools. Your own plan stays the same.
           </Txt>
-          {data.is_demo && <Txt muted>Demo simulation · no real Boost allocation</Txt>}
+          {data.is_demo && (
+            <Txt muted>Demo simulation · no real Boost allocation</Txt>
+          )}
           <Field
             label="Find your Squad"
             value={query}
             onChangeText={setQuery}
           />
-          {joined
-            .filter((s) => s.name.toLowerCase().includes(query.toLowerCase()))
-            .slice(0, 20)
-            .map((s) => (
-              <SquadBoostLink key={s.id} squadId={s.id} showSquadName />
-            ))}
+          {!!joined.length && !matches.length && (
+            <Txt muted>No matching Squads. Try another name.</Txt>
+          )}
+          {matches.slice(0, 20).map((s) => (
+            <SquadBoostLink key={s.id} squadId={s.id} showSquadName />
+          ))}
           {!joined.length && (
             <Txt muted>Join a Squad to contribute a Boost.</Txt>
           )}
@@ -249,79 +256,89 @@ function BoostManagement({ squadId }: { squadId: string }) {
       >
         <Text style={styles.h2}>Shared benefits</Text>
         <View testID="boost-benefits-grid">
-          <View
-            style={{
-              flexDirection: "row",
-              paddingVertical: 12,
-              borderBottomWidth: 1,
-              borderBottomColor: colors.border,
-            }}
-          >
-            <View style={{ flex: 1.7 }} />
-            {[
-              { title: "Supported", count: "1" },
-              { title: "Plus", count: "2–3" },
-              { title: "Pro", count: "4–5" },
-            ].map(({ title, count }) => (
+          {(
+            [
+              { title: "Supported", count: "1", tools: [] },
+              {
+                title: "Plus",
+                count: "2–3",
+                tools: [
+                  "checklist_details",
+                  "focus_sequences",
+                  "memory_collections",
+                ],
+              },
+              {
+                title: "Pro",
+                count: "4–5",
+                tools: ["preparation", "focus_groups", "afterglow"],
+              },
+            ] as const
+          ).map(({ title, count, tools }) => {
+            const current =
+              level(e.total, e.tier) ===
+              (title === "Supported" ? title : title + " Squad");
+            const benefits = tools
+              .filter(
+                (key) =>
+                  resolvePremiumFeature(data, key).status === "available",
+              )
+              .map(
+                (key) =>
+                  ({
+                    checklist_details: "Assignments and due dates",
+                    focus_sequences: "focus sequences",
+                    memory_collections: "albums",
+                    preparation: "Plan preparation",
+                    focus_groups: "group timers",
+                    afterglow: "recaps across Beacons",
+                  })[key],
+              );
+            return (
               <View
                 key={title}
-                style={{ flex: 1, alignItems: "center", gap: 4 }}
+                style={{
+                  flexDirection: "row",
+                  alignItems: "flex-start",
+                  gap: 12,
+                  paddingVertical: 10,
+                  borderTopWidth: 1,
+                  borderColor: colors.border,
+                }}
               >
                 <Text
                   style={[
                     styles.label,
-                    { fontSize: 11, color: colors.primary },
+                    {
+                      minWidth: 32,
+                      color: current ? colors.primary : colors.muted,
+                    },
                   ]}
                 >
-                  {title}
+                  {count}
                 </Text>
-                <Text style={[styles.body, { fontSize: 12 }]}>{count}</Text>
-              </View>
-            ))}
-          </View>
-          {[
-            { name: "Recognition", minimum: 0 },
-            { name: "Assignments & deadlines", minimum: 1 },
-            { name: "Focus sequences & albums", minimum: 1 },
-            { name: "Preparation & grouped sessions", minimum: 2 },
-            { name: "Afterglow recaps", minimum: 2 },
-          ].map(({ name, minimum }) => (
-            <View
-              key={name}
-              style={{
-                flexDirection: "row",
-                minHeight: 50,
-                paddingVertical: 12,
-                borderBottomWidth: 1,
-                borderBottomColor: colors.border,
-              }}
-            >
-              <View style={{ flex: 1.7, paddingRight: 8 }}>
-                <Text style={[styles.body, { fontSize: 13, lineHeight: 19 }]}>
-                  {name}
-                </Text>
-              </View>
-              {["Supported", "Plus", "Pro"].map((tier, index) => (
-                <View
-                  key={tier}
-                  accessible
-                  accessibilityLabel={`${tier} · ${name} · ${index >= minimum ? "Included" : "Not included"}`}
-                  style={{
-                    flex: 1,
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
-                  {index >= minimum ? (
-                    <Check size={18} color={colors.primary} />
-                  ) : (
-                    <Minus size={16} color={colors.muted} />
-                  )}
+                <View style={{ flex: 1, gap: 3 }}>
+                  <View
+                    style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}
+                  >
+                    <Text style={styles.label}>{title}</Text>
+                    {current && (
+                      <Text style={[styles.muted, { color: colors.primary }]}>
+                        Current
+                      </Text>
+                    )}
+                  </View>
+                  <Txt muted>
+                    {!tools.length
+                      ? "Recognition for your Squad"
+                      : benefits.length
+                        ? benefits.join(" · ")
+                        : "Tools coming soon"}
+                  </Txt>
                 </View>
-              ))}
-            </View>
-          ))}
-          <Txt muted>Boosts needed for each level</Txt>
+              </View>
+            );
+          })}
         </View>
       </View>
       <View
@@ -338,10 +355,7 @@ function BoostManagement({ squadId }: { squadId: string }) {
           {balance.cooling} cooling down
         </Txt>
         {!data.is_demo && !data.capabilities?.squad_boosts ? (
-          <Txt muted>
-            Boost management is unavailable until the backend migration is
-            deployed.
-          </Txt>
+          <Txt muted>Boosts aren’t available for this Squad yet.</Txt>
         ) : (
           <>
             <View
@@ -386,6 +400,12 @@ function BoostManagement({ squadId }: { squadId: string }) {
                 {privacyError}
               </Text>
             )}
+            {!balance.available && balance.allowance > 0 && (
+              <Txt muted>
+                All your Boosts are in use or waiting to transfer.
+              </Txt>
+            )}
+            {e.total >= 5 && <Txt muted>This Squad has all 5 Boosts.</Txt>}
             <Action
               title="Contribute one Boost"
               disabled={savingPrivacy || !balance.available || e.total >= 5}
@@ -457,25 +477,13 @@ function BoostManagement({ squadId }: { squadId: string }) {
 }
 export function PremiumBoostSummary() {
   const { data, userId } = useBeacon();
-  const { colors } = useTheme();
   const b = boostBalance(data, userId);
   const active = (data.boost_allocations ?? []).filter(
     (b) => b.owner_id === userId && !b.released_at,
   );
   return (
-    <View
-      style={{
-        gap: 14,
-        borderTopWidth: 1,
-        borderTopColor: colors.border,
-        paddingTop: 24,
-      }}
-    >
-      <Txt>Squad Boosts · {b.allowance} included</Txt>
-      <Txt muted>
-        {b.allocated} allocated · {b.available} available · {b.cooling} cooling
-        down
-      </Txt>
+    <View style={{ gap: 8 }}>
+      {!!b.cooling && <Txt muted>{b.cooling} waiting to transfer</Txt>}
       {[...new Set(active.map((b) => b.squad_id))]
         .filter((id): id is string => !!id)
         .map((id) => (
@@ -485,7 +493,11 @@ export function PremiumBoostSummary() {
         ))}
       <PlanChoice
         title="Manage Boosts"
-        detail="Contributions, shared benefits and transfer waits"
+        detail={
+          b.allowance
+            ? `${b.allocated} assigned · ${b.available} available`
+            : "See your Squads’ shared benefits"
+        }
         icon={Users}
         onPress={() => router.push("/squad-boosts" as Href)}
       />

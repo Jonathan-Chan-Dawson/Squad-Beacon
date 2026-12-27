@@ -60,8 +60,13 @@ test("city ideas work without an account or public results", async ({ page }) =>
 
 test("tour tips are optional, interactive and skippable at 320px", async ({page}) => {
   await guest(page, {sectionTutorials:true});
-  await page.setViewportSize({width:320,height:650});
+  await page.setViewportSize({width:320,height:568});
   await page.goto("/activities");
+  const welcome = page.getByTestId("visitor-invitation");
+  for (const name of ["Take a quick tour", "Dismiss introduction", "Create account", "Sign in"]) {
+    await expect(welcome.getByRole("button", { name, exact: true })).toBeInViewport({ ratio: 1 });
+  }
+  await page.screenshot({ path: ".expo/launch-review/compact-welcome.png" });
   await page.getByRole("button",{name:"Take a quick tour"}).click();
   const dialog = page.getByRole("dialog",{name:"Welcome to the Map!"});
   await expect(dialog).toBeVisible();
@@ -80,6 +85,17 @@ test("tour tips are optional, interactive and skippable at 320px", async ({page}
   await page.goto("/browse-beacons");
   await page.getByRole("button",{name:"How public plans work"}).click();
   await expect(page.getByText(/The host may need to approve/)).toBeVisible();
+});
+
+test("a member opening Create can work without the delayed guest tour", async ({ page }) => {
+  await mockOnboardingAccount(page, { sectionTutorials: true });
+  await page.addInitScript(() => localStorage.setItem("sb.tutorial-guided.v1", "yes"));
+  await page.goto("/create");
+  await expect(page.getByTestId("creation-starters")).toBeVisible();
+  // Stay on the screen beyond the automatic guest tutorial's 500ms delay.
+  await page.waitForTimeout(750);
+  await expect(page.getByRole("dialog", { name: "Make something happen." })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Skip all tips" })).toHaveCount(0);
 });
 
 for (const width of [320,390,768]) {

@@ -3,18 +3,18 @@ import { router } from "expo-router";
 import { Pressable, Text, View, useWindowDimensions } from "react-native";
 import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, Rect, Stop } from "react-native-svg";
 import Animated, { FadeIn, ReduceMotion } from "react-native-reanimated";
-import { ArrowRight, Radio, X } from "lucide-react-native";
+import { ArrowRight, CirclePlay, Radio, X } from "lucide-react-native";
 import { useTheme } from "@/src/shared/ui";
 import { enableGuestTips, finishVisitorWelcome, noteVisitorWelcomeSeen, visitorWelcomeHandled } from "./visitorEntry";
 
 function Evening() {
   const id = useId().replace(/[^a-zA-Z0-9]/g, "");
   return (
-    <View pointerEvents="none" aria-hidden style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: 186 }}>
+    <View pointerEvents="none" aria-hidden style={{ width: "100%", aspectRatio: 400 / 150, overflow: "hidden" }}>
       <Svg width="100%" height="100%" viewBox="0 0 400 186" preserveAspectRatio="xMidYMax slice">
         <Defs>
           <LinearGradient id={id} x1="0%" x2="0%" y1="0%" y2="100%">
-            <Stop offset="0%" stopColor="#192247" /><Stop offset="50%" stopColor="#534E98" />
+            <Stop offset="20%" stopColor="#192247" /><Stop offset="50%" stopColor="#534E98" />
             <Stop offset="80%" stopColor="#EC998D" /><Stop offset="100%" stopColor="#FADEAD" />
           </LinearGradient>
         </Defs>
@@ -63,23 +63,29 @@ export function VisitorInvitation() {
   return (
     <Animated.View entering={FadeIn.duration(260).reduceMotion(ReduceMotion.System)}
       testID="visitor-invitation" style={{ gap: 10 }}>
-      <View style={{ borderRadius: 20, overflow: "hidden", backgroundColor: "#192247", padding: 16, paddingBottom: 186 }}>
-        <Evening />
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-          <Radio color="#91F5DB" size={22} />
-          <Text style={{ color: "#AEF8E7", fontSize: 16, flex: 1, fontWeight: "700" }}>Squad Beacon</Text>
+      <View style={{ borderRadius: 18, overflow: "hidden", backgroundColor: "#192247" }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingLeft: 16, paddingRight: 4, paddingTop: 4 }}>
+          <Radio color="#91F5DB" size={19} />
+          <Text style={{ color: "#AEF8E7", fontSize: 15, flex: 1, fontWeight: "700" }}>Squad Beacon</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel="Take a quick tour"
+            onPress={() => { enableGuestTips(); dismiss(); router.navigate({ pathname: "/(tabs)", params: { mapDiscovery: "yes" } }); }}
+            style={({ pressed }) => ({ minHeight: 44, flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 6, opacity: pressed ? 0.7 : 1 })}>
+            <CirclePlay color="#D5DBF6" size={16} />
+            <Text style={{ color: "#D5DBF6", fontWeight: "600" }}>Tour</Text>
+          </Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel="Dismiss introduction" onPress={dismiss}
-            style={{ width: 44, height: 44, margin: -10, alignItems: "center", justifyContent: "center" }}>
+            style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
             <X color="#D5DBF6" size={20} />
           </Pressable>
         </View>
         <Text accessibilityRole="header" style={{ color: "white", fontWeight: "800", letterSpacing: -1,
-          fontSize: width < 355 ? 28 : 31, lineHeight: width < 355 ? 33 : 36, marginTop: 12 }}>
+          fontSize: width < 355 ? 27 : 30, lineHeight: width < 355 ? 31 : 35, paddingHorizontal: 16, marginTop: 4 }}>
           {"See who’s free.\nMake a plan."}
         </Text>
-        <Text style={{ color: "#D7DBF4", fontSize: 15, lineHeight: 21, marginTop: 9 }}>
-          Send a Ping to see who’s in. Pick a time and start a Beacon.
+        <Text style={{ color: "#D7DBF4", fontSize: 15, lineHeight: 21, marginTop: 8, paddingHorizontal: 16 }}>
+          Send a Ping to ask who’s in. Share a time and place with a Beacon.
         </Text>
+        <Evening />
       </View>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
         <Pressable accessibilityRole="button" accessibilityLabel="Create account" onPress={() => { dismiss(); router.push({ pathname: "/auth/sign-in", params: { mode: "create" } }); }}
@@ -94,10 +100,6 @@ export function VisitorInvitation() {
           <Text style={{ color: colors.textPrimary, fontWeight: "600", fontSize: 15 }}>Sign in</Text>
         </Pressable>
       </View>
-      <Pressable accessibilityRole="button" onPress={() => { enableGuestTips(); dismiss(); router.navigate({ pathname: "/(tabs)", params: { mapDiscovery: "yes" } }); }}
-        style={{ minHeight: 44, alignItems: "center", justifyContent: "center" }}>
-        <Text style={{ color: colors.accent, fontWeight: "600" }}>Take a quick tour</Text>
-      </Pressable>
     </Animated.View>
   );
 }

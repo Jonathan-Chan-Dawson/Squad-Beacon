@@ -58,7 +58,7 @@ test("calendar, selected friends, place search, and Map cancellation preserve on
   await expect(page.getByLabel("Activity title", { exact: true })).toHaveValue(
     "Calendar and Map handoff",
   );
-  await expect(page.getByRole("button", { name: /^Beacon tools,.*Checklist/ })).toBeVisible();
+  // The summary shows two tools and a count. Verify the actual switch in the picker.
   await page.getByRole("button", { name: /^Beacon tools,/ }).click();
   await expect(
     page.getByRole("switch", { name: "Checklist", exact: true }),

@@ -15,6 +15,6 @@ Profile feature
 
 - ProfileSonarCard stages Choose People then Review Sharing before the existing permission/start sequence. ProfileScreen consumes section=aspirations and positions the About content.
 
-- settings/PremiumScreen.tsx and PremiumUI.tsx: flat Free/Plus/Pro benefit grid, capability-aware benefit sections, personal template usage, Boost management summaries and separate shared demo controls. Settings exposes Premium and demo-only Demo Controls. Billing remains unavailable.
+- settings/PremiumScreen.tsx and PremiumUI.tsx: personal usage, Free/Plus/Pro limits, per-tool benefit guides, Squad Boosts and demo controls. Contextual links use the feature parameter to open the matching guide. Billing remains unavailable.
 
 - Front End 4A: components/PremiumEntry and PremiumFeatureHint provide labeled Home/Profile membership discovery and contextual capability-aware access. premiumPresentation.ts derives benefit/progress labels from canonical entitlements; PremiumScreen shows membership usage followed by the visible Free/Plus/Pro comparison and Squad Boosts.

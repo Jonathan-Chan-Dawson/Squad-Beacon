@@ -1,13 +1,29 @@
 import { ThemedSwitch } from "@/src/shared/ThemedSwitch";
 import React from "react";
 import { Pressable, Text, View } from "react-native";
-import { ChevronRight, type LucideIcon } from "lucide-react-native";
+import {
+  ChevronRight, Images, ListChecks, MessageCircle, MessagesSquare,
+  Music2, NotebookPen, Smile, Timer, Trophy, type LucideIcon,
+} from "lucide-react-native";
 import { Button, Field, Txt, useTheme } from "@/src/shared/ui";
 import type { BeaconControlValues } from "../controls";
 import {
   creationModules,
   recommendedCreationModules,
+  type CreationModuleField,
 } from "../creationModules";
+
+const toolIcons = {
+  enable_chat: MessagesSquare,
+  enable_experiences: Images,
+  enable_comments: MessageCircle,
+  enable_reactions: Smile,
+  enable_checklist: ListChecks,
+  enable_journal: NotebookPen,
+  enable_focus: Timer,
+  enable_scoreboard: Trophy,
+  enable_music: Music2,
+} satisfies Record<CreationModuleField, LucideIcon>;
 
 export function CreationRowGroup({ children }: { children: React.ReactNode }) {
   const { semanticColors, tokens } = useTheme();
@@ -112,8 +128,8 @@ export function CreationSwitch({
     >
       {icon}
       <View style={{ flex: 1, gap: 3 }}>
-        <Text style={[styles.body, { fontWeight: "600" }]}>{title}</Text>
-        {detail ? <Txt muted>{detail}</Txt> : null}
+        <Text style={[styles.body, { fontSize: 14, fontWeight: "600" }]}>{title}</Text>
+        {detail ? <Text style={[styles.muted, { fontSize: 13 }]}>{detail}</Text> : null}
       </View>
       <ThemedSwitch
         accessibilityLabel={title}
@@ -129,11 +145,13 @@ export function CreationModuleControls({
   onChange,
   category,
   focusMusic = false,
+  template = false,
 }: {
   value: BeaconControlValues;
   onChange: (value: BeaconControlValues) => void;
   category: string;
   focusMusic?: boolean;
+  template?: boolean;
 }) {
   const { styles, colors } = useTheme();
   const recommendations = recommendedCreationModules(category).filter(
@@ -167,7 +185,7 @@ export function CreationModuleControls({
         <View key={family} style={{ gap: 4 }}>
           <Text style={styles.label}>{family}</Text>
           {creationModules
-            .filter((row) => row.family === family)
+            .filter((row) => row.family === family && !(template && row.field === "enable_reactions"))
             .map((row) => (
               <View
                 key={row.field}
@@ -180,19 +198,17 @@ export function CreationModuleControls({
                 <CreationSwitch
                   title={row.name}
                   detail={row.description}
-                  icon={
-                    <Text accessible={false} style={styles.body}>
-                      {row.icon}
-                    </Text>
-                  }
+                  icon={<CreationRowIcon icon={toolIcons[row.field]} />}
                   value={value[row.field]}
                   onChange={(enabled) =>
                     onChange({ ...value, [row.field]: enabled })
                   }
                 />
-                {value[row.field] && row.field === "enable_music" ? (
+                {!template && value[row.field] && row.field === "enable_music" ? (
                   <Field
-                    label="Music link"
+                    label="Music URL"
+                    keyboardType="url"
+                    autoCorrect={false}
                     autoFocus={focusMusic}
                     value={value.music_url ?? ""}
                     onChangeText={(music_url) =>
@@ -201,7 +217,7 @@ export function CreationModuleControls({
                     autoCapitalize="none"
                   />
                 ) : null}
-                {value[row.field] && row.field === "enable_checklist" ? (
+                {!template && value[row.field] && row.field === "enable_checklist" ? (
                   <CreationSwitch
                     title="Only managers edit the checklist"
                     value={value.checklist_edit_policy === "managers"}

@@ -7,6 +7,8 @@ import { ActivityCategoryChoices } from "../components/ActivityCategoryChoices";
 import { QuickQuest } from "../spontaneity/QuickQuest";
 import { finishCreationPublicListing, type CreationPublicListing } from "../creationPublicListing";
 import { CreationTimingFields } from "../components/CreationTimingFields";
+import { ChoiceStrip } from "@/src/shared/ChoiceStrip";
+import { DurationControl, durationSummary } from "@/src/shared/DurationControl";
 import { CreationPicker } from "../components/CreationPicker";
 import { ActionRow, ContextMenu } from "@/src/shared/ContextMenu";
 import { communityTypeLabel } from "@/src/features/social/communityPresentation";
@@ -40,13 +42,13 @@ import { runFrozenPublication, type FrozenPublication } from "../draftSnapshot";
 import { activityNoteSeed } from "../livingActivity";
 import { CreationLocationInput } from "../components/CreationLocationInput";
 import { ChatKeyboardFrame } from "@/src/features/messages/ChatKeyboard";
-import { Ellipsis, Eye, Save, Send, AlignLeft, CalendarClock, Globe2, ListPlus, Sparkles, Target, Vote } from "lucide-react-native";
+import { Ellipsis, Eye, Save, Send, AlignLeft, CalendarClock, Globe2, ListPlus, SlidersHorizontal, Target, Vote, Pencil, MapPin, Video, Clock3, UserRoundPlus, UsersRound, type LucideIcon } from "lucide-react-native";
 import { randomUUID } from "expo-crypto";
 import { usesSharedStatusEditor } from "../statusRouteSeed";
 import { LegacyStatusScreen } from "./LegacyStatusScreen";
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Pressable, Text, View, type TextInput } from "react-native";
-import { router, useLocalSearchParams, type Href } from "expo-router";
+import { router, useIsFocused, useLocalSearchParams, type Href } from "expo-router";
 import {
   saveCreationDraft,
   restoreCreationDraft,
@@ -239,6 +241,23 @@ function CreationKeyboardScreen(props: React.ComponentProps<typeof Screen>) {
     <ChatKeyboardFrame compact>
       <Screen {...props} />
     </ChatKeyboardFrame>
+  );
+}
+
+function ReviewDetail({ icon: Icon, label, children }: {
+  icon: LucideIcon;
+  label?: string;
+  children: React.ReactNode;
+}) {
+  const { styles, colors } = useTheme();
+  return (
+    <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}>
+      <Icon size={17} color={colors.green} style={{ marginTop: 2 }} />
+      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+        {label && <Text style={styles.label}>{label}</Text>}
+        {children}
+      </View>
+    </View>
   );
 }
 
@@ -840,6 +859,7 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
   const [descriptionOpen, setDescriptionOpen] = useState(false);
   const [headerMenu, setHeaderMenu] = useState(false);
   const [templateSaveOpen, setTemplateSaveOpen] = useState(false);
+  const editorFocused = useIsFocused();
   const headerAnchor = useRef<View>(null);
   const [savingDraft, setSavingDraft] = useState(false);
   const savingDraftRef = useRef(false);
@@ -856,7 +876,7 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
     sectionY.current[key] = y;
   }
   function reveal(
-    section: "people" | "modules" | "description" | "timing",
+    section: "people" | "modules" | "description" | "timing" | "title" | "location",
     input?: React.RefObject<TextInput | null>,
     panel: CreationPeoplePanel = input ? "joining" : "visibility",
   ) {
@@ -874,6 +894,7 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
   }
   const titleInput = useRef<TextInput>(null);
   const locationInput = useRef<TextInput>(null);
+  const meetingLinkInput = useRef<TextInput>(null);
   const [destination, setDestination] = useState<
     | { kind: "Plan"; id: string; position: string }
     | { kind: "Vote / Draw"; id: string; voteKind: string; title: string }
@@ -932,6 +953,11 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
     field: string;
     message: string;
   } | null>(null);
+  const needsLocation = !templateEditor && kind !== "Status" && addTo !== "Vote / Draw"
+    && !params.planningOptionId && !params.planDraftKey;
+  const locationIssue = !needsLocation ? "" : placeType === "In person"
+    ? pin ? "" : "Choose a place or a point on the Map."
+    : validCreationMeetingLink(url) ? "" : "Enter a secure meeting link beginning with https://.";
   const [pendingPublication, setPendingPublication] =
     usePlanningDraftState<FrozenPublication | null>(
       userId,
@@ -1218,6 +1244,7 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
     if (publicationBusy.current) return;
     publicationBusy.current = true;
     setFieldError(null);
+    setWorkflowError("");
     try {
       await publish(resolveCreationStartAt(when, starts));
     } catch (error) {
@@ -1225,9 +1252,9 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
         error instanceof Error
           ? error.message
           : "Could not publish this Beacon.";
+      // Keep recovery messages available if the editor switches to pending confirmation.
       setWorkflowError(message);
-      setFieldError({
-        field:
+      const field =
           /public listing/i.test(message) ? "people" :
           /capacity|spots|limit|approval|audience|share with|friend|eligible|community/i.test(
             message,
@@ -1239,9 +1266,12 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
                 ? "description"
                 : /end time|start time|duration|future time|deadline/i.test(message)
                   ? "timing"
-                  : "publication",
-        message,
-      });
+                  : "publication";
+      if (field === "publication" || invitationSession.current.createdId ||
+          invitationSession.current.creationUnverified || pendingPublication) {
+        throw error;
+      }
+      setFieldError({ field, message });
       if (/public listing/i.test(message))
         reveal("people", publicEligible ? listingInput : undefined, "listing");
       else if (
@@ -1264,7 +1294,6 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
       } else if (/music/i.test(message)) reveal("modules");
       else if (/description|details|characters/i.test(message))
         reveal("description", descriptionInput);
-      throw error;
     } finally {
       publicationBusy.current = false;
     }
@@ -1309,36 +1338,14 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
     if (inviteeIds.length)
       validateCreationInvitees(dataRef.current, userId, inviteeIds);
     if (!title.trim()) {
-      titleInput.current?.focus();
       setFieldError({ field: "title", message: "Give your Beacon a title." });
-      throw new Error("Give your Beacon a title.");
+      reveal("title", titleInput);
+      return;
     }
-    if (
-      kind !== "Status" &&
-      addTo !== "Vote / Draw" &&
-      !params.planningOptionId && !params.planDraftKey &&
-      placeType === "In person" &&
-      !pin
-    ) {
-      setFieldError({
-        field: "location",
-        message: "Choose a place or a point on the Map.",
-      });
-      locationInput.current?.focus();
-      throw new Error("Choose a place or a point on the Map.");
-    }
-    if (
-      kind !== "Status" &&
-      addTo !== "Vote / Draw" &&
-      !params.planningOptionId &&
-      !params.planDraftKey && placeType === "Online" &&
-      !validCreationMeetingLink(url)
-    ) {
-      setFieldError({
-        field: "location",
-        message: "Enter a secure meeting link beginning with https://.",
-      });
-      throw new Error("Enter a secure meeting link beginning with https://.");
+    if (locationIssue) {
+      setFieldError({ field: "location", message: locationIssue });
+      reveal("location", placeType === "Online" ? meetingLinkInput : locationInput);
+      return;
     }
     const finalDescription = descriptionWithPrep();
     const controls =
@@ -1876,7 +1883,7 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
             ? "Private"
             : "Friends";
   const moduleNames = creationModules
-    .filter((row) => beaconControls[row.field])
+    .filter((row) => beaconControls[row.field] && (!templateEditor || row.field !== "enable_reactions"))
     .map((row) => row.name);
   const primaryAction = params.planDraftKey ? "Add to Plan" : params.planningOptionId ? "Save Council Option" : templateEditor
     ? "Save Template"
@@ -1936,9 +1943,9 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
         </View>
       }
     >
-      {!!(workflowError || inviteeError || sourceError) && (
+      {!!(inviteeError || sourceError) && (
         <Text accessibilityRole="alert" style={styles.error}>
-          {workflowError || inviteeError || sourceError}
+          {inviteeError || sourceError}
         </Text>
       )}
       {!!(saveNotice || templateNotice) && (
@@ -1968,8 +1975,11 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
         />
       ) : null}
       <View
-        onLayout={(event) => recordSection("description", event.nativeEvent.layout.y)}
-        style={{ gap: 8, paddingTop: 6 }}
+        onLayout={({ nativeEvent }) => {
+          recordSection("description", nativeEvent.layout.y);
+          recordSection("title", nativeEvent.layout.y);
+        }}
+        style={{ gap: 6, paddingTop: 4 }}
       >
       <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 12 }}>
         <Pressable
@@ -1977,31 +1987,37 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
           accessibilityLabel="Customize appearance"
           onPress={() => setAppearanceOpen(true)}
           style={{
-            minWidth: 56,
+            width: 64,
             minHeight: 56,
             alignItems: "center",
             justifyContent: "center",
           }}
         >
-          <BeaconIcon category={category} mapIcon={mapIcon} emoji={beaconControls.decoration_emoji} size={56} />
-          <Text style={[styles.muted, { fontSize: 11 }]}>{category}</Text>
+          <View>
+            <BeaconIcon category={category} mapIcon={mapIcon} emoji={beaconControls.decoration_emoji} size={46} />
+            <View style={{ position: "absolute", bottom: 0, right: -3, padding: 4, borderRadius: 10, backgroundColor: colors.bg }}>
+              <Pencil size={12} color={colors.green} />
+            </View>
+          </View>
+          <Text style={[styles.muted, { fontSize: 12, textAlign: "center" }]}>{category}</Text>
         </Pressable>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Field
             label="Activity title"
-            style={{ minHeight: 56, borderRadius: 12, paddingVertical: 16 }}
+            style={{ minHeight: 48, borderRadius: 12, paddingVertical: 12 }}
             inputRef={titleInput}
             placeholder="e.g. Pizza night"
             value={title}
             onChangeText={(value) => {
               textEdited.current.title = true;
+              if (fieldError?.field === "title" && value.trim()) setFieldError(null);
               setTitle(value);
             }}
             maxLength={120}
           />
         </View>
       </View>
-      {errorFor("title")}
+      {!title.trim() && errorFor("title")}
       {errorFor("description")}
       {descriptionOpen || description ? (
         <Field
@@ -2017,15 +2033,15 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
           maxLength={templateEditor ? 1000 : 2000}
         />
       ) : null}
-      <View style={{flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8}}>
+      <View style={{flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8, paddingBottom: 4, borderBottomWidth: 1, borderBottomColor: colors.line}}>
         {!descriptionOpen && !description && <Pressable accessibilityRole="button" accessibilityLabel="Add a description"
-          style={{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: 8 }}
+          style={({ pressed }) => ({ minHeight: 44, flexDirection: "row", alignItems: "center", gap: 7, opacity: pressed ? 0.65 : 1 })}
           onPress={() => {
             setDescriptionOpen(true);
             requestAnimationFrame(() => descriptionInput.current?.focus());
           }}>
           <AlignLeft size={16} color={colors.green} />
-          <Text style={{ color: colors.green, fontWeight: "600" }}>Description</Text>
+          <Text style={{ color: colors.ink, fontSize: 13, fontWeight: "600" }}>Add description</Text>
         </Pressable>}
       {kind === "Beacon" && !templateEditor && !params.planningOptionId && !pendingPublication && (
         <QuickQuest
@@ -2058,7 +2074,29 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
           ))}
       </View>
       <View onLayout={(event) => recordSection("timing", event.nativeEvent.layout.y)} style={{ gap: 8 }}>
-        <Text accessibilityRole="header" style={styles.h2}>Schedule</Text>
+        {templateEditor ? (
+          <>
+            <DurationControl value={durationMinutesForLabel(duration, starts, ends)} onChange={changeDuration} />
+            {!!durationError && <Text accessibilityRole="alert" style={styles.error}>{durationError}</Text>}
+            <Field label="Where? (optional)" value={label} onChangeText={setLabel} maxLength={160} />
+            <CreationSwitch
+              title="Require host approval"
+              value={approval === "Host approval"}
+              onChange={(enabled) => setApproval(enabled ? "Host approval" : "Open joining")}
+            />
+          </>
+        ) : (
+        <>
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 6 }}>
+          <Text accessibilityRole="header" style={styles.h2}>Schedule</Text>
+          {(data.is_demo === true || data.capabilities?.connected_planning === true) && !params.sourcePlanningId && !params.planningOptionId && kind !== "Status" && (
+            <Action compact secondary title="Find time" accessibilityLabel="Let friends choose a time"
+              icon={<CalendarClock size={17} color={colors.green} />} run={async () => {
+                await checkpoint();
+                router.push({ pathname: "/planning/create", params: { kind: "time", sessionId: randomUUID(), beaconDraftToken: draftToken, timezone: creationTimezone } });
+              }} />
+          )}
+        </View>
         <CreationTimingFields
           now={currentTime}
           starts={effectiveStartAt()}
@@ -2080,85 +2118,39 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
           onDateValidity={(field, valid) => setTimingErrors((current) => ({ ...current, [field]: !valid }))}
         />
         {errorFor("timing")}
-      <View style={{ gap: 6 }}>
+        </>
+        )}
+      </View>
+      {!templateEditor && <>
+      <View onLayout={({ nativeEvent }) => recordSection("location", nativeEvent.layout.y)} style={{ gap: 4 }}>
         <View
           style={{
             flexDirection: "row",
             alignItems: "center",
             justifyContent: "space-between",
+            flexWrap: "wrap",
           }}
         >
-          <Text style={styles.label}>LOCATION</Text>
-          <View
-            accessibilityRole="radiogroup"
-            accessibilityLabel="Location type"
-            style={{
-              flexDirection: "row",
-              marginVertical: 6,
-            }}
-          >
-            <View
-              pointerEvents="none"
-              style={{
-                position: "absolute",
-                top: 5,
-                bottom: 5,
-                left: 0,
-                right: 0,
-                borderWidth: 1,
-                borderColor: colors.line,
-                borderRadius: 10,
-              }}
-            />
-            {(["In person", "Online"] as const).map((mode) => (
-              <Pressable
-                key={mode}
-                accessibilityRole="radio"
-                accessibilityLabel={mode}
-                accessibilityState={{ checked: placeType === mode }}
-                aria-checked={placeType === mode}
-                onPress={() => setPlaceType(mode)}
-                style={{
-                  minHeight: 44,
-                  justifyContent: "center",
-                  alignItems: "center",
-                }}
-              >
-                <View
-                  style={{
-                    minHeight: 34,
-                    minWidth: 76,
-                    marginVertical: 5,
-                    paddingHorizontal: 12,
-                    paddingVertical: 6,
-                    alignItems: "center",
-                    justifyContent: "center",
-                    borderRadius: 9,
-                    backgroundColor:
-                      placeType === mode
-                        ? colors.surfaceSelected
-                        : "transparent",
-                  }}
-                >
-                  <Text
-                    style={[
-                      styles.body,
-                      {
-                        fontSize: 13,
-                        fontWeight: placeType === mode ? "600" : "400",
-                      },
-                    ]}
-                  >
-                    {mode}
-                  </Text>
-                </View>
-              </Pressable>
-            ))}
-          </View>
+          <Text accessibilityRole="header" style={styles.h2}>Location</Text>
+          <ChoiceStrip
+            compact
+            label="Location type"
+            choices={([ "In person", "Online" ] as const).map((mode) => ({
+              label: mode,
+              selected: placeType === mode,
+              onPress: () => {
+                if (fieldError?.field === "location") setFieldError(null);
+                setPlaceType(mode);
+              },
+            }))}
+          />
         </View>
         {placeType === "Online" ? (
           <Field
             label="HTTPS meeting link"
+            inputRef={meetingLinkInput}
+            placeholder="https://"
+            autoCorrect={false}
             style={{ minHeight: 44, paddingVertical: 10, borderRadius: 12 }}
             value={url}
             onChangeText={setUrl}
@@ -2205,14 +2197,7 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
             }}
           />
         )}
-        {errorFor("location")}
-      </View>
-        {(data.is_demo === true || data.capabilities?.connected_planning === true) && !params.sourcePlanningId && !params.planningOptionId && !templateEditor && kind !== "Status" && (
-          <Action compact secondary title="Let friends choose a time" icon={<CalendarClock size={17} color={colors.green} />} run={async () => {
-            await checkpoint();
-            router.push({ pathname: "/planning/create", params: { kind: "time", sessionId: randomUUID(), beaconDraftToken: draftToken, timezone: creationTimezone } });
-          }} />
-        )}
+        {!!locationIssue && errorFor("location")}
       </View>
       <View
         onLayout={(event) => {
@@ -2310,23 +2295,23 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
           }
         />
       </View>
+      </>}
       <View style={{ gap: 8 }}>
-        <Text accessibilityRole="header" style={styles.h2}>Make it yours</Text>
         <CreationRowGroup>
           <CreationRow
             title="Beacon tools"
-            icon={<CreationRowIcon icon={Sparkles} />}
+            icon={<CreationRowIcon icon={SlidersHorizontal} />}
             detail={moduleNames.length > 2 ? moduleNames.slice(0, 2).join(" · ") + " +" + (moduleNames.length - 2) : moduleNames.join(" · ") || "Add tools"}
             onPress={() => setToolsOpen(true)}
           />
-          {(aspirations.length > 0 || aspirationIds.length > 0) && <CreationRow
+          {!templateEditor && (aspirations.length > 0 || aspirationIds.length > 0) && <CreationRow
             title="Connect an aspiration"
             icon={<CreationRowIcon icon={Target} />}
             detail={aspirationIds.length ? aspirationIds.length + " selected" : "Optional"}
             onPress={() => { setAspirationQuery(""); setAllAspirations(true); }}
           />}
         </CreationRowGroup>
-        {!!aspirationIds.length && (
+        {!templateEditor && !!aspirationIds.length && (
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
             {aspirations.filter((row) => aspirationIds.includes(row.id)).map((row) => (
               <Button compact secondary key={row.id} title={row.title + " ×"}
@@ -2341,13 +2326,14 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
         title="Configure Beacon tools"
         visible={toolsOpen}
         onClose={() => setToolsOpen(false)}
-        initialFocusLabel={fieldError?.field === "modules" ? "Music link" : undefined}
+        initialFocusLabel={fieldError?.field === "modules" ? "Music URL" : undefined}
         footer={<Button title="Done" onPress={() => setToolsOpen(false)} />}
       >
         {errorFor("modules")}
         <CreationModuleControls
           value={beaconControls}
           onChange={setBeaconControls}
+          template={templateEditor}
           category={category}
           focusMusic={toolsOpen && fieldError?.field === "modules"}
         />
@@ -2394,7 +2380,7 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
           setCategory(value);
           if (idea && !title.trim()) { textEdited.current.title = true; setTitle(idea); }
         }} />
-        <CreationAppearance
+        {!templateEditor && <CreationAppearance
           category={category}
           value={beaconControls}
           mapIcon={mapIcon}
@@ -2409,7 +2395,7 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
             setAppearanceOpen(false);
             router.push(rewardsHref("activity"));
           }}
-        />
+        />}
           {canUseAppearance&&<View style={{gap:8}}><Txt>Additional Beacon styles</Txt>{audience==="squad"&&tierRank(appearanceContext.tier)>tierRank(personalAppearance.tier)&&<Txt muted>Unlocked by {data.squads.find(s=>s.id===audienceId)?.name??"your Squad"}</Txt>}<Chips options={["Standard","Sunrise","Ocean"]} value={premiumAppearance?.style==="sunrise"?"Sunrise":premiumAppearance?.style==="ocean"?"Ocean":"Standard"} onChange={v=>setPremiumAppearance(v==="Standard"&&!premiumAppearance?.layout?null:{...premiumAppearance,style:v.toLowerCase() as ToolSettings["style"]})}/>{appearanceTier==="pro"&&<Chips options={["Standard layout","Preparation","Session"]} value={premiumAppearance?.layout==="preparation"?"Preparation":premiumAppearance?.layout==="session"?"Session":"Standard layout"} onChange={v=>setPremiumAppearance({...premiumAppearance,layout:v==="Preparation"?"preparation":v==="Session"?"session":"standard"})}/>}</View>}
           {!appearanceAllowed&&<Txt muted>Your saved advanced style is preserved. This publication will use the standard appearance.</Txt>}
       </CreationPicker>
@@ -2457,7 +2443,7 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
         }} />
         <ActionRow label="Save as template" onPress={() => { setHeaderMenu(false); setTemplateSaveOpen(true); }} />
       </ContextMenu>
-      <CreationPicker title="Save as template" visible={templateSaveOpen} onClose={() => setTemplateSaveOpen(false)}
+      <CreationPicker title="Save as template" visible={templateSaveOpen && editorFocused} onClose={() => setTemplateSaveOpen(false)}
         footer={<Action title="Save as template" run={async () => {
           if (!checkTiming()) { setTemplateSaveOpen(false); return; }
           await saveTemplate();
@@ -2614,43 +2600,50 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
             subtitle={templateEditor ? "Template preview" : "Unpublished draft"}
             emoji={beaconControls.decoration_emoji}
           />
-          <Txt>
-            {creationScheduleSummary(effectiveStartAt(), resolveActivityEndAt(effectiveStartAt(), duration, ends), creationTimezone, currentTime)}
-          </Txt>
-          <Txt>
-            {placeType === "Online"
-              ? url || "Meeting link required"
-              : label || (pin ? "Pinned location" : "Location required")}
-          </Txt>
-          {!!descriptionWithPrep().trim() && <Txt>{descriptionWithPrep()}</Txt>}
         </View>
-        <View style={{ gap: 4 }}>
-          <Text style={styles.label}>Who can see it</Text>
+        {!title.trim() && <Text style={styles.error}>Give your Beacon a title.</Text>}
+        <ReviewDetail icon={Clock3}>
           <Txt>
-            {audienceName}
-            {audienceId
-              ? ` · ${eligibleDefaultTargets(data, userId ?? "", audience).find((target) => target.id === audienceId)?.name ?? "Selected target"}`
-              : ""}
+            {templateEditor
+              ? durationSummary(durationMinutesForLabel(duration, starts, ends))
+              : creationScheduleSummary(effectiveStartAt(), resolveActivityEndAt(effectiveStartAt(), duration, ends), creationTimezone, currentTime)}
           </Txt>
-        </View>
-        <View style={{ gap: 4 }}>
-          <Text style={styles.label}>Invitations & notifications</Text>
-          <Txt>
-            {inviteeIds.length
-              ? inviteeIds.map(inviteeLabel).join(", ")
-              : "No invitations will be sent."}
-          </Txt>
-          {!!inviteeIds.length && !templateEditor && <Txt muted>Invitations go out when you publish.</Txt>}
-        </View>
-        <View style={{ gap: 4 }}>
-          <Text style={styles.label}>Joining</Text>
+        </ReviewDetail>
+        {(!templateEditor || !!label.trim()) && (
+          <ReviewDetail icon={!templateEditor && placeType === "Online" ? Video : MapPin}>
+            {locationIssue ? <Text style={styles.error}>{locationIssue}</Text> :
+              <Txt>{!templateEditor && placeType === "Online" ? url || "Link to be decided"
+                : label || (pin ? "Pinned location" : "Place to be decided")}</Txt>}
+          </ReviewDetail>
+        )}
+        {!templateEditor && (
+          <ReviewDetail icon={Eye} label="Who can see it">
+            <Txt>
+              {audienceName}
+              {audienceId
+                ? ` · ${eligibleDefaultTargets(data, userId ?? "", audience).find((target) => target.id === audienceId)?.name ?? "Unavailable target"}`
+                : ""}
+            </Txt>
+            {selectedAssociationRow && <Txt muted>{[selectedAssociationRow.name, communityTopics.find(row => row.id === scopedTopic?.id)?.name].filter(Boolean).join(" · ")}</Txt>}
+            {publicListing.enabled && (publicEligible && publicListing.area.trim()
+              ? <Txt>Public preview in {publicListing.area.trim()}</Txt>
+              : <Text style={styles.error}>Review your public listing before publishing.</Text>)}
+          </ReviewDetail>
+        )}
+        <ReviewDetail icon={UsersRound} label="Joining">
           <Txt>
             {approval}
-            {beaconControls.capacity_limit
-              ? ` · ${beaconControls.capacity_limit} spots · ${beaconControls.capacity_policy === "strict" ? "Maximum enforced" : "Advisory"}`
+            {templateEditor ? "" : beaconControls.capacity_limit
+              ? ` · ${beaconControls.capacity_policy === "strict" ? "Limit of" : "Room for about"} ${beaconControls.capacity_limit}`
               : " · No limit"}
           </Txt>
-        </View>
+        </ReviewDetail>
+        {!templateEditor && (
+          <ReviewDetail icon={UserRoundPlus} label="Invitations & notifications">
+            <Txt>{inviteeIds.length ? inviteeIds.map(inviteeLabel).join(", ") : "No invitations will be sent."}</Txt>
+            {!!inviteeIds.length && <Txt muted>Invitations go out when you publish.</Txt>}
+          </ReviewDetail>
+        )}
         {templateEditor || params.planDraftKey || params.planningOptionId || addTo === "Plan" || addTo === "Vote / Draw" ? (
           <View style={{ gap: 4 }}>
             <Text style={styles.label}>{primaryAction}</Text>
@@ -2661,7 +2654,8 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
               : decision?.title || decisionTitle || "Proposed option"}</Txt>
           </View>
         ) : null}
-        {!!moduleNames.length && <Txt muted>{moduleNames.join(" · ")}</Txt>}
+        {!!moduleNames.length && <ReviewDetail icon={SlidersHorizontal} label="Beacon tools"><Txt>{moduleNames.join(" · ")}</Txt></ReviewDetail>}
+        {!!descriptionWithPrep().trim() && <ReviewDetail icon={AlignLeft} label="Details"><Txt>{descriptionWithPrep()}</Txt></ReviewDetail>}
       </CreationPicker>
       <ConfirmDialog
         title="Invite more than 50 people?"

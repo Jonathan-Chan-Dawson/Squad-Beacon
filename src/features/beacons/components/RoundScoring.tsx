@@ -30,10 +30,9 @@ export function RoundScoring({ activity }: { activity: Activity }) {
       {manager && (
         <PremiumFeatureHint feature="score_rounds" activity={activity} />
       )}
-      <Txt muted>
-        Round scores contribute to the team totals. Totals also include regular
-        score adjustments.
-      </Txt>
+      {!!names.length && (
+        <Txt muted>Round points also count toward the team total.</Txt>
+      )}
       {!!names.length && (
         <Chips
           options={names}
@@ -58,11 +57,13 @@ export function RoundScoring({ activity }: { activity: Activity }) {
                   style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}
                 >
                   {[
-                    -1,
-                    1,
-                    ...(config?.settings.score_steps ?? [])
-                      .map((s) => s.points)
-                      .filter((n) => n !== 1),
+                    ...new Set([
+                      -1,
+                      1,
+                      ...(config?.settings.score_steps ?? [])
+                        .map((s) => s.points)
+                        .filter((n) => n !== 1),
+                    ]),
                   ].map((delta) => (
                     <Action
                       key={delta}
@@ -70,7 +71,7 @@ export function RoundScoring({ activity }: { activity: Activity }) {
                       secondary
                       title={`${delta > 0 ? "+" : ""}${delta}`}
                       accessibilityLabel={`${delta > 0 ? "+" : ""}${delta} round points for ${team.name}`}
-                      disabled={delta < 0 && !r?.score}
+                      disabled={delta < 0 && (r?.score ?? 0) < Math.abs(delta)}
                       run={() =>
                         act("record_round_score", {
                           team_id: team.id,
@@ -86,18 +87,21 @@ export function RoundScoring({ activity }: { activity: Activity }) {
             </View>
           );
         })}
-      <PlanningDisclosure
-        title="Round results"
-        summary="Saved breakdown across rounds"
-      >
-        {history.map((r) => (
-          <Txt key={`${r.team_id}.${r.round_name}`}>
-            {r.round_name} ·{" "}
-            {data.beacon_teams.find((t) => t.id === r.team_id)?.name ?? "Team"}{" "}
-            · {r.score}
-          </Txt>
-        ))}
-      </PlanningDisclosure>
+      {!!history.length && (
+        <PlanningDisclosure
+          title="Round results"
+          summary="Saved breakdown across rounds"
+        >
+          {history.map((r) => (
+            <Txt key={`${r.team_id}.${r.round_name}`}>
+              {r.round_name} ·{" "}
+              {data.beacon_teams.find((t) => t.id === r.team_id)?.name ??
+                "Team"}{" "}
+              · {r.score}
+            </Txt>
+          ))}
+        </PlanningDisclosure>
+      )}
       {pro && manager && (
         <Button
           secondary
@@ -131,6 +135,7 @@ function RoundSetup({
   );
   return (
     <View style={{ gap: 8 }}>
+      <Txt muted>Use up to 12 different names, 60 characters each.</Txt>
       <Field
         label="Scoring rounds · one per line"
         multiline
@@ -141,6 +146,18 @@ function RoundSetup({
       <Action
         title="Save scoring rounds"
         run={async () => {
+          const rounds = names
+            .split("\n")
+            .map((n) => n.trim())
+            .filter(Boolean);
+          if (rounds.length > 12 || rounds.some((n) => n.length > 60))
+            throw Error(
+              "Use up to 12 rounds with names of 60 characters or less.",
+            );
+          if (
+            new Set(rounds.map((n) => n.toLowerCase())).size !== rounds.length
+          )
+            throw Error("Give each round a different name.");
           await act("save_tool_config", {
             activity_id: activity.id,
             kind: "teams",
@@ -149,10 +166,7 @@ function RoundSetup({
                 team_names: [],
                 score_steps: [{ label: "Point", points: 1 }],
               }),
-              round_names: names
-                .split("\n")
-                .map((n) => n.trim())
-                .filter(Boolean),
+              round_names: rounds,
             },
             revision: c?.revision ?? -1,
           });

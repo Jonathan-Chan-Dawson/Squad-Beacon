@@ -211,6 +211,8 @@ test("round scoring and a consented timeline recap use the existing tools", asyn
   await page
     .getByRole("button", { name: "Create album or recap", exact: true })
     .click();
+  const albumTitle = page.getByLabel("Album title", {exact:true});
+  await albumTitle.fill("Study day");
   await page.getByRole("button", { name: "Afterglow", exact: true }).click();
   await page
     .getByRole("button", { name: "Recap layout: Timeline", exact: true })
@@ -222,6 +224,10 @@ test("round scoring and a consented timeline recap use the existing tools", asyn
     .getByLabel("Introduction · optional", { exact: true })
     .fill("We reviewed the material together and planned our next session.");
   await page.getByRole("button", { name: /^Credit / }).click();
+  await page.getByRole("button", { name: "Album", exact: true }).click();
+  await expect(albumTitle).toHaveValue("Study day");
+  await page.getByRole("button", { name: "Afterglow", exact: true }).click();
+  await expect(page.getByLabel("Recap title", {exact:true})).toHaveValue("Study highlights");
   await page.getByRole("button", { name: "Save recap", exact: true }).click();
   await expect(
     page.getByText("Study highlights", { exact: true }),

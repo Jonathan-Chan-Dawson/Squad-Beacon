@@ -1,14 +1,15 @@
+import { startDemoFromEntry } from "./demoEntry";
 import { makeDemo } from "../../src/shared/demo";
 import { expect, test, type Page } from "@playwright/test";
 
 async function demo(page: Page) {
-  await page.goto("/");
-  await page.getByRole("button", { name: /Explore the demo/ }).click();
+  await page.goto("/auth/sign-in");
+  await startDemoFromEntry(page);
 }
 
 async function detail(page: Page, id: string) {
   await page.goto(`/activity/${id}`);
-  await page.getByRole("button", { name: /Explore the demo/ }).click();
+  await startDemoFromEntry(page);
   await expect(page.getByTestId("activity-detail-hero")).toBeVisible();
 }
 
@@ -104,8 +105,9 @@ test("disabled modules preserve authorized shared history", async ({
 });
 
 test("Map admission uses Join, Going and explicit Leave", async ({ page }) => {
-  await page.goto("/browse-beacons");
-  await page.getByRole("button", { name: /Explore the demo/ }).click();
+  await demo(page);
+  await page.getByRole("tab", { name: "Beacons", exact: true }).last().click();
+  await page.getByRole("button", { name: "Explore all Beacons", exact: true }).click();
   await page
     .getByTestId("browse-beacons-search")
     .fill(makeDemo().activities.find((a) => a.id === "a1")!.title);
@@ -117,7 +119,10 @@ test("Map admission uses Join, Going and explicit Leave", async ({ page }) => {
   const imIn = preview.getByRole("button", { name: "Join", exact: true });
   await expect(imIn).toBeVisible();
   await imIn.click();
-  const imOut = preview.getByRole("button", { name: "Going ✓", exact: true });
+  // The compact preview shows attendance after a join. RSVP changes live in Overview.
+  await expect(preview.getByRole("button", {name:"See overview"})).toContainText("Going");
+  await preview.getByRole("button", { name: "Open Beacon", exact: true }).click();
+  const imOut = page.getByRole("button", { name: "Going ✓", exact: true });
   await expect(imOut).toBeVisible();
   await imOut.click();
   await page
@@ -128,6 +133,8 @@ test("Map admission uses Join, Going and explicit Leave", async ({ page }) => {
     .getByRole("dialog", { name: "Leave Beacon?", exact: true })
     .getByRole("button", { name: "Leave Beacon", exact: true })
     .click();
+  await expect(page.getByRole("button", {name:"Join",exact:true})).toBeVisible();
+  await page.goBack();
   await expect(
     preview.getByRole("button", { name: "Join", exact: true }),
   ).toBeVisible();

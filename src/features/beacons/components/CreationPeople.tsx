@@ -221,7 +221,8 @@ export function CreationPeople({
   panel: CreationPeoplePanel;
   onPanel: (value: CreationPeoplePanel) => void;
 }) {
-  const { styles, tokens } = useTheme();
+  const { styles, tokens, semanticColors } = useTheme();
+  const divider = <View style={{ height: 1, marginLeft: 48, marginRight: 12, backgroundColor: semanticColors.border }} />;
   const [query, setQuery] = useState("");
   const [communityKind, setCommunityKind] = useState("all");
   const toggle = (value: CreationPeoplePanel) =>
@@ -278,10 +279,9 @@ export function CreationPeople({
             <Txt muted>{notice}</Txt>
           </View>
         ) : null}
-        <View style={{ gap: tokens.space.xxs, paddingHorizontal: 12, paddingVertical: 10 }}>
-          <Text style={[styles.body, { fontWeight: "600", fontSize: 14 }]}>Invite friends</Text>
-          {invitations}
-        </View>
+        {invitations && divider}
+        {invitations}
+        {divider}
         <CreationRow
           title="Community"
           icon={
@@ -293,6 +293,7 @@ export function CreationPeople({
           onPress={() => toggle("community")}
         />
         {communityDetails ? <View style={{ paddingHorizontal: 12 }}>{communityDetails}</View> : null}
+        {divider}
         <CreationDisclosure
           title="Joining"
           icon={<CreationRowIcon icon={UsersRound} />}
@@ -314,6 +315,7 @@ export function CreationPeople({
             inputRef={capacityRef}
           />
         </CreationDisclosure>
+        {listing && divider}
         {listing}
       </CreationRowGroup>
       {review}

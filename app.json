@@ -1,6 +1,8 @@
 {
   "expo": {
     "name": "Squad-Beacon",
+    "owner": "organization-j",
+    "description": "Make plans and see who’s free to join. Made by Organization J.",
     "slug": "Squad-Beacon",
     "version": "1.0.0",
     "orientation": "portrait",

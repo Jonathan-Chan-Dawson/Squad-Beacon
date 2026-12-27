@@ -15,7 +15,9 @@ export const scenarios = {
   populated: "Populated demo",
 } as const;
 export type DemoScenario = keyof typeof scenarios;
-export const scenarioTime = Date.parse("2026-10-26T18:00:00Z");
+// Keep every scenario in this session on the same clock without expiring the fixtures.
+export const scenarioTime = Date.now();
+const tomorrow = scenarioTime + 24 * 60 * 60_000;
 export function makeScenario(name: DemoScenario): {
   data: Data;
   progress: OnboardingKey[];
@@ -68,7 +70,7 @@ export function makeScenario(name: DemoScenario): {
         body: "A small plan with a friend.",
         audience: "friends",
         audience_id: null,
-        deadline_at: new Date(scenarioTime + 365 * 86400000).toISOString(),
+        deadline_at: new Date(tomorrow).toISOString(),
         status: "open",
         payload: null,
         winner_proposal_id: null,
@@ -83,8 +85,8 @@ export function makeScenario(name: DemoScenario): {
       description: "A small outing.",
       category: "Social" as const,
       mode: "squad" as const,
-      starts_at: new Date(scenarioTime + 365 * 86400000).toISOString(),
-      ends_at: new Date(scenarioTime + 365 * 86400000 + 3600000).toISOString(),
+      starts_at: new Date(tomorrow).toISOString(),
+      ends_at: new Date(tomorrow + 3600000).toISOString(),
       timezone: "America/Chicago",
       approval_required: false,
       audience: "friends" as const,
@@ -121,8 +123,8 @@ export function makeScenario(name: DemoScenario): {
       mode: "squad",
       audience: "friends",
       audience_id: null,
-      starts_at: new Date(scenarioTime + 365 * 86400000).toISOString(),
-      ends_at: new Date(scenarioTime + 365 * 86400000 + 3600000).toISOString(),
+      starts_at: new Date(tomorrow).toISOString(),
+      ends_at: new Date(tomorrow + 3600000).toISOString(),
       timezone: "America/Chicago",
       approval_required: false,
       status: "scheduled",

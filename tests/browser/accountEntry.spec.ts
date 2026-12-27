@@ -57,6 +57,18 @@ test("a small phone shows one welcome and one empty schedule after dismissal", a
   await expect(page).toHaveURL(/\/browse-beacons/);
 });
 
+test("the welcome stops suggesting a first plan after a confirmed Beacon", async ({ page }) => {
+  await mockOnboardingAccount(page, {
+    progress: new Set(["entry.eligible.v1", "welcome.seen.v1", "success.firstBeacon.v1"]),
+  });
+  await page.goto("/activities");
+  const intro = page.getByTestId("onboarding-welcome");
+  await expect(intro).toContainText("Your next plan");
+  await expect(intro).not.toContainText("Your first plan");
+  await intro.getByRole("button", { name: "Dismiss welcome" }).click();
+  await expect(intro).toHaveCount(0);
+});
+
 test("new signed-out account signs in, completes only required setup and enters directly", async ({
   page,
 }) => {
@@ -73,7 +85,14 @@ test("new signed-out account signs in, completes only required setup and enters 
     page.getByText("What should friends call you?"),
   ).toBeVisible();
   expect(account.reads).toBe(0);
-  await basics(page);
+  const name = page.getByLabel("Your name", { exact: true });
+  const handle = page.getByLabel("Username", { exact: true });
+  await name.fill("New Person");
+  await name.press("Enter");
+  await expect(handle).toBeFocused();
+  await handle.fill("@New_Person");
+  await expect(handle).toHaveValue("new_person");
+  await chooseBirthday(page, "2000-01-31");
   await page
     .getByRole("button", { name: "Enter Squad Beacon", exact: true })
     .click();
@@ -86,6 +105,7 @@ test("new signed-out account signs in, completes only required setup and enters 
   ).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   expect(account.actions.filter((a) => a.action === "onboard")).toHaveLength(1);
+  expect(account.snapshot.profiles[0].username).toBe("new_person");
   expect(account.snapshot.profiles[0].onboarding_survey_status).toBe("pending");
 });
 
@@ -417,13 +437,18 @@ test("authentication modes clear errors and password reset uses neutral confirma
   await page
     .getByLabel("Email", { exact: true })
     .fill("fixture@example.invalid");
-  await page.getByLabel("Password", { exact: true }).fill("short");
+  await page.getByLabel("Email", { exact: true }).press("Enter");
+  const password = page.getByLabel("Password", { exact: true });
+  await expect(password).toBeFocused();
+  await password.fill("short");
   await page
     .getByRole("button", { name: "Create account", exact: true })
     .last()
     .click();
   await expect(page.getByRole("alert")).toContainText("10 characters");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(password).toHaveValue("");
+  await expect(page.getByLabel("Email", { exact: true })).toHaveValue("fixture@example.invalid");
   await page
     .getByRole("button", { name: "Forgot password?", exact: true })
     .click();
@@ -433,6 +458,13 @@ test("authentication modes clear errors and password reset uses neutral confirma
     .getByRole("button", { name: "Send reset link", exact: true })
     .click();
   await expect(page.getByText(/If an account uses this email/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Send reset link", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Send a new reset link" })).toBeVisible();
+  await expect(page.getByText("fixture@example.invalid")).toBeVisible();
+  await page.getByRole("button", { name: "Use a different email" }).click();
+  await expect(page.getByText(/If an account uses this email/)).toHaveCount(0);
+  await expect(page.getByLabel("Email", { exact: true })).toHaveValue("");
+  await expect(page.getByRole("button", { name: "Send reset link" })).toBeVisible();
 });
 
 test("verified link without a session offers sign-in rather than claiming entry", async ({

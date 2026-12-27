@@ -1,4 +1,4 @@
-import { Clock3, MapPin, Navigation, RotateCcw } from "lucide-react-native";
+import { Check, Clock3, LogIn, MapPin, Navigation, RotateCcw } from "lucide-react-native";
 import React, { useRef, useState, type ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 import type { Activity } from "@/src/shared/types";
@@ -14,12 +14,19 @@ const states = [
   ["present", "I’m here"],
 ] as const;
 type ArrivalState = (typeof states)[number][0];
+const onlineStates = [
+  ["none", "Not connected yet"],
+  ["arriving", "Joining soon"],
+  ["present", "I’m online"],
+] as const;
 
 export function AttendanceControls({
   activity,
+  online = false,
   locationPreview,
 }: {
   activity: Activity;
+  online?: boolean;
   locationPreview?: ReactNode;
 }) {
   const { data, userId, act, getViewerEpoch } = useBeacon();
@@ -35,17 +42,21 @@ export function AttendanceControls({
   const currentState = current?.state ?? "none";
   const readOnly =
     activity.status === "completed" || activity.status === "cancelled";
-  const available = states.filter(([state]) =>
+  const options = online ? onlineStates : states;
+  const available = options.filter(([state]) =>
     canSetArrivalState(data, activity, userId, userId, state, now),
   );
   if ((readOnly && !current) || (!readOnly && !available.length)) return null;
   const currentLabel =
-    states.find(([state]) => state === currentState)?.[1] ?? "Not on my way";
+    options.find(([state]) => state === currentState)?.[1] ?? options[0][1];
+  const arrivingIcon = online ? LogIn : Navigation;
+  const presentIcon = online ? Check : MapPin;
+  const resetLabel = online ? "Reset status" : "Reset arrival";
   const StatusIcon =
     currentState === "arriving"
-      ? Navigation
+      ? arrivingIcon
       : currentState === "present"
-        ? MapPin
+        ? presentIcon
         : Clock3;
 
   async function update(state: ArrivalState) {
@@ -82,13 +93,13 @@ export function AttendanceControls({
             <View style={[styles.row, { gap: 7 }]}>
               <StatusIcon size={18} color={colors.green} aria-hidden />
               <Text style={[styles.body, { fontWeight: "600", flexShrink: 1 }]}>
-                Your arrival
+                {online ? "Your meeting status" : "Your arrival"}
               </Text>
             </View>
             <Text accessibilityLiveRegion="polite" style={styles.muted}>
               {currentLabel}
             </Text>
-            {readOnly && <Text style={styles.label}>Saved arrival</Text>}
+            {readOnly && <Text style={styles.label}>{online ? "Saved status" : "Saved arrival"}</Text>}
           </View>
         </View>
         {!readOnly && (
@@ -97,7 +108,7 @@ export function AttendanceControls({
               {available
                 .filter(([state]) => state !== "none")
                 .map(([state, label]) => {
-                  const Icon = state === "arriving" ? Navigation : MapPin;
+                  const Icon = state === "arriving" ? arrivingIcon : presentIcon;
                   const selected = state === currentState;
                   return (
                     <Pressable
@@ -148,7 +159,7 @@ export function AttendanceControls({
               available.some(([state]) => state === "none") && (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Reset arrival"
+                  accessibilityLabel={resetLabel}
                   disabled={busy}
                   onPress={() => void update("none")}
                   style={[
@@ -161,7 +172,7 @@ export function AttendanceControls({
                     color={colors.muted}
                     aria-hidden
                   />
-                  <Text style={styles.label}>Reset arrival</Text>
+                  <Text style={styles.label}>{resetLabel}</Text>
                 </Pressable>
               )}
           </>

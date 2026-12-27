@@ -2,8 +2,9 @@ import { ConfirmDialog } from "@/src/shared/Dialogs";
 import { useBeacon } from "@/src/shared/store";
 import { Button, Sheet, Txt, useTheme } from "@/src/shared/ui";
 import { router, useFocusEffect } from "expo-router";
+import { FilePenLine, Trash2 } from "lucide-react-native";
 import { useCallback, useRef, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import {
   discardCreationDraft,
   listCreationDraftSummaries,
@@ -62,19 +63,16 @@ export function CreationSavedDrafts({ savedToken }: { savedToken?: string }) {
     }
     router.push({ pathname: "/create", params: { resumeDraft: row.token } });
   }
-  function pill(row: CreationDraftSummary, full = false) {
+  if (!rows.length && !notice && !savedToken) return null;
+  function draftRow(row: CreationDraftSummary) {
     return (
       <View
         key={row.token}
         style={{
           flexDirection: "row",
           alignItems: "center",
-          width: full ? "100%" : undefined,
-          maxWidth: full ? undefined : 200,
-          flexShrink: 0,
-          borderRadius: full ? 20 : 16,
-          borderWidth: full ? 1 : 0.5,
-          borderColor: colors.line,
+          borderBottomWidth: 1,
+          borderBottomColor: colors.line,
         }}
       >
         <Pressable
@@ -82,32 +80,31 @@ export function CreationSavedDrafts({ savedToken }: { savedToken?: string }) {
           accessibilityLabel={`${row.status === "recovery" ? "Resume recovery" : row.status === "unavailable" ? "Retry loading" : "Resume draft"}: ${row.title}`}
           onPress={() => resume(row)}
           style={{
-            flexGrow: full ? 1 : 0,
-            flexShrink: 1,
-            minWidth: full ? 0 : 44,
-            minHeight: full ? 48 : 44,
-            justifyContent: "center",
-            paddingLeft: full ? 12 : 8,
-            paddingRight: full ? 0 : 8,
-            paddingVertical: full ? 6 : 2,
+            flex: 1,
+            minWidth: 0,
+            minHeight: 48,
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 10,
+            paddingVertical: 6,
           }}
         >
-          <Text
-            numberOfLines={1}
-            style={[
-              styles.body,
-              { fontSize: full ? 13 : 12, fontWeight: full ? "600" : "500" },
-            ]}
-          >
-            ✎ {row.title}
-          </Text>
-          {row.status !== "draft" ? (
-            <Text style={[styles.muted, { fontSize: 11 }]}>
-              {row.status === "recovery"
-                ? "Recovery required"
-                : "Unavailable · Retry"}
+          <FilePenLine size={17} color={colors.green} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text
+              numberOfLines={2}
+              style={[styles.body, { fontSize: 14, fontWeight: "600" }]}
+            >
+              {row.title}
             </Text>
-          ) : null}
+            {row.status !== "draft" ? (
+              <Text style={styles.muted}>
+                {row.status === "recovery"
+                  ? "Recovery required"
+                  : "Unavailable · Retry"}
+              </Text>
+            ) : null}
+          </View>
         </Pressable>
         {row.status === "draft" ? (
           <Pressable
@@ -120,12 +117,12 @@ export function CreationSavedDrafts({ savedToken }: { savedToken?: string }) {
             style={{
               minWidth: 44,
               flexShrink: 0,
-              minHeight: full ? 48 : 44,
+              minHeight: 44,
               alignItems: "center",
               justifyContent: "center",
             }}
           >
-            <Text style={styles.muted}>×</Text>
+            <Trash2 size={17} color={colors.muted} />
           </Pressable>
         ) : (
           <View style={{ width: 12 }} />
@@ -174,17 +171,7 @@ export function CreationSavedDrafts({ savedToken }: { savedToken?: string }) {
               </Pressable>
             ) : null}
           </View>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{
-              gap: 6,
-              paddingVertical: 2,
-              paddingHorizontal: 2,
-            }}
-          >
-            {rows.slice(0, 3).map((row) => pill(row))}
-          </ScrollView>
+          <View>{rows.slice(0, 3).map(draftRow)}</View>
         </>
       ) : null}
       <Sheet
@@ -193,7 +180,7 @@ export function CreationSavedDrafts({ savedToken }: { savedToken?: string }) {
         onClose={() => setAll(false)}
         footer={<Button title="Done" onPress={() => setAll(false)} />}
       >
-        {rows.map((row) => pill(row, true))}
+        {rows.map(draftRow)}
       </Sheet>
       <ConfirmDialog
         title="Delete saved draft?"
@@ -211,16 +198,13 @@ export function CreationSavedDrafts({ savedToken }: { savedToken?: string }) {
           setRemoving(null);
           await load();
         }}
-        confirmLabel={"Delete draft"}
-        cancelLabel={"Cancel"}
+        confirmLabel="Delete draft"
+        cancelLabel="Keep draft"
         closeOnConfirm={false}
         destructive
       >
-        <Txt>Delete “{removing?.row.title}” from this device?</Txt>
-        <Txt muted>
-          This removes only this saved draft. It does not affect templates or
-          published Beacons.
-        </Txt>
+        <Txt>“{removing?.row.title}” will be removed from this device.</Txt>
+        <Txt muted>Templates and published Beacons stay as they are.</Txt>
       </ConfirmDialog>
     </View>
   );

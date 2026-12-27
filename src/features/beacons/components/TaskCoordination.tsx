@@ -34,34 +34,48 @@ export function TaskCoordination({
     activity,
   ).available;
   if (!plus && !item.prerequisite_id && item.priority !== "high") return null;
+  const search = query.trim().toLowerCase();
+  const earlierTasks = pro
+    ? tasks.filter(
+        (t) => t.id !== item.id && t.text.toLowerCase().includes(search),
+      )
+    : [];
   return (
     <PlanningDisclosure
       title="Priority & order"
       summary={
-        item.priority === "high"
+        priority === "high"
           ? "High priority"
-          : "Optional task coordination"
+          : prerequisite
+            ? "Wait for an earlier task"
+            : "Normal priority"
       }
     >
-      <Chips
-        options={["Normal", "High"] as const}
-        value={priority === "high" ? "High" : "Normal"}
-        onChange={(value) => setPriority(value === "High" ? "high" : "normal")}
-        accessibilityPrefix="Task priority"
-      />
-      {(pro || prerequisite) && (
+      {(plus || item.priority === "high") && (
+        <Chips
+          options={["Normal", "High"] as const}
+          value={priority === "high" ? "High" : "Normal"}
+          onChange={(value) =>
+            setPriority(value === "High" ? "high" : "normal")
+          }
+          accessibilityPrefix="Task priority"
+        />
+      )}
+      {((pro && tasks.length > 1) || prerequisite) && (
         <View style={{ gap: 6 }}>
           <Txt muted>
             Do this after:{" "}
             {tasks.find((t) => t.id === prerequisite)?.text ??
               (prerequisite ? "Load the prerequisite task to view it" : "None")}
           </Txt>
-          <Button
-            secondary
-            title="No earlier task"
-            onPress={() => setPrerequisite(null)}
-          />
-          {pro && (
+          {!!prerequisite && (
+            <Button
+              secondary
+              title="Remove earlier task"
+              onPress={() => setPrerequisite(null)}
+            />
+          )}
+          {pro && (tasks.length > 6 || !!query) && (
             <Field
               label="Find an earlier task"
               value={query}
@@ -71,23 +85,18 @@ export function TaskCoordination({
               }}
             />
           )}
-          {pro &&
-            tasks
-              .filter(
-                (t) =>
-                  t.id !== item.id &&
-                  t.text.toLowerCase().includes(query.toLowerCase()),
-              )
-              .slice(0, limit)
-              .map((t) => (
-                <Button
-                  key={t.id}
-                  secondary
-                  title={`${t.id === prerequisite ? "Selected: " : "After "}${t.text}`}
-                  onPress={() => setPrerequisite(t.id)}
-                />
-              ))}
-          {pro && tasks.length > limit && (
+          {pro && search && !earlierTasks.length && (
+            <Txt muted>No matching tasks.</Txt>
+          )}
+          {earlierTasks.slice(0, limit).map((t) => (
+            <Button
+              key={t.id}
+              secondary
+              title={`${t.id === prerequisite ? "Selected: " : "After "}${t.text}`}
+              onPress={() => setPrerequisite(t.id)}
+            />
+          ))}
+          {earlierTasks.length > limit && (
             <Button
               secondary
               title="Show more earlier tasks"

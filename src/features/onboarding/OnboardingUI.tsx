@@ -13,6 +13,8 @@ import { useOnboarding } from "./runtime";
 import type { OnboardingKey } from "./progress";
 
 function WelcomeCard({ onDismiss }: { onDismiss(): void }) {
+  const { keys } = useOnboarding();
+  const hasHosted = keys.has("success.firstBeacon.v1") || keys.has("success.firstCompletion.v1");
   return (
     <View style={{ backgroundColor: "#192247", overflow: "hidden", borderRadius: 16, paddingHorizontal: 14, paddingTop: 6, paddingBottom: 12, gap: 7 }}>
       <View pointerEvents="none" aria-hidden style={{ position: "absolute", right: -16, top: -36, width: 160, height: 160, alignItems: "center", justifyContent: "center" }}>
@@ -25,14 +27,18 @@ function WelcomeCard({ onDismiss }: { onDismiss(): void }) {
       </View>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
         <BeaconMark size={28} />
-        <Text accessibilityRole="header" style={{ flex: 1, color: "white", fontSize: 19, lineHeight: 24, fontWeight: "700" }}>Your first plan</Text>
+        <Text accessibilityRole="header" style={{ flex: 1, color: "white", fontSize: 19, lineHeight: 24, fontWeight: "700" }}>
+          {hasHosted ? "Your next plan" : "Your first plan"}
+        </Text>
         <Pressable accessibilityRole="button" accessibilityLabel="Dismiss welcome" onPress={onDismiss}
           style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center", marginRight: -8 }}>
           <X size={19} color="#DDE6FF" />
         </Pressable>
       </View>
       <Text style={{ fontSize: 14, lineHeight: 20, color: "#DAE3FA" }}>
-        Add friends below. Send a Ping to see who’s in, then turn it into a Beacon.
+        {hasHosted
+          ? "Find a Beacon to join, or tap + to host another."
+          : "Join a public Beacon or tap + to invite friends to your own."}
       </Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
         <Pressable accessibilityRole="button" accessibilityLabel="Explore Beacons" onPress={() => router.push("/browse-beacons")}

@@ -1348,8 +1348,7 @@ export function BeaconTools({
                           60 *
                           (1 - remaining / Math.max(1, timer.durationSeconds))
                         }
-                        rotation={-90}
-                        origin="72,72"
+                        transform="rotate(-90 72 72)"
                       />
                     </Svg>
                     <Text

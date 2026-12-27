@@ -21,7 +21,7 @@ export function DemoTierSelector() {
     <View style={{ gap: 10 }}>
       <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
         <FlaskConical size={17} color={colors.primary} />
-        <Txt>Simulated entitlement</Txt>
+        <Txt>Try a plan in the demo</Txt>
       </View>
       <SegmentedControl
         shape="panel"
@@ -39,9 +39,7 @@ export function DemoTierSelector() {
         }
       />
       <DemoSquadBoostSelector />
-      <Txt muted>
-        Demo only. No subscription, billing, or real-account permissions change.
-      </Txt>
+      <Txt muted>This only changes your demo session.</Txt>
     </View>
   );
 }
@@ -88,7 +86,7 @@ export function PremiumPreview({
         </Txt>
       )}
       {!data.is_demo && !data.capabilities?.premium && (
-        <Txt muted>Premium enforcement awaits a backend update.</Txt>
+        <Txt muted>We can’t check your plan right now.</Txt>
       )}
     </View>
   );

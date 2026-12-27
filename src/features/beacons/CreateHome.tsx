@@ -11,7 +11,7 @@ import React, { useCallback, useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { router, useFocusEffect, useLocalSearchParams, type Href } from "expo-router";
 import {
-  ChevronDown, ChevronUp, Plus, Search, X, Route, NotebookPen, Shuffle, Pencil, Sparkles,
+  ArrowRight, ChevronDown, ChevronUp, Plus, Search, X, Route, NotebookPen, Shuffle, Pencil, Sparkles,
   CupSoda, Footprints, BookOpenText, ShoppingCart, MessagesSquare, Utensils, Bike, GraduationCap, ShoppingBag, MapPinned, Mountain, Joystick,
   Paintbrush, Laptop, HeartPulse, Luggage, Handshake, Cake, Headphones, Aperture, Bus, House,
 } from "lucide-react-native";
@@ -117,9 +117,17 @@ function TemplateChoice({
               • {prompt}
             </Text>
           ))}
-          <Text style={{ color: colors.textSecondary, ...tokens.type.caption }}>
-            Tap the template name to use it.
-          </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={"Use template " + (title ?? item.title)}
+            onPress={onApply}
+            style={({ pressed }) => ({
+              minHeight: 44, alignItems: "center", flexDirection: "row", gap: 6, opacity: pressed ? 0.6 : 1,
+            })}
+          >
+            <Text style={{ ...tokens.type.secondary, fontWeight: "600", color: colors.accent }}>Use this template</Text>
+            <ArrowRight size={16} color={colors.accent} />
+          </Pressable>
         </View>
       )}
     </View>
@@ -316,6 +324,7 @@ export function CreateHome({
   };
   const savedCard = (item: (typeof own)[number]) => (
     <TemplateChoice
+      key={item.id}
       item={{
         ...item,
         suggestedTools: (
@@ -365,7 +374,7 @@ export function CreateHome({
       borderRadius: 12, backgroundColor: design.colors.surface, borderColor: colors.line, borderWidth: 1 }}>
       <Search size={17} color={colors.muted} />
       <TextInput accessibilityLabel={browser ? "Search" : "Search activities or templates"}
-        placeholder="Search activities or templates" placeholderTextColor={colors.muted}
+        placeholder="Search templates" placeholderTextColor={colors.muted}
         value={query} onChangeText={setQuery} returnKeyType="search"
         style={{ flex: 1, minHeight: 44, fontSize: 14, color: design.colors.textPrimary }} />
       {!!query && <IconButton label="Clear search" onPress={() => setQuery("")}><X size={18} color={colors.muted} /></IconButton>}
@@ -400,7 +409,7 @@ export function CreateHome({
             ? "My Templates"
             : (family?.title ?? "Beacon Templates")
         }
-        eyebrow="START WITH AN IDEA"
+        eyebrow=""
         compactHeader
         create={false}
         scrollStateKey={source + (family?.id ?? "")}
@@ -451,7 +460,7 @@ export function CreateHome({
                 }}
               />
             )}
-            <Button
+            {userId && <Button
               secondary
               title="Create Blank Template"
               onPress={() => {
@@ -465,7 +474,7 @@ export function CreateHome({
                   },
                 });
               }}
-            />
+            />}
           </>
         ) : family ? (
           <>
@@ -563,25 +572,13 @@ export function CreateHome({
           ))}
         </View>
       </View>
-      {selectedFriends.length ||
-      context.statusSourceId ||
-      context.planId ||
-      context.threadId ||
-      context.placeLabel ? (
-        <Txt muted>
-          {selectedFriends.length
-            ? `${selectedFriends.length} friends selected · `
-            : ""}
-          {context.placeLabel ||
-            (context.planId
-              ? "Adding to a Plan"
-              : context.threadId
-                ? "Council proposal"
-                : context.statusSourceId
-                  ? "From your activity note"
-                  : "")}
-        </Txt>
-      ) : null}
+      {(selectedFriends.length > 0 || context.statusSourceId || context.planId || context.threadId || context.placeLabel) && (
+        <Txt muted>{[
+          selectedFriends.length ? `${selectedFriends.length} ${selectedFriends.length === 1 ? "friend" : "friends"} selected` : "",
+          context.placeLabel,
+          context.planId ? "Adding to a Plan" : context.threadId ? "Council proposal" : context.statusSourceId ? "From your activity note" : "",
+        ].filter(Boolean).join(" · ")}</Txt>
+      )}
       {!!contextError && (
         <Text accessibilityRole="alert" style={styles.error}>
           {contextError}
@@ -607,7 +604,7 @@ export function CreateHome({
       {search}
       {query.trim() ? (
         <>
-          {section("SEARCH RESULTS", appResults.map(recipeCard))}
+          {!!appResults.length && section("SEARCH RESULTS", appResults.map(recipeCard))}
           {!!savedResults.length &&
             section("MY TEMPLATES", savedResults.map(savedCard))}
           {!appResults.length && !savedResults.length ? (
@@ -633,13 +630,14 @@ export function CreateHome({
               accessibilityRole="button"
               accessibilityLabel="See All Templates"
               onPress={() => openBrowser()}
-              style={{ minHeight: 44, justifyContent: "center" }}
+              style={{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: 3 }}
             >
               <Text
-                style={{ color: colors.green, fontSize: 12, fontWeight: "600" }}
+                style={{ color: colors.green, fontSize: 13, fontWeight: "600" }}
               >
                 See all templates
               </Text>
+              <RowChevron color={colors.green} />
             </Pressable>
           </View>
           <View testID="creation-starters">

@@ -99,10 +99,16 @@ test("real discovery and response components handle all ten scenarios", async ({
         }),
       ).toBeVisible();
     }
-    if (name === "invitation" || name === "responses")
+    if (name === "responses")
       await expect(
-        page.getByRole("button", { name: "View invitations & responses" }),
+        page.getByRole("button", { name: /^Responses & Invitations, [1-9]\d* pending$/ }),
       ).toBeVisible();
+    if (name === "invitation") {
+      // Friend requests belong to Profile. The Beacons inbox counts plans only.
+      await expect(page.getByRole("button", { name: /^Responses & Invitations/ })).toHaveCount(0);
+      await page.getByRole("tab", {name:"Profile", exact:true}).click();
+      await expect(page.getByRole("button", {name:"Friend requests, 1 pending", exact:true})).toBeVisible();
+    }
   }
   await scenario(page, "discovery", "Browse");
   await expect(
