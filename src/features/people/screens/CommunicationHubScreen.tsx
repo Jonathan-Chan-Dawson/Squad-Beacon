@@ -26,7 +26,8 @@ import { Button, Txt, useTheme } from "@/src/shared/ui";
 import { useNow } from "@/src/shared/useNow";
 import type { SquadIconKey } from "@/src/shared/types";
 import { FlashList, type FlashListRef } from "@shopify/flash-list";
-import { router } from "expo-router";
+import { router, useSegments } from "expo-router";
+import { tabBarClearance } from "@/src/theme";
 import {
   Bell,
   Building2,
@@ -448,7 +449,9 @@ export function CommunicationHub({
           })),
         ];
       });
-  const footerPadding = tokens.layout.scrollClearance + insets.bottom;
+  const inTabs = useSegments()[0] === "(tabs)";
+  const footerPadding = tokens.layout.scrollClearance +
+    (inTabs ? tabBarClearance(insets.bottom) : insets.bottom);
 
   function renderItem(item: ListItem) {
     if (item.type === "friends-divider")

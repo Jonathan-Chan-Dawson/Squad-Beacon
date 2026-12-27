@@ -1,5 +1,12 @@
 import React, { useEffect, useState } from "react";
-import { Animated, Platform, Text, View } from "react-native";
+import {
+  AccessibilityInfo,
+  Animated,
+  Platform,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { Tabs, router, usePathname } from "expo-router";
 import {
   Map,
@@ -9,7 +16,7 @@ import {
   Plus,
 } from "lucide-react-native";
 import { useTheme } from "@/src/shared/ui";
-import { GlassBar } from "@/src/shared/design-system";
+import { BlurView } from "expo-blur";
 import { MotionPressable } from "@/src/shared/MotionPressable";
 import { accountReadiness } from "@/src/shared/accountReadiness";
 import { useBeacon } from "@/src/shared/store";
@@ -33,12 +40,72 @@ const items = [
   { name: "profile", label: "Profile", Icon: CircleUserRound },
 ];
 
+const reduceTransparency = "(prefers-reduced-transparency: reduce)";
+
+function webSurface() {
+  if (Platform.OS !== "web") return "native";
+  if (/Android/i.test(navigator.userAgent)) return "android";
+  return !window.matchMedia(reduceTransparency).matches &&
+    (CSS.supports("backdrop-filter", "blur(1px)") ||
+      CSS.supports("-webkit-backdrop-filter", "blur(1px)"))
+    ? "glass"
+    : "solid";
+}
+
+function subscribeSurface(update: () => void) {
+  if (Platform.OS !== "web") return () => {};
+  const query = window.matchMedia(reduceTransparency);
+  query.addEventListener("change", update);
+  return () => query.removeEventListener("change", update);
+}
+
+function useTabSurface() {
+  const web = React.useSyncExternalStore(
+    subscribeSurface,
+    webSurface,
+    () => "solid",
+  );
+  const [glass, setGlass] = useState(false);
+
+  useEffect(() => {
+    if (Platform.OS !== "ios") return;
+    let initialPending = true;
+    const subscription = AccessibilityInfo.addEventListener(
+      "reduceTransparencyChanged",
+      (reduced) => {
+        initialPending = false;
+        setGlass(!reduced);
+      },
+    );
+    void AccessibilityInfo.isReduceTransparencyEnabled()
+      .then((reduced) => {
+        if (initialPending) setGlass(!reduced);
+      })
+      .catch(() => {
+        /* Keep the opaque surface if the preference is unavailable. */
+      });
+    return () => {
+      initialPending = false;
+      subscription.remove();
+    };
+  }, []);
+  return {
+    android: Platform.OS === "android" || web === "android",
+    glass: glass || web === "glass",
+  };
+}
+
 export default function TabLayout() {
-  const { semanticColors, tokens } = useTheme();
+  const { semanticColors, tokens, resolvedAppearance } = useTheme();
+  const { android, glass } = useTabSurface();
+  const dockRadius = android ? 22 : tokens.layout.tabBarHeight / 2;
   const account = useBeacon();
   const { data, userId } = account;
   const now = useNow();
-  const attention = React.useMemo(() => selectAttention(data, userId, now), [data, userId, now]);
+  const attention = React.useMemo(
+    () => selectAttention(data, userId, now),
+    [data, userId, now],
+  );
   const pathname = usePathname();
   const reducedMotion = useReducedMotion();
   const [createPulse, setCreatePulse] = useState(false);
@@ -86,51 +153,158 @@ export default function TabLayout() {
         backBehavior="initialRoute"
         screenLayout={tabScreenLayout}
         screenOptions={{ headerShown: false }}
-        tabBar={({ state, navigation, insets }) => accountReadiness(account).state === "needs-profile" ? null : (
-          <View style={{ position: "relative" }}>
-            <GlassBar
+        tabBar={({ state, navigation, insets }) =>
+          accountReadiness(account).state === "needs-profile" ? null : (
+            <View
+              pointerEvents="box-none"
               style={{
-                borderRadius: 0,
-                borderWidth: 0,
-                borderTopWidth: 1,
-                borderTopColor: semanticColors.border,
-                paddingBottom: insets.bottom,
-                overflow: "visible",
+                position: "absolute",
+                left: insets.left + 12,
+                right: insets.right + 12,
+                bottom: Math.max(tokens.layout.tabBarGap, insets.bottom),
+                alignItems: "center",
               }}
             >
               <View
+                testID="tab-dock"
                 style={{
-                  height: tokens.layout.tabBarHeight + tokens.space.xs,
+                  height: tokens.layout.tabBarHeight,
                   width: "100%",
-                  maxWidth: tokens.layout.contentMaxWidth,
-                  alignSelf: "center",
+                  maxWidth: 500,
+                  borderRadius: dockRadius,
                   flexDirection: "row",
                   alignItems: "center",
-                  paddingHorizontal: tokens.layout.screenGutter,
-                  paddingTop: tokens.space.xs,
+                  paddingHorizontal: 5,
+                  backgroundColor: glass
+                    ? "transparent"
+                    : semanticColors.surface,
+                  boxShadow:
+                    "0 4px 18px rgba(0, 0, 0, 0.20), 0 1px 4px rgba(0, 0, 0, 0.08)",
                 }}
               >
+                <View
+                  pointerEvents="none"
+                  style={{
+                    ...StyleSheet.absoluteFill,
+                    borderRadius: dockRadius,
+                    overflow: "hidden",
+                    borderWidth: 1,
+                    borderColor:
+                      resolvedAppearance === "dark"
+                        ? "rgba(255,255,255,0.17)"
+                        : "rgba(255,255,255,0.86)",
+                  }}
+                >
+                  {glass && (
+                    <BlurView
+                      testID="tab-glass"
+                      style={StyleSheet.absoluteFill}
+                      intensity={78}
+                      tint={
+                        resolvedAppearance === "dark"
+                          ? "systemMaterialDark"
+                          : "systemMaterialLight"
+                      }
+                    >
+                      <View
+                        style={{
+                          flex: 1,
+                          backgroundColor: semanticColors.surface,
+                          opacity: 0.32,
+                        }}
+                      />
+                    </BlurView>
+                  )}
+                </View>
                 {items.map(({ name, label, Icon }, index) => {
                   const route = state.routes.find(
                     (item) => item.name === name,
                   )!;
                   const focused = state.routes[state.index].name === name;
-                  const pending = name === "activities" ? attention.beacons : name === "profile" ? attention.profile : name === "squads" ? attention.chats + attention.communities : 0;
-                  const reason = name === "activities" ? "Beacon and planning actions" : name === "profile" ? "friend requests" : "unread conversations and community requests";
-                  const badgeDescription = pending ? `${pending} ${reason}` : undefined;
+                  const color = focused
+                    ? semanticColors.accent
+                    : semanticColors.textSecondary;
+                  const pending =
+                    name === "activities"
+                      ? attention.beacons
+                      : name === "profile"
+                        ? attention.profile
+                        : name === "squads"
+                          ? attention.chats + attention.communities
+                          : 0;
+                  const reason =
+                    name === "activities"
+                      ? "Beacon and planning actions"
+                      : name === "profile"
+                        ? "friend requests"
+                        : "unread conversations and community requests";
+                  const badgeDescription = pending
+                    ? `${pending} ${reason}`
+                    : undefined;
                   const descriptionId = `${name}-tab-attention-description`;
                   return (
                     <React.Fragment key={name}>
                       {index === 2 ? (
-                        <View
-                          style={{ width: tokens.layout.createButtonSize }}
-                        />
+                        <MotionPressable
+                          accessibilityRole="button"
+                          accessibilityLabel="Create"
+                          onPress={() =>
+                            router.push({
+                              pathname: "/create",
+                              params:
+                                state.routes[state.index].name === "index"
+                                  ? { fromMap: "yes" }
+                                  : {},
+                            })
+                          }
+                          style={{
+                            marginHorizontal: 4,
+                            width: tokens.layout.createButtonSize,
+                            height: tokens.layout.createButtonSize,
+                            borderRadius: tokens.radius.circle,
+                            backgroundColor: semanticColors.accent,
+                            alignItems: "center",
+                            justifyContent: "center",
+                          }}
+                        >
+                          {createPulse && pathname === "/" ? (
+                            <Animated.View
+                              pointerEvents="none"
+                              accessibilityElementsHidden
+                              style={{
+                                ...StyleSheet.absoluteFill,
+                                borderRadius: tokens.radius.circle,
+                                borderWidth: 2,
+                                borderColor: semanticColors.accent,
+                                opacity: pulseProgress.interpolate({
+                                  inputRange: [0, 1],
+                                  outputRange: [0.6, 0],
+                                }),
+                                transform: [
+                                  {
+                                    scale: pulseProgress.interpolate({
+                                      inputRange: [0, 1],
+                                      outputRange: [1, 1.28],
+                                    }),
+                                  },
+                                ],
+                              }}
+                            />
+                          ) : null}
+                          <Plus
+                            size={26}
+                            strokeWidth={2.3}
+                            color={semanticColors.onAccent}
+                          />
+                        </MotionPressable>
                       ) : null}
                       <MotionPressable
                         accessibilityRole="tab"
                         accessibilityLabel={label}
                         accessibilityHint={badgeDescription}
-                        {...(Platform.OS === "web" && badgeDescription ? { "aria-describedby": descriptionId } : {})}
+                        {...(Platform.OS === "web" && badgeDescription
+                          ? { "aria-describedby": descriptionId }
+                          : {})}
                         accessibilityState={{ selected: focused }}
                         aria-selected={focused}
                         onPress={() => {
@@ -144,27 +318,29 @@ export default function TabLayout() {
                         }}
                         style={{
                           flex: 1,
-                          minHeight: tokens.layout.touchTarget,
+                          minWidth: 0,
+                          height: tokens.layout.tabBarHeight - 10,
+                          borderRadius: android ? 17 : 27,
+                          backgroundColor: focused
+                            ? semanticColors.surfaceSelected
+                            : "transparent",
                           alignItems: "center",
                           justifyContent: "center",
-                          gap: tokens.space.xxs,
+                          gap: 3,
                         }}
                       >
                         <View
                           testID={`${name}-tab-icon`}
                           style={{
-                            width: tokens.iconSize.md,
-                            height: tokens.iconSize.md,
+                            width: 22,
+                            height: 22,
                             overflow: "visible",
                           }}
                         >
                           <Icon
-                            size={tokens.iconSize.md}
-                            color={
-                              focused
-                                ? semanticColors.accent
-                                : semanticColors.textSecondary
-                            }
+                            size={22}
+                            strokeWidth={focused ? 2.4 : 1.85}
+                            color={color}
                           />
                           {pending > 0 ? (
                             <View
@@ -172,8 +348,8 @@ export default function TabLayout() {
                               accessible={false}
                               style={{
                                 position: "absolute",
-                                top: -4,
-                                right: -7,
+                                top: -6,
+                                right: -13,
                                 minWidth: 16,
                                 height: 16,
                                 paddingHorizontal: 3,
@@ -183,7 +359,14 @@ export default function TabLayout() {
                                 justifyContent: "center",
                               }}
                             >
-                              {Platform.OS === "web" ? <Text nativeID={descriptionId} style={{ display: "none" }}>{badgeDescription}</Text> : null}
+                              {Platform.OS === "web" ? (
+                                <Text
+                                  nativeID={descriptionId}
+                                  style={{ display: "none" }}
+                                >
+                                  {badgeDescription}
+                                </Text>
+                              ) : null}
                               <Text
                                 maxFontSizeMultiplier={
                                   tokens.type.denseMaxMultiplier
@@ -201,15 +384,16 @@ export default function TabLayout() {
                           ) : null}
                         </View>
                         <Text
+                          numberOfLines={1}
+                          adjustsFontSizeToFit
                           maxFontSizeMultiplier={tokens.type.denseMaxMultiplier}
                           style={{
-                            ...tokens.type.caption,
+                            fontSize: 11,
+                            lineHeight: 14,
                             fontWeight: focused
                               ? tokens.type.weight.semibold
                               : tokens.type.weight.medium,
-                            color: focused
-                              ? semanticColors.accent
-                              : semanticColors.textSecondary,
+                            color,
                           }}
                         >
                           {label}
@@ -219,74 +403,9 @@ export default function TabLayout() {
                   );
                 })}
               </View>
-            </GlassBar>
-            {createPulse ? (
-              <Animated.View
-                pointerEvents="none"
-                accessibilityElementsHidden
-                style={{
-                  position: "absolute",
-                  left: "50%",
-                  marginLeft: -tokens.layout.createButtonSize / 2,
-                  top: -tokens.layout.createButtonRaise,
-                  width: tokens.layout.createButtonSize,
-                  height: tokens.layout.createButtonSize,
-                  borderRadius: tokens.radius.circle,
-                  borderWidth: 2,
-                  borderColor: semanticColors.accent,
-                  opacity: pulseProgress.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: [0.6, 0],
-                  }),
-                  transform: [
-                    {
-                      scale: pulseProgress.interpolate({
-                        inputRange: [0, 1],
-                        outputRange: [1, 1.3],
-                      }),
-                    },
-                  ],
-                  zIndex: 1,
-                }}
-              />
-            ) : null}
-            <MotionPressable
-              accessibilityRole="button"
-              accessibilityLabel="Create"
-              onPress={() => {
-                const params: Record<string, string> = state.routes[state.index].name === "index"
-                  ? { fromMap: "yes" }
-                  : {};
-                router.push({ pathname: "/create", params });
-              }}
-              style={{
-                position: "absolute",
-                left: "50%",
-                marginLeft: -tokens.layout.createButtonSize / 2,
-                top: -tokens.layout.createButtonRaise,
-                width: tokens.layout.createButtonSize,
-                height: tokens.layout.createButtonSize,
-                borderRadius: tokens.radius.circle,
-                borderWidth: tokens.space.xs,
-                borderColor: semanticColors.bg,
-                backgroundColor: semanticColors.accent,
-                alignItems: "center",
-                justifyContent: "center",
-                zIndex: 2,
-                shadowColor: semanticColors.textPrimary,
-                shadowOpacity: tokens.shadow.raised.opacity,
-                shadowRadius: tokens.shadow.raised.radius,
-                shadowOffset: {
-                  width: 0,
-                  height: tokens.shadow.raised.offsetY,
-                },
-                elevation: tokens.shadow.raised.elevation,
-              }}
-            >
-              <Plus size={tokens.iconSize.lg} color={semanticColors.onAccent} />
-            </MotionPressable>
-          </View>
-        )}
+            </View>
+          )
+        }
       >
         <Tabs.Screen name="index" options={{ title: "Map" }} />
         <Tabs.Screen name="activities" options={{ title: "Beacons" }} />

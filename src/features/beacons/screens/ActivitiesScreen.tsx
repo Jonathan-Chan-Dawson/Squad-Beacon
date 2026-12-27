@@ -33,6 +33,7 @@ import {
 } from "expo-router";
 import { shareBeaconInvitation } from "@/src/features/sharing/shareBeacon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { tabBarClearance } from "@/src/theme";
 import {
   Bookmark,
   CalendarRange,
@@ -512,10 +513,7 @@ export default function ActivitiesScreen() {
           alignSelf: "center",
           padding: tokens.layout.screenGutter,
           gap: tokens.space.md,
-          paddingBottom:
-            tokens.layout.tabBarHeight +
-            insets.bottom +
-            tokens.layout.scrollClearance,
+          paddingBottom: tabBarClearance(insets.bottom) + tokens.layout.scrollClearance,
         }}
       >
         {userId && responseCount > 0 ? (

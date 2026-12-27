@@ -78,9 +78,9 @@ export const motion = {
 export const layout = {
   screenGutter: 16,
   contentMaxWidth: 640,
-  tabBarHeight: 49,
-  createButtonSize: 58,
-  createButtonRaise: 14,
+  tabBarHeight: 64,
+  tabBarGap: 10,
+  createButtonSize: 48,
   scrollClearance: 24,
   tabletBreakpoint: 768,
   primaryButtonHeight: 52,
@@ -93,6 +93,11 @@ export const layout = {
   avatarStackOverlap: 10,
   avatarStackLimit: 4,
 } as const;
+
+/** Distance from the screen edge to the top of the floating tabs. */
+export function tabBarClearance(bottomInset: number) {
+  return layout.tabBarHeight + Math.max(layout.tabBarGap, bottomInset);
+}
 
 export const iconSize = { xs: 12, sm: 16, md: 20, lg: 24 } as const;
 

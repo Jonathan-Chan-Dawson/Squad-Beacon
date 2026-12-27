@@ -15,6 +15,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@/src/shared/ui";
+import { tabBarClearance } from "@/src/theme";
 import { MapPanel } from "./MapPanel";
 import { useBeacon } from "@/src/shared/store";
 import { communityReturnSheetIndex, rememberCommunityReturnSheet } from "./communityReturnState";
@@ -62,7 +63,7 @@ export function BeaconOverviewSheet(
       style={{
         position: "absolute",
         top: 0,
-        bottom: 0,
+        bottom: tabBarClearance(insets.bottom) + 8,
         left: 0,
         right: 0,
         zIndex: 30,

@@ -157,7 +157,7 @@ import { canOpenSquadProfile } from "@/src/features/people/squadProfile";
 import { SpaceProfilePreview } from "@/src/features/spaces/SpaceProfilePreview";
 import { activeOrganizationRole } from "@/src/features/organizations/domain";
 import { uiHaptics, useReducedMotion } from "@/src/shared/design-system";
-import { tokens } from "@/src/theme";
+import { tabBarClearance, tokens } from "@/src/theme";
 import { MapSearchOverlay } from "@/src/features/maps/MapSearchOverlay";
 import { SonarSharingIndicator } from "@/src/features/maps/SonarSharingIndicator";
 import {
@@ -2884,7 +2884,7 @@ export default function MapScreen() {
         })
     : [];
   const headerTop = insets.top + 7;
-  const mapBottomClearance = 24;
+  const mapBottomClearance = tabBarClearance(insets.bottom) + 12;
   const placeMenuHeight = Math.min(
     244,
     Math.max(
@@ -2904,7 +2904,7 @@ export default function MapScreen() {
     0,
     (detailTab
       ? (sheetMapHeight ?? mapSize.height * 0.3)
-      : mapSize.height - insets.bottom - 24) -
+      : mapSize.height - mapBottomClearance) -
       controlsTop -
       8,
   );
@@ -4038,7 +4038,7 @@ export default function MapScreen() {
             style={{
               position: "absolute",
               right: Math.max(insets.right + 12, 16),
-              bottom: insets.bottom + tokens.layout.tabBarHeight + 6,
+              bottom: mapBottomClearance + (Platform.OS === "web" ? 30 : 0),
               flexDirection: "row", alignItems: "center", gap: 8,
               zIndex: 21,
             }}
@@ -4119,7 +4119,7 @@ export default function MapScreen() {
             bounds={{
               ...mapSize,
               top: headerTop + 8,
-              bottom: insets.bottom + tokens.layout.tabBarHeight + 12,
+              bottom: mapBottomClearance,
             }}
           >
             <View
@@ -4224,7 +4224,7 @@ export default function MapScreen() {
               bounds={{
                 ...mapSize,
                 top: headerTop + headerHeight + 12,
-                bottom: 24,
+                bottom: mapBottomClearance,
               }}
             >
               <ScrollView
@@ -4298,7 +4298,7 @@ export default function MapScreen() {
             bounds={{
               ...mapSize,
               top: headerTop + headerHeight + 12,
-              bottom: 24,
+              bottom: mapBottomClearance,
               ...(person
                 ? {
                     exclusionRight: mapTooltip.controlRailWidth,
@@ -4385,7 +4385,7 @@ export default function MapScreen() {
             bounds={{
               ...mapSize,
               top: headerTop + headerHeight + 12,
-              bottom: 24,
+              bottom: mapBottomClearance,
             }}
           >
             <MapNearbyPanel

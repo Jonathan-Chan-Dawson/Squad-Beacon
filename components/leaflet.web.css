@@ -175,7 +175,7 @@
   right: 0;
 }
 .leaflet-bottom {
-  bottom: 0;
+  bottom: var(--map-bottom, 0px);
 }
 .leaflet-left {
   left: 0;
@@ -465,10 +465,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
 }
 @media (max-width: 600px) {
   .leaflet-container .leaflet-bottom .leaflet-control-scale {
-    margin-bottom: 52px;
+    margin-bottom: 32px;
   }
   .leaflet-container .leaflet-control-attribution {
-    margin-bottom: 19px;
+    margin-bottom: 0;
     border-radius: 6px 0 0 6px;
     font-size: 11px;
   }

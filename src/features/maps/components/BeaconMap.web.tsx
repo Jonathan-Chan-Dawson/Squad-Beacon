@@ -1953,6 +1953,7 @@ export default function BeaconMap(props: MapProps) {
         aria-label="Beacon map"
         className={resolvedAppearance === "dark" ? "map-midnight" : "map-day"}
         style={{
+          ...{ "--map-bottom": fullScreen ? `${mapInsets.bottom}px` : "0px" },
           position: "absolute",
           inset: 0,
           zIndex: 0,

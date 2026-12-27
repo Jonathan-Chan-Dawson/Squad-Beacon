@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Animated, Modal, Pressable, Share, Text, View } from "react-native";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { tabBarClearance } from "@/src/theme";
 import { Share2, Pencil, Settings, Sparkles, UserRoundPlus, X } from "lucide-react-native";
 import { useBeacon } from "@/src/shared/store";
 import { LoginToUse } from "@/src/features/auth/LoginToUse";
@@ -36,7 +37,7 @@ export default function ProfileScreen() {
 
 function ProfileScreenBody() {
   const { data, userId, loading, refresh, demo } = useBeacon();
-  const { semanticColors: colors, styles, tokens } = useTheme();
+  const { semanticColors: colors, styles } = useTheme();
   const reducedMotion = useReducedMotion();
   const insets = useSafeAreaInsets();
   const [surveyOpen, setSurveyOpen] = useState(false);
@@ -294,7 +295,7 @@ function ProfileScreenBody() {
       </Sheet>
     </Screen>
       {dotToast ? (
-        <View pointerEvents="box-none" style={{ position: "absolute", bottom: insets.bottom + tokens.layout.tabBarHeight + 16, left: 16, right: 16, alignItems: "center", zIndex: 10 }}>
+        <View pointerEvents="box-none" style={{ position: "absolute", bottom: tabBarClearance(insets.bottom) + 16, left: 16, right: 16, alignItems: "center", zIndex: 10 }}>
           <Animated.View testID="profile-dot-toast" style={{
             width: "100%", maxWidth: 360, flexDirection: "row", alignItems: "flex-start",
             paddingLeft: 14, paddingRight: 4, paddingVertical: 4, borderRadius: 16,

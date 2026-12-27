@@ -36,6 +36,7 @@ import {
 import type { Audience, Category } from "@/src/shared/types";
 import {
   getDesignTheme,
+  tabBarClearance,
   useDesignTheme,
   type DesignTokens,
   type SemanticColors,
@@ -1163,7 +1164,7 @@ export function Screen({
       ? tokens.layout.contentMaxWidth
       : undefined;
   const bottomContentPadding = inTabs
-    ? tokens.layout.tabBarHeight + insets.bottom + tokens.layout.scrollClearance
+    ? tabBarClearance(insets.bottom) + tokens.layout.scrollClearance
     : tokens.space.xxl + insets.bottom;
   const action = headerAction ?? (inTabs ? <InboxButton /> : null);
   const [headerBackWidth, setHeaderBackWidth] = useState(0);

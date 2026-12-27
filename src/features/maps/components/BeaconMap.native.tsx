@@ -1015,6 +1015,9 @@ export default function BeaconMap({
         }
         maxZoomLevel={MAP_MAX_ZOOM}
         {...(ready ? { mapPadding } : {})}
+        legalLabelInsets={fullScreen && Platform.OS === "ios"
+          ? { top: 0, left: 8, bottom: viewportInsets?.bottom ?? 0, right: 0 }
+          : undefined}
         showsScale
         rotateEnabled
         pitchEnabled
