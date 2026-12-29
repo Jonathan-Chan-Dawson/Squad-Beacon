@@ -445,7 +445,7 @@ export function LivingStatusHeader({
       >
         {variant === "card" && !cardList && <Text style={{ ...tokens.type.secondary, color: colors.ink, fontWeight: "700" }}>You</Text>}
         {variant === "card" ? (
-          <Text numberOfLines={1} style={{ ...tokens.type.compact, color: availability ? availabilityTone.color : colors.muted, flexShrink: 1 }}>
+          <Text numberOfLines={cardList ? 1 : 2} style={{ ...tokens.type.caption, fontWeight: "600", color: availability ? availabilityTone.color : colors.muted, flexShrink: 1 }}>
             {availabilityDetail?.label ?? (availability === "available" ? "Free" : availability === "busy" ? "Busy" : "Set availability")}
           </Text>
         ) : <View
@@ -498,6 +498,7 @@ export function LivingStatusHeader({
   const noteContent = (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
       <Text
+        numberOfLines={noteAccessory ? 2 : undefined}
         style={[styles.body, {
           flexShrink: 1,
           minWidth: 0,
@@ -541,7 +542,7 @@ export function LivingStatusHeader({
       style={{ gap: 4, flexGrow: variant === "card" ? 1 : undefined }}
     >
       {variant === "card" ? (
-        <View style={{ paddingHorizontal: cardList ? 12 : 6, paddingTop: cardList ? 0 : 12, paddingBottom: cardList ? 0 : 8, flexGrow: 1, flexDirection: cardList ? "row" : "column", gap: cardList ? 6 : 0 }}>
+        <View style={{ paddingHorizontal: cardList ? 12 : 8, paddingTop: cardList ? 0 : 8, paddingBottom: cardList ? 0 : 8, flexGrow: 1, flexDirection: cardList ? "row" : "column", gap: cardList ? 6 : 0 }}>
           {cardList && showAvatars && (
             <Pressable accessibilityRole="button" accessibilityLabel="Open your profile" onPress={() => router.push("/(tabs)/profile")}
               style={{ minWidth: 44, minHeight: 44, alignSelf: "center", justifyContent: "center" }}>
@@ -550,10 +551,10 @@ export function LivingStatusHeader({
           )}
           <View style={{ flexGrow: 1, flexBasis: cardList ? 0 : undefined, minWidth: 0 }}>
             {!cardList && (
-              <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center" }}>
+              <View style={{ flexDirection: "row", marginHorizontal: -6, justifyContent: "space-between", alignItems: "center" }}>
                 <Pressable accessibilityRole="button" accessibilityLabel="Open your profile" onPress={() => router.push("/(tabs)/profile")}
-                  style={{ minWidth: 44, minHeight: 44, justifyContent: "center" }}>
-                  {showAvatars ? <ProfileAvatar profile={profile} size={44} status={availability === "busy" ? "unavailable" : availability ?? undefined} /> : <Text style={styles.label}>Profile</Text>}
+                  style={{ minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}>
+                  {showAvatars ? <ProfileAvatar profile={profile} size={38} status={availability === "busy" ? "unavailable" : availability ?? undefined} /> : <Text style={styles.label}>Profile</Text>}
                 </Pressable>
                 <ProfileSonarCard compact inline iconOnly />
               </View>
@@ -572,7 +573,7 @@ export function LivingStatusHeader({
                   </View>
                 )}
                 <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 4 }}>
-                  <Text numberOfLines={cardList ? 1 : 2} style={{ ...tokens.type.compact, color: text ? colors.ink : colors.accent, flexShrink: 1 }}>{text || "Add a note"}</Text>
+                  <Text numberOfLines={cardList ? 1 : 2} style={{ ...tokens.type.caption, color: text ? colors.ink : colors.accent, flexShrink: 1 }}>{text || "Add a note"}</Text>
                   {text ? <Pencil size={16} color={colors.accent} aria-hidden /> : <Plus size={16} color={colors.accent} aria-hidden />}
                 </View>
               </Pressable>
@@ -657,8 +658,8 @@ export function LivingStatusHeader({
             </>
           ) : null}
           {noteAccessory ? (
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-              <View style={{ flex: 1, minWidth: 0 }}>{noteControl}</View>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "flex-end", gap: 4 }}>
+              <View style={{ flexGrow: 1, flexBasis: 160, minWidth: 0 }}>{noteControl}</View>
               {noteAccessory}
             </View>
           ) : noteControl}
@@ -996,6 +997,7 @@ export function LivingActivitySection({
   );
   return (
     <View style={{ gap: dashboard ? 10 : compact ? 4 : 12 }}>
+      {showLower && suggestIdeas && <UpNextCard personId={personId} emptyUpcoming={emptyUpcoming} />}
       {(own || current || featured) && (
         <View
           testID={dashboard || divider ? "current-activity-section" : undefined}
@@ -1246,7 +1248,7 @@ export function LivingActivitySection({
         </View>
       )}
       {own && sonar && <ProfileSonarCard compact row />}
-      {showLower && <UpNextCard personId={personId} divider={dashboard} emptyUpcoming={emptyUpcoming} />}
+      {showLower && !suggestIdeas && <UpNextCard personId={personId} divider={dashboard} emptyUpcoming={emptyUpcoming} />}
       {dashboard && suggestIdeas && own && (
         <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 6 }}>
           <PersonalActivityLink
@@ -1422,17 +1424,17 @@ export function UpNextCard({ personId, divider = false, emptyUpcoming }: {
   personId: string; divider?: boolean; emptyUpcoming?: React.ReactNode;
 }) {
   const { data, userId } = useBeacon();
-  const { styles, colors } = useTheme();
+  const { colors } = useTheme();
   const now = useNow();
   if (personId !== userId || data.viewer_id !== userId) return null;
   const next = upNext(data, userId, now);
 
   return (
     <View testID="up-next" style={{ gap: 6, borderTopWidth: divider ? 1 : 0, borderTopColor: colors.border, paddingTop: divider ? 8 : 0 }}>
-      {next && <Text style={styles.label}>Up Next</Text>}
+
       {next ? (
         <DiscoveryBeaconCard
-          density="mini" activityId={next.id}
+          density="postcard" activityId={next.id}
           title={next.title.replace(/^Plan stop \d+\s*:\s*(?=\S)/i, "")} category={next.category}
           decorationEmoji={next.decoration_emoji} mapIcon={next.map_icon}
           detailsLabel={`Open upcoming Beacon: ${next.title}`}

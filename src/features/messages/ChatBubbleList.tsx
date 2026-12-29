@@ -116,11 +116,13 @@ function Bubble({
           }
           style={{
             minHeight: 44,
-            borderRadius: radius.md,
-            paddingHorizontal: 13,
+            borderRadius: radius.md + 3,
+            borderBottomLeftRadius: own ? radius.md + 3 : 6,
+            borderBottomRightRadius: own ? 6 : radius.md + 3,
+            paddingHorizontal: 14,
             paddingVertical: 10,
             backgroundColor: own ? colors.accent : colors.surface,
-            borderWidth: own ? 0 : 1,
+            borderWidth: 0,
             borderColor: colors.border,
           }}
         >

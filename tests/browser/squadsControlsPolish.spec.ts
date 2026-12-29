@@ -1,4 +1,6 @@
 import { expect, test } from "@playwright/test";
+import { startDemoFromEntry } from "./demoEntry";
+import { mockOnboardingAccount } from "./onboardingAccount";
 
 for (const width of [320, 390, 430]) {
   for (const appearance of ["light", "dark"]) {
@@ -9,8 +11,9 @@ for (const width of [320, 390, 430]) {
         (mode) => localStorage.setItem("beacon.appearance", mode),
         appearance,
       );
+      await mockOnboardingAccount(page, { signedOut: true });
       await page.goto("/auth/sign-in");
-      await page.getByRole("button", { name: /Explore the demo/ }).click();
+      await startDemoFromEntry(page);
       await page.getByRole("tab", { name: "Squads", exact: true }).click();
       const search = page.getByRole("textbox", {
         name: "Search conversations",
@@ -30,11 +33,13 @@ for (const width of [320, 390, 430]) {
         name: /Responses & Invitations, \d+ pending/,
       });
       await expect(responses).toHaveCount(0);
-      await expect(page.getByTestId("chat-list-divider")).toBeVisible();
+      const decision = page.getByTestId("chat-next-decision");
+      await expect(decision).toBeVisible();
       await page.screenshot({
         path: `.expo/chat-controls/squads-${width}-${appearance}.png`,
       });
       await search.fill("Jordan");
+      await expect(decision).toHaveCount(0);
       await expect(
         page.getByRole("button", { name: "Message Jordan Ellis", exact: true }),
       ).toBeVisible();
@@ -53,6 +58,7 @@ for (const width of [320, 390, 430]) {
       await unread.focus();
       await page.keyboard.press("Enter");
       await expect(unread).toHaveAttribute("aria-pressed", "true");
+      await expect(decision).toHaveCount(0);
       await expect(responses).toHaveCount(0);
     });
   }

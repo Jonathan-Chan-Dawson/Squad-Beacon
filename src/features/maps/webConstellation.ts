@@ -114,6 +114,9 @@ export function webConstellation(
       signal.append(part);
       return part;
     };
+    // The outer ring separates a regional group from a single point.
+    path("M50 2a48 48 0 1 1 0 96a48 48 0 1 1 0-96", clusterCountPaint.surface,
+      clusterCountPaint.line, 4);
     if (geometry.friendsOnly) {
       path(STELLAR_PEOPLE, "#B5CCEC", "#293750", 8);
     } else {

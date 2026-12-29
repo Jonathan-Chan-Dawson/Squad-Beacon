@@ -1,3 +1,4 @@
+import { Postcard } from "@/src/shared/Postcard";
 import { CollectionArt } from "../beacons/components/CollectionArt";
 import { RowChevron } from "@/src/shared/RowChevron";
 import { LiveSignal } from "@/src/features/beacons/components/LiveSignal";
@@ -25,7 +26,7 @@ import {
   type DiscoveryCardCapacity,
 } from "./discoveryCardPresentation";
 
-export type BeaconCardDensity = "standard" | "compact" | "mini" | "nearby";
+export type BeaconCardDensity = "standard" | "compact" | "mini" | "nearby" | "postcard";
 
 export type CardPlanContext = {
   title: string;
@@ -122,8 +123,8 @@ export function DiscoveryBeaconCard({
     planContext?.stepIndex,
   ).title;
   const accent = relationshipColor ?? colors.accent;
-  const iconSize = mini || nearby || mapPreview ? 32 : compact ? 38 : 42;
-  const glyphSize = mini || nearby || mapPreview ? 19 : compact ? 22 : 25;
+  const iconSize = mini || nearby || mapPreview || density === "postcard" ? 32 : compact ? 38 : 42;
+  const glyphSize = mini || nearby || mapPreview || density === "postcard" ? 19 : compact ? 22 : 25;
   const metadata = { ...(mini || nearby || compact ? tokens.type.compact : tokens.type.secondary), color: colors.textSecondary };
   const when = isLive ? whenLabel?.replace(/^live\s*[·-]\s*/i, "") : whenLabel;
   const status = statusLabel?.trim();
@@ -243,20 +244,51 @@ export function DiscoveryBeaconCard({
       </View>
     ) : null;
 
+  if (density === "postcard" && onDetails) {
+    return (
+      <Pressable
+        testID={testID}
+        accessibilityRole="button"
+        accessibilityLabel={detailsLabel ?? titleText}
+        accessibilityHint={when ?? undefined}
+        onPress={onDetails}
+        style={({ pressed }) => ({
+          borderRadius: 22, minHeight: 164, overflow: "hidden", padding: 15,
+          backgroundColor: "#191D38", justifyContent: "space-between", gap: 28, opacity: pressed ? 0.85 : 1,
+        })}
+      >
+        <Postcard scene={category === "Fitness" ? "park" : category === "Social" ? "sunset" : "twilight"} />
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", paddingRight: 12, backgroundColor: "#111831C9", borderRadius: 24 }}>
+          {identityIcon}
+          <Text style={{ color: "#FFFFFF", ...tokens.type.compact, fontWeight: "600" }}>Up Next</Text>
+        </View>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <View style={{ flex: 1, gap: 4 }}>
+            <Text numberOfLines={fontScale > 1.25 ? undefined : 2} style={{ color: "#FFFFFF", fontSize: 22, lineHeight: 26, letterSpacing: -0.6, fontWeight: "700" }}>{titleText}</Text>
+            {!!when && <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+              <Clock3 color="#FFFFFF" size={15} />
+              <Text style={{ color: "#FFFFFF", flex: 1, ...tokens.type.compact, fontWeight: "500" }}>{when}</Text>
+            </View>}
+          </View>
+          <RowChevron color="#FFFFFF" />
+        </View>
+      </Pressable>
+    );
+  }
   if (nearby || mini || (compact && !mapPreview && !primaryAction && !actionShortcuts && !headerAccessory && !context && !socialAvatars && !planContext && !menu && !smartFeature && !communityContext && !feedback && !shortcutActions)) {
     const row = {
       flexDirection: "row" as const,
       alignItems: "center" as const,
       gap: 8,
       minHeight: nearby ? 52 : mini ? 60 : 68,
-      borderRadius: 12,
+      borderRadius: nearby ? 12 : 16,
       paddingHorizontal: nearby ? 8 : 12,
       paddingVertical: nearby ? 5 : 8,
       backgroundColor: mini ? colors.surface : colors.surfaceRaised,
     };
     const content = (
       <>
-        <BeaconCardArtwork category={category} accent={decorationAccent} tint={cosmeticTint} variant={artworkVariant} integrated quiet radius={12} />
+        <BeaconCardArtwork category={category} accent={decorationAccent} tint={cosmeticTint} variant={artworkVariant} integrated quiet radius={nearby ? 12 : 16} />
         <CollectionArt item={cosmeticItem} />
         {identityIcon}
         <View style={{ flex: 1, minWidth: 0, gap: nearby ? 0 : 2 }}>

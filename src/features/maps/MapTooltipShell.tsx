@@ -35,6 +35,7 @@ export function MapTooltipShell({
         borderWidth: 1,
         borderColor: colors.line,
         backgroundColor: colors.white,
+        boxShadow: "0 6px 20px rgba(10,15,38,0.16)",
       }}
     >
       {children}

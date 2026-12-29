@@ -115,10 +115,10 @@ export function HubConversationRow({
         >
           <View
             style={{
-              minHeight: 76,
+              minHeight: 72,
               flexDirection: "row",
               alignItems: "center",
-              gap: 12,
+              gap: 9,
               backgroundColor: colors.bg,
               paddingHorizontal: 2,
             }}
@@ -136,9 +136,9 @@ export function HubConversationRow({
               }}
             >
               {chat.kind === "squad" ? (
-                <CommunityAvatar iconKey={chat.iconKey} size={48} />
+                <CommunityAvatar iconKey={chat.iconKey} size={44} />
               ) : chat.profile ? (
-                <ProfileAvatar profile={chat.profile} size={48} />
+                <ProfileAvatar profile={chat.profile} size={44} />
               ) : (
                 <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: fallbackColor + "18",
                   alignItems: "center", justifyContent: "center" }}>
@@ -185,9 +185,9 @@ export function HubConversationRow({
               onPress={onOpen}
               style={{
                 flex: 1,
-                minHeight: 76,
+                minHeight: 72,
                 borderBottomWidth: 1,
-                borderBottomColor: colors.line,
+                borderBottomColor: colors.line + "99",
                 justifyContent: "center",
                 gap: 5,
                 paddingRight: 4,
@@ -200,7 +200,7 @@ export function HubConversationRow({
                   numberOfLines={1}
                   style={[
                     styles.body,
-                    { flex: 1, fontSize: 16, fontWeight: chat.unread > 0 ? "700" : "600" },
+                    { flex: 1, fontSize: 16, letterSpacing: -0.3, fontWeight: chat.unread > 0 ? "700" : "600" },
                   ]}
                 >
                   {chat.name}
@@ -230,7 +230,7 @@ export function HubConversationRow({
                   numberOfLines={1}
                   style={[
                     styles.muted,
-                    { flex: 1, fontSize: 14, color: chat.unread > 0 ? colors.ink : colors.muted, fontWeight: "400" },
+                    { flex: 1, fontSize: 14, color: chat.unread > 0 ? colors.ink : colors.muted, fontWeight: chat.unread ? "500" : "400" },
                   ]}
                 >
                   {chat.pingId ? chat.preview.replace(/^Ping:\s*/i, "") : chat.preview}

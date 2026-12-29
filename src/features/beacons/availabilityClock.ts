@@ -1,5 +1,5 @@
 import { useCallback, useSyncExternalStore } from "react";
-import { AppState } from "react-native";
+import { AppState, Platform } from "react-native";
 
 const subscribers = new Map<() => void, number>();
 let now = Date.now();
@@ -31,7 +31,9 @@ function subscribe(callback: () => void, expiry: number) {
       if (state === "active") tick();
       else schedule();
     });
-    if (typeof window !== "undefined") window.addEventListener("online", tick);
+    // React Native also defines window, but only browsers provide online events.
+    if (Platform.OS === "web" && typeof window !== "undefined")
+      window.addEventListener("online", tick);
   }
   subscribers.set(callback, expiry);
   schedule();
@@ -40,7 +42,7 @@ function subscribe(callback: () => void, expiry: number) {
     if (!subscribers.size) {
       appState?.remove();
       appState = undefined;
-      if (typeof window !== "undefined")
+      if (Platform.OS === "web" && typeof window !== "undefined")
         window.removeEventListener("online", tick);
     }
     schedule();

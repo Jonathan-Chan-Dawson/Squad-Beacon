@@ -247,7 +247,7 @@ export default function TabLayout() {
                           flex: 1,
                           minWidth: 0,
                           height: tokens.layout.tabBarHeight - 10,
-                          borderRadius: android ? 17 : 27,
+                          borderRadius: android ? 18 : 27,
                           backgroundColor: focused
                             ? semanticColors.surfaceSelected
                             : "transparent",
@@ -266,7 +266,7 @@ export default function TabLayout() {
                         >
                           <Icon
                             size={22}
-                            strokeWidth={focused ? 2.4 : 1.85}
+                            strokeWidth={focused ? 2.5 : 1.8}
                             color={color}
                           />
                           {pending > 0 ? (

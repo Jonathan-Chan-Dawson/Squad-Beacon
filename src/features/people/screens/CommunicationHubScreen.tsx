@@ -1,3 +1,7 @@
+import { canManagePlanningThread, normalizePlanningData, pendingPlanningThreads } from "@/src/features/planning/domain";
+import { planningDestination } from "@/src/features/planning/inbox";
+import { planningKindLabels } from "@/src/features/planning/planningLabels";
+import { PlanningTypeIcon } from "@/src/features/planning/PlanningKindSelector";
 import { RowChevron } from "@/src/shared/RowChevron";
 import { NavigationFilterChip } from "@/src/shared/NavigationTabs";
 import { SemanticEmpty } from "@/src/features/onboarding/OnboardingUI";
@@ -197,6 +201,16 @@ export function CommunicationHub({
               activeList === `custom:${row.id}` && row.owner_id === userId,
           )?.name ?? "Private list");
   const invites = useMemo(() => pendingInvitationRows(data, userId, now), [data, userId, now]);
+  // Surface a single decision in the unfiltered inbox. Opening it goes
+  // through the same authorized response/management flow as Notifications.
+  const decision = useMemo(() => {
+    if (!userId || !current || activeList || activeQuery || section !== "Chats" || conversationFilter !== "All") return null;
+    const pending = pendingPlanningThreads(data, normalizePlanningData(data), userId, now);
+    const thread = pending.sort((a, b) => Date.parse(a.deadline_at) - Date.parse(b.deadline_at))[0];
+    if (!thread) return null;
+    const manage = canManagePlanningThread(thread, userId);
+    return { thread, manage, verb: manage ? "Review" : thread.kind === "vote" ? "Vote" : "Reply" };
+  }, [activeList, activeQuery, conversationFilter, current, data, now, section, userId]);
   const communityCount = invites.squads.length + invites.organizations.length + invites.spaces.length + invites.requests.length;
   const allChats = useMemo(
     () => selectHubConversations(data, userId, now),
@@ -735,7 +749,7 @@ export function CommunicationHub({
             style={{
               flexDirection: "row",
               alignItems: "center",
-              flex: 1, minWidth: 0, borderRadius: 12,
+              flex: 1, minWidth: 0, borderRadius: 16,
               backgroundColor: colors.white,
               paddingHorizontal: 12,
               gap: 8,
@@ -829,12 +843,30 @@ export function CommunicationHub({
                 <Text style={styles.body}>{listName} ×</Text>
               </Pressable>
             ) : null}
-            <View
-              testID="chat-list-divider"
-              accessibilityElementsHidden
-              importantForAccessibility="no"
-              style={{ height: 1, backgroundColor: colors.line }}
-            />
+            {decision && (
+              <Pressable
+                testID="chat-next-decision"
+                accessibilityRole="button"
+                accessibilityLabel={`${decision.verb}: ${decision.thread.title}`}
+                onPress={() => router.push(planningDestination(decision.thread.id, decision.manage ? "manage" : "participate"))}
+                style={({ pressed }) => ({
+                  flexDirection: "row", alignItems: "center", gap: 10, padding: 12,
+                  backgroundColor: pressed ? colors.lime : colors.white, borderRadius: 18,
+                })}
+              >
+                <PlanningTypeIcon kind={decision.thread.kind} />
+                <View style={{ flex: 1, gap: 3 }}>
+                  <Text style={{ color: colors.muted, fontSize: 12, fontWeight: "600" }}>
+                    {planningKindLabels[decision.thread.kind]} · {decision.manage ? "Your decision" : "Needs a reply"}
+                  </Text>
+                  <Text numberOfLines={2} style={{ color: colors.ink, fontWeight: "700", fontSize: 15 }}>{decision.thread.title}</Text>
+                </View>
+                <Text style={{ color: colors.green, fontWeight: "700", fontSize: 14 }}>{decision.verb}</Text>
+                <RowChevron compact color={colors.green} />
+              </Pressable>
+            )}
+            <View testID="chat-list-divider" accessibilityElementsHidden importantForAccessibility="no"
+              style={{ height: 1, backgroundColor: decision ? "transparent" : colors.line }} />
           </>
         ) : !focusedType ? (
           <View

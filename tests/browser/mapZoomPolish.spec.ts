@@ -39,6 +39,7 @@ for (const appearance of ["light", "dark"] as const) {
           Object.keys(node).some((key) => key.startsWith("__reactProps$")),
         )).toBe(true);
         await demo.click();
+        await page.getByRole("tab", { name: "Map", exact: true }).click();
         const map = page.locator(".leaflet-container");
         await expect(map).toBeVisible();
         const groups = map.locator(`[data-zoom-tier="${scale}"][role="button"]`);
@@ -49,9 +50,12 @@ for (const appearance of ["light", "dark"] as const) {
           await expect(map.getByTestId("map-beacon-projector").first()).toBeVisible();
           // Street may suppress the shared effect in this crowded viewport.
           if (scale === "medium") await expect(groups.getByTestId("map-cluster-projector").first()).toBeVisible();
+        } else if (scale === "far") {
+          // City keeps a short beam on individual Beacons until they become regional dots.
+          await expect(map.getByTestId("map-beacon-projector").first()).toHaveCSS("height", "11px");
         } else {
           await expect(map.getByTestId("map-beacon-projector")).toHaveCount(0);
-          if (scale === "micro") await expect(map.getByTestId("map-cluster-projector")).toHaveCount(0);
+          await expect(map.getByTestId("map-cluster-projector")).toHaveCount(0);
         }
         if (scale === "far") {
           await expect(groups.locator('[data-signal-kind="stellar"]')).toHaveCount(0);

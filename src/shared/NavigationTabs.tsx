@@ -59,7 +59,7 @@ export function PrimaryTab({
         style={{
           ...tokens.type.secondary,
           fontWeight: selected ? "700" : "500",
-          color: selected ? colors.textPrimary : colors.textSecondary,
+          color: selected ? colors.accent : colors.textSecondary,
         }}
       >
         {label}
@@ -72,7 +72,8 @@ export function PrimaryTab({
             bottom: 0,
             left: tokens.space.sm,
             right: tokens.space.sm,
-            height: 2,
+            height: 3,
+            borderRadius: 2,
             backgroundColor: colors.accent,
           },
           underline,
@@ -118,7 +119,7 @@ export function NavigationFilterChip({
         testID={testID}
         style={{
           minHeight: 32,
-          paddingHorizontal: 9,
+          paddingHorizontal: 8,
           justifyContent: "center",
           borderRadius: tokens.radius.xs,
           backgroundColor: selected ? colors.surfaceSelected : "transparent",
@@ -126,8 +127,8 @@ export function NavigationFilterChip({
       >
         <Text
           style={{
-            ...tokens.type.secondary,
-            fontWeight: "600",
+            ...tokens.type.compact,
+            fontWeight: selected ? "700" : "500",
             color: selected ? colors.accent : colors.textSecondary,
           }}
         >

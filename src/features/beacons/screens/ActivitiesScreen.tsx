@@ -1,4 +1,3 @@
-import { RowChevron } from "@/src/shared/RowChevron";
 import { selectBeaconAttention } from "@/src/features/people/attention";
 import { HubHeader } from "@/src/shared/HubHeader";
 import { UpNextCard, LivingActivitySection } from "../components/feed/LivingActivitySection";
@@ -37,7 +36,6 @@ import { tabBarClearance } from "@/src/theme";
 import {
   Bookmark,
   CalendarRange,
-  ClipboardList,
   CloudOff,
   FolderOpen,
   Map as MapIcon,
@@ -457,7 +455,7 @@ export default function ActivitiesScreen() {
           minWidth: 0,
           color: designColors.textPrimary,
           ...tokens.type.titleSmall,
-          fontWeight: "600",
+          fontWeight: "700", letterSpacing: -0.4,
         }}
       >
         {title}
@@ -509,25 +507,11 @@ export default function ActivitiesScreen() {
           maxWidth: tokens.layout.contentMaxWidth,
           alignSelf: "center",
           padding: tokens.layout.screenGutter,
-          paddingTop: tokens.layout.screenGutter + (userId ? headerHeight : 0),
+          paddingTop: userId ? headerHeight + 5 : tokens.layout.screenGutter,
           gap: tokens.space.md,
           paddingBottom: tabBarClearance(insets.bottom) + tokens.layout.scrollClearance,
         }}
       >
-        {userId && responseCount > 0 ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={responseCount ? `Responses & Invitations, ${responseCount} pending` : "Responses & Invitations"}
-            onPress={() => router.push({ pathname: "/responses", params: { scope: "beacons" } })}
-            style={{ flexDirection: "row", alignItems: "center", gap: tokens.space.sm, minHeight: tokens.layout.minTapTarget, borderRadius: tokens.radius.md, backgroundColor: designColors.surface, paddingHorizontal: tokens.space.md }}
-          >
-            <ClipboardList size={18} color={designColors.accent} />
-            <Text style={{ flex: 1, color: designColors.textPrimary, fontWeight: "700" }}>Responses &amp; Invitations</Text>
-            {responseCount ? <Text style={{ color: designColors.accent }}>{responseCount > 99 ? "99+" : responseCount}</Text> : null}
-            <RowChevron color={designColors.textSecondary} />
-          </Pressable>
-        ) : null}
-
         {visibleError ? (
           <View
             accessibilityRole="alert"
@@ -562,10 +546,10 @@ export default function ActivitiesScreen() {
           <HomeInvitation welcome />
         )}
         {userId && <View testID="home-friends-section">
-            <SocialFriendsSection key={userId ?? "signed-out"} />
+            <SocialFriendsSection key={userId} responseCount={responseCount} />
         </View>}
         {userId && data.viewer_id === userId && (
-          <View testID="home-personal-timeline" style={{ gap: 8, borderTopWidth: 1, borderTopColor: designColors.border, paddingTop: 12 }}>
+          <View testID="home-personal-timeline" style={{ gap: 6, paddingTop: 2 }}>
             {hubHeading("Your Activity", "See all", () => router.push("/your-activity" as Href))}
             {data.is_demo || data.capabilities?.living_activity ? (
               <LivingActivitySection key={userId} personId={userId} compact dashboard suggestIdeas emptyUpcoming={emptyUpcoming} />

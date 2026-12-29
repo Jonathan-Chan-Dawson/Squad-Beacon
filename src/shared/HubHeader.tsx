@@ -1,6 +1,6 @@
 import { Text, View, useWindowDimensions } from "react-native";
 import { router } from "expo-router";
-import { CalendarDays } from "lucide-react-native";
+import { CalendarDays, Radio } from "lucide-react-native";
 import { PremiumHeaderButton } from "@/src/features/profile/components/PremiumEntry";
 import { GlassBar, useDesignTheme } from "./design-system";
 import { IconButton, InboxButton } from "./ui";
@@ -14,7 +14,7 @@ export function HubHeader({ title, showActions, testID }: {
   const { width, fontScale } = useWindowDimensions();
   return (
     <GlassBar style={{
-      marginHorizontal: 8, marginVertical: 4, borderRadius: 20,
+      marginHorizontal: 8, marginVertical: 4, borderRadius: 24,
       boxShadow: "0 2px 9px rgba(0,0,0,0.09)",
     }}>
       <View
@@ -30,16 +30,17 @@ export function HubHeader({ title, showActions, testID }: {
           paddingHorizontal: tokens.layout.screenGutter - 8,
         }}
       >
-        <Text accessibilityRole="header" style={{ flex: 1, color: colors.textPrimary, ...tokens.type.title }}>
+        {title === "Beacons" && width >= 350 * fontScale && <Radio size={23} color={colors.accent} aria-hidden />}
+        <Text accessibilityRole="header" style={{ flex: 1, color: colors.textPrimary, ...tokens.type.title, fontWeight: "700", letterSpacing: -0.6 }}>
           {title}
         </Text>
         {showActions ? (
           <View style={{ flexDirection: "row", alignItems: "center", gap: tokens.space.xs }}>
-            <PremiumHeaderButton compact={width < 380 * fontScale} />
+            <PremiumHeaderButton compact={width < 480 * fontScale} />
             <IconButton label="Open calendar" onPress={() => router.push("/calendar")}>
               <CalendarDays size={tokens.iconSize.md} color={colors.textPrimary} />
             </IconButton>
-            <InboxButton showLabel={width >= 410 * fontScale} />
+            <InboxButton showLabel={width >= 540 * fontScale} />
           </View>
         ) : null}
       </View>

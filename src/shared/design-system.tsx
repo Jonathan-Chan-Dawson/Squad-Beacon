@@ -412,7 +412,7 @@ function DesignButton({
   const primary = variant === "primary";
   const content = children ?? title;
   const cancel = !primary && content === "Cancel";
-  const foreground = primary ? colors.onAccent : cancel ? colors.cancel : colors.textPrimary;
+  const foreground = primary ? colors.onAccent : cancel ? colors.cancel : colors.accent;
   const busy = loading;
   return (
     <MotionPressable
@@ -433,7 +433,7 @@ function DesignButton({
           borderColor: pressed ? colors.accent : colors.border,
           paddingHorizontal: compact ? 10 : space.lg,
           paddingVertical: compact ? space.xs : space.sm,
-          borderRadius: compact ? radius.xs : radius.sm,
+          borderRadius: compact ? 12 : radius.button,
           backgroundColor: primary ? colors.accent : pressed ? colors.surfaceSelected : colors.surface,
           flexDirection: "row",
           alignItems: "center",
@@ -461,7 +461,7 @@ function DesignButton({
             {
               color: foreground,
               ...type.secondary,
-              fontWeight: type.weight.bold,
+              fontWeight: primary ? type.weight.bold : type.weight.semibold,
               textAlign: "center",
               flexShrink: 1,
             },

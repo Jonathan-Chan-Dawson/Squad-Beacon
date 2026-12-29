@@ -365,6 +365,7 @@ function LivingMapPinComponent({
               top: geometry.center + geometry.signal.y - geometry.signal.height / 2,
             }}
           >
+            <Circle cx={50} cy={50} r={48} fill={clusterCountPaint.surface} stroke={clusterCountPaint.line} strokeWidth={4} />
             {geometry.friendsOnly ? (
               <Path d={STELLAR_PEOPLE} fill="#B5CCEC" stroke="#293750" strokeWidth={8} strokeLinejoin="round" />
             ) : (

@@ -148,7 +148,7 @@ export default function MessagingHubScreen({
           >
             <View
               testID="messaging-primary-tabs"
-              style={{ flexDirection: "row", flex: 1, minWidth: 0, gap: 8 }}
+              style={{ flexDirection: "row", flexWrap: "wrap", flex: 1, minWidth: 0, gap: 4 }}
             >
               {(["Chats", "Communities"] as const).map((destination) => (
                 <PrimaryTab

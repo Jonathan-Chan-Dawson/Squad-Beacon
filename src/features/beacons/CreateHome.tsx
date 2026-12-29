@@ -1,5 +1,5 @@
 import { SectionHint } from "../onboarding/SectionTutorial";
-import { SignalScout } from "@/src/shared/SignalScout";
+import { Postcard } from "@/src/shared/Postcard";
 import { RowChevron } from "@/src/shared/RowChevron";
 import { PremiumPreview } from "@/src/features/profile/settings/PremiumUI";
 import { SemanticEmpty } from "@/src/features/onboarding/OnboardingUI";
@@ -528,32 +528,49 @@ export function CreateHome({
       eyebrow=""
       create={false}
     >
+      <Text accessibilityRole="header" style={{ color: colors.ink, fontWeight: "700", fontSize: 26, letterSpacing: -0.9 }}>
+        What’s the plan?
+      </Text>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="New Beacon"
+        accessibilityHint="Pick a time and invite friends"
         onPress={onBlank}
         style={({ pressed }) => ({
-          flexDirection: "row", alignItems: "center", gap: 10, opacity: pressed ? 0.7 : 1,
+          minHeight: 160, justifyContent: "flex-end", padding: 16,
+          overflow: "hidden", borderRadius: 22, backgroundColor: "#24204B",
+          opacity: pressed ? 0.85 : 1,
         })}
       >
-        <SignalScout size={54} />
-        <View style={{ flex: 1, gap: 3 }}>
-          <Text style={[styles.h2, { fontSize: 18 }]}>New Beacon</Text>
-          <Text style={[styles.muted, { fontSize: 13 }]}>Pick a time and invite friends.</Text>
-        </View>
-        <View style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: 22, backgroundColor: design.colors.accent }}>
-          <Plus color={design.colors.surface} size={24} />
+        <Postcard scene="sunset" />
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <View style={{ flex: 1, gap: 3 }}>
+            <Text style={{ color: "#FFFFFF", fontSize: 21, fontWeight: "700", letterSpacing: -0.5 }}>New Beacon</Text>
+            <Text style={{ color: "#F6F6FF", fontSize: 13 }}>Pick a time and invite friends.</Text>
+          </View>
+          <View style={{ width: 42, height: 42, alignItems: "center", justifyContent: "center", borderRadius: 21, backgroundColor: "#FFFFFF" }}>
+            <Plus color="#24204B" size={23} />
+          </View>
         </View>
       </Pressable>
-      <View style={{ gap: 10 }}>
-        <Text style={styles.label}>Still deciding?</Text>
-        <View style={{ flexDirection: "row" }}>
+      <View style={{ gap: 12 }}>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
           {planningCreationModes.filter(({ kind }) => kind !== "time" || connectedPlanningEnabled(data)).map(({ kind, label, tab, description }) => (
             <Pressable key={kind} accessibilityRole="button" accessibilityLabel={label} accessibilityHint={description}
               onPress={() => router.push({ pathname: "/planning/create", params: { ...context, kind, sessionId: randomUUID() } })}
-              style={({ pressed }) => ({ flex: 1, alignItems: "center", gap: 5, opacity: pressed ? 0.6 : 1 })}>
-              <PlanningTypeIcon kind={kind} size={40} />
-              <Text style={[styles.h2, { fontSize: 13, textAlign: "center" }]}>{kind === "time" ? "Find time" : tab}</Text>
+              style={({ pressed }) => ({
+                flexBasis: "45%", flexGrow: 1, padding: 13, gap: 4,
+                backgroundColor: pressed ? design.colors.surfaceSelected : design.colors.surface,
+                borderRadius: 18, boxShadow: "0 3px 12px rgba(10,16,40,0.05)",
+              })}>
+              <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 3 }}>
+                <PlanningTypeIcon kind={kind} size={32} />
+                <RowChevron compact color={colors.muted} />
+              </View>
+              <Text style={[styles.h2, { fontSize: 15 }]}>{kind === "time" ? "Find time" : tab}</Text>
+              <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 17 }}>
+                {{ ping: "See who’s in", time: "Compare times", vote: "Let friends pick", draw: "Pick at random" }[kind]}
+              </Text>
             </Pressable>
           ))}
         </View>

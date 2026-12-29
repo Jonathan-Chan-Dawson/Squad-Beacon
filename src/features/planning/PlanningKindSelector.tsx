@@ -43,7 +43,7 @@ export const planningCreationModes = [
 
 export function PlanningTypeIcon({ kind, size = 34 }: { kind: (typeof planningCreationModes)[number]["kind"]; size?: number }) {
   const { semanticColors: colors, resolvedAppearance } = useTheme();
-  const tone = planningKindColors[kind];
+  const tone = kind === "time" ? colors.success : kind === "vote" ? colors.accent : kind === "draw" ? colors.warning : planningKindColors[kind];
   const dark = resolvedAppearance === "dark";
   const Icon = planningCreationModes.find((mode) => mode.kind === kind)!.Icon;
   return (

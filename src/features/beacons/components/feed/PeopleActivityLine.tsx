@@ -22,27 +22,43 @@ export function PeopleActivityLine({ activity, now, color, onPress, list }: {
   const state = peopleActivityLabel(activity, now);
   const metadata = [label, state].filter(Boolean).join(" · ");
   const title = activity.title.replace(/^Plan stop \d+\s*:\s*(?=\S)/i, "");
-  const rowStyle = { minHeight: list ? 44 : 64, flexDirection: "row", alignItems: "center", gap: 4, flex: 1, minWidth: 0, paddingVertical: 4 } as const;
-  const content = (
-    <>
-      <View style={{ width: 22, height: 22, borderRadius: 6, backgroundColor: accent + "28", alignItems: "center", justifyContent: "center" }}>
+  const rowStyle = { minHeight: list ? 44 : 56, flexDirection: "row", alignItems: "center", gap: 4, flex: 1, minWidth: 0, paddingVertical: 4 } as const;
+  const badge = (
+      <View style={{ width: list ? 22 : 18, height: list ? 22 : 18, borderRadius: 6, backgroundColor: accent + "28", alignItems: "center", justifyContent: "center" }}>
         {activity.kind === "beacon"
-          ? <BeaconIcon size={16} category={activity.beacon.category} mapIcon={activity.beacon.map_icon} emoji={activity.beacon.decoration_emoji} inline />
+          ? <BeaconIcon size={list ? 16 : 14} category={activity.beacon.category} mapIcon={activity.beacon.map_icon} emoji={activity.beacon.decoration_emoji} inline />
           : activity.kind === "personal"
-            ? <BeaconIcon size={16} category={activity.category} inline />
+            ? <BeaconIcon size={list ? 16 : 14} category={activity.category} inline />
             : Icon && <Icon size={14} color={tintMapColor(colors.textPrimary, accent, 0.58)} aria-hidden />}
       </View>
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <View style={list ? { flexDirection: "row", alignItems: "baseline", gap: 4, minWidth: 0 } : undefined}>
-          <Text numberOfLines={list ? 1 : 2} style={{ ...tokens.type.caption, color: colors.textPrimary, fontWeight: "600", flexShrink: 1 }}>{title}</Text>
-          {metadata ? (
-            <Text numberOfLines={list ? 1 : 2} style={{ ...tokens.type.caption, color: colors.textSecondary, maxWidth: list ? "58%" : undefined }}>
-              {list ? "· " : ""}{metadata}
-            </Text>
-          ) : null}
-        </View>
+  );
+  const heading = (
+    <Text numberOfLines={list ? 1 : 2} style={{ ...tokens.type.caption, color: colors.textPrimary, fontWeight: "600", flexShrink: 1 }}>
+      {title}
+    </Text>
+  );
+  const content = list ? (
+    <>
+      {badge}
+      <View style={{ flex: 1, flexDirection: "row", alignItems: "baseline", gap: 4, minWidth: 0 }}>
+        {heading}
+        {!!metadata && (
+          <Text numberOfLines={1} style={{ ...tokens.type.caption, color: colors.textSecondary, maxWidth: "58%" }}>
+            · {metadata}
+          </Text>
+        )}
       </View>
     </>
+  ) : (
+    <View style={{ flex: 1, gap: 3, minWidth: 0 }}>
+      {heading}
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+        {badge}
+        <Text numberOfLines={2} style={{ ...tokens.type.caption, color: colors.textSecondary, flexShrink: 1 }}>
+          {metadata}
+        </Text>
+      </View>
+    </View>
   );
   if (!onPress) return <View style={rowStyle}>{content}</View>;
   return (

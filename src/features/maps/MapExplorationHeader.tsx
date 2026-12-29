@@ -169,17 +169,17 @@ export function MapExplorationHeader({
     minHeight: 44,
     minWidth: 44,
     alignItems: "center" as const,
-    borderRadius: 22,
+    borderRadius: 14,
     backgroundColor: selected ? colors.primaryContainer : "transparent",
     flexShrink: 0 as const,
-    paddingHorizontal: 8,
+    paddingHorizontal: 5,
     justifyContent: "center" as const,
   });
   const iconStyle = (selected: boolean) => ({
     width: 44,
     height: 44,
-    borderRadius: 22,
-    borderWidth: selected ? 1 : 0,
+    borderRadius: 16,
+    borderWidth: 0,
     borderColor: colors.primary,
     backgroundColor: selected
       ? colors.primaryContainer
@@ -208,7 +208,7 @@ export function MapExplorationHeader({
       style={{
         width: "100%",
         gap: 6,
-        paddingHorizontal: size.width < 360 ? 8 : 16,
+        paddingHorizontal: size.width < 390 ? 8 : 16,
       }}
     >
       <GlassBar
@@ -227,7 +227,7 @@ export function MapExplorationHeader({
         <View><Search size={18} color={colors.primary} /></View>
         <TextInput
           accessibilityLabel="Search places, Beacons, people and communities"
-          placeholder="Search Beacons, people, places..."
+          placeholder={size.width < 390 ? "Search the map" : "Search places or people"}
           placeholderTextColor={colors.muted}
           value={query}
           onChangeText={onQueryChange}
@@ -244,6 +244,27 @@ export function MapExplorationHeader({
             paddingVertical: 8,
           }}
         />
+          <Pressable
+            {...tooltip(surpriseDisabled ?? "Pick a nearby Beacon")}
+            testID="map-surprise"
+            accessibilityRole="button"
+            accessibilityLabel="Pick a nearby Beacon"
+            accessibilityHint={
+              surpriseDisabled ?? "Discover a matching Beacon in this area"
+            }
+            accessibilityState={{
+              disabled: !!surpriseDisabled || !!surpriseBusy,
+              busy: !!surpriseBusy,
+            }}
+            disabled={!!surpriseDisabled || !!surpriseBusy}
+            onPress={() => onSurprise(Date.now())}
+            style={{
+              ...iconStyle(false),
+              opacity: surpriseDisabled || surpriseBusy ? 0.5 : 1,
+            }}
+          >
+            <Dices size={19} color={colors.success} />
+          </Pressable>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Explore area"
@@ -254,7 +275,7 @@ export function MapExplorationHeader({
             alignItems: "center",
             justifyContent: "center",
             borderLeftWidth: 1,
-            borderLeftColor: colors.outline,
+            borderLeftColor: colors.line,
           }}
         >
           <MapPinned size={18} color={colors.primary} />
@@ -268,22 +289,23 @@ export function MapExplorationHeader({
           alignItems: "center",
           gap: 6,
           opacity: calm ? 0.65 : 1,
-          borderRadius: 24,
+          borderRadius: 18,
           padding: 2,
           boxShadow: "0 2px 9px rgba(0,0,0,0.12)",
         }}
       >
-        <GlassLayer radius={24} />
+        <GlassLayer radius={18} />
         <ScrollView
           horizontal
           accessibilityLabel="Map quick filters"
           showsHorizontalScrollIndicator={false}
           style={{ flex: 1, minWidth: 0, borderRadius: 22, overflow: "hidden" }}
           contentContainerStyle={{
-            gap: 4,
+            gap: 0,
+            flexGrow: 1,
+            justifyContent: "space-evenly",
             alignItems: "center",
             minHeight: 44,
-            paddingRight: 4,
           }}
           onScrollBeginDrag={() => onMenuChange(null)}
         >
@@ -378,7 +400,7 @@ export function MapExplorationHeader({
               gap: 3,
             }}
           >
-            <Text
+            {size.width < 415 * size.fontScale ? <Sparkles size={17} color={categories.length ? colors.primary : colors.ink} /> : <Text
               style={{
                 color: categories.length ? colors.primary : colors.ink,
                 fontWeight: "700",
@@ -386,7 +408,7 @@ export function MapExplorationHeader({
               }}
             >
               Interests
-            </Text>
+            </Text>}
             {!!categories.length && (
               <Text
                 style={{
@@ -417,27 +439,6 @@ export function MapExplorationHeader({
             flexShrink: 0,
           }}
         >
-          <Pressable
-            {...tooltip(surpriseDisabled ?? "Pick a nearby Beacon")}
-            testID="map-surprise"
-            accessibilityRole="button"
-            accessibilityLabel="Pick a nearby Beacon"
-            accessibilityHint={
-              surpriseDisabled ?? "Discover a matching Beacon in this area"
-            }
-            accessibilityState={{
-              disabled: !!surpriseDisabled || !!surpriseBusy,
-              busy: !!surpriseBusy,
-            }}
-            disabled={!!surpriseDisabled || !!surpriseBusy}
-            onPress={() => onSurprise(Date.now())}
-            style={{
-              ...iconStyle(false),
-              opacity: surpriseDisabled || surpriseBusy ? 0.5 : 1,
-            }}
-          >
-            <Dices size={19} color={colors.success} />
-          </Pressable>
           <Pressable
             {...tooltip("Happening now")}
             testID="map-now"

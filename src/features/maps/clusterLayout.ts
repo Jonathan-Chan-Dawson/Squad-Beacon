@@ -15,8 +15,8 @@ export function friendSatelliteLimit(petals: number, scale: BloomScale) {
 /** Count segments always describe totals, independent of hidden preview capacity. */
 export type ClusterCountPart = { kind: "friends" | "beacons" | "planning"; count: number };
 export const clusterCountPaint = {
-  surface: "#252E3C", line: "#4B596D", ink: "#F4F6FA",
-  icons: { friends: "#B9D7F8", beacons: "#E5EAF3", planning: "#EDB8D8" },
+  surface: "#151B31", line: "#656C94", ink: "#FAFAFF",
+  icons: { friends: "#7AEAC9", beacons: "#CCC5FF", planning: "#FFAFCC" },
 } as const;
 export const CLUSTER_COUNT_PATHS = {
   friends:

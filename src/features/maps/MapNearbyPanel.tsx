@@ -2,7 +2,7 @@ import { followedBeaconIds } from "@/src/features/discovery/beaconTopics";
 import type { PublicBeaconSummary } from "@/src/features/discovery/types";
 import React, { useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View, type ViewStyle } from "react-native";
-import { ChevronDown, ChevronUp, Expand, Search } from "lucide-react-native";
+import { ChevronDown, ChevronUp, Scan, Search } from "lucide-react-native";
 import { cardPresentation as card } from "@/src/theme/cardPresentation";
 import { useBeacon } from "@/src/shared/store";
 import { useNow } from "@/src/shared/useNow";
@@ -22,7 +22,6 @@ import {
 import {
   MapTooltipShell,
   MapTooltipHeader,
-  MapTooltipControl,
   MapTooltipClose,
 } from "./MapTooltipShell";
 import { matchesSearch } from "@/src/shared/search";
@@ -118,7 +117,7 @@ export function MapNearbyPanel({
     paddingVertical: card.inlineGap,
     gap: card.rowGap,
     borderRadius: card.smallInsetRadius,
-    backgroundColor: colors.surfaceRaised,
+    backgroundColor: colors.bg,
   };
   return (
     <View style={{ maxHeight: 320, flexShrink: 1 }}>
@@ -126,11 +125,12 @@ export function MapNearbyPanel({
         <MapTooltipHeader
           controls={
             <>
-              <MapTooltipControl
-                label="Zoom to fit"
-                onPress={onFit}
-                icon={<Expand size={18} color={colors.ink} />}
-              />
+              <Pressable accessibilityRole="button" accessibilityLabel="Zoom to fit" onPress={(event) => { event.stopPropagation(); onFit(); }}
+                style={({ pressed }) => ({ minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.65 : 1 })}>
+                <View style={{ backgroundColor: colors.primaryContainer, borderRadius: 12, padding: 8 }}>
+                  <Scan size={19} color={colors.primary} />
+                </View>
+              </Pressable>
               <MapTooltipClose label="Close Nearby" onClose={onClose} />
             </>
           }
@@ -143,7 +143,7 @@ export function MapNearbyPanel({
           </View>
         </MapTooltipHeader>
         {!compact && (
-          <View style={{ flexDirection: "row", alignItems: "center", gap: card.rowGap, paddingHorizontal: card.rowGap, borderWidth: 1, borderRadius: card.insetRadius, borderColor: colors.line, backgroundColor: colors.bg }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: card.rowGap, paddingHorizontal: card.rowGap, borderRadius: 13, backgroundColor: colors.bg }}>
             <Search size={15} color={colors.muted} />
             <TextInput
               accessibilityLabel={planningPoints.length ? "Search nearby Beacons, friends and planning" : "Search nearby Beacons and friends"}
@@ -282,8 +282,8 @@ export function MapNearbyPanel({
             .map((point) => <Pressable key={point.id} accessibilityRole="button"
               accessibilityLabel={`Preview ${point.title}`} onPress={() => onPlanning?.(point)}
               style={({ pressed }) => [styles.row, resultRow, { opacity: pressed ? 0.74 : 1 }]}>
-              <PlanningPinFace kind={point.planningKind ?? "ping"} size={24} />
-              <Text numberOfLines={2} style={[styles.body, { flex: 1 }]}>{point.title}</Text>
+              <PlanningPinFace kind={point.planningKind ?? "ping"} size={26} />
+              <Text numberOfLines={2} style={[styles.body, tokens.type.secondary, { flex: 1, fontWeight: "600" }]}>{point.title}</Text>
             </Pressable>)}
           {!compact &&
             !query &&

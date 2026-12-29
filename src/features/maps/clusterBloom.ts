@@ -40,10 +40,10 @@ export function clusterStarPaint(beacons: number, planning: number, people = 0) 
   };
   const stops: MapStarStops = [
     ["0%", "#FFFFFF"],
-    ["29%", blend(0xfff5df, 0xf6e9ff, 0xe2f7ff)],
+    ["29%", blend(0xcfcaff, 0xffc1dd, 0x9ff6de)],
     ["48%", "#FFFFFF"],
-    ["76%", blend(0xffe3b8, 0xdcc7fa, 0xc5eaff)],
-    ["100%", blend(0xeab879, 0xb989e8, 0x8ccaf6)],
+    ["76%", blend(0xb2a8ff, 0xef9ac4, 0x72e4c3)],
+    ["100%", blend(0x9185ea, 0xdb7fad, 0x59c7bf)],
   ];
   return { stops, stroke: blend(0xb29679, 0x8580aa, 0x8196bb), glow: stops[3][1] };
 }

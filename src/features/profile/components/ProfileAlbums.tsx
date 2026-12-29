@@ -7,7 +7,7 @@ import { router } from "expo-router";
 import { MotionPressable } from "@/src/shared/MotionPressable";
 import { Button, Sheet, Txt, useTheme } from "@/src/shared/ui";
 import { Skeleton, useReducedMotion } from "@/src/shared/design-system";
-import { ActivityBadge } from "@/src/features/beacons/ActivityBadge";
+import { Postcard } from "@/src/shared/Postcard";
 import { signedBeaconMediaUrl } from "@/src/features/beacons/beaconMedia";
 import type { ProfileContentRow } from "../profileContent";
 import { useProfileContent } from "../useProfileContent";
@@ -29,7 +29,7 @@ function AlbumTile({
   large?: boolean;
   enabled?: boolean;
 }) {
-  const { semanticColors: colors, tokens } = useTheme();
+  const { semanticColors: colors } = useTheme();
   const reduced = useReducedMotion();
   const shadeId = "album-" + useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const [signed, setSigned] = useState<{
@@ -93,7 +93,7 @@ function AlbumTile({
       accessibilityLabel={`${album.title}, ${date}, ${count}. Open memories`}
       style={{
         flex: 1,
-        minHeight: large ? 246 : 119,
+        minHeight: large ? 165 : 136,
         borderRadius: 17,
         overflow: "hidden",
         backgroundColor: colors.surfaceRaised,
@@ -110,17 +110,7 @@ function AlbumTile({
           style={{ position: "absolute", width: "100%", height: "100%" }}
         />
       ) : (
-        <View
-          style={{
-            position: "absolute",
-            inset: 0,
-            alignItems: "center",
-            justifyContent: "center",
-            backgroundColor: tokens.categories[album.category].tint,
-          }}
-        >
-          <ActivityBadge category={album.category} size={large ? 68 : 48} />
-        </View>
+        <Postcard scene={album.category === "Fitness" ? "park" : album.category === "Social" ? "sunset" : "twilight"} shade={false} />
       )}
       <Svg
         pointerEvents="none"
@@ -134,10 +124,10 @@ function AlbumTile({
             <Stop
               offset={large ? "0.35" : "0.12"}
               stopColor="#07101E"
-              stopOpacity={large ? 0.12 : 0.35}
+              stopOpacity={0.12}
             />
             <Stop
-              offset={large ? "0.73" : "0.28"}
+              offset="0.78"
               stopColor="#07101E"
               stopOpacity={large ? 0.75 : 0.82}
             />
@@ -195,47 +185,25 @@ export function ProfileAlbums({
   if (!own && !albums.loading && !albums.error && !rows.length) return null;
   return (
     <View style={{ gap: 12 }} testID="profile-memories">
-      <View style={styles.between}>
+      <View style={[styles.between, { flexWrap: "wrap", gap: 4 }]}>
         <View style={[styles.row, { gap: 8 }]}>
           <Images size={18} color={colors.textPrimary} />
           <Text style={styles.h2}>Beacon Memories</Text>
         </View>
         {!!rows.length && (
-          <Button
-            title="See all memories"
-            secondary
-            compact
-            onPress={() => setAll(true)}
-          />
+          <MotionPressable accessibilityRole="button" accessibilityLabel="See all memories" onPress={() => setAll(true)} style={{ minHeight: 44, minWidth: 60, justifyContent: "center", alignItems: "center" }}>
+            <Text style={{ color: colors.accent, fontWeight: "600" }}>See all</Text>
+          </MotionPressable>
         )}
       </View>
       {albums.loading ? (
-        <Skeleton height={246} borderRadius={17} />
+        <Skeleton height={136} borderRadius={17} />
       ) : rows.length ? (
         <View style={{ flexDirection: "row", gap: 9 }}>
-          <AlbumTile
-            album={rows[0]}
-            accessKey={albums.accessKey}
-            large
-            enabled={active}
-          />
-          {rows.length > 1 && (
-            <View style={{ flex: 0.9, gap: 9 }}>
-              <AlbumTile
-                album={rows[1]}
-                accessKey={albums.accessKey}
-                large={rows.length === 2}
-                enabled={active}
-              />
-              {rows[2] && (
-                <AlbumTile
-                  album={rows[2]}
-                  accessKey={albums.accessKey}
-                  enabled={active}
-                />
-              )}
-            </View>
-          )}
+          {rows.slice(0, 2).map(album => (
+            <AlbumTile key={album.id} album={album} accessKey={albums.accessKey}
+              large={rows.length === 1} enabled={active} />
+          ))}
         </View>
       ) : !albums.error ? (
         <View style={{ paddingVertical: 14, gap: 6 }}>

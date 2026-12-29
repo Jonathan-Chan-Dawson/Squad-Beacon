@@ -15,7 +15,7 @@ import Animated, {
   useAnimatedStyle,
   withTiming,
 } from "react-native-reanimated";
-import { BeaconCardArtwork, beaconArtworkStyles } from "@/src/features/beacons/components/BeaconCardArtwork";
+import { Postcard } from "@/src/shared/Postcard";
 import { router } from "expo-router";
 import {
   Library,
@@ -330,7 +330,7 @@ export function ProfileExperience({
           onPress={own ? () => edit() : undefined}
           disabled={!own}
           style={{
-            padding: 3,
+            padding: 3, marginTop: -24, backgroundColor: colors.surface,
             borderRadius: 50,
             borderWidth: 1.5,
             borderColor: tokens.categories[identityCategory].color,
@@ -338,7 +338,7 @@ export function ProfileExperience({
         >
           <ProfileAvatar
             profile={profile}
-            size={profileWidth < 360 ? 62 : 80}
+            size={profileWidth < 360 ? 60 : 72}
             status={availability}
           />
         </MotionPressable> : (
@@ -353,7 +353,7 @@ export function ProfileExperience({
           style={[
             styles.title,
             {
-              fontSize: profileWidth < 360 ? 21 : 24,
+              fontSize: profileWidth < 360 ? 20 : 23, letterSpacing: -0.5,
               lineHeight: 30,
             },
           ]}
@@ -419,15 +419,14 @@ export function ProfileExperience({
     <View ref={sectionRoot} style={{ gap: 14 }}>
       <View
         testID={ownPage ? "profile-identity" : "person-profile-identity"}
-        style={{ gap: 10, padding: 10, overflow: "hidden", borderRadius: 22,
+        style={{ gap: 8, padding: 14, overflow: "hidden", borderRadius: 22,
           backgroundColor: rewardTint(data.equipped_looks?.[personId]?.profile) ?? colors.surface }}
       >
-        <BeaconCardArtwork
-          category={identityCategory}
-          variant={beaconArtworkStyles[(signature >>> 2) % beaconArtworkStyles.length]}
-          integrated
-          radius={22}
-        />
+        {profile && (
+          <View style={{ height: 94, marginHorizontal: -14, marginTop: -14, marginBottom: -4, overflow: "hidden" }}>
+            <Postcard scene={own ? "twilight" : (["park", "sunset", "twilight"] as const)[signature % 3]} shade={false} />
+          </View>
+        )}
         {(data.is_demo || data.capabilities?.living_activity) && own ? (
           <SharedStatusControl
             livingLayout
@@ -461,8 +460,8 @@ export function ProfileExperience({
             onPress={() => setExpandedBio(!expandedBio)}
           >
             <Text
-              numberOfLines={expandedBio ? undefined : 3}
-              style={styles.body}
+              numberOfLines={expandedBio ? undefined : 2}
+              style={[styles.body, { fontSize: 14, lineHeight: 20 }]}
             >
               {profile.bio}
             </Text>
@@ -477,7 +476,7 @@ export function ProfileExperience({
           />
         )}
         <View
-          style={{ flexDirection: "row", paddingVertical: 4 }}
+          style={{ flexDirection: "row", paddingVertical: 1 }}
           accessibilityLabel="Profile counts"
         >
           {[
@@ -564,8 +563,13 @@ export function ProfileExperience({
       </View>
       <Animated.View style={[{ gap: 22 }, tabStyle]}>
         <View
-          style={{ display: tab === "Overview" ? "flex" : "none", gap: 22 }}
+          style={{ display: tab === "Overview" ? "flex" : "none", gap: 16 }}
         >
+          {profile ? <ProfileAlbums
+            personId={profile.id}
+            own={own}
+            active={tab === "Overview"}
+          /> : loginSection("Albums", "Log in to see your albums.", "albums")}
           {!profile ? loginSection("Up Next", "Log in to see what you have planned.", "upcoming") : data.is_demo || data.capabilities?.living_activity ? (
             <LivingActivitySection key={profile.id} personId={profile.id} compact dashboard />
           ) : (
@@ -650,11 +654,6 @@ export function ProfileExperience({
             </MotionPressable>
           )}
           {profile ? overviewAccessory : loginSection("Membership", "Log in to see your membership.", "communities")}
-          {profile ? <ProfileAlbums
-            personId={profile.id}
-            own={own}
-            active={tab === "Overview"}
-          /> : loginSection("Albums", "Log in to see your albums.", "albums")}
           {!own &&
             (contexts.length > 0 ||
               sharedInterests.length > 0 ||

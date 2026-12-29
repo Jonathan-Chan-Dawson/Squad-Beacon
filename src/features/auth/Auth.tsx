@@ -1,3 +1,4 @@
+import { Postcard } from "@/src/shared/Postcard";
 import { router } from "expo-router";
 import { BeaconMark } from "@/src/shared/BeaconMark";
 import Animated, { FadeInDown } from "react-native-reanimated";
@@ -148,26 +149,8 @@ export function Auth({
                 { backgroundColor: "#192247" },
               ]}
             >
-              <View
-                pointerEvents="none"
-                accessible={false}
-                style={entryStyles.signal}
-              >
-                {[96, 152, 208].map((size) => (
-                  <View
-                    key={size}
-                    style={[
-                      entryStyles.ring,
-                      {
-                        width: size,
-                        height: size,
-                        borderRadius: size / 2,
-                        borderColor: "#BAB7FF",
-                      },
-                    ]}
-                  />
-                ))}
-              </View>
+              <Postcard scene="twilight" />
+              <View pointerEvents="none" style={{ position: "absolute", inset: 0, backgroundColor: "#0B133F52" }} />
               <View
                 style={[
                   entryStyles.brand,
@@ -460,22 +443,13 @@ const entryStyles = StyleSheet.create({
   intro: {
     position: "relative",
     overflow: "hidden",
-    borderRadius: 16,
-    padding: 16,
+    borderRadius: 22,
+    padding: 18,
+    justifyContent: "flex-end",
+    minHeight: 134,
     gap: 12,
   },
   wideIntro: { flex: 1, justifyContent: "center", padding: 36, gap: 20 },
-  signal: {
-    position: "absolute",
-    top: -12,
-    right: -22,
-    width: 208,
-    height: 208,
-    opacity: 0.15,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  ring: { position: "absolute", borderWidth: 1 },
   brand: { flexDirection: "row", alignItems: "center", gap: 10 },
   brandName: {
     color: "#83F7D6",
