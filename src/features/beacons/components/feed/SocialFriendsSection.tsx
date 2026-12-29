@@ -634,7 +634,10 @@ export function SocialFriendsSection({ responseCount = 0 }: { responseCount?: nu
   const { data, getCurrentData } = useBeacon();
   const { peopleLayout, setPeopleLayout, ready: preferencesReady } = usePreferences();
   const list = peopleLayout === "list";
-  const [railWidth, setRailWidth] = useState(0);
+  const { width: screenWidth, fontScale } = useWindowDimensions();
+  const [railWidth, setRailWidth] = useState(() =>
+    Math.min(screenWidth, tokens.layout.contentMaxWidth) - 2 * tokens.layout.screenGutter,
+  );
 
   const controller = useSocialFriendsController(true);
   const { friends, scoped, loading, userId, browse, updateBrowse, now } = controller;
@@ -688,7 +691,6 @@ export function SocialFriendsSection({ responseCount = 0 }: { responseCount?: nu
   const compactSelf = list || !ordered.length;
   // Share the row with a single friend. Keep the rail scrollable on smaller phones.
   const columns = ordered.length === 1 ? 2 : 3;
-  const { fontScale } = useWindowDimensions();
   const cardWidth = Math.max(90, Math.min(150, Math.round(90 * fontScale)), Math.floor((railWidth + 8) / columns) - 8);
   const comparing = planning ? friends.filter(friend => selected.has(friend.id)) : [];
   const overlap = sharedWindow(comparing, now);

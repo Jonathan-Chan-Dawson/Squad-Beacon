@@ -451,7 +451,7 @@ export default function ActivitiesScreen() {
       <Text
         accessibilityRole="header"
         style={{
-          flexShrink: 1,
+          flex: 1,
           minWidth: 0,
           color: designColors.textPrimary,
           ...tokens.type.titleSmall,
