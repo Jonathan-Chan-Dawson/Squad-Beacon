@@ -145,7 +145,6 @@ export function CommunityMembersLink({ count, profiles, onPress }: {
         flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48, opacity: pressed ? 0.7 : 1,
       })}
     >
-      <Text style={[styles.h2, { flex: 1, minWidth: 0 }]}>Members · {count.toLocaleString()}</Text>
       <View style={{ flexDirection: "row" }}>
         {profiles.map((profile, index) => (
           <View key={profile.id} style={{
@@ -155,6 +154,9 @@ export function CommunityMembersLink({ count, profiles, onPress }: {
           </View>
         ))}
       </View>
+      <Text style={[styles.label, { flex: 1, minWidth: 0, textAlign: profiles.length ? "right" : "left", color: colors.accent }]}>
+        Members · {count.toLocaleString()}
+      </Text>
       <RowChevron color={colors.textSecondary} />
     </MotionPressable>
   );

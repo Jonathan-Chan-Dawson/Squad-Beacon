@@ -73,7 +73,7 @@ async function launch(previous) {
     if (!standalone && !reactStarted) continue;
     const tree = adb("exec-out", "uiautomator", "dump", "/dev/tty");
     const ready = member
-      ? tree.includes("Plan with friends") && /See all [1-9]\d* friends/.test(tree)
+      ? tree.includes("Find overlap") && /See all [1-9]\d* friends/.test(tree)
       : tree.includes("Create account") && tree.includes("Sign in");
     if (!ready || !tree.includes('package="' + app + '"')) continue;
     await wait(1500);

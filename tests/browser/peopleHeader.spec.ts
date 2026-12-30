@@ -18,7 +18,7 @@ for (const mode of ["light", "dark"]) {
       await page.setViewportSize({ width, height: 900 });
       await heading.scrollIntoViewIfNeeded();
       const title = (await heading.boundingBox())!;
-      for (const name of [/^See all/, "Plan with friends", "Horizontal cards", "Vertical list"]) {
+      for (const name of [/^See all/, "People options", "Find overlap"]) {
         const box = (await button(name).boundingBox())!;
         expect(box.width).toBeGreaterThanOrEqual(44);
         expect(box.height).toBeGreaterThanOrEqual(44);
@@ -28,7 +28,16 @@ for (const mode of ["light", "dark"]) {
         }
       }
       await section.screenshot({ path: info.outputPath(`people-${mode}-${width}.png`) });
+      await button("People options").click();
+      for (const name of ["Plan with friends", "Horizontal cards", "Vertical list"]) {
+        const box = (await button(name).boundingBox())!;
+        expect(box.width).toBeGreaterThanOrEqual(44);
+        expect(box.height).toBeGreaterThanOrEqual(44);
+        expect(box.x + box.width).toBeLessThanOrEqual(width);
+      }
+      await button("People options").click();
     }
+    await button("People options").click();
     await button("Vertical list").click();
     await expect(section.getByTestId("your-people-list")).toBeVisible();
     await button("Horizontal cards").click();

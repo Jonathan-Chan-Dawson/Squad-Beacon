@@ -1,0 +1,104 @@
+import { expect, test } from "@playwright/test";
+import { mockOnboardingAccount } from "./onboardingAccount";
+import { startDemoFromEntry } from "./demoEntry";
+
+test.use({ hasTouch: true, isMobile: true, reducedMotion: "reduce" });
+for (const [width, appearance] of [
+  [320, "light"],
+  [390, "dark"],
+] as const) {
+  test(`Midnight Glass friendship to plan · ${width}`, async ({
+    page,
+  }, info) => {
+    test.setTimeout(120000);
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.setViewportSize({ width, height: width === 320 ? 710 : 844 });
+    await mockOnboardingAccount(page, { signedOut: true });
+    await page.addInitScript(
+      (mode) => localStorage.setItem("beacon.appearance", mode),
+      appearance,
+    );
+    const button = (name: string) =>
+      page.getByRole("button", { name, exact: true });
+    const tab = (name: string) => page.getByRole("tab", { name, exact: true });
+    const capture = async (name: string) => {
+      await page.waitForTimeout(420);
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+      await page.screenshot({
+        path: info.outputPath(name + ".png"),
+        animations: "disabled",
+      });
+    };
+    await page.goto("/auth/sign-in");
+    await startDemoFromEntry(page);
+    await tab("Beacons").tap();
+    await expect(button("Find overlap")).toBeVisible();
+    await capture("home");
+    await button("Double Yes").tap();
+    await expect(button("I’d go")).toBeVisible();
+    await capture("double");
+    await button("Choose friend").tap();
+    const search = page.getByLabel("Search friends", { exact: true });
+    await search.fill("Maya Chen");
+    await page
+      .getByRole("button", { name: /^Maya Chen @/ })
+      .first()
+      .tap();
+    await button("I’d go").tap();
+    await expect(
+      page.getByText("You both said yes!", { exact: true }),
+    ).toBeVisible();
+    await capture("match");
+    await button("Undo pick").tap();
+    await button("I’d go").tap();
+    await button("Plan together").tap();
+    await expect(
+      page.getByLabel("Activity title", { exact: true }),
+    ).toHaveValue(/Coffee with Maya/);
+    await capture("draft");
+    await expect(
+      page.getByText("Private", { exact: true }).last(),
+    ).toBeVisible();
+    await page.goBack();
+    await expect(button("Plan together")).toBeVisible();
+    await page.goBack();
+    await button("Find overlap").tap();
+    await expect(button("Set my hours")).toBeVisible();
+    await button("Set my hours").tap();
+    await button("Save availability").tap();
+    const plan = page.getByRole("button", { name: /^Plan for / });
+    await expect(plan).toBeVisible();
+    await capture("overlap");
+    await plan.tap();
+    await expect(page).toHaveURL(/inviteeIds=/);
+    await expect(
+      page.getByText("Private", { exact: true }).last(),
+    ).toBeVisible();
+    await expect(
+      page.getByLabel("Activity title", { exact: true }),
+    ).toBeVisible();
+    await page.goBack();
+    await page.goBack();
+    await tab("Map").tap();
+    await expect(button("Generate ideas")).toBeVisible();
+    await expect(button("Free friends")).toBeInViewport({ratio:0.99});
+    await page.waitForTimeout(1500);
+    await capture("map");
+    await tab("Squads").tap();
+    await capture("squads");
+    await tab("Profile").tap();
+    await capture("profile");
+    await button("Create").tap();
+    await expect(button("Drop-in Beacon")).toBeVisible();
+    await capture("create");
+    await button("Drop-in Beacon").tap();
+    await expect(button("Start drop-in")).toBeVisible();
+    await capture("drop");
+    expect(errors).toEqual([]);
+  });
+}

@@ -1,4 +1,5 @@
 import { friendIds } from "@/src/shared/domain";
+import { isDropIn } from "@/src/features/dropIn/dropIn";
 import type { Availability } from "@/src/theme/data";
 import type { Activity, Data } from "@/src/shared/types";
 import { canReadBeaconActivity } from "@/src/features/beacons/beaconModules";
@@ -11,6 +12,7 @@ import { matchesSearch } from "@/src/shared/search";
 import { planningKindColors, planningKindLabels } from "@/src/features/planning/planningLabels";
 
 export type BeaconMarkerState = {
+  dropIn?: boolean;
   owned: boolean;
   saved: boolean;
   friendHosted: boolean;
@@ -71,6 +73,7 @@ export function tintMapColor(base: string, tint: string, strength = 0.16) {
 }
 
 export function beaconMarkerColor(state?: BeaconMarkerState | null) {
+  if (state?.dropIn && state.live && !quietBeacon(state)) return "#76E6C7";
   return mapIdentityColors[beaconRelationship(state)];
 }
 
@@ -346,6 +349,7 @@ export function beaconMarkerState(
   going.delete(activity.owner_id);
   return {
     owned,
+    ...(isDropIn(activity) ? { dropIn: true } : {}),
     joined,
     lifecycle,
     light: lifecycle === "upcoming" ? before > 86_400_000 ? 0.75 : 0.9 : 1,
@@ -367,6 +371,7 @@ export function beaconMarkerState(
 
 export function markerStateLabel(state: BeaconMarkerState) {
   return [
+    state.dropIn && "Drop-in Beacon",
     state.owned && "Your Beacon",
     state.saved && "Saved",
     state.interest && "Matches your interests",

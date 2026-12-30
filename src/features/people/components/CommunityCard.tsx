@@ -1,7 +1,7 @@
 import { RowChevron } from "@/src/shared/RowChevron";
 import React from "react";
 import { Pressable, Text, View } from "react-native";
-import { ArrowRight } from "lucide-react-native";
+import { ArrowRight, ArrowUpRight } from "lucide-react-native";
 import { Postcard } from "@/src/shared/Postcard";
 import Svg, {
   Circle,
@@ -30,9 +30,9 @@ const communityAccent = {
 } as const;
 
 const communityScenes = {
-  organization: "twilight",
+  organization: "park",
   space: "sunset",
-  squad: "park",
+  squad: "twilight",
 } as const;
 
 /** One identity for overviews, previews and drafts. No roster or fetch is required. */
@@ -46,19 +46,41 @@ export function CommunityCover({ type, name, iconKey, children, compact, tint }:
 }) {
   const { styles, semanticColors: colors } = useTheme();
   const title = name?.trim() || communityTypeLabel(type);
+  if (!compact) return (
+    <View style={{ gap: 6 }}>
+      <View style={{
+        minHeight: 140, padding: 14, borderRadius: 18, overflow: "hidden",
+        backgroundColor: "#141831", justifyContent: "space-between", gap: 42,
+      }}>
+        <Postcard scene={communityScenes[type]} />
+        {tint && <View pointerEvents="none" style={{ position: "absolute", inset: 0, backgroundColor: tint }} />}
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, alignSelf: "flex-start",
+          backgroundColor: "#10152abc", borderRadius: 10, paddingRight: 8 }}>
+          <CommunityAvatar type={type} iconKey={iconKey} size={30} />
+          <Text style={{ fontWeight: "700", color: "#fff", letterSpacing: 1, fontSize: 11, textTransform: "uppercase" }}>
+            {communityTypeLabel(type)}
+          </Text>
+        </View>
+        <Text accessibilityRole="header" style={{ color: "#fff", fontWeight: "700", fontSize: 23, lineHeight: 28, letterSpacing: -0.6 }}>
+          {title}
+        </Text>
+      </View>
+      {children}
+    </View>
+  );
   return (
     <View>
-      <View style={{ height: compact ? 54 : 112, borderRadius: compact ? 14 : 18, overflow: "hidden", backgroundColor: colors.surface }}>
+      <View style={{ height: 54, borderRadius: 14, overflow: "hidden", backgroundColor: colors.surface }}>
         <Postcard scene={communityScenes[type]} shade={false} />
         {tint && <View pointerEvents="none" style={{ position: "absolute", inset: 0, backgroundColor: tint }} />}
       </View>
       <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10, paddingLeft: 4, paddingTop: 10 }}>
         <View style={{ marginTop: -28, padding: 4, borderRadius: 19, backgroundColor: colors.bg }}>
-          <CommunityAvatar type={type} iconKey={iconKey} size={compact ? 40 : 50} />
+          <CommunityAvatar type={type} iconKey={iconKey} size={40} />
         </View>
         <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
           <Text accessibilityRole="header" style={[styles.h2, {
-            fontSize: compact ? 17 : 21, lineHeight: compact ? 21 : 25, letterSpacing: -0.5,
+            fontSize: 17, lineHeight: 21, letterSpacing: -0.5,
           }]}>{title}</Text>
           {children}
         </View>
@@ -202,6 +224,34 @@ export function CommunityCardDetails({
   const { styles, colors, semanticColors } = useTheme();
   const memberLabel = `${memberCount.toLocaleString()} ${memberCount === 1 ? "member" : "members"}`;
   const summary = compact ? [communityTypeLabel(type), badge, memberLabel] : [memberLabel, badge];
+  if (preview && type === "squad") return (
+    <View style={{ minHeight: 117, padding: 13, gap: 20, justifyContent: "space-between", backgroundColor: "#141831" }}>
+      <Postcard scene={communityScenes[type]} />
+      <View style={styles.between}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8,
+          backgroundColor: "#10152abc", borderRadius: 10, paddingRight: 8 }}>
+          <CommunityAvatar type={type} iconKey={iconKey} size={28} />
+          <Text style={{ color: "#fff", fontSize: 11, fontWeight: "700", letterSpacing: 0.8, textTransform: "uppercase" }}>
+            {memberLabel}
+          </Text>
+        </View>
+        <ArrowUpRight color="#fff" size={18} />
+      </View>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+          <Text style={{ color: "#fff", fontWeight: "700", fontSize: 20, lineHeight: 24, letterSpacing: -0.5 }} numberOfLines={2}>{name}</Text>
+          <Text style={{ color: "#e7ebff", fontSize: 12, lineHeight: 16 }} numberOfLines={1}>{badge}</Text>
+        </View>
+        <View style={{ flexDirection: "row" }}>
+          {members.slice(0, 3).map((member, index) => (
+            <View key={member.id} style={{ marginLeft: index ? -10 : 0, padding: 2, borderRadius: 18, backgroundColor: "#141831" }}>
+              <ProfileAvatar profile={member} size={25} />
+            </View>
+          ))}
+        </View>
+      </View>
+    </View>
+  );
   if (preview) return (
     <View style={[styles.row, { gap: 9 }]}>
       <View style={{ width: 48, height: 48 }}>

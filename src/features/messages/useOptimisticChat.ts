@@ -9,6 +9,7 @@ import {
   OptimisticChatQueue,
   type CanonicalChatMessage,
 } from "./optimisticQueue";
+import { createChatDraft } from "./chatDraft";
 
 export function useOptimisticChat({
   scope,
@@ -29,10 +30,11 @@ export function useOptimisticChat({
     queue.getSnapshot,
     queue.getSnapshot,
   );
-  const [draftState, setDraftState] = useState({ scope, body: "" });
+  const [draft, setDraft] = useState(() => createChatDraft(scope));
+  const empty = useSyncExternalStore(draft.subscribe, draft.empty, draft.empty);
   const [errorState, setErrorState] = useState({ scope, text: "" });
-  if (draftState.scope !== scope) {
-    setDraftState({ scope, body: "" });
+  if (draft.scope !== scope) {
+    setDraft(createChatDraft(scope));
     setErrorState({ scope, text: "" });
   }
   const latest = useRef({ scope, authorId, canonical, canWrite, send });
@@ -41,8 +43,6 @@ export function useOptimisticChat({
     if (queue.scope !== scope) queue.reset(scope);
     queue.observe(canonical);
   }, [scope, authorId, canonical, canWrite, send, queue]);
-  const draft = draftState.scope === scope ? draftState.body : "";
-  const setDraft = (body: string) => setDraftState({ scope, body });
   useEffect(() => {
     if (queue.scope !== latest.current.scope) queue.reset(latest.current.scope);
     return () => {
@@ -53,6 +53,7 @@ export function useOptimisticChat({
 
   async function submit(retryId?: string, replyToId?: string) {
     const current = latest.current;
+    if (current.scope !== draft.scope) return;
     if (!current.canWrite || !current.authorId) {
       setErrorState({
         scope: current.scope,
@@ -62,7 +63,7 @@ export function useOptimisticChat({
     }
     const token = retryId
       ? queue.retry(retryId, current.canonical)
-      : queue.begin(draft, current.authorId, current.canonical, replyToId);
+      : queue.begin(draft.read(), current.authorId, current.canonical, replyToId);
     if (!token) return;
     const row = queue.rows.find((item) => item.id === token.id)!;
     const submittedBody = row.body;
@@ -87,12 +88,7 @@ export function useOptimisticChat({
       queue.complete(token, id, createdAt);
       if (latest.current.scope === token.scope) {
         queue.observe(latest.current.canonical);
-        setDraftState((previous) =>
-          previous.scope === token.scope &&
-          previous.body.trim() === submittedBody
-            ? { scope: token.scope, body: "" }
-            : previous,
-        );
+        draft.clearSubmitted(submittedBody);
       }
       return true;
     } catch (error) {
@@ -107,7 +103,7 @@ export function useOptimisticChat({
   }
   return {
     draft,
-    setDraft,
+    onOpener: empty ? draft.update : undefined,
     submit,
     rows: snapshot.scope === scope ? snapshot.rows : [],
     busy: snapshot.scope === scope && snapshot.busy,

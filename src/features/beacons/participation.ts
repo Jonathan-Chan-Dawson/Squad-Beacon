@@ -1,6 +1,7 @@
 import type { Data, Payload } from "@/src/shared/types";
 import { canReadActivityPreview } from "./beaconModules";
 import { beaconCapacity, isApprovedGoing } from "./permissions";
+import { isDropIn } from "../dropIn/dropIn";
 
 export type ParticipationIntent =
   "join" | "maybe" | "decline" | "leave" | "cancel_request" | "remove_maybe";
@@ -110,6 +111,8 @@ export function beaconParticipation(
                       ? "Full"
                       : capacity.closed
                         ? "Closed"
+                        : live && !request && isDropIn(activity)
+                          ? "Drop in"
                         : row?.status === "invited"
                           ? "I’m In"
                           : request

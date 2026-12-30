@@ -549,6 +549,7 @@ export interface Data {
   demo_premium_tier?: import("./entitlements").PremiumTier;
   demo_rewards?: { balance: number; owned: string[]; stage?: number; taps?: number; lifetimeTaps?: number; tapDay?: string; tapRemainder?: number };
   is_demo?: boolean;
+  demo_picks?: import("@/src/features/together/together").PickRow[];
   viewer_id?: ID | null;
   location_grants?: LocationGrant[];
   location_recipients?: string[];

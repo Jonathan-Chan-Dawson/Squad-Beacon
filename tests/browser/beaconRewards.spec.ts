@@ -49,6 +49,7 @@ test("mobile Shop lists all collections and equips a purchased set on a People c
     const card = page.getByTestId("your-people-self");
     await expect(card.getByTestId("collection-art")).toBeVisible();
     await page.screenshot({ path: info.outputPath("worn-card.png") });
+    await page.getByRole("button", { name: "People options" }).click();
     await expect(page.getByRole("button", { name: "Vertical list" })).toBeVisible();
     await page.getByRole("button", { name: "Vertical list" }).click();
     await expect(page.getByTestId("your-people-list").getByTestId("collection-art")).toBeVisible();

@@ -165,6 +165,7 @@ test("new friends can make plans from a Ping on a phone", async ({
     await page.waitForURL(/\/activities/);
     // Simulate a fresh snapshot after acceptance, without a hosted realtime service.
     await page.reload();
+    await button(page, "People options").click();
     await button(page, /^Free · 1/).click();
     await expect(page.getByText("Maya", { exact: true }).first()).toBeVisible();
     await shot(page, "06-free");

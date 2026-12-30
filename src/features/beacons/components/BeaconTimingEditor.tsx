@@ -17,6 +17,7 @@ type Props = {
   timezone: string;
   when?: string;
   quickStarts?: boolean;
+  durationOnly?: boolean;
   onClose(): void;
   onDone(value: {
     starts: string;
@@ -39,6 +40,7 @@ function TimingSession({
   onClose,
   onDone,
   quickStarts = true,
+  durationOnly = false,
 }: Props) {
   const now = useNow();
   const [begin, setBegin] = useState(starts);
@@ -78,7 +80,7 @@ function TimingSession({
   };
   return (
     <Sheet
-      title="Date & time"
+      title={durationOnly ? "Drop-in duration" : "Date & time"}
       visible
       centered
       snapHeight={quickStarts ? undefined : 500}
@@ -102,7 +104,7 @@ function TimingSession({
       }
     >
       <View style={{ gap: 12 }}>
-        {quickStarts && (
+        {quickStarts && !durationOnly && (
           <ChoiceStrip
             buttons
             label="Start time"
@@ -113,7 +115,7 @@ function TimingSession({
             }))}
           />
         )}
-        <DateField
+        {!durationOnly && <DateField
           label="Starts"
           value={begin}
           timezone={timezone}
@@ -122,7 +124,7 @@ function TimingSession({
             setBegin(value);
             setChoice("Pick time");
           }}
-        />
+        />}
         <DurationControl value={minutes} onChange={setMinutes} />
         {valid && (
           <Txt>

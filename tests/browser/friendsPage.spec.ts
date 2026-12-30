@@ -33,6 +33,7 @@ async function home(page: Page) {
   await startDemoFromEntry(page);
   await page.getByRole("tab", { name: "Beacons", exact: true }).click();
   await expect(page.getByTestId("friends-right-now")).toBeAttached();
+  await page.getByRole("button", { name: "People options" }).click();
   await page
     .getByTestId("friends-right-now")
     .getByRole("button", { name: "All", exact: true })

@@ -215,6 +215,7 @@ export default function PersonProfileScreen() {
         <ProfileExperience
           key={person.id}
           profile={person}
+          canPlanTogether={selection.canMessage}
           tab={tab}
           onTabChange={setTab}
           actions={profileActions}

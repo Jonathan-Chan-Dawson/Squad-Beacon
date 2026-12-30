@@ -5,20 +5,22 @@ import { startDemoFromEntry } from "./demoEntry";
 for (const width of [320, 430]) {
   test("Your People keeps equal card widths at " + width, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
+    await mockOnboardingAccount(page, { signedOut: true });
     await page.goto("/auth/sign-in");
     await startDemoFromEntry(page);
-    await page.getByRole("button", { name: "Horizontal cards" }).click();
+    await page.getByRole("tab", { name: "Beacons", exact: true }).click();
     const rail = page.getByTestId("your-people-carousel");
     const mine = rail.getByTestId("your-people-self");
     const friends = rail.getByTestId("your-people-card");
     await expect(friends.nth(1)).toBeAttached();
     await expect.poll(async () => {
       const boxes = await Promise.all([mine, friends.first(), friends.nth(1)].map((card) => card.boundingBox()));
-      return boxes.every((box) => box && box.width >= 123 && Math.abs(box.width - boxes[0]!.width) < 1);
+      return boxes.every((box) => box && box.width >= 88 && Math.abs(box.width - boxes[0]!.width) < 1);
     }).toBe(true);
     await expect(friends.first()).toBeInViewport({ ratio: 0.98 });
-    if (width === 430) await expect(friends.nth(1)).toBeInViewport({ ratio: 0.98 });
+    await expect(friends.nth(1)).toBeInViewport({ ratio: 0.98 });
     await page.screenshot({ path: ".expo/scout-review/people-" + width + ".png" });
+    await page.getByRole("button", { name: "People options" }).click();
     await page.getByRole("button", { name: "Vertical list" }).click();
     await expect(page.getByTestId("your-people-list")).toBeVisible();
   });
@@ -118,6 +120,7 @@ for (const [width, appearance] of [
     await startDemoFromEntry(page);
     await page.getByRole("tab", { name: "Beacons", exact: true }).click();
     const home = page.getByTestId("your-people-self");
+    await page.getByRole("button", { name: "People options" }).click();
     const avatar = home.getByRole("button", { name: "Open your profile", exact: true });
     const homeNote = home.getByTestId("living-status-message");
     const sonar = home.getByRole("button", { name: /^Location sharing,/ });

@@ -1,8 +1,9 @@
 import { Text, View, useWindowDimensions } from "react-native";
 import { router } from "expo-router";
-import { CalendarDays, Radio } from "lucide-react-native";
+import { CalendarDays } from "lucide-react-native";
+import { Path, Svg } from "react-native-svg";
 import { PremiumHeaderButton } from "@/src/features/profile/components/PremiumEntry";
-import { GlassBar, useDesignTheme } from "./design-system";
+import { useDesignTheme } from "./design-system";
 import { IconButton, InboxButton } from "./ui";
 
 export function HubHeader({ title, showActions, testID }: {
@@ -13,10 +14,7 @@ export function HubHeader({ title, showActions, testID }: {
   const { colors, tokens } = useDesignTheme();
   const { width, fontScale } = useWindowDimensions();
   return (
-    <GlassBar style={{
-      marginHorizontal: 8, marginVertical: 4, borderRadius: 24,
-      boxShadow: "0 2px 9px rgba(0,0,0,0.09)",
-    }}>
+    <View style={{ marginHorizontal: 8, marginVertical: 4 }}>
       <View
         testID={testID}
         style={{
@@ -30,7 +28,12 @@ export function HubHeader({ title, showActions, testID }: {
           paddingHorizontal: tokens.layout.screenGutter - 8,
         }}
       >
-        {title === "Beacons" && width >= 350 * fontScale && <Radio size={23} color={colors.accent} aria-hidden />}
+        {title === "Beacons" && width >= 350 * fontScale && (
+          <Svg width={25} height={25} viewBox="0 0 26 26" aria-hidden>
+            <Path d="M5 5Q-1 13 5 21M21 5Q27 13 21 21" stroke={colors.secondary} strokeWidth={2} strokeLinecap="round" fill="none"/>
+            <Path d="M13 4Q14 12 21 13Q14 14 13 22Q12 14 5 13Q12 12 13 4" fill={colors.accent}/>
+          </Svg>
+        )}
         <Text accessibilityRole="header" style={{ flex: 1, color: colors.textPrimary, ...tokens.type.title, fontWeight: "700", letterSpacing: -0.6 }}>
           {title}
         </Text>
@@ -44,6 +47,6 @@ export function HubHeader({ title, showActions, testID }: {
           </View>
         ) : null}
       </View>
-    </GlassBar>
+    </View>
   );
 }

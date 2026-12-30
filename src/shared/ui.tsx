@@ -1266,11 +1266,11 @@ export function Screen({
           target={barTarget}
           style={{
             position: "absolute",
-            top: compactHeader ? 4 : 0,
+            top: 0,
             left: compactHeader ? 8 : 0,
             right: compactHeader ? 8 : 0,
             zIndex: 1,
-            borderRadius: compactHeader ? 20 : 0,
+            borderRadius: compactHeader ? 16 : 0,
             borderBottomWidth: compactHeader ? 0 : StyleSheet.hairlineWidth,
             borderBottomColor: colors.line,
             boxShadow: compactHeader ? "0 2px 9px rgba(0,0,0,0.09)" : undefined,

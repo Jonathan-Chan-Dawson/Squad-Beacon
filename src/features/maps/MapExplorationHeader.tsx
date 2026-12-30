@@ -246,6 +246,23 @@ export function MapExplorationHeader({
         }
       : {};
   const menuWidth = Math.min(288, size.width - 32);
+  // Keep Free fully visible without reducing the touch area of any filter.
+  const compact = size.width < 366 || size.width < 390 * size.fontScale;
+  const happeningNow = (
+    <Pressable
+      {...tooltip("Happening now")}
+      testID="map-now"
+      accessibilityRole="button"
+      accessibilityLabel="Happening now"
+      accessibilityState={{ selected: nowSelected }}
+      aria-pressed={nowSelected}
+      onPress={() => onQuickFilter("Now")}
+      style={iconStyle(nowSelected)}
+    >
+      <Zap size={18} color={nowSelected ? colors.primary : colors.ink}
+        fill={nowSelected ? "#F3C917" : "none"} />
+    </Pressable>
+  );
   const menuHeight = Math.min(430, Math.max(180, size.height - anchor.y - 20));
   return (
     <View
@@ -264,7 +281,7 @@ export function MapExplorationHeader({
           height: 48,
           flexDirection: "row",
           alignItems: "center",
-          gap: 9,
+          gap: compact ? 2 : 9,
           paddingLeft: 14,
           paddingRight: 2,
           borderRadius: 24,
@@ -275,7 +292,7 @@ export function MapExplorationHeader({
         <MapSearchInput
           active={searchActive}
           accessibilityLabel="Search places, Beacons, people and communities"
-          placeholder={size.width < 390 ? "Search the map" : "Search places or people"}
+          placeholder={compact ? "Search map" : size.width < 390 ? "Search the map" : "Search places or people"}
           placeholderTextColor={colors.muted}
           value={query}
           onChangeText={onQueryChange}
@@ -292,6 +309,7 @@ export function MapExplorationHeader({
             paddingVertical: 8,
           }}
         />
+          {compact && happeningNow}
           <Pressable
             {...tooltip(surpriseDisabled ?? "Pick a nearby Beacon")}
             testID="map-surprise"
@@ -487,25 +505,7 @@ export function MapExplorationHeader({
             flexShrink: 0,
           }}
         >
-          <Pressable
-            {...tooltip("Happening now")}
-            testID="map-now"
-            accessibilityRole="button"
-            accessibilityLabel="Happening now"
-            accessibilityState={{ selected: nowSelected }}
-            aria-pressed={nowSelected}
-            onPress={() => onQuickFilter("Now")}
-            style={{
-              ...iconStyle(nowSelected),
-              borderColor: nowSelected ? "#F3C917" : colors.outline,
-            }}
-          >
-            <Zap
-              size={18}
-              color={nowSelected ? colors.primary : colors.ink}
-              fill={nowSelected ? "#F3C917" : "none"}
-            />
-          </Pressable>
+          {!compact && happeningNow}
           <Pressable
             testID="map-filter-toggle"
             accessibilityRole="button"

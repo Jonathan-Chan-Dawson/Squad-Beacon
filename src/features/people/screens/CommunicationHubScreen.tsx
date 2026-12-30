@@ -217,7 +217,9 @@ export function CommunicationHub({
     const thread = pending.sort((a, b) => Date.parse(a.deadline_at) - Date.parse(b.deadline_at))[0];
     if (!thread) return null;
     const manage = canManagePlanningThread(thread, userId);
-    return { thread, manage, verb: manage ? "Review" : thread.kind === "vote" ? "Vote" : "Reply" };
+    const owner = manage ? undefined : data.profiles.find(profile => profile.id === thread.owner_id);
+    const name = owner && canViewProfile(data, owner, userId) ? owner.name.split(" ")[0] : undefined;
+    return { thread, manage, name, verb: manage ? "Review" : thread.kind === "vote" ? "Vote" : "Reply" };
   }, [activeList, activeQuery, conversationFilter, current, data, now, section, userId]);
   const communityCount = invites.squads.length + invites.organizations.length + invites.spaces.length + invites.requests.length;
   const allChats = useMemo(
@@ -576,7 +578,8 @@ export function CommunicationHub({
             .join(". ")}
           onPress={() => openCommunity(community.type, community.id)}
           style={({ pressed }) => ({
-            backgroundColor: colors.white, borderRadius: 16, padding: 11, overflow: "hidden",
+            backgroundColor: colors.white, borderRadius: 16, overflow: "hidden",
+            padding: !focusedType && !communityQuery && community.type === "squad" ? 0 : 10,
             opacity: pressed ? 0.75 : 1,
           })}
         >
@@ -841,27 +844,22 @@ export function CommunicationHub({
                 accessibilityLabel={`${decision.verb}: ${decision.thread.title}`}
                 onPress={() => router.push(planningDestination(decision.thread.id, decision.manage ? "manage" : "participate"))}
                 style={({ pressed }) => ({
-                  flexDirection: "row", alignItems: "center", gap: 9,
-                  paddingHorizontal: 10, paddingVertical: 9, marginBottom: 4,
-                  backgroundColor: colors.lime, borderRadius: 14, opacity: pressed ? 0.75 : 1,
+                  flexDirection: "row", alignItems: "center", gap: 11,
+                  paddingHorizontal: 5, paddingVertical: 9, minHeight: 60, opacity: pressed ? 0.75 : 1,
                 })}
               >
-                <PlanningTypeIcon kind={decision.thread.kind} />
+                <PlanningTypeIcon kind={decision.thread.kind} size={39} />
                 <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-                  <Text style={{ color: colors.green, fontSize: 12, fontWeight: "600" }}>
-                    {planningKindLabels[decision.thread.kind]} · {decision.manage ? "Your decision" : "Needs a reply"}
+                  <Text numberOfLines={1} style={{ color: colors.ink, fontSize: 15, fontWeight: "600", letterSpacing: -0.25 }}>
+                    {planningKindLabels[decision.thread.kind]}{decision.name ? " from " + decision.name : decision.manage ? " · Your decision" : " · Needs a reply"}
                   </Text>
-                  <Text numberOfLines={2} style={{ color: colors.ink, fontWeight: "600", fontSize: 15, lineHeight: 19 }}>{decision.thread.title}</Text>
+                  <Text numberOfLines={2} style={{ color: colors.muted, fontSize: 13, lineHeight: 18 }}>{decision.thread.title}</Text>
                 </View>
-                <View style={{ flexDirection: "row", alignItems: "center", backgroundColor: semanticColors.surface,
-                  borderRadius: 10, paddingLeft: 10, paddingRight: 6, minHeight: 34, gap: 2 }}>
-                  <Text style={{ color: colors.green, fontWeight: "600", fontSize: 13 }}>{decision.verb}</Text>
-                  <RowChevron compact color={colors.green} />
-                </View>
+                <Text style={{ color: decision.thread.kind === "ping" ? tokens.categories.Creative.color : colors.green, fontWeight: "700", fontSize: 14 }}>{decision.verb}</Text>
               </Pressable>
             )}
             <View testID="chat-list-divider" accessibilityElementsHidden importantForAccessibility="no"
-              style={{ height: 1, backgroundColor: decision ? "transparent" : colors.line }} />
+              style={{ height: 0.5, backgroundColor: colors.line }} />
           </>
         ) : !focusedType ? (
           <View style={{ gap: 5, paddingTop: 6 }}>

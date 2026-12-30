@@ -22,8 +22,9 @@ export function Postcard({ scene, shade = true }: {
         <Svg style={StyleSheet.absoluteFill} width="100%" height="100%">
           <Defs>
             <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0" stopColor="#09112B" stopOpacity={0.05} />
-              <Stop offset="0.65" stopColor="#09112B" stopOpacity={0.54} />
+              <Stop offset="0" stopColor="#09112B" stopOpacity={0.42} />
+              <Stop offset="0.32" stopColor="#09112B" stopOpacity={0.06} />
+              <Stop offset="0.68" stopColor="#09112B" stopOpacity={0.64} />
               <Stop offset="1" stopColor="#09112B" stopOpacity={0.95} />
             </LinearGradient>
           </Defs>

@@ -36,9 +36,9 @@ for (const mode of ["dark", "light"] as const) {
         name: /^Open upcoming Beacon/,
       });
       const end = async (row: typeof responses) => {
-        const icon = await row.locator("svg").last().boundingBox();
-        expect(icon).not.toBeNull();
-        return icon!.x + icon!.width / 2;
+        const box = await row.boundingBox();
+        expect(box).not.toBeNull();
+        return box!.x + box!.width;
       };
       await expect
         .poll(async () =>

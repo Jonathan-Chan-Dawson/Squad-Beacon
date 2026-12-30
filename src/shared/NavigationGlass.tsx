@@ -119,7 +119,7 @@ export function GlassLayer({
         style={{
           ...StyleSheet.absoluteFill,
           backgroundColor: colors.surface,
-          opacity: blur ? (nativeAndroid ? 0.68 : 0.34) : enabled ? 0.95 : 1,
+          opacity: blur ? (nativeAndroid ? 0.72 : appearance === "dark" ? 0.62 : 0.56) : enabled ? 0.96 : 1,
         }}
       />
       {radius > 0 && (

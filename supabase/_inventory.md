@@ -1,5 +1,7 @@
 Supabase database and functions
 
+- `20261230162000_double_yes.sql` adds private friendship picks and the caller-scoped `double_yes` function. Deploy before enabling Double Yes for real accounts. A one-sided pick never enters another person's snapshot.
+
 - 20261225080210_account_memory_paths.sql grants only the service role access to the memory path lookup used by functions/delete-account before Auth removal.
 
 - `20261120205048_beacon_score.sql`: private award ledger, idempotent tap streams, and permission-scoped tier badge. Profile sync settles eligible post-launch rewards. Apply in order before using live Beacon Score.

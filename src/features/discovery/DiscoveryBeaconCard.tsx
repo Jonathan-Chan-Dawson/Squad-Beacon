@@ -6,6 +6,7 @@ import React from "react";
 import { Pressable, Text, View, useWindowDimensions } from "react-native";
 import {
   ChevronDown,
+  ArrowUpRight,
   Clock3,
   MapPin,
   Expand,
@@ -251,7 +252,7 @@ export function DiscoveryBeaconCard({
         testID={testID}
         accessibilityRole="button"
         accessibilityLabel={detailsLabel ?? titleText}
-        accessibilityHint={when ?? undefined}
+          accessibilityHint={[when, locationLabel, status].filter(Boolean).join(" · ")}
         onPress={onDetails}
         style={({ pressed }) => ({
           borderRadius: 18, minHeight: 148, overflow: "hidden", padding: 14,
@@ -259,19 +260,20 @@ export function DiscoveryBeaconCard({
         })}
       >
         <Postcard scene={beaconCover(category)} />
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-          {identityIcon}
-          <Text style={{ color: "#FFFFFF", ...tokens.type.caption, fontWeight: "700", textTransform: "uppercase", letterSpacing: 1, textShadowColor: "#0A102F", textShadowRadius: 5 }}>Up Next</Text>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <Text numberOfLines={1} style={{ flex: 1, color: "#FFFFFF", ...tokens.type.caption, fontWeight: "700", textTransform: "uppercase", letterSpacing: 1, textShadowColor: "#0A102F", textShadowRadius: 5 }}>
+              Up Next{status ? " · " + status : ""}
+            </Text>
+            <ArrowUpRight size={17} color="#FFFFFF" />
         </View>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           <View style={{ flex: 1, gap: 4 }}>
             <Text numberOfLines={fontScale > 1.25 ? undefined : 2} style={{ color: "#FFFFFF", fontSize: 21, lineHeight: 25, letterSpacing: -0.5, fontWeight: "700" }}>{titleText}</Text>
-            {!!when && <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-              <Clock3 color="#FFFFFF" size={15} />
-              <Text style={{ color: "#FFFFFF", flex: 1, ...tokens.type.compact, fontWeight: "500" }}>{when}</Text>
-            </View>}
+              {!!when && <Text numberOfLines={2} style={{ color: "#F2F2FF", ...tokens.type.caption, fontWeight: "600" }}>
+                {when}{locationLabel ? " · " + locationLabel : ""}
+              </Text>}
           </View>
-          <RowChevron color="#FFFFFF" />
+            {socialAvatars ?? identityIcon}
         </View>
       </Pressable>
     );

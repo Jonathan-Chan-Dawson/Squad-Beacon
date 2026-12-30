@@ -1,5 +1,7 @@
 Test map
 
+- together.test.ts, doubleYes.database.test.ts and dropIn.test.ts: shared availability, private picks, friendship revocation and immediate-start Beacons. Browser coverage lives in midnightGlass.spec.ts and dropIn.spec.ts.
+
 - beaconScore.database.test.ts: score privacy, tap retry and cross-device replay, and participation awards through ordered migrations. Browser identityStatus.spec.ts covers the ring, private score sheet and final tier.
 
 - guestDiscovery.test.ts, guestDiscovery.database.test.ts and browser/guestDiscovery.spec.ts: existing Map/Beacons UI signed out, unchanged Create/tab controls, login gates, signed-in demo behavior, expiring public-only continuation, host opt-in, anonymous permissions and explicit joining after account setup. Included in the onboarding commands; database coverage uses ordered migrations in local PGlite.

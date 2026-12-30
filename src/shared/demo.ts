@@ -12,6 +12,7 @@ import { demoRepeatablePlan } from "@/src/features/plans/demoRepeatablePlans";
 import { applyDemoLivingPlan, connectDemoPlanResults } from "@/src/features/plans/demoLivingPlans";
 import { demoConnected } from "@/src/features/planning/demoConnected";
 import { applyDemoLivingActivity } from "@/src/features/beacons/demoLivingActivity";
+import { demoPick, type Idea } from "@/src/features/together/together";
 import { applyDemoSupplyAction, eligibleSupplyClaim } from "@/src/features/beacons/supplies";
 import { validateCreationInvitees } from "@/src/features/beacons/createHandoff";
 import { applyDemoMessaging } from "@/src/features/messages/demoMessaging";
@@ -3770,6 +3771,7 @@ function demoBaseAction(previous: Data, action: string, payload: Payload): Data 
 }
 export function demoAction(previous: Data, action: string, payload: Payload): Data {
  if (payload.expected_actor_id && payload.expected_actor_id !== DEMO_ID) throw new Error("Your account changed.");
+ if (action === "double_yes") return demoPick(previous, DEMO_ID, String(payload.friend), payload.idea as Idea, payload.want === true);
  if (action === "save_beacon") return saveDemoBeacon(previous, DEMO_ID, payload);
  const rewards = applyDemoRewards(previous, DEMO_ID, action, payload);
  if (rewards) return rewards;

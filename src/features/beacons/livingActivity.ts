@@ -133,23 +133,26 @@ export function currentActivity(
 
 export function upNext(data: Data, owner: string | null, now: number) {
   if (!owner || data.viewer_id !== owner) return null;
-  const beacons = data.activities.filter(
-    (a) =>
-      a.mode !== "solo" &&
-      a.status === "scheduled" &&
-      Date.parse(a.starts_at) > now &&
-      Date.parse(a.ends_at) > Date.parse(a.starts_at) &&
-      !(a.plan_id && a.plan_step && !a.plan_started_at) &&
-      canReadActivityPreview(data, a, owner) &&
-      (["owner", "coowner"].includes(beaconRoleFor(data, a, owner)) ||
-        isApprovedGoing(
-          a,
-          data.rsvps.find((r) => r.activity_id === a.id && r.user_id === owner),
-        )),
-  );
-  return beacons.sort((a, b) =>
-    Date.parse(a.starts_at) - Date.parse(b.starts_at) || a.id.localeCompare(b.id),
-  )[0] ?? null;
+  // Co-hosts, like other guests, must have an approved Going RSVP. Index just
+  // this viewer's responses once rather than rescanning every guest per Beacon.
+  const responses = new Map<string, Data["rsvps"][number]>();
+  for (const row of data.rsvps) {
+    if (row.user_id === owner && !responses.has(row.activity_id)) responses.set(row.activity_id, row);
+  }
+  let next: Activity | null = null;
+  let earliest = Infinity;
+  for (const activity of data.activities) {
+    if (activity.mode === "solo" || activity.status !== "scheduled" ||
+        (activity.plan_id && activity.plan_step && !activity.plan_started_at)) continue;
+    if (activity.owner_id !== owner && !isApprovedGoing(activity, responses.get(activity.id))) continue;
+    const start = Date.parse(activity.starts_at);
+    if (!(start > now && Date.parse(activity.ends_at) > start) || start > earliest) continue;
+    if (start === earliest && next && activity.id.localeCompare(next.id) >= 0) continue;
+    if (!canReadActivityPreview(data, activity, owner)) continue;
+    next = activity;
+    earliest = start;
+  }
+  return next;
 }
 
 export function activityNoteSeed(

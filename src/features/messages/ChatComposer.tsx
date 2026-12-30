@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React, { useState, useSyncExternalStore } from "react";
+import type { ChatDraft } from "./chatDraft";
 import { Keyboard, Text, TextInput, View } from "react-native";
 import { ArrowUp, Plus, Reply, Smile, X } from "lucide-react-native";
 import { MotionPressable } from "@/src/shared/MotionPressable";
@@ -6,8 +7,7 @@ import { useDesignTheme } from "@/src/shared/design-system";
 import { radius, space } from "@/src/theme/data";
 
 export function ChatComposer({
-  body,
-  onChange,
+  draft,
   onSend,
   onMore,
   busy,
@@ -16,8 +16,7 @@ export function ChatComposer({
   reply,
   placeholder = "Message…",
 }: {
-  body: string;
-  onChange: (body: string) => void;
+  draft: ChatDraft;
   onSend: () => void;
   onMore?: () => void;
   busy: boolean;
@@ -26,6 +25,8 @@ export function ChatComposer({
   reply?: { body: string; onCancel: () => void };
   placeholder?: string;
 }) {
+  const body = useSyncExternalStore(draft.subscribe, draft.read, draft.read);
+  const onChange = draft.update;
   const { colors } = useDesignTheme();
   const [height, setHeight] = useState(44);
   const [emojiOpen, setEmojiOpen] = useState(false);
@@ -170,7 +171,7 @@ export function ChatComposer({
               lineHeight: 20,
               color: colors.textPrimary,
               backgroundColor: colors.surface,
-              borderColor: colors.border,
+              borderColor: "transparent",
               borderWidth: 1,
               borderRadius: radius.md,
               paddingHorizontal: 14,
@@ -188,7 +189,7 @@ export function ChatComposer({
             style={{
               width: 44,
               height: 44,
-              borderRadius: radius.circle,
+              borderRadius: radius.md,
               alignItems: "center",
               justifyContent: "center",
               backgroundColor: colors.accent,

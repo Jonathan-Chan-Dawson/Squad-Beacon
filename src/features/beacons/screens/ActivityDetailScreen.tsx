@@ -1,4 +1,5 @@
 import { CreationTitle, CreationRowIcon } from "../components/CreationControls";
+import { isDropIn, dropInLabel, DROP_IN_TITLE_LIMIT, dropInTitle } from "@/src/features/dropIn/dropIn";
 import { RowChevron } from "@/src/shared/RowChevron";
 import {ParticipantSharing} from "../components/activity-detail/ParticipantSharing";
 import { BeaconHosting } from "../components/BeaconHosting";
@@ -486,6 +487,7 @@ export default function ActivityDetail() {
   const hostName = ownerVisible ? (owner?.name ?? "You") : "Beacon host";
   const canAccess = !!userId && canUseBeaconModules(data, activity, userId);
   const mine = activity.owner_id === userId;
+  const dropIn = isDropIn(activity);
   const canManage = !!userId && canManageBeacon(data, activity, userId);
   const canManageSettings =
     !!userId && canManageBeaconSettings(data, activity, userId);
@@ -1793,7 +1795,7 @@ export default function ActivityDetail() {
                       secondary
                       title="Edit title or time"
                       onPress={() => {
-                        setTitle(activity.title);
+                        setTitle(dropIn ? dropInLabel(activity.title) : activity.title);
                         setStarts(activity.starts_at);
                         setEnds(activity.ends_at);
                         setEdit(true);
@@ -1952,7 +1954,7 @@ export default function ActivityDetail() {
                   icon: <Pencil size={20} color={colors.green} />,
                   description: "Change the title or time.",
                   onPress: () => {
-                    setTitle(activity.title);
+                    setTitle(dropIn ? dropInLabel(activity.title) : activity.title);
                     setStarts(activity.starts_at);
                     setEnds(activity.ends_at);
                     setEdit(true);
@@ -2011,17 +2013,18 @@ export default function ActivityDetail() {
       ) : null}
 
       <Sheet
-        title="Edit Beacon"
+        title={dropIn ? "Edit drop-in" : "Edit Beacon"}
         visible={edit}
         onClose={() => { setEdit(false); setEditTiming(false); }}
       >
         <CreationTitle
           label="Title"
           value={title}
+          maxLength={dropIn ? DROP_IN_TITLE_LIMIT : 120}
           onChangeText={setTitle}
           leading={<BeaconIcon category={activity.category} mapIcon={activity.map_icon} size={40} />}
         />
-        <Pressable accessibilityRole="button" accessibilityLabel="Change date & time"
+        <Pressable accessibilityRole="button" accessibilityLabel={dropIn ? "Change duration" : "Change date & time"}
           accessibilityHint={creationScheduleSummary(Date.parse(starts), ends, planningTimezone(activity.timezone))}
           onPress={() => setEditTiming(true)}
           style={({pressed}) => ({
@@ -2036,7 +2039,7 @@ export default function ActivityDetail() {
             <Text style={[styles.muted, { fontSize: 12 }]}>
               {edit && (Date.parse(starts) !== Date.parse(activity.starts_at) || Date.parse(ends) !== Date.parse(activity.ends_at))
                 ? "Was " + creationScheduleSummary(Date.parse(activity.starts_at), activity.ends_at, planningTimezone(activity.timezone))
-                : "Change date & time"}
+                : dropIn ? "Change duration" : "Change date & time"}
             </Text>
           </View>
           <ChevronRight size={18} color={colors.muted} />
@@ -2045,10 +2048,11 @@ export default function ActivityDetail() {
           title="Save and notify attendees"
           icon={<BellRing size={18} color={colors.onPrimary} />}
           run={async () => {
-            validateActivity({ title, starts_at: starts, ends_at: ends });
+            const updatedTitle = dropIn ? dropInTitle(title) : title;
+            validateActivity({ title: updatedTitle, starts_at: starts, ends_at: ends });
             await act("edit_activity", {
               id: activity.id,
-              title,
+              title: updatedTitle,
               starts_at: starts,
               ends_at: ends,
             });
@@ -2057,7 +2061,7 @@ export default function ActivityDetail() {
         />
       </Sheet>
 
-      <BeaconTimingEditor visible={edit && editTiming} starts={starts} ends={ends} quickStarts={false} timezone={activity.timezone || data.plans.find((plan) => plan.id === activity.plan_id)?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone} onClose={() => setEditTiming(false)} onDone={(value) => { setStarts(value.starts); setEnds(value.ends); setEditTiming(false); }} />
+      <BeaconTimingEditor visible={edit && editTiming} starts={starts} ends={ends} quickStarts={false} durationOnly={dropIn} timezone={activity.timezone || data.plans.find((plan) => plan.id === activity.plan_id)?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone} onClose={() => setEditTiming(false)} onDone={(value) => { setStarts(value.starts); setEnds(value.ends); setEditTiming(false); }} />
       <Sheet
         title="Report Beacon"
         visible={report}

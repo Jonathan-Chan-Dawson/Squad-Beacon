@@ -10,6 +10,7 @@ async function home(page: Page) {
   await startDemoFromEntry(page);
   await page.getByRole("tab", { name: "Beacons", exact: true }).click();
   await expect(page.getByTestId("friends-right-now")).toBeVisible();
+  await page.getByRole("button", { name: "People options" }).click();
 }
 
 test("a shared Beacon opens directly from its own Your People action", async ({ page }) => {
@@ -153,6 +154,7 @@ test("Your People remembers the vertical preview and Plans opens from Your Activ
   await page.goto("/auth/sign-in");
   await startDemoFromEntry(page);
   await page.getByRole("tab", { name: "Beacons", exact: true }).click();
+  await page.getByRole("button", { name: "People options" }).click();
   await expect(vertical).toHaveAttribute("aria-pressed", "true");
   await expect(cards).toHaveCount(3);
   await people.screenshot({ path: info.outputPath("people-vertical.png") });
@@ -246,6 +248,7 @@ test("phone previews show readable Beacon and planning activity across both layo
   const list = people.getByTestId("your-people-list");
   await expect(people.getByRole("button", { name: "See all 6 friends" })).toBeVisible();
   await people.screenshot({ path: info.outputPath("portrait-fixture.png") });
+  await people.getByRole("button", { name: "People options" }).click();
   await people.getByRole("button", { name: "Vertical list" }).click();
   await list.getByRole("button", { name: "Show more", exact: true }).click();
   await expect(list.getByText("Busy until", { exact: false })).toBeVisible();

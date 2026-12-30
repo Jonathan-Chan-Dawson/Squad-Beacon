@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { startDemoFromEntry } from "./demoEntry";
 import { openConversation } from "./chatHelpers";
+import { mockOnboardingAccount } from "./onboardingAccount";
+import { makeDemo, DEMO_ID } from "../../src/shared/demo";
 
 async function openHub(page: Page) {
   await page.goto("/auth/sign-in");
@@ -346,7 +348,7 @@ test("compact Ping and Beacon previews open canonical destinations and hide unav
   const composer = page.getByRole("textbox", { name: "Message", exact: true });
   await composer.fill("Meet at squadbeacon://activity/a1");
   await page.getByRole("button", { name: "Send message", exact: true }).click();
-  const beacon = page
+  const beacon = page.getByTestId("chat-history")
     .getByRole("button", {
       name: "View Beacon A few rounds. Good company.",
       exact: true,
@@ -368,14 +370,19 @@ test("compact Ping and Beacon previews open canonical destinations and hide unav
 test("legacy Communities and explicit Squad Ping URLs retain their destinations", async ({
   page,
 }) => {
+  // Use a signed-in session that survives both direct URL loads. The legacy
+  // redirect replaces /communities, so going back after login exits the app.
+  await mockOnboardingAccount(page, {
+    viewer: DEMO_ID,
+    eligible: false,
+    configureSnapshot: snapshot => Object.assign(snapshot, makeDemo(), { is_demo: false }),
+  });
   await page.goto("/communities");
-  await page.getByRole("button", { name: /Explore the demo/ }).click();
   await expect(
     page.getByRole("textbox", { name: "Search communities", exact: true }),
   ).toBeVisible();
   await expect(page).toHaveURL(/\/squads\?section=Communities$/);
   await page.goto("/squad-chat/boxing?ping=demo-squad-ping-boxing");
-  await page.getByRole("button", { name: /Explore the demo/ }).click();
   await expect(
     page.getByRole("button", {
       name: "Open ping A quick boxing session?",

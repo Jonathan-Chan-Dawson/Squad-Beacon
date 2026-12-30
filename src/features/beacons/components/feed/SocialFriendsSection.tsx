@@ -20,7 +20,7 @@ import {
   Text,
   View,
 } from "react-native";
-import { router, useFocusEffect, useIsFocused } from "expo-router";
+import { router, useFocusEffect, useIsFocused, type Href } from "expo-router";
 import {
   X,
   Star,
@@ -30,6 +30,7 @@ import {
   ChevronDown,
   ChevronUp,
   LayoutList,
+  SlidersHorizontal,
   Columns2,
   CalendarPlus,
   CalendarClock,
@@ -522,11 +523,12 @@ export function SocialFriendRow({
   );
 }
 
-function FriendCard({ friend, now, width, list, color, selection, onPress, onOpenActivity }: {
+function FriendCard({ friend, now, width, list, glance, color, selection, onPress, onOpenActivity }: {
   friend: SocialFriend;
   now: number;
   width?: number;
   list: boolean;
+  glance: boolean;
   color?: string;
   selection?: { checked: boolean; disabled: boolean; toggle: () => void };
   onPress: () => void;
@@ -545,7 +547,7 @@ function FriendCard({ friend, now, width, list, color, selection, onPress, onOpe
     </Text>
   ) : null;
   const avatar = showAvatars ? (
-    <ProfileAvatar profile={friend.profile} size={38}
+    <ProfileAvatar profile={friend.profile} size={glance ? 32 : 38}
       status={friend.availability === "unknown" ? undefined : friend.availability} />
   ) : null;
   const avatarStyle = { minWidth: 44, minHeight: 44, alignSelf: "center", justifyContent: "center", marginRight: 6 } as const;
@@ -553,7 +555,7 @@ function FriendCard({ friend, now, width, list, color, selection, onPress, onOpe
   const summary = (
     <>
       {!list && avatar && (
-        <View style={{ minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+        <View style={{ minHeight: glance ? 36 : 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
           {avatar}
           {!selection && <RowChevron compact color={colors.textSecondary} />}
         </View>
@@ -568,7 +570,10 @@ function FriendCard({ friend, now, width, list, color, selection, onPress, onOpe
         {list && !selection && <RowChevron compact color={colors.textSecondary} />}
       </View>
       {!list && availability}
-      {!!friend.statusText && <Text numberOfLines={list || friend.activityPreview ? 1 : 2} style={{
+      {glance && !availability && <Text numberOfLines={1} style={{ ...tokens.type.caption, color: colors.textSecondary }}>
+        {friend.statusText || "View status"}
+      </Text>}
+      {!glance && !!friend.statusText && <Text numberOfLines={list || friend.activityPreview ? 1 : 2} style={{
         ...tokens.type.caption, color: colors.textSecondary, marginTop: list ? 0 : 3,
         backgroundColor: rewardTint(looks?.status), borderRadius: 4,
       }}>
@@ -577,7 +582,7 @@ function FriendCard({ friend, now, width, list, color, selection, onPress, onOpe
     </>
   );
   const hint = [label, friend.statusText, friend.starred ? "Favorite" : null,
-    selection ? friend.activityPreview?.title : null].filter(Boolean).join(". ") || undefined;
+    selection || glance ? friend.activityPreview?.title : null].filter(Boolean).join(". ") || undefined;
   const cardContent = (
     <>
       <CollectionArt item={looks?.profile_card} size={list ? 48 : 56} />
@@ -597,7 +602,7 @@ function FriendCard({ friend, now, width, list, color, selection, onPress, onOpe
             {summary}
           </Pressable>
         )}
-        {friend.activityPreview ? (
+        {!glance && friend.activityPreview ? (
           <View style={{ marginTop: 4, borderTopWidth: 1, borderTopColor: colors.border, flexDirection: "row" }}>
             <PeopleActivityLine activity={friend.activityPreview} now={now} color={color}
               list={list} onPress={selection ? undefined : onOpenActivity} />
@@ -619,7 +624,7 @@ function FriendCard({ friend, now, width, list, color, selection, onPress, onOpe
     </>
   );
   const cardStyle = {
-    width, minHeight: list ? 90 : 132, flexGrow: 1, borderRadius: 16,
+    width, minHeight: list ? 90 : glance ? 94 : 132, flexGrow: 1, borderRadius: 16,
     borderWidth: selection?.checked ? 1 : 0, borderColor: selection?.checked ? colors.accent : colors.border,
     backgroundColor: selection?.checked ? colors.surfaceSelected : rewardTint(looks?.profile_card) ?? colors.surface,
     flexDirection: list ? "row" : "column", paddingHorizontal: list ? 12 : 9, paddingBottom: list ? 0 : 5,
@@ -638,7 +643,7 @@ function FriendCard({ friend, now, width, list, color, selection, onPress, onOpe
   );
 }
 
-export function SocialFriendsSection({ responseCount = 0, inviteInWelcome = false }: { responseCount?: number; inviteInWelcome?: boolean }) {
+export function SocialFriendsSection({ inviteInWelcome = false }: { inviteInWelcome?: boolean }) {
   const { colors, tokens } = useDesignTheme();
   const { data, getCurrentData } = useBeacon();
   const { peopleLayout, setPeopleLayout, ready: preferencesReady } = usePreferences();
@@ -650,7 +655,9 @@ export function SocialFriendsSection({ responseCount = 0, inviteInWelcome = fals
 
   const controller = useSocialFriendsController(true);
   const { friends, scoped, loading, userId, browse, updateBrowse, now } = controller;
-  const markerIdentity = useMemo(() => prepareMapIdentity(data, userId), [data, userId]);
+  const [expanded, setExpanded] = useState(false);
+  const glance = !expanded && !list;
+  const markerIdentity = useMemo(() => glance ? undefined : prepareMapIdentity(data, userId), [data, userId, glance]);
   const free = friends.filter((friend) => ["available", "ending-soon"].includes(friend.availability)).length;
   const favorites = friends.filter((friend) => friend.starred).length;
   const inBeacons = friends.filter((friend) => friend.currentBeacon || friend.beacon).length;
@@ -698,7 +705,8 @@ export function SocialFriendsSection({ responseCount = 0, inviteInWelcome = fals
   const ordered = prioritizeFreeFriends(orderedIds.filter((id) => allowed.has(id)).map((id) => current.get(id)!));
   if (!list) ordered.sort((a, b) => Number(!!b.activityPreview) - Number(!!a.activityPreview));
   // If three legible cards cannot fit, keep your own controls above two equal friend cards.
-  const minimumWidth = Math.min(164, Math.max(104, Math.round(104 * fontScale)));
+  const baseWidth = glance ? 88 : 104;
+  const minimumWidth = Math.min(164, Math.max(baseWidth, Math.round(baseWidth * fontScale)));
   const separateSelf = ordered.length > 1 && railWidth < 3 * minimumWidth + 16;
   const compactSelf = list || !ordered.length || separateSelf;
   const columns = ordered.length === 1 || separateSelf ? 2 : 3;
@@ -709,12 +717,12 @@ export function SocialFriendsSection({ responseCount = 0, inviteInWelcome = fals
   const poll = connectedPlanningEnabled(data) && friends.length > 0 && !(planning && selected.size);
   const selfCard = userId && data.viewer_id === userId ? (
     <View testID="your-people-self" style={{
-      width: compactSelf ? undefined : cardWidth, minHeight: compactSelf ? 90 : 132,
+      width: compactSelf ? undefined : cardWidth, minHeight: compactSelf ? 90 : glance ? 94 : 132,
       flexGrow: 1, borderRadius: 16,
       backgroundColor: rewardTint(data.equipped_looks?.[userId]?.profile_card) ?? colors.surfaceSelected,
     }}>
       <CollectionArt item={data.equipped_looks?.[userId]?.profile_card} size={compactSelf ? 48 : 56} />
-      <SharedStatusControl card={compactSelf ? "list" : "carousel"} />
+      <SharedStatusControl card={compactSelf ? "list" : glance ? "glance" : "carousel"} />
     </View>
   ) : null;
   const renderFriend = (item: SocialFriend) => (
@@ -724,12 +732,13 @@ export function SocialFriendsSection({ responseCount = 0, inviteInWelcome = fals
       now={now}
       width={list ? undefined : cardWidth}
       list={list}
+      glance={glance}
       selection={planning ? {
         checked: selected.has(item.id),
         disabled: !controller.eligible.has(item.id),
         toggle: () => controller.toggle(item.id),
       } : undefined}
-      color={item.activityPreview?.kind === "beacon"
+      color={markerIdentity && item.activityPreview?.kind === "beacon"
         ? beaconMarkerColor(beaconMarkerState(data, item.activityPreview.beacon, markerIdentity, now)) : undefined}
       onOpenActivity={() => {
         const snapshot = getCurrentData();
@@ -766,30 +775,36 @@ export function SocialFriendsSection({ responseCount = 0, inviteInWelcome = fals
     </View>
   );
   return (
-    <View testID="friends-right-now" style={{ gap: 4 }}>
-      <View
-        style={{
-          flexDirection: "row",
-          flexWrap: "wrap",
-          alignItems: "center",
-          columnGap: 5,
-        }}
-      >
+    <View testID="friends-right-now" style={{ gap: 2 }}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", columnGap: 5 }}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={userId ? `See all ${friends.length} friends` : "See all friends"}
           onPress={() => router.push("/friends")}
-          style={({ pressed }) => ({
-            minHeight: 44, flexGrow: 1, maxWidth: "100%", flexDirection: "row",
-            alignItems: "center", gap: 4, opacity: pressed ? 0.65 : 1,
-          })}
+          style={({ pressed }) => ({ minHeight: 44, flexDirection: "row", alignItems: "center", gap: 4, opacity: pressed ? 0.65 : 1 })}
         >
-          <Text accessibilityRole="header" style={{
-            ...tokens.type.titleSmall, color: colors.textPrimary, fontWeight: "700", letterSpacing: -0.45, flexShrink: 1,
-          }}>Your People</Text>
-          <RowChevron color={colors.accent} />
+          <Text accessibilityRole="header" style={{ color: colors.textPrimary, fontSize: 16, fontWeight: "700", letterSpacing: -0.45 }}>Your People</Text>
+          <RowChevron compact color={colors.textSecondary} />
         </Pressable>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 5, flexWrap: "wrap", maxWidth: "100%", marginLeft: "auto" }}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="People options"
+          accessibilityHint="Show or hide status notes, filters and planning controls"
+          accessibilityState={{ expanded }}
+          onPress={() => { setPlanning(false); setExpanded(!expanded); }}
+          style={({ pressed }) => ({ height: 44, width: 44, marginLeft: "auto", alignItems: "center", justifyContent: "center", opacity: pressed ? 0.65 : 1 })}
+        >
+          {expanded ? <ChevronUp size={17} color={colors.accent} /> : <SlidersHorizontal size={16} color={colors.textSecondary} />}
+        </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="Find overlap"
+          onPress={() => router.push("/overlap" as Href)}
+          style={({ pressed }) => ({ minHeight: 44, flexDirection: "row", alignItems: "center", gap: 4, opacity: pressed ? 0.65 : 1 })}>
+          <Text style={{ ...tokens.type.caption, color: colors.accent, fontWeight: "700" }}>Find overlap</Text>
+          <RowChevron compact color={colors.accent} />
+        </Pressable>
+      </View>
+      {expanded && (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 5, flexWrap: "wrap", justifyContent: "space-between" }}>
         {userId && (!!friends.length || planning) && (
           <HomeAction title={planning ? "Cancel" : "Plan"}
             label={planning ? "Cancel planning" : "Plan with friends"}
@@ -828,7 +843,7 @@ export function SocialFriendsSection({ responseCount = 0, inviteInWelcome = fals
           </View>
         )}
         </View>
-      </View>
+      )}
       {!userId ? (
         <LoginToUse destination="/activities" preview="friends" detail="Log in to see friends and make plans together." resumeCurrentPage />
       ) : <>
@@ -851,7 +866,7 @@ export function SocialFriendsSection({ responseCount = 0, inviteInWelcome = fals
           )}
         </View>
       )}
-      {!!friends.length && <ScrollView horizontal showsHorizontalScrollIndicator={false}
+      {!!friends.length && (expanded || browse.scope !== "friends" || browse.filter !== "All") && <ScrollView horizontal showsHorizontalScrollIndicator={false}
         contentContainerStyle={{ gap: 8, alignItems: "center" }}>
         {filters.map(({ label, count, scope, filter }) => {
           const selected = browse.scope === scope && browse.filter === filter;
@@ -934,9 +949,9 @@ export function SocialFriendsSection({ responseCount = 0, inviteInWelcome = fals
           </Text>
         </View>
       )}
-      {userId && (poll || responseCount > 0) && (
+      {expanded && userId && poll && (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-          {poll && (
+
             <Pressable accessibilityRole="button" accessibilityLabel="Find time with friends"
               accessibilityHint="Start a time poll and choose who can reply"
               onPress={() => router.push({ pathname: "/planning/create", params: { kind: "time", sessionId: randomUUID() } })}
@@ -945,19 +960,6 @@ export function SocialFriendsSection({ responseCount = 0, inviteInWelcome = fals
               <CalendarClock size={18} color={colors.accent} />
               <Text style={{ color: colors.accent, fontWeight: "700", ...tokens.type.secondary }}>Find time</Text>
             </Pressable>
-          )}
-          {responseCount > 0 && (
-            <Pressable accessibilityRole="button" accessibilityLabel={`Responses & Invitations, ${responseCount} pending`}
-              onPress={() => router.push({ pathname: "/responses", params: { scope: "beacons" } })}
-              style={({ pressed }) => ({
-                flexGrow: 1, minHeight: 46, flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 7,
-                paddingHorizontal: 12, borderRadius: 12, backgroundColor: colors.surfaceSelected, opacity: pressed ? 0.7 : 1,
-              })}>
-              <Text style={{ flexGrow: 1, color: colors.textPrimary, ...tokens.type.secondary, fontWeight: "600" }}>Invites</Text>
-              <Text style={{ color: colors.accent, ...tokens.type.compact, fontWeight: "700" }}>{responseCount > 99 ? "99+" : responseCount}</Text>
-              <RowChevron color={colors.textSecondary} />
-            </Pressable>
-          )}
         </View>
       )}
       {!!controller.error && (

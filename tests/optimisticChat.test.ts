@@ -1,6 +1,28 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { OptimisticChatQueue } from "../src/features/messages/optimisticQueue";
+import { createChatDraft } from "../src/features/messages/chatDraft";
+
+test("draft subscriptions keep fast typing and late replies local to each conversation", () => {
+  const first = createChatDraft("viewer:dm:a");
+  const second = createChatDraft("viewer:dm:b");
+  let changes = 0;
+  const unsubscribe = first.subscribe(() => changes++);
+  first.update(" Hello ");
+  first.update(" Hello ");
+  assert.equal(changes, 1);
+  second.update(" Hello ");
+  first.update("Hello again");
+  first.clearSubmitted("Hello");
+  assert.equal(first.read(), "Hello again");
+  first.clearSubmitted("Hello again");
+  assert.equal(first.empty(), true);
+  assert.equal(second.read(), " Hello ");
+  assert.equal(changes, 3);
+  unsubscribe();
+  first.update("Next message");
+  assert.equal(changes, 3);
+});
 
 const message = (id: string, body = "hello") => ({
   id,

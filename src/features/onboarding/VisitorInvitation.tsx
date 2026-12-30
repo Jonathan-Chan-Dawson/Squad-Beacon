@@ -60,10 +60,10 @@ export function VisitorInvitation() {
         <View style={{ gap: 8, padding: compact ? 16 : 20, paddingTop: 48 }}>
           <Text accessibilityRole="header" style={{ color: "white", fontWeight: "700",
             letterSpacing: -1.1, fontSize: compact ? 28 : 34, lineHeight: compact ? 32 : 38 }}>
-            {"See who’s free.\nMake a plan."}
+            Who’s free tonight?
           </Text>
           <Text style={{ color: "#E6E9FF", fontSize: 14, lineHeight: 20 }}>
-            Send a Ping to see who’s in. Set the time and place with a Beacon.
+            See when friends are free. Make a plan or let them drop by.
           </Text>
         </View>
       </View>

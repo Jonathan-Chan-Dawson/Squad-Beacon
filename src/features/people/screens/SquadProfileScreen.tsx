@@ -658,10 +658,10 @@ export default function SquadProfileScreen() {
                 </Txt>
             </CommunityCover>
             {!!squad.description?.trim() && <Text style={styles.body}>{squad.description}</Text>}
+            <CommunityAction title="Open squad chat" label="Chat" icon={MessageCircle} primary onPress={openChat} />
             <ProfileActions>
-              <CommunityAction title="Chat" icon={MessageCircle} primary onPress={openChat} />
               <CommunityAction title="Ping" icon={Radar} onPress={openPing} />
-              <CommunityAction title="Beacon" icon={Radio} onPress={openBeaconCreate} />
+              <CommunityAction title="Create Beacon" label="Beacon" icon={Radio} onPress={openBeaconCreate} />
             </ProfileActions>
           </View>
 

@@ -1,5 +1,6 @@
 import { Check, Coffee, Lightbulb, Search, Send, UsersRound } from "lucide-react-native";
 import { CreationRowGroup, CreationTitle } from "@/src/features/beacons/components/CreationControls";
+import { suggestedActivityMinutes, suggestedActivityTitle } from "@/src/features/beacons/createHandoff";
 import { PlanningKindSelector, PlanningTypeIcon } from "./PlanningKindSelector";
 import { pingResponseLabels } from "./planningPresentation";
 import {
@@ -125,6 +126,8 @@ export function PlanningComposer({ sessionId }: { sessionId: string }) {
   const params = useLocalSearchParams<{
     timezone?: string;
     startsAt?: string;
+    endsAt?: string;
+    prefillTitle?: string;
     kind?: string;
     creationKind?: string;
     squadId?: string;
@@ -188,7 +191,7 @@ export function PlanningComposer({ sessionId }: { sessionId: string }) {
           title:
             source?.title ??
             planIdea?.title ??
-            (params.placeLabel ? `Meet at ${params.placeLabel}` : ""),
+            (suggestedActivityTitle(params.prefillTitle) || (params.placeLabel ? `Meet at ${params.placeLabel}` : "")),
           body: source?.description ?? "",
           audience: params.squadId
             ? "squad"
@@ -213,7 +216,9 @@ export function PlanningComposer({ sessionId }: { sessionId: string }) {
                   ),
                 ).toISOString()
               : deadline,
-          minutes: "60",
+          minutes: String(kind === "ping" && startsAt === params.startsAt
+            ? suggestedActivityMinutes(startsAt, params.endsAt) ?? 60
+            : 60),
           place: sourcePlace ?? params.placeLabel ?? "",
           coordinate: sourcePlace
             ? undefined

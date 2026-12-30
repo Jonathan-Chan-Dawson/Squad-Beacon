@@ -1,4 +1,8 @@
 import { RowChevron } from "@/src/shared/RowChevron";
+import { canViewProfile } from "@/src/features/profile/privacy";
+import { canViewBeaconMeetingDetails } from "@/src/features/people/previews/personPreview";
+import { isApprovedGoing } from "../../permissions";
+import { canUseBeaconModules } from "../../beaconModules";
 import { DiscoveryBeaconCard } from "@/src/features/discovery/DiscoveryBeaconCard";
 import { PeopleActivityLine } from "./PeopleActivityLine";
 import { ownPeopleActivity } from "../../socialFriends";
@@ -29,7 +33,7 @@ import {
 } from "@/src/shared/ui";
 import { useNow } from "@/src/shared/useNow";
 import { randomUUID } from "expo-crypto";
-import { router } from "expo-router";
+import { router, useIsFocused } from "expo-router";
 import {
   CalendarDays,
   Check,
@@ -312,6 +316,7 @@ export function LivingStatusHeader({
   onEditStatus,
   variant = "profile",
   cardList = false,
+  glance = false,
   renderIdentity,
   noteAccessory,
   onLegacyAvailability,
@@ -319,6 +324,7 @@ export function LivingStatusHeader({
   onEditStatus(): void;
   variant?: "compact" | "profile" | "card";
   cardList?: boolean;
+  glance?: boolean;
   renderIdentity?: (availability: React.ReactNode) => React.ReactNode;
   noteAccessory?: React.ReactNode;
   onLegacyAvailability?: () => void;
@@ -334,8 +340,8 @@ export function LivingStatusHeader({
   const [anchor, setAnchor] = useState({ x: 0, y: 0, width: 0, height: 0 });
   const { colors, styles, tokens } = useTheme();
   const cardIdentity = useMemo(
-    () => variant === "card" ? prepareMapIdentity(data, userId) : undefined,
-    [data, userId, variant],
+    () => variant === "card" && !glance ? prepareMapIdentity(data, userId) : undefined,
+    [data, userId, variant, glance],
   );
   const [open, setOpen] = useState(false),
     [busy, setBusy] = useState(false),
@@ -398,7 +404,7 @@ export function LivingStatusHeader({
           ? "unavailable"
           : "unknown"
     ];
-  const cardActivity = variant === "card" ? ownPeopleActivity(data, userId, now, status) : undefined;
+  const cardActivity = variant === "card" && !glance ? ownPeopleActivity(data, userId, now, status) : undefined;
   const cardActivityColor = cardActivity?.kind === "beacon" && cardIdentity
     ? beaconMarkerColor(beaconMarkerState(data, cardActivity.beacon, cardIdentity, now))
     : undefined;
@@ -541,7 +547,21 @@ export function LivingStatusHeader({
       }
       style={{ gap: 4, flexGrow: variant === "card" ? 1 : undefined }}
     >
-      {variant === "card" ? (
+      {glance ? (
+        <View style={{ paddingTop: 3, paddingBottom: 4 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Open your profile" onPress={() => router.push("/(tabs)/profile")}
+              style={{ minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}>
+              {showAvatars ? <ProfileAvatar profile={profile} size={32} status={availability === "busy" ? "unavailable" : availability ?? undefined} /> : <Text style={styles.label}>You</Text>}
+            </Pressable>
+            <Pressable testID="living-status-message" accessibilityRole="button" accessibilityLabel="Edit Status Note" accessibilityHint={text || "Add a note"}
+              onPress={onEditStatus} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
+              <Pencil size={15} color={colors.textPrimary} aria-hidden />
+            </Pressable>
+          </View>
+          <View style={{ paddingHorizontal: 9 }}>{availabilityControl}</View>
+        </View>
+      ) : variant === "card" ? (
         <View style={{ paddingHorizontal: cardList ? 12 : 9, paddingTop: cardList ? 0 : 7, paddingBottom: cardList ? 0 : 5, flexGrow: 1, flexDirection: cardList ? "row" : "column", gap: cardList ? 6 : 0 }}>
           {cardList && showAvatars && (
             <Pressable accessibilityRole="button" accessibilityLabel="Open your profile" onPress={() => router.push("/(tabs)/profile")}
@@ -859,7 +879,8 @@ export function LivingActivitySection({
   emptyUpcoming?: React.ReactNode;
 }) {
   const { data, userId, act, getViewerEpoch, getCurrentData } = useBeacon();
-  const now = useNow(1000);
+  const focused = useIsFocused();
+  const now = useNow(1000, focused);
   const { colors, styles, tokens } = useTheme();
   const own = userId === personId;
   const current = currentActivity(data, personId, userId, now);
@@ -1420,14 +1441,30 @@ function PersonalActivityLink({ title, detail, Icon, accessibilityLabel, onPress
   );
 }
 
-export function UpNextCard({ personId, divider = false, emptyUpcoming }: {
-  personId: string; divider?: boolean; emptyUpcoming?: React.ReactNode;
+export function UpNextCard({ personId, divider = false, emptyUpcoming, upcoming }: {
+  personId: string; divider?: boolean; emptyUpcoming?: React.ReactNode; upcoming?: Activity | null;
 }) {
   const { data, userId } = useBeacon();
   const { colors } = useTheme();
-  const now = useNow();
+  const { showAvatars } = usePreferences();
+  const focused = useIsFocused();
+  const now = useNow(30000, focused && upcoming === undefined);
+  const next = useMemo(
+    () => upcoming === undefined ? upNext(data, userId, now) : upcoming,
+    [data, now, upcoming, userId],
+  );
+  const guests = useMemo(() => {
+    if (!showAvatars || !next || !userId || userId !== data.viewer_id || !canUseBeaconModules(data, next, userId)) return [];
+    const approved = new Set([next.owner_id]);
+    for (const row of data.rsvps) {
+      if (row.activity_id === next.id && isApprovedGoing(next, row)) approved.add(row.user_id);
+    }
+    return data.profiles.filter(person => approved.has(person.id) && canViewProfile(data, person, userId)).slice(0, 3);
+  }, [data, next, userId, showAvatars]);
   if (personId !== userId || data.viewer_id !== userId) return null;
-  const next = upNext(data, userId, now);
+  const place = next && canViewBeaconMeetingDetails(data, next.id, userId)
+    ? data.places.find(item => item.activity_id === next.id)?.label : null;
+  const squad = next?.audience === "squad" ? data.squads.find(item => item.id === next.audience_id) : undefined;
 
   return (
     <View testID="up-next" style={{ gap: 6, borderTopWidth: divider ? 1 : 0, borderTopColor: colors.border, paddingTop: divider ? 8 : 0 }}>
@@ -1438,8 +1475,19 @@ export function UpNextCard({ personId, divider = false, emptyUpcoming }: {
           title={next.title.replace(/^Plan stop \d+\s*:\s*(?=\S)/i, "")} category={next.category}
           decorationEmoji={next.decoration_emoji} mapIcon={next.map_icon}
           detailsLabel={`Open upcoming Beacon: ${next.title}`}
+          locationLabel={place}
+          statusLabel={squad?.name}
+          socialAvatars={guests.length ? (
+            <View style={{ flexDirection: "row", paddingLeft: 6 }} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+              {guests.map(person => (
+                <View key={person.id} style={{ marginLeft: -6, backgroundColor: "#171931", padding: 2, borderRadius: 16 }}>
+                  <ProfileAvatar profile={person} size={24} />
+                </View>
+              ))}
+            </View>
+          ) : undefined}
           whenLabel={new Date(next.starts_at).toLocaleString(undefined, {
-            weekday: "long", month: "short", day: "numeric", hour: "numeric", minute: "2-digit",
+            month: "short", day: "numeric", hour: "numeric", minute: "2-digit",
           })}
           onDetails={() => router.push({ pathname: "/activity/[id]", params: { id: next.id } })}
         />

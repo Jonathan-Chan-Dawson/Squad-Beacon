@@ -11,7 +11,7 @@ import {
   View,
 } from "react-native";
 import { router, useFocusEffect } from "expo-router";
-import { ArrowLeft, ChevronDown, List, Search, UserPlus, X } from "lucide-react-native";
+import { ArrowLeft, ChevronDown, Clock3, HeartHandshake, List, Search, UserPlus, X } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useDesignTheme, useReducedMotion } from "@/src/shared/design-system";
 import { useBeacon } from "@/src/shared/store";
@@ -473,6 +473,30 @@ export default function FriendsScreen() {
                 />
               </View>
 
+              {showFriends && !query && !selectedIds.length && !!friends.length && userId && data.viewer_id === userId && (
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                  <View style={{ flex: 1 }}>
+                    <HomeAction
+                      title="Overlap"
+                      label="Overlap"
+                      stretch
+                      tone={{ color: colors.success, tint: colors.success + "16" }}
+                      icon={<Clock3 size={16} color={colors.success} />}
+                      onPress={() => router.push("/overlap")}
+                    />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <HomeAction
+                      title="Double Yes"
+                      label="Double Yes"
+                      stretch
+                      tone={tokens.categories.Creative}
+                      icon={<HeartHandshake size={16} color={tokens.categories.Creative.color} />}
+                      onPress={() => router.push("/double-yes")}
+                    />
+                  </View>
+                </View>
+              )}
               {showFriends && (
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
                   <FriendsDisclosure

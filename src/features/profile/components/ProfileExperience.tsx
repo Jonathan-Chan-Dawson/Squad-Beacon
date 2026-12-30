@@ -16,17 +16,21 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { Postcard } from "@/src/shared/Postcard";
-import { router } from "expo-router";
+import { findSnapshotRow } from "@/src/shared/snapshotRows";
+import { router, type Href } from "expo-router";
 import {
   Library,
-  MapPin,
+  CalendarDays,
+  Clock3,
+  HeartHandshake,
+  Palette,
   ChevronRight,
   UserRound,
   Users,
 } from "lucide-react-native";
 import type { Profile } from "@/src/shared/types";
 import { useBeacon } from "@/src/shared/store";
-import { rewardTint } from "@/src/features/beacons/rewardLooks";
+import { rewardsHref, rewardTint } from "@/src/features/beacons/rewardLooks";
 import { useNow } from "@/src/shared/useNow";
 import { activeAvailability, availabilityColors } from "@/src/features/beacons/availability";
 import { useAvailabilityNow } from "@/src/features/beacons/availabilityClock";
@@ -57,6 +61,45 @@ import { BeaconIcon } from "@/src/features/beacons/components/BeaconIcon";
 import { getAspirationProgress } from "../aspirations";
 
 export type ProfileTab = "Overview" | "Beacons" | "About";
+
+function ProfileShortcuts({ personId, own }: { personId: string; own: boolean }) {
+  const { semanticColors: colors, tokens } = useTheme();
+  const entries = own ? [
+    { title: "My activity", detail: "Beacons, plans and calendar", icon: CalendarDays, color: colors.accent, href: "/your-activity" },
+    { title: "Friends", detail: "Your people and availability", icon: Users, color: colors.success, href: "/friends" },
+    { title: "Customize", detail: "Profile art and styles", icon: Palette, color: tokens.categories.Creative.color, href: rewardsHref("profile", personId) },
+  ] : [
+    { title: "Double Yes", detail: "Only revealed if you both say yes", icon: HeartHandshake, color: tokens.categories.Creative.color, href: { pathname: "/double-yes", params: { friendId: personId } } },
+    { title: "Overlap", detail: "Compare shared free time", icon: Clock3, color: colors.success, href: { pathname: "/overlap", params: { friendId: personId } } },
+  ];
+  return (
+    <View testID="profile-shortcuts">
+      {entries.map(({ title, detail, color, icon: Icon, href }, index) => (
+        <MotionPressable
+          key={title}
+          accessibilityRole="button"
+          accessibilityLabel={title}
+          accessibilityHint={detail}
+          onPress={() => router.push(href as Href)}
+          style={({ pressed }) => ({
+            flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10,
+            minHeight: 60, borderTopColor: colors.border, borderTopWidth: index ? 0.5 : 0,
+            opacity: pressed ? 0.65 : 1,
+          })}
+        >
+          <View style={{ width: 38, height: 38, borderRadius: 13, backgroundColor: color + "20", justifyContent: "center", alignItems: "center" }}>
+            <Icon size={18} color={color} />
+          </View>
+          <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+            <Text style={{ color: colors.textPrimary, fontSize: 15, fontWeight: "600", letterSpacing: -0.3 }}>{title}</Text>
+            <Text style={{ color: colors.textSecondary, fontSize: 12, lineHeight: 17 }}>{detail}</Text>
+          </View>
+          <RowChevron compact color={colors.textSecondary} />
+        </MotionPressable>
+      ))}
+    </View>
+  );
+}
 function ActivityRow({ row }: { row: ProfileContentRow }) {
   return (
     <View style={{ gap: 4 }}>
@@ -190,6 +233,7 @@ function ProfileTags({ values }: { values: string[] }) {
 }
 export function ProfileExperience({
   profile,
+  canPlanTogether = false,
   actions,
   overviewAccessory,
   accessory,
@@ -199,6 +243,7 @@ export function ProfileExperience({
   onAspirationPosition,
 }: {
   profile?: Profile;
+  canPlanTogether?: boolean;
   actions: React.ReactNode;
   overviewAccessory?: React.ReactNode;
   accessory?: React.ReactNode;
@@ -229,6 +274,9 @@ export function ProfileExperience({
     "friends" | "squads" | "communities" | null
   >(null);
   const [expandedBio, setExpandedBio] = useState(false);
+  // Fetch history on first visit, then keep its search and scroll state.
+  const [historyOpened, setHistoryOpened] = useState(tab === "Beacons");
+  if (tab === "Beacons" && !historyOpened) setHistoryOpened(true);
   const summary = useProfileContent({
     personId,
     filter: "all",
@@ -263,25 +311,23 @@ export function ProfileExperience({
     : profile.interests.filter((interest) =>
         viewer?.interests.includes(interest),
       );
-  const friendPeople = (summary.page?.friendIds ?? []).map(
-    (id) => data.profiles.find((p) => p.id === id) ?? { id, name: "Friend" },
-  );
-  const squadGroups = (summary.page?.squadIds ?? []).flatMap((id) =>
-    data.squads.filter((s) => s.id === id),
-  );
+  const friendIds = summary.page?.friendIds ?? [];
+  // Avoid walking entire social graphs while the directory is closed.
+  const squadGroups = directory === "squads" || directory === "communities"
+    ? (summary.page?.squadIds ?? []).flatMap((id) => findSnapshotRow(data.squads, "id", id) ?? [])
+    : [];
   const attendeeProfiles =
-    featured && userId
+    featured && userId && !(data.is_demo || data.capabilities?.living_activity)
       ? data.profiles
           .filter(
             (p) =>
-              canViewProfile(data, p, userId) &&
               (p.id === featured.owner_id ||
                 isApprovedGoing(
                   featured,
                   data.rsvps.find(
                     (r) => r.activity_id === featured.id && r.user_id === p.id,
                   ),
-                )),
+                )) && canViewProfile(data, p, userId),
           )
           .slice(0, 3)
       : [];
@@ -310,11 +356,12 @@ export function ProfileExperience({
     <View
       style={{
         flexDirection: "row",
+        flexWrap: "wrap",
         alignItems: "center",
-        gap: availabilityControl && profileWidth < 360 ? 10 : 14,
+        gap: 8,
       }}
     >
-      <View style={{ alignItems: "center", gap: 6, maxWidth: "46%" }}>
+      <View style={{ width: "100%", alignItems: "flex-start", gap: 6 }}>
         {profile && !(data.is_demo || data.capabilities?.living_activity) && (
           <StatusBubble
             personId={profile.id}
@@ -330,7 +377,7 @@ export function ProfileExperience({
           onPress={own ? () => edit() : undefined}
           disabled={!own}
           style={{
-            padding: 3, marginTop: -30, backgroundColor: colors.surface,
+            padding: 3, marginTop: -46, backgroundColor: colors.bg,
             borderRadius: 50,
             borderWidth: 1.5,
             borderColor: tokens.categories[identityCategory].color,
@@ -360,14 +407,10 @@ export function ProfileExperience({
         >
           {profile?.name ?? "Your profile"}
         </Text>
-        {profile && <Txt muted>@{profile.username}</Txt>}
-        {!!profile?.home && (
-          <View style={{ flexDirection: "row", gap: 5, alignItems: "center" }}>
-            <MapPin size={13} color={colors.textSecondary} />
-            <Text style={[styles.muted, { flex: 1, fontSize: 12 }]}>
-              {profile.home}
-            </Text>
-          </View>
+        {profile && (
+          <Text style={[styles.muted, { fontSize: 13 }]}>
+            @{profile.username}{profile.home ? " · " + profile.home : ""}
+          </Text>
         )}
         {own ? (
           !(data.is_demo || data.capabilities?.living_activity) ? (
@@ -419,12 +462,12 @@ export function ProfileExperience({
     <View ref={sectionRoot} testID="profile-experience" style={{ gap: 10 }}>
       <View
         testID={ownPage ? "profile-identity" : "person-profile-identity"}
-        style={{ gap: 10, padding: 12, overflow: "hidden", borderRadius: 18,
+        style={{ gap: 8, padding: 4, overflow: "hidden", borderRadius: 18,
           backgroundColor: rewardTint(data.equipped_looks?.[personId]?.profile) ?? "transparent" }}
       >
         {profile && (
-          <View style={{ height: profileWidth < 360 ? 96 : 116, marginHorizontal: -12, marginTop: -12, marginBottom: -3, overflow: "hidden", borderRadius: 18 }}>
-            <Postcard scene={own ? "twilight" : (["park", "sunset", "twilight"] as const)[signature % 3]} shade={false} />
+          <View style={{ height: profileWidth < 360 ? 94 : 108, marginHorizontal: -4, marginTop: -4, overflow: "hidden", borderRadius: 18 }}>
+            <Postcard scene={own ? "sunset" : (["park", "sunset", "twilight"] as const)[signature % 3]} />
           </View>
         )}
         {(data.is_demo || data.capabilities?.living_activity) && own ? (
@@ -580,6 +623,7 @@ export function ProfileExperience({
         <View
           style={{ display: tab === "Overview" ? "flex" : "none", gap: 16 }}
         >
+          {profile && (own || canPlanTogether) && <ProfileShortcuts own={own} personId={personId} />}
           {profile ? <ProfileAlbums
             personId={profile.id}
             own={own}
@@ -671,7 +715,7 @@ export function ProfileExperience({
           {profile ? overviewAccessory : loginSection("Membership", "Log in to see your membership.", "communities")}
           {!own &&
             (contexts.length > 0 ||
-              friendPeople.length > 0) && (
+              friendIds.length > 0) && (
               <View style={{ gap: 10 }}>
                 <Text style={styles.h2}>In common</Text>
                 {contexts.slice(0, 2).map((context) => (
@@ -709,9 +753,9 @@ export function ProfileExperience({
                     onPress={() => setDirectory("communities")}
                   />
                 )}
-                {!!friendPeople.length && (
+                {!!friendIds.length && (
                   <Button
-                    title={`${friendPeople.length} mutual ${friendPeople.length === 1 ? "friend" : "friends"}`}
+                    title={`${friendIds.length} mutual ${friendIds.length === 1 ? "friend" : "friends"}`}
                     secondary
                     compact
                     onPress={() => setDirectory("friends")}
@@ -752,7 +796,7 @@ export function ProfileExperience({
           )}
         </View>
         <View style={{ display: tab === "Beacons" ? "flex" : "none" }}>
-          {profile ? <BeaconHistory personId={profile.id} /> : loginSection("Beacon History", "Log in to see your Beacons.", "history")}
+          {profile ? historyOpened && <BeaconHistory personId={profile.id} /> : loginSection("Beacon History", "Log in to see your Beacons.", "history")}
         </View>
         <View style={{ display: tab === "About" ? "flex" : "none", gap: 20 }}>
           {profile ? <>
@@ -870,14 +914,14 @@ export function ProfileExperience({
         onClose={() => setDirectory(null)}
       >
         {directory === "friends" ? (
-          friendPeople.map((p) => (
+          friendIds.map((id) => (
             <Button
-              key={p.id}
-              title={p.name}
+              key={id}
+              title={findSnapshotRow(data.profiles, "id", id)?.name ?? "Friend"}
               secondary
               onPress={() => {
                 setDirectory(null);
-                router.push({ pathname: "/person/[id]", params: { id: p.id } });
+                router.push({ pathname: "/person/[id]", params: { id } });
               }}
             />
           ))
@@ -914,7 +958,7 @@ export function ProfileExperience({
                 ))}
           </>
         )}
-        {directory === "friends" && !friendPeople.length && (
+        {directory === "friends" && !friendIds.length && (
           <Txt muted>No mutual friends to show.</Txt>
         )}
         {directory === "squads" && !squadGroups.length && !contexts.length && (

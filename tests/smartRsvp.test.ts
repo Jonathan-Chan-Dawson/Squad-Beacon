@@ -53,6 +53,19 @@ function fixture(invited = false) {
   }
   return data;
 }
+test("Drop in is only offered for live, open Beacons with immediate joining", () => {
+  const data = fixture();
+  const activity = data.activities[0];
+  activity.title = "Drop-in · Tea";
+  const primary = () => beaconParticipation(data, DEMO_ID, activity.id)!.primary;
+  assert.equal(primary(), "Join");
+  activity.starts_at = new Date(Date.now() - 60_000).toISOString();
+  assert.equal(primary(), "Drop in");
+  activity.approval_required = true;
+  assert.equal(primary(), "Request to Join");
+  activity.manual_closed = true;
+  assert.equal(primary(), "Closed");
+});
 test("discovery, tentative response, and withdrawal never fabricate an invitation", () => {
   let data = fixture();
   assert.equal(beaconParticipation(data, DEMO_ID, "smart")!.primary, "Join");

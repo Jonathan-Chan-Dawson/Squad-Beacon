@@ -26,6 +26,7 @@ for (const [width, appearance] of [[320, "light"], [390, "dark"]] as const) {
     await expect(people.getByTestId("your-people-card").nth(1)).toBeInViewport({ ratio: 0.98 });
     await expect(page.getByRole("button", { name: /^Open upcoming Beacon/ }).first()).toBeVisible();
     await capture("beacons");
+    await button("People options").tap();
     await button("Plan with friends").tap();
     const friends = people.getByRole("checkbox");
     await friends.first().tap();

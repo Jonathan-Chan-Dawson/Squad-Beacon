@@ -1,5 +1,6 @@
 import { SectionHint } from "../onboarding/SectionTutorial";
 import { Postcard } from "@/src/shared/Postcard";
+import { ProfileAvatar } from "@/src/features/profile/ProfileAvatar";
 import { RowChevron } from "@/src/shared/RowChevron";
 import { PremiumPreview } from "@/src/features/profile/settings/PremiumUI";
 import { SemanticEmpty } from "@/src/features/onboarding/OnboardingUI";
@@ -11,7 +12,7 @@ import React, { useCallback, useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { router, useFocusEffect, useLocalSearchParams, type Href } from "expo-router";
 import {
-  ArrowRight, ChevronDown, ChevronUp, Plus, Search, X, Route, NotebookPen, Shuffle, Pencil, Sparkles, Bookmark, LayoutGrid,
+  ArrowRight, ArrowUpRight, ChevronDown, ChevronUp, DoorOpen, Search, X, Route, NotebookPen, Shuffle, Pencil, Sparkles, Bookmark, LayoutGrid, HeartHandshake, AudioLines, AlignCenter,
   CupSoda, Footprints, BookOpenText, ShoppingCart, MessagesSquare, Utensils, Bike, GraduationCap, ShoppingBag, MapPinned, Mountain, Joystick,
   Paintbrush, Laptop, HeartPulse, Luggage, Handshake, Cake, Headphones, Aperture, Bus, House,
 } from "lucide-react-native";
@@ -25,7 +26,8 @@ import {
   type TemplateFamily,
 } from "./templateBrowser";
 import { useSpontaneityEntry } from "./spontaneity/SpontaneityEntry";
-import { PlanningModeMenu } from "@/src/features/planning/PlanningKindSelector";
+import { planningCreationModes, PlanningTypeIcon } from "@/src/features/planning/PlanningKindSelector";
+import { connectedPlanningEnabled } from "@/src/features/planning/connected";
 import { useBeacon } from "@/src/shared/store";
 import { creationHandoffParams } from "./createHandoff";
 import {
@@ -205,64 +207,44 @@ export function CreateHome({
     data.viewer_id === userId
       ? data.templates.filter((item) => item.owner_id === userId)
       : [];
-  const history = data.activities
+  const history = React.useMemo(() => data.activities
     .filter((item) => item.owner_id === userId)
-    .slice()
-    .sort((a, b) => b.starts_at.localeCompare(a.starts_at));
-  const recent = history
+    .sort((a, b) => b.starts_at.localeCompare(a.starts_at)), [data.activities, userId]);
+  const recent = React.useMemo(() => history
     .filter((item) => item.mode !== "solo" && Date.parse(item.starts_at) < now)
-    .slice(0, 3);
+    .slice(0, 3), [history, now]);
   useFocusEffect(
     useCallback(() => {
       setFocusedAt(Date.now());
     }, []),
   );
-  const interests =
-    data.profiles.find((item) => item.id === userId)?.interests ?? [];
-  const recommended = [
-    "study-learning",
-    "sports-fitness",
-    "hangout-social",
-    "nature-outdoors",
-    "productivity-errands",
-    "gaming",
-  ]
-    .map(
-      (groupId) =>
+  const profile = data.viewer_id === userId ? data.profiles.find((item) => item.id === userId) : undefined;
+  const recommended = React.useMemo(() => {
+    const interests = profile?.interests ?? [];
+    const preferred = new Set(["Basketball", "General Hangout", "Hiking", "Grocery Run"]);
+    const recentTen = history.slice(0, 10);
+    const score = (item: BeaconTemplate) => {
+      const text = `${item.title} ${item.groupLabel ?? ""}`.toLowerCase();
+      return recentTen.filter(row => row.category === item.category).length +
+        interests.filter(interest => text.includes(interest.toLowerCase())).length * 3;
+    };
+    const picks = [
+      "study-learning", "sports-fitness", "hangout-social",
+      "nature-outdoors", "productivity-errands", "gaming",
+    ]
+      .map((groupId) =>
         catalog
           .filter((item) => recommendationFamily(item) === groupId)
-          .sort((a, b) => {
-            const score = (item: BeaconTemplate) =>
-              history
-                .slice(0, 10)
-                .filter((row) => row.category === item.category).length +
-              interests.filter((interest) =>
-                `${item.title} ${item.groupLabel ?? ""}`
-                  .toLowerCase()
-                  .includes(interest.toLowerCase()),
-              ).length *
-                3;
-            const preferred = new Set([
-              "Basketball",
-              "General Hangout",
-              "Hiking",
-              "Grocery Run",
-            ]);
-            return (
-              score(b) - score(a) ||
-              Number(preferred.has(b.title)) - Number(preferred.has(a.title))
-            );
-          })[0],
-    )
-    .filter((item): item is BeaconTemplate => !!item);
-  for (const item of catalog)
-    if (
-      recommended.length < 6 &&
-      !recommended.some(
-        (row) => recommendationFamily(row) === recommendationFamily(item),
+          .sort((a, b) => score(b) - score(a) ||
+            Number(preferred.has(b.title)) - Number(preferred.has(a.title)))[0],
       )
-    )
-      recommended.push(item);
+      .filter((item): item is BeaconTemplate => !!item);
+    for (const item of catalog) {
+      if (picks.length >= 6) break;
+      if (!picks.some(row => recommendationFamily(row) === recommendationFamily(item))) picks.push(item);
+    }
+    return picks;
+  }, [history, profile?.interests]);
   const card = (
     key: string,
     title: string,
@@ -536,53 +518,68 @@ export function CreateHome({
         )}
       </Screen>
     );
+  const openPlanning = (kind: (typeof planningCreationModes)[number]["kind"]) =>
+    router.push({ pathname: "/planning/create", params: { ...context, kind, sessionId: randomUUID() } });
+  const starts = [
+    { label: "Ping", detail: "See who’s interested", Icon: AudioLines, tone: design.colors.accent, open: () => openPlanning("ping") },
+    { label: "Find a time", detail: "Compare shared hours", Icon: AlignCenter, tone: design.colors.success, open: () => router.push("/overlap" as Href) },
+    { label: "Drop-in Beacon", detail: "Let friends join you now", Icon: DoorOpen, tone: design.colors.success, open: () => router.push("/drop-in" as Href) },
+    { label: "Double Yes", detail: "Make a private pick with a friend", Icon: HeartHandshake, tone: design.colors.accent,
+      open: () => router.push("/double-yes") },
+  ];
   return (
     <Screen
       title="Create"
       compactHeader
+      compactTitleStart
+      iconOnlyBack
       eyebrow=""
       create={false}
+      headerAction={<IconButton label="Browse templates" onPress={() => openBrowser()}><LayoutGrid color={colors.muted} size={18} /></IconButton>}
     >
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="New Beacon"
-        accessibilityHint="Pick a time and invite friends"
+        accessibilityHint="Make a plan. Set the time, place and people."
         onPress={onBlank}
         style={({ pressed }) => ({
-          minHeight: 130, justifyContent: "flex-end", padding: 15,
-          overflow: "hidden", borderRadius: 18, backgroundColor: "#24204B",
+          minHeight: 148, justifyContent: "space-between", gap: 18, padding: 15,
+          overflow: "hidden", borderRadius: 18, backgroundColor: "#152740",
           opacity: pressed ? 0.85 : 1,
         })}
       >
-        <Postcard scene="sunset" />
+        <Postcard scene="park" />
+        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+          <Text style={{ flex: 1, color: "#FFFFFF", fontSize: 11, fontWeight: "700", letterSpacing: 1.1 }}>START A BEACON</Text>
+          <ArrowUpRight size={17} color="#FFFFFF" />
+        </View>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           <View style={{ flex: 1, gap: 3 }}>
-            <Text style={{ color: "#FFFFFF", fontSize: 21, fontWeight: "700", letterSpacing: -0.5 }}>New Beacon</Text>
-            <Text style={{ color: "#F6F6FF", fontSize: 13 }}>Pick a time and invite friends.</Text>
+            <Text style={{ color: "#FFFFFF", fontSize: 23, fontWeight: "700", letterSpacing: -0.6 }}>Make a plan</Text>
+            <Text style={{ color: "#F6F6FF", fontSize: 13 }}>Set the time, place and people</Text>
           </View>
-          <View style={{ width: 42, height: 42, alignItems: "center", justifyContent: "center", borderRadius: 14, backgroundColor: "#FFFFFF" }}>
-            <Plus color="#24204B" size={23} />
-          </View>
+          {profile && <ProfileAvatar profile={profile} size={30} />}
         </View>
       </Pressable>
-      <View style={{ gap: 5 }}>
-        <PlanningModeMenu
-          onSelect={(kind) => router.push({ pathname: "/planning/create", params: { ...context, kind, sessionId: randomUUID() } })}
-        />
-        <View style={{ flexDirection: "row", flexWrap: "wrap", borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line }}>
-          {[
-            { label: "Create Plan", text: "Plan", Icon: Route, open: () =>
-              router.push({ pathname: data.is_demo || data.capabilities?.plan_editor ? "/plan-editor" : "/plans", params: data.is_demo || data.capabilities?.plan_editor ? {} : { create: "yes" } } as Href) },
-            { label: "Activity Note", text: "Note", Icon: NotebookPen, open: () => router.push("/activity-note") },
-            { label: "Surprise me", text: "Surprise me", Icon: Shuffle, open: surprise },
-          ].map(({ label, text, Icon, open }) => (
-            <Pressable key={label} accessibilityRole="button" accessibilityLabel={label} onPress={open}
-              style={({ pressed }) => ({ minHeight: 46, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, flexGrow: 1, opacity: pressed ? 0.6 : 1 })}>
-              <Icon size={17} color={colors.green} />
-              <Text style={[styles.h2, { fontSize: 13 }]}>{text}</Text>
-            </Pressable>
-          ))}
-        </View>
+      <View>
+        {starts.map(({ label, detail, Icon, tone, open }, index) => (
+          <Pressable key={label} accessibilityRole="button" accessibilityLabel={label} accessibilityHint={detail} onPress={open}
+            style={({ pressed }) => ({
+              minHeight: 60, paddingVertical: 8, flexDirection: "row", alignItems: "center", gap: 12,
+              borderBottomWidth: index === starts.length - 1 ? 0 : 0.5, borderColor: colors.line, opacity: pressed ? 0.65 : 1,
+            })}>
+            {index === 0 ? <PlanningTypeIcon kind="ping" size={38} /> : (
+              <View style={{ width: 38, height: 38, borderRadius: 13, backgroundColor: tone + "1F", alignItems: "center", justifyContent: "center" }}>
+                <Icon size={19} strokeWidth={1.8} color={tone} />
+              </View>
+            )}
+            <View style={{ flex: 1, gap: 3 }}>
+              <Text style={[styles.h2, { fontSize: 15, lineHeight: 19 }]}>{label}</Text>
+              <Text style={[styles.muted, { fontSize: 13, lineHeight: 17 }]}>{detail}</Text>
+            </View>
+            <RowChevron compact color={colors.muted} />
+          </Pressable>
+        ))}
       </View>
       {(selectedFriends.length > 0 || context.statusSourceId || context.planId || context.threadId || context.placeLabel) && (
         <Txt muted>{[
@@ -613,6 +610,25 @@ export function CreateHome({
         />
       ) : null}
       {userId && <CreationSavedDrafts key={userId} savedToken={routeContext.savedDraft} />}
+      <View style={{ gap: 8 }}>
+        <Text accessibilityRole="header" style={[styles.h2, { fontSize: 16 }]}>Planning tools</Text>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 8, padding: 6, backgroundColor: colors.surface, borderRadius: 16 }}>
+          {[
+            { label: "Create Plan", text: "Multi-stop plan", Icon: Route, open: () =>
+              router.push({ pathname: data.is_demo || data.capabilities?.plan_editor ? "/plan-editor" : "/plans", params: data.is_demo || data.capabilities?.plan_editor ? {} : { create: "yes" } } as Href) },
+            ...planningCreationModes.filter(({ kind }) => kind !== "ping" && (kind !== "time" || connectedPlanningEnabled(data)))
+              .map(({ kind, label, Icon }) => ({ label: kind === "time" ? "Time poll" : label, text: kind === "time" ? "Time poll" : label, Icon, open: () => openPlanning(kind) })),
+            { label: "Activity Note", text: "Activity note", Icon: NotebookPen, open: () => router.push("/activity-note") },
+            { label: "Surprise me", text: "Surprise me", Icon: Shuffle, open: surprise },
+          ].map(({ label, text, Icon, open }) => (
+            <Pressable key={label} accessibilityRole="button" accessibilityLabel={label} onPress={open}
+              style={({ pressed }) => ({ flexBasis: "46%", flexGrow: 1, minHeight: 46, paddingHorizontal: 6, flexDirection: "row", alignItems: "center", gap: 7, opacity: pressed ? 0.6 : 1 })}>
+              <Icon size={17} color={colors.accent} />
+              <Text style={[styles.body, { fontWeight: "600", fontSize: 13, flexShrink: 1 }]}>{text}</Text>
+            </Pressable>
+          ))}
+        </View>
+      </View>
       {search}
       {query.trim() ? (
         <>

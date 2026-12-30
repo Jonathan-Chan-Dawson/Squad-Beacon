@@ -277,14 +277,13 @@ export function GroupChatThread({
             });
         }}
         retryDisabled={!canWrite || chat.busy}
-        onOpener={chat.draft ? undefined : chat.setDraft}
+        onOpener={chat.onOpener}
         onReply={replyingEnabled ? setReplyId : undefined}
       />
       {canWrite ? (
         <ChatComposer
           reply={reply && replyingEnabled ? { body: reply.body, onCancel: () => setReplyId(undefined) } : undefined}
-          body={chat.draft}
-          onChange={chat.setDraft}
+          draft={chat.draft}
           onSend={() => {
             setSendSignal((value) => value + 1);
             void chat.submit(undefined, replyingEnabled ? reply?.id : undefined).then((sent) => {

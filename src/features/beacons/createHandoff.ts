@@ -127,6 +127,8 @@ export function creationHandoffParams(
     "inviteeIds",
     "statusSourceId",
     "startsAt",
+    "endsAt",
+    "prefillTitle",
     "fromMap",
     "threadId",
     "planId",
@@ -166,6 +168,17 @@ export function creationHandoffParams(
       result.placeLabel = context.placeLabel;
   }
   return result;
+}
+
+/** Route suggestions seed a new draft only. Stored drafts keep their edited values. */
+export function suggestedActivityTitle(value: unknown) {
+  return typeof value === "string" && value.trim().length <= 120 ? value.trim() : "";
+}
+
+export function suggestedActivityMinutes(start: unknown, end: unknown) {
+  if (typeof start !== "string" || typeof end !== "string") return undefined;
+  const minutes = Math.floor((Date.parse(end) - Date.parse(start)) / 60000);
+  return Number.isFinite(minutes) && minutes > 0 ? minutes : undefined;
 }
 
 export type CreationInviteSession = {

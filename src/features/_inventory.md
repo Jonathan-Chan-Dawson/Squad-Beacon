@@ -1,5 +1,8 @@
 Feature map
 
+- together/: Double Yes, shared friend picker and Overlap. The friend list is limited to eligible Beacon invitees. Matched friends and time selections open the existing private Beacon editor.
+- dropIn/dropIn.ts: canonical Drop-in label and title rules for the Beacon editor, map, home and participation controls. Visibility, joining and expiry belong to the underlying Beacon.
+
 - auth/: Auth.tsx — authentication and account entry UI.
 - beacons/: activity browsing, compact homepage and feed cards, response/tools, timing, checklist/note module helpers, controls, and permissions.
 - help/: help and tutorial screen.

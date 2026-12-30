@@ -1,5 +1,7 @@
 Expo Router map
 
+- double-yes.tsx and overlap.tsx: friend planning screens with optional friendId. drop-in.tsx opens the immediate-start Beacon editor.
+
 - friends.tsx: full-screen Friends browsing, status details, and shared planning selections.
 
 - responses.tsx: full-screen Responses & Invitations inbox, reusing the existing planning and social records.

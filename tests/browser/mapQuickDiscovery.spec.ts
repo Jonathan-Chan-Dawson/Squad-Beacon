@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { mockOnboardingAccount } from "./onboardingAccount";
+import { startDemoFromEntry } from "./demoEntry";
 import { makeDemo } from "../../src/shared/demo";
 
 async function enter(page: Page, width = 390, dark = false, reduced = false) {
@@ -26,8 +27,10 @@ async function enter(page: Page, width = 390, dark = false, reduced = false) {
   );
   await page.routeWebSocket("**/hot", () => {});
   await page.routeWebSocket("**/message", () => {});
-  await page.goto("/");
-  await page.getByRole("button", { name: /Explore the demo/ }).click();
+  await mockOnboardingAccount(page, {signedOut: true});
+  await page.goto("/auth/sign-in");
+  await startDemoFromEntry(page);
+  await page.getByRole("tab", { name: "Map", exact: true }).click();
   await expect(page.getByTestId("map-surprise")).toBeEnabled({
     timeout: 20000,
   });
@@ -374,14 +377,19 @@ for (const width of [320, 375, 390, 430, 1280])
       page.getByTestId("map-now"),
       page.getByTestId("map-filter-toggle"),
     ];
-    let right = 0;
+    const targets: {x:number;y:number;width:number;height:number}[] = [];
     for (const control of controls) {
       const box = (await control.boundingBox())!;
       expect(box.width).toBeGreaterThanOrEqual(44);
       expect(box.height).toBeGreaterThanOrEqual(44);
-      expect(box.x).toBeGreaterThanOrEqual(right);
+      expect(box.x).toBeGreaterThanOrEqual(0);
       expect(box.x + box.width).toBeLessThanOrEqual(width);
-      right = box.x + box.width;
+      // On narrow phones Happening now shares the search row.
+      for (const prior of targets) {
+        expect(box.x >= prior.x + prior.width || prior.x >= box.x + box.width ||
+          box.y >= prior.y + prior.height || prior.y >= box.y + box.height).toBe(true);
+      }
+      targets.push(box);
     }
     const menu = await interests(page);
     await expect(menu).toBeVisible();

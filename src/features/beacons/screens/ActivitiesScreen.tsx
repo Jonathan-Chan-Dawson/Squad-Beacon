@@ -13,7 +13,9 @@ import {
   HomeInvitation,
   SemanticEmpty,
 } from "@/src/features/onboarding/OnboardingUI";
-import { currentActivity, upNext } from "../livingActivity";
+import { activeAt, currentActivity, upNext } from "../livingActivity";
+import { dropInLabel, isDropIn } from "@/src/features/dropIn/dropIn";
+import { RowChevron } from "@/src/shared/RowChevron";
 import { discoveryActivities } from "../discoverySelectors";
 import React, { useCallback, useMemo, useState } from "react";
 import {
@@ -38,6 +40,9 @@ import {
   CalendarRange,
   CloudOff,
   FolderOpen,
+  DoorOpen,
+  HeartHandshake,
+  Inbox,
   Map as MapIcon,
   LayoutTemplate,
 } from "lucide-react-native";
@@ -52,6 +57,7 @@ import { activityWhen, friendIds } from "@/src/shared/domain";
 import { crew } from "@/src/shared/browsing";
 import {
   canReadBeaconActivity,
+  canReadActivityPreview,
   canUseBeaconModules,
 } from "@/src/features/beacons/beaconModules";
 import { canViewBeaconMeetingDetails } from "@/src/features/people/previews/personPreview";
@@ -75,6 +81,37 @@ import {
   Txt,
   uiHaptics,
 } from "@/src/shared/ui";
+
+function HomeShortcut({ title, subtitle, Icon, tone, label, trailing, divider, onPress }: {
+  title: string;
+  subtitle?: string;
+  Icon: typeof DoorOpen;
+  tone: string;
+  label?: string;
+  trailing?: string;
+  divider?: boolean;
+  onPress: () => void;
+}) {
+  const { colors, tokens } = useDesignTheme();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label || title} accessibilityHint={subtitle} onPress={onPress}
+      style={({ pressed }) => ({
+        minHeight: 61, flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10,
+        borderTopWidth: divider ? 1 : 0, borderColor: colors.border, opacity: pressed ? 0.68 : 1,
+      })}>
+      <View style={{ width: 38, height: 38, borderRadius: 14, backgroundColor: tone + "20", alignItems: "center", justifyContent: "center" }}>
+        <Icon size={18} color={tone} />
+      </View>
+      <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+        <Text numberOfLines={2} style={{ ...tokens.type.secondary, fontWeight: "600", color: colors.textPrimary }}>{title}</Text>
+        {!!subtitle && <Text style={{ ...tokens.type.caption, color: colors.textSecondary }}>{subtitle}</Text>}
+      </View>
+      {trailing ? <Text style={{ ...tokens.type.caption, color: tone, fontWeight: "700", letterSpacing: 0.5 }}>{trailing}</Text>
+        : <RowChevron compact color={colors.textSecondary} />}
+    </Pressable>
+  );
+}
+
 export default function ActivitiesScreen() {
   const { colors: designColors, tokens } = useDesignTheme();
   const {
@@ -415,13 +452,18 @@ export default function ActivitiesScreen() {
     ],
   );
   // Keep filtered discovery complete in Browse. Only de-duplicate the two home previews.
-  const { nowPreview, upcomingPreview } = useMemo(() => {
-    if (!userId || data.viewer_id !== userId) return { nowPreview: [], upcomingPreview: [] };
+  const { nowPreview, upcomingPreview, liveDropIn, next } = useMemo(() => {
+    if (!userId || data.viewer_id !== userId) return { nowPreview: [], upcomingPreview: [], liveDropIn: undefined, next: null };
     const featuredNow = data.is_demo || data.capabilities?.living_activity ? currentId : undefined;
-    const featuredNext = upNext(data, userId, now)?.id;
+    const next = upNext(data, userId, now);
+    const liveDropIn = data.activities.find(item =>
+      isDropIn(item) && activeAt(item, now) && canReadActivityPreview(data, item, userId) &&
+      !beaconCapacity(data, item).closed,
+    );
     return {
-      nowPreview: loadBrowseActivities("Active").slice(0, 3).filter(item => item.id !== featuredNow).slice(0, 2),
-      upcomingPreview: loadBrowseActivities("Upcoming").slice(0, 3).filter(item => item.id !== featuredNext).slice(0, 2),
+      liveDropIn, next,
+      nowPreview: loadBrowseActivities("Active").slice(0, 4).filter(item => item.id !== featuredNow && item.id !== liveDropIn?.id).slice(0, 2),
+      upcomingPreview: loadBrowseActivities("Upcoming").slice(0, 3).filter(item => item.id !== next?.id).slice(0, 2),
     };
   }, [data, userId, now, currentId, loadBrowseActivities]);
   const selectedRsvpActivity = data.activities.find(
@@ -507,8 +549,8 @@ export default function ActivitiesScreen() {
           maxWidth: tokens.layout.contentMaxWidth,
           alignSelf: "center",
           padding: tokens.layout.screenGutter,
-          paddingTop: userId ? headerHeight + 5 : tokens.layout.screenGutter,
-          gap: tokens.space.md,
+          paddingTop: userId ? headerHeight : tokens.layout.screenGutter,
+          gap: userId ? 8 : tokens.space.md,
           paddingBottom: tabBarClearance(insets.bottom) + tokens.layout.scrollClearance,
         }}
       >
@@ -546,16 +588,32 @@ export default function ActivitiesScreen() {
           <HomeInvitation welcome findFriends={!home.friends} />
         )}
         {userId && <View testID="home-friends-section">
-            <SocialFriendsSection key={userId} responseCount={responseCount}
+            <SocialFriendsSection key={userId}
               inviteInWelcome={home.kind === "welcome" && !home.friends} />
         </View>}
         {userId && data.viewer_id === userId && (
-          <View testID="home-personal-timeline" style={{ gap: 6, paddingTop: 2 }}>
+          <View testID="home-personal-timeline" style={{ gap: 6 }}>
+            <UpNextCard personId={userId} upcoming={next} emptyUpcoming={emptyUpcoming} />
+            <View>
+              <HomeShortcut
+                title={liveDropIn ? dropInLabel(liveDropIn.title) || "Drop-in Beacon" : "Drop-in Beacon"}
+                subtitle={liveDropIn ? `Drop in · ${Math.ceil((Date.parse(liveDropIn.ends_at) - now) / 60000)} min left` : "Let friends join what you’re doing"}
+                Icon={DoorOpen} tone={designColors.secondary}
+                trailing={liveDropIn ? "LIVE" : undefined}
+                onPress={() => liveDropIn ? goToActivity(liveDropIn.id) : router.push("/drop-in" as Href)}
+              />
+              <HomeShortcut title="Double Yes" subtitle="Pick something to do with a friend" Icon={HeartHandshake}
+                tone={tokens.categories.Creative.color} divider onPress={() => router.push("/double-yes" as Href)} />
+              {responseCount > 0 && (
+                <HomeShortcut title="Responses & Invitations" Icon={Inbox} tone={designColors.accent}
+                  trailing={responseCount > 99 ? "99+" : String(responseCount)} divider
+                  label={`Responses & Invitations, ${responseCount} pending`}
+                  onPress={() => router.push({ pathname: "/responses", params: { scope: "beacons" } })} />
+              )}
+            </View>
             {hubHeading("Your Activity", "See all", () => router.push("/your-activity" as Href))}
-            {data.is_demo || data.capabilities?.living_activity ? (
-              <LivingActivitySection key={userId} personId={userId} compact dashboard suggestIdeas emptyUpcoming={emptyUpcoming} />
-            ) : (
-              <UpNextCard personId={userId} emptyUpcoming={emptyUpcoming} />
+            {(data.is_demo || data.capabilities?.living_activity) && (
+              <LivingActivitySection key={userId} personId={userId} compact dashboard suggestIdeas showLower={false} />
             )}
           </View>
         )}

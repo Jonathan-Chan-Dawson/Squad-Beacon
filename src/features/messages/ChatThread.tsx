@@ -1,4 +1,4 @@
-import { CalendarDays, MapPin, Radio, RadioTower } from "lucide-react-native";
+import { CalendarDays, Clock3, MapPin, Radio, RadioTower } from "lucide-react-native";
 import { ActionRow } from "@/src/shared/ContextMenu";
 import {useSharingActions} from "@/src/features/profile/components/ProfileSonarCard";
 import { useChatNotificationFocus } from "@/src/features/messages/useChatNotificationFocus";
@@ -175,14 +175,13 @@ export function ChatThread({
             });
           }}
           retryDisabled={!canWrite || chat.busy}
-          onOpener={chat.draft ? undefined : chat.setDraft}
+          onOpener={chat.onOpener}
           onReply={replyingEnabled ? setReplyId : undefined}
         />
         {canWrite ? (
           <ChatComposer
             reply={reply && replyingEnabled ? { body: reply.body, onCancel: () => setReplyId(undefined) } : undefined}
-            body={chat.draft}
-            onChange={chat.setDraft}
+            draft={chat.draft}
             onSend={() => {
               setSendSignal((value) => value + 1);
               void chat.submit(undefined, replyingEnabled ? reply?.id : undefined).then((sent) => {
@@ -214,6 +213,13 @@ export function ChatThread({
         onClose={() => setActionsOpen(false)}
       >
         {personId && !activityId && <ActionRow icon={<MapPin size={18} color={colors.accent} />} label="Share location" onPress={()=>navigateAfterClose(()=>{sharing.clear();setConfirmLocation(true)})}/>}
+        {personId && !activityId && canWrite && (
+          <ActionRow
+            icon={<Clock3 size={18} color={colors.success} />}
+            label="Compare free time"
+            onPress={() => navigateAfterClose(() => router.push({ pathname: "/overlap", params: { friendId: personId } }))}
+          />
+        )}
         <ActionRow
           icon={<Radio size={18} color={colors.accent} />}
           label="Ping"

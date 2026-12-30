@@ -17,6 +17,14 @@ import { isBeaconLive } from "../src/features/beacons/beaconLive";
 import { ClusterArtworkCache } from "../src/features/maps/clusterArtwork";
 import type { Activity } from "../src/shared/types";
 
+test("mint Drop-in signals are limited to live Beacons", () => {
+  const state = { ...EMPTY_MARKER_STATE, owned: true, live: true, lifecycle: "live" as const };
+  assert.equal(beaconMarkerColor({ ...state, dropIn: true }), "#76E6C7");
+  assert.notEqual(beaconMarkerColor(state), "#76E6C7");
+  assert.notEqual(beaconMarkerColor({ ...state, dropIn: true, lifecycle: "cancelled" }), "#76E6C7");
+  assert.notEqual(beaconMarkerColor({ ...state, dropIn: true, live: false, lifecycle: "ended" }), "#76E6C7");
+});
+
 test("marker identity fails closed across viewer snapshots", () => {
   const data = makeDemo();
   assert.equal(

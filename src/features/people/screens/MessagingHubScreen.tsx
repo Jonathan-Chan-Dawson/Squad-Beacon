@@ -12,7 +12,6 @@ import { InviteQR } from "../InviteQR";
 import { CommunicationHub, type ChatFilter } from "../CommunicationHub";
 import { PrivateListsSheet } from "../components/PrivateListsSheet";
 import type { PeopleListSelection } from "../privateLists";
-import { PrimaryTab } from "@/src/shared/NavigationTabs";
 import { HubHeader } from "@/src/shared/HubHeader";
 import { Action, Button, Field, Sheet, Txt, useTheme } from "@/src/shared/ui";
 
@@ -23,7 +22,7 @@ export default function MessagingHubScreen({
   communities?: boolean;
   directory?: boolean;
 }) {
-  const { styles, colors, tokens } = useTheme();
+  const { styles, colors, tokens, semanticColors } = useTheme();
   const params = useLocalSearchParams<{
     tab?: string;
     peopleLists?: string;
@@ -149,19 +148,34 @@ export default function MessagingHubScreen({
           >
             <View
               testID="messaging-primary-tabs"
-              style={{ flexDirection: "row", flexWrap: "wrap", flex: 1, minWidth: 0, gap: 4 }}
+              style={{
+                flexDirection: "row", flex: 1, minWidth: 0, gap: 3, padding: 2,
+                backgroundColor: semanticColors.surface, borderRadius: 15,
+              }}
             >
               {(["Chats", "Communities"] as const).map((destination) => (
-                <PrimaryTab
+                <Pressable
                   key={destination}
-                  label={destination}
-                  selected={section === destination}
+                  accessibilityRole="button"
+                  accessibilityLabel={destination}
+                  accessibilityState={{ selected: section === destination }}
+                  aria-pressed={section === destination}
+                  style={({ pressed }) => ({
+                    flex: 1, minWidth: 0, minHeight: 44, alignItems: "center", justifyContent: "center",
+                    borderRadius: 12, opacity: pressed ? 0.75 : 1,
+                    backgroundColor: section === destination ? semanticColors.surfaceSelected : "transparent",
+                  })}
                   onPress={() => {
                     setSection(destination);
                     if (params.section || params.tab)
                       router.setParams({ section: undefined, tab: undefined });
                   }}
-                />
+                >
+                  <Text maxFontSizeMultiplier={tokens.type.denseMaxMultiplier} style={{
+                    color: section === destination ? colors.ink : colors.muted, fontSize: 13, textAlign: "center",
+                    fontWeight: section === destination ? "700" : "500",
+                  }}>{destination}</Text>
+                </Pressable>
               ))}
             </View>
             {section === "Chats" ? (

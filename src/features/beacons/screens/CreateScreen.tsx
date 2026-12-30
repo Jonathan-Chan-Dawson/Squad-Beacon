@@ -13,7 +13,8 @@ import { CreationPicker } from "../components/CreationPicker";
 import { ActionRow, ContextMenu } from "@/src/shared/ContextMenu";
 import { communityTypeLabel } from "@/src/features/social/communityPresentation";
 import { ConfirmDialog } from "@/src/shared/Dialogs";
-import { needsLargeInviteConfirmation } from "../createHandoff";
+import { needsLargeInviteConfirmation, suggestedActivityMinutes, suggestedActivityTitle } from "../createHandoff";
+import { DROP_IN_PREFIX, DROP_IN_TITLE_LIMIT, dropInLabel, dropInTitle } from "@/src/features/dropIn/dropIn";
 import { LinkedPlanningBeacon } from "@/src/features/planning/ConnectedPlanningActions";
 import { saveComposerOption } from "@/src/features/planning/composerSession";
 import {
@@ -329,6 +330,8 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
     featureAfter?: string;
     statusSourceId?: string;
     startsAt?: string;
+    endsAt?: string;
+    prefillTitle?: string;
     fromMap?: string;
     timezone?: string;
   }>();
@@ -354,6 +357,9 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
     }
   }
   const parsedInvitees = parseCreationInvitees(params.inviteeIds);
+  const dropIn = params.kind === "drop-in";
+  const initialTitle = suggestedActivityTitle(params.prefillTitle);
+  const privateInvite = !dropIn && params.prefillTitle != null && parsedInvitees.ids.length > 0;
   const [inviteeIds, setInviteeIds] = usePlanningInvitees(
     userId,
     draftToken,
@@ -529,7 +535,7 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
             )
             .map((item) => Date.parse(item.ends_at)),
         )
-      : params.startsAt && Number.isFinite(Date.parse(params.startsAt))
+      : !dropIn && params.startsAt && Number.isFinite(Date.parse(params.startsAt))
         ? Date.parse(params.startsAt)
         : currentTime;
   const aspirations =
@@ -641,7 +647,7 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
     userId,
     draftToken,
     "title",
-    statusSeed?.title ?? saved?.title ?? previous?.title ?? routeRecipe?.title ?? "",
+    statusSeed?.title ?? saved?.title ?? previous?.title ?? routeRecipe?.title ?? initialTitle,
   );
   const draftDescription = useCreationInput(
     userId,
@@ -714,8 +720,8 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
           ? "organization"
           : params.kind === "squad"
             ? "squad"
-            : (data.profiles.find((p) => p.id === userId)?.default_audience ??
-              "friends"),
+            : dropIn ? "friends" : privateInvite ? "private"
+            : (data.profiles.find((p) => p.id === userId)?.default_audience ?? "friends"),
   );
   const [audienceId, setAudienceId] = usePlanningDraftState<string | null>(
     userId,
@@ -739,6 +745,7 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
       params.planId ||
       params.threadId ||
       params.kind ||
+      privateInvite ||
       params.squadId ||
       params.organizationId ||
       params.spaceId ||
@@ -777,6 +784,7 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
     userId,
     data,
     params.planDraftKey,
+    privateInvite,
     params.kind,
     params.squadId,
     params.organizationId,
@@ -802,7 +810,9 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
     "approval",
     saved?.approval_required ? "Host approval" : "Open joining",
   );
-  const [when, setWhen] = usePlanningDraftState(
+  const initialMinutes = saved?.minutes ?? routeRecipe?.minutes ??
+    (!dropIn && !routeDecision && !routePlan ? suggestedActivityMinutes(params.startsAt, params.endsAt) : undefined) ?? 60;
+  const [draftWhen, setWhen] = usePlanningDraftState(
       userId,
       draftToken,
       "when",
@@ -816,8 +826,9 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
       userId,
       draftToken,
       "duration",
-      formatDurationLabel(saved?.minutes ?? routeRecipe?.minutes ?? 60),
+      formatDurationLabel(initialMinutes),
     );
+  const when = dropIn ? "Now" : draftWhen;
   const [starts, setStarts] = usePlanningDraftState(
     userId,
     draftToken,
@@ -828,7 +839,7 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
     userId,
     draftToken,
     "ends",
-    () => new Date(routeStart + (saved?.minutes ?? routeRecipe?.minutes ?? 60) * 60000).toISOString(),
+    () => new Date(routeStart + initialMinutes * 60000).toISOString(),
   );
   const [label, setLabel] = usePlanningDraftState(
     userId,
@@ -995,7 +1006,7 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
     );
   const [publicListing, setPublicListing] = usePlanningDraftState<CreationPublicListing>(userId, draftToken, "publicListing", () => ({ enabled: false, area: "" }));
   const [publicWorking, setPublicWorking] = useState(false);
-  const publicEligible = kind !== "Status" && audience !== "organization" && !templateEditor && addTo !== "Vote / Draw" && !params.planningOptionId;
+  const publicEligible = !dropIn && kind !== "Status" && audience !== "organization" && !templateEditor && addTo !== "Vote / Draw" && !params.planningOptionId;
   async function applyPublicListing(id: string) {
     if (!publicListing.enabled || !userId) return;
     const epoch = getViewerEpoch();
@@ -1401,7 +1412,7 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
         : selectedRecipe?.id
           ? `app:${selectedRecipe.id}`
           : null,
-      title: title.trim(),
+      title: dropIn ? dropInTitle(title) : title.trim(),
       description: finalDescription,
       available: kind === "Status" && available,
       category,
@@ -1919,7 +1930,7 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
   const moduleNames = creationModules
     .filter((row) => beaconControls[row.field] && (!templateEditor || row.field !== "enable_reactions"))
     .map((row) => row.name);
-  const primaryAction = params.planDraftKey ? "Add to Plan" : params.planningOptionId ? "Save Council Option" : templateEditor
+  const primaryAction = dropIn ? "Start drop-in" : params.planDraftKey ? "Add to Plan" : params.planningOptionId ? "Save Council Option" : templateEditor
     ? "Save Template"
     : addTo === "Plan"
       ? "Add Beacon Step"
@@ -1953,7 +1964,7 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
   );
   return (
     <CreationKeyboardScreen
-      title={params.planningOptionId ? "Edit Council Option" : templateEditor ? "Beacon Template" : "Create Beacon"}
+      title={dropIn ? "Drop-in Beacon" : params.planningOptionId ? "Edit Council Option" : templateEditor ? "Beacon Template" : "Create Beacon"}
       eyebrow=""
       compactHeader
       compactTitleStart
@@ -1965,7 +1976,7 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
         <IconButton label={savingDraft ? "Saving…" : "Save Draft"} onPress={() => { if (!savingDraft) void saveDraft(); }}>
           <Save size={18} color={savingDraft ? colors.muted : colors.green} />
         </IconButton>
-        {!templateEditor && (
+        {!templateEditor && !dropIn && (
           <View ref={headerAnchor} collapsable={false}>
             <IconButton label="More creation actions" onPress={() => setHeaderMenu(true)}>
               <Ellipsis size={20} color={colors.ink} />
@@ -2040,14 +2051,14 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
               <CreationTitle
                 label="Activity title"
                 inputRef={titleInput}
-                placeholder="e.g. Pizza night"
+                placeholder={dropIn ? "Coffee on the patio" : "e.g. Pizza night"}
                 value={title}
                 onChangeText={(value) => {
                   textEdited.current.title = true;
                   if (fieldError?.field === "title" && value.trim()) setFieldError(null);
                   draftTitle.set(value);
                 }}
-                maxLength={120}
+                maxLength={dropIn ? DROP_IN_TITLE_LIMIT : 120}
                 leading={appearanceButton}
               />
               {!title.trim() && errorFor("title")}
@@ -2110,7 +2121,21 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
         ))}
       </View>
       <View onLayout={(event) => recordSection("timing", event.nativeEvent.layout.y)} style={{ gap: 5 }}>
-        {templateEditor ? (
+        {dropIn ? (
+          <>
+            <Text accessibilityRole="header" style={[styles.h2, { fontSize: 16 }]}>Starts when you post</Text>
+            <Text style={[styles.muted, { fontSize: 13, lineHeight: 18 }]}>
+              {audience === "friends" ? "Your friends can see the meeting details." :
+                audience === "private" ? (inviteeIds.length ? "Only invited friends can see the meeting details." : "Only you can see this. Invite friends below.") :
+                "Check who can see the meeting details under People & Access."}
+            </Text>
+            <DraftDuration input={draftDuration}>
+              {(duration) => <DurationControl label="Open for" value={durationMinutesForLabel(duration, starts, ends)} onChange={changeDuration} />}
+            </DraftDuration>
+            {!!durationError && <Text accessibilityRole="alert" style={styles.error}>{durationError}</Text>}
+            {errorFor("timing")}
+          </>
+        ) : templateEditor ? (
           <>
             <DraftDuration input={draftDuration}>
               {(duration) => (
@@ -2382,7 +2407,7 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
           focusMusic={toolsOpen && fieldError?.field === "modules"}
         />
       </CreationPicker>
-      {!templateEditor && kind !== "Status" && (
+      {!templateEditor && !dropIn && kind !== "Status" && (
         <View style={{ gap: 8 }}>
           <Text accessibilityRole="header" style={styles.h2}>Connect to planning</Text>
           <CreationRowGroup>
@@ -2643,7 +2668,9 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
             <BeaconCardArtwork category={category} accent={beaconControls.decoration_accent} variant={previewBackground} radius={12} />
             <BeaconIdentity
               mapIcon={mapIcon}
-              title={draftTitle.read().trim() || "Untitled Beacon"}
+              title={dropIn
+                ? DROP_IN_PREFIX + (dropInLabel(draftTitle.read()) || "Untitled Beacon")
+                : draftTitle.read().trim() || "Untitled Beacon"}
               category={category}
               subtitle={templateEditor ? "Template preview" : "Unpublished draft"}
               emoji={beaconControls.decoration_emoji}
