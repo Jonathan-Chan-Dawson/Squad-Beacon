@@ -64,8 +64,12 @@ export function Auth({
   const [mode, setMode] = useState<
     "Sign in" | "Create account" | "Reset password"
   >(initialMode);
+  // Let native inputs own their text and selection. Replaying a controlled
+  // value after a busy frame can interrupt rapid typing or autofill.
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const emailDraft = useRef("");
+  const passwordDraft = useRef("");
+  const [passwordLongEnough, setPasswordLongEnough] = useState(false);
   const [visible, setVisible] = useState(false);
   const [needsConfirmation, setNeedsConfirmation] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -80,8 +84,10 @@ export function Auth({
   }, []);
   function changeMode(next: typeof mode) {
     if (lock.current) return;
+    setEmail(emailDraft.current);
     setMode(next);
-    setPassword("");
+    passwordDraft.current = "";
+    setPasswordLongEnough(false);
     setNeedsConfirmation(false);
     setVisible(false);
   }
@@ -90,13 +96,15 @@ export function Auth({
     lock.current = true;
     setBusy(true);
     try {
-      const address = accountEmail(email);
+      const address = accountEmail(emailDraft.current);
+      const password = passwordDraft.current;
       if (mode === "Reset password") {
         const { error } = await supabase.auth.resetPasswordForEmail(address, {
           redirectTo: authCallbackUrl(true),
         });
         if (error) throw error;
         if (active.current) {
+          emailDraft.current = address;
           setEmail(address);
           setNeedsConfirmation(true);
         }
@@ -110,8 +118,10 @@ export function Auth({
         });
         if (error) throw error;
         if (!data.session && active.current) {
+          emailDraft.current = address;
           setEmail(address);
-          setPassword("");
+          passwordDraft.current = "";
+          setPasswordLongEnough(false);
           setVisible(false);
           setNeedsConfirmation(true);
         }
@@ -219,7 +229,7 @@ export function Auth({
                       <Pressable
                         accessibilityRole="button"
                         onPress={() => {
-                          setEmail("");
+                          emailDraft.current = "";
                           changeMode(mode);
                         }}
                         style={entryStyles.textAction}
@@ -243,8 +253,8 @@ export function Auth({
                       <View style={entryStyles.fields}>
                         <Field
                           label="Email"
-                          value={email}
-                          onChangeText={setEmail}
+                          defaultValue={email}
+                          onChangeText={(value) => { emailDraft.current = value; }}
                           editable={!busy}
                           autoCapitalize="none"
                           autoCorrect={false}
@@ -259,10 +269,13 @@ export function Auth({
                           <View style={entryStyles.heading}>
                             <View>
                               <Field
+                                key={mode}
                                 label="Password"
                                 inputRef={passwordInput}
-                                value={password}
-                                onChangeText={setPassword}
+                                onChangeText={(value) => {
+                                  passwordDraft.current = value;
+                                  if (registering) setPasswordLongEnough(value.length >= 10);
+                                }}
                                 editable={!busy}
                                 secureTextEntry={!visible}
                                 autoCapitalize="none"
@@ -293,8 +306,8 @@ export function Auth({
                               </View>
                             </View>
                             {registering && (
-                              <Text style={[styles.muted, { fontSize: 13, color: password.length >= 10 ? semanticColors.success : semanticColors.textSecondary }]}>
-                                {password.length >= 10 ? "✓ At least 10 characters" : "Use at least 10 characters."}
+                              <Text style={[styles.muted, { fontSize: 13, color: passwordLongEnough ? semanticColors.success : semanticColors.textSecondary }]}>
+                                {passwordLongEnough ? "✓ At least 10 characters" : "Use at least 10 characters."}
                               </Text>
                             )}
                           </View>

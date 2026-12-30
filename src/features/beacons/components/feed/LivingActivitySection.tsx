@@ -445,8 +445,8 @@ export function LivingStatusHeader({
       >
         {variant === "card" && !cardList && <Text style={{ ...tokens.type.secondary, color: colors.ink, fontWeight: "700" }}>You</Text>}
         {variant === "card" ? (
-          <Text numberOfLines={cardList ? 1 : 2} style={{ ...tokens.type.caption, fontWeight: "600", color: availability ? availabilityTone.color : colors.muted, flexShrink: 1 }}>
-            {availabilityDetail?.label ?? (availability === "available" ? "Free" : availability === "busy" ? "Busy" : "Set availability")}
+          <Text numberOfLines={cardList ? 1 : 2} style={{ ...tokens.type.caption, fontWeight: "600", color: availability ? availabilityTone.color : colors.accent, flexShrink: cardList ? 1 : 0 }}>
+            {availabilityDetail?.label ?? (availability === "available" ? "Free" : availability === "busy" ? "Busy" : "Set status")}
           </Text>
         ) : <View
           testID="availability-pill-visual"

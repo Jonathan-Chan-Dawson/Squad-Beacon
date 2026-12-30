@@ -416,6 +416,34 @@ test("invalid account links never expose a password replacement form", async ({
   await expect(page.getByLabel("Email", { exact: true })).toBeVisible();
 });
 
+test("rapid entry survives password visibility changes and switching modes clears only the password", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await mockOnboardingAccount(page, { signedOut: true });
+  await page.goto("/auth/sign-in");
+  const button = (name: string) => page.getByRole("button", { name, exact: true }).first();
+  await button("Sign in").click();
+  const email = page.getByLabel("Email", { exact: true });
+  const password = page.getByLabel("Password", { exact: true });
+  const address = "mobile-check+long-address@example.invalid";
+  await email.pressSequentially(address);
+  await email.press("Enter");
+  await password.pressSequentially("example-password");
+  await button("Show password").click();
+  await expect(password).toHaveValue("example-password");
+  await button("Hide password").click();
+  await expect(password).toHaveValue("example-password");
+  await button("Create account").click();
+  await expect(email).toHaveValue(address);
+  await expect(password).toHaveValue("");
+  await password.fill("1234567890");
+  await expect(page.getByText("✓ At least 10 characters")).toBeVisible();
+  await password.press("Backspace");
+  await expect(page.getByText("Use at least 10 characters.")).toBeVisible();
+  await button("Sign in").click();
+  await expect(email).toHaveValue(address);
+  await expect(password).toHaveValue("");
+});
+
 test("authentication modes clear errors and password reset uses neutral confirmation", async ({
   page,
 }) => {

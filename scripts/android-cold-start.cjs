@@ -1,19 +1,20 @@
-// Exercise the dev-client cold launch path, including its activity restart.
+// Exercise either a standalone APK or a dev client (including its activity restart).
 const { execFileSync } = require("node:child_process");
 const { setTimeout: wait } = require("node:timers/promises");
 
-const [serial, port, count] = process.argv.slice(2);
+const [serial, port, count, mode = "guest"] = process.argv.slice(2);
+const standalone = port === "release";
+const member = mode === "member";
 if (
   !/^emulator-\d+$/.test(serial) ||
-  !/^\d+$/.test(port) ||
-  +port < 1 ||
-  +port > 65535 ||
+  (!member && mode !== "guest") ||
+  (!standalone && (!/^\d+$/.test(port) || +port < 1 || +port > 65535)) ||
   !/^\d+$/.test(count) ||
   +count < 1 ||
   +count > 200
 ) {
   throw Error(
-    "Usage: node scripts/android-cold-start.cjs emulator-5554 8081 10",
+    "Usage: node scripts/android-cold-start.cjs emulator-5554 <release|metro-port> 10 [guest|member]",
   );
 }
 const app = "com.squadbeacon.app";
@@ -32,16 +33,16 @@ function pid() {
 
 async function launch(previous) {
   adb("shell", "am", "force-stop", app);
-  adb(
-    "shell",
-    "am",
-    "start",
-    "-a",
-    "android.intent.action.VIEW",
-    "-d",
-    link,
-    app,
-  );
+  const intent = standalone
+    ? [
+        "-a", "android.intent.action.MAIN",
+        "-c", "android.intent.category.LAUNCHER",
+        "-n", app + "/.MainActivity",
+      ]
+    : ["-a", "android.intent.action.VIEW", "-d", link, app];
+  const result = adb("shell", "am", "start", ...(standalone ? ["-W"] : []), ...intent);
+  if (/Error:|Error type/.test(result)) throw Error(result);
+  const displayTime = result.match(/TotalTime:\s*(\d+)/)?.[1];
   // Allow slow emulators to finish loading the development bundle.
   const deadline = Date.now() + 240000;
   let current;
@@ -65,21 +66,25 @@ async function launch(previous) {
     if (/Fatal signal|FATAL EXCEPTION/.test(logs))
       throw Error("Native crash in process " + current);
     reactStarted ||= logs.includes('Running "main"');
-    if (!reactStarted) continue;
+    const missing = logs.match(/Cannot find native module ['"]([^'"]+)['"]/);
+    if (missing) throw Error("Missing native module: " + missing[1]);
+    // Production Hermes builds may omit the React startup log. Verify the
+    // rendered controls and process lifetime directly in that case.
+    if (!standalone && !reactStarted) continue;
     const tree = adb("exec-out", "uiautomator", "dump", "/dev/tty");
-    if (
-      !tree.includes('package="' + app + '"') ||
-      !tree.includes("Create account") ||
-      !tree.includes("Sign in")
-    )
-      continue;
+    const ready = member
+      ? tree.includes("Plan with friends") && /See all [1-9]\d* friends/.test(tree)
+      : tree.includes("Create account") && tree.includes("Sign in");
+    if (!ready || !tree.includes('package="' + app + '"')) continue;
     await wait(1500);
     if (pid() !== current) throw Error("Process exited after rendering");
-    return current;
+    return { current, displayTime };
   }
   throw Error(
-    reactStarted
-      ? "No welcome controls. Check for dialogs and make sure the app is signed out."
+    standalone || reactStarted
+      ? member
+        ? "No friend controls. Check for dialogs and sign in with a test account that has friends."
+        : "No welcome controls. Check for dialogs and make sure the app is signed out."
       : "React did not start. Check Metro, ADB forwarding and the Android crash log.",
   );
 }
@@ -87,8 +92,10 @@ async function launch(previous) {
 async function main() {
   let last = pid();
   for (let run = 1; run <= +count; run++) {
-    last = await launch(last);
-    console.log(`Cold launch ${run}/${count} passed (PID ${last})`);
+    const { current, displayTime } = await launch(last);
+    last = current;
+    const timing = displayTime ? `, Android display time ${displayTime}ms` : "";
+    console.log(`Cold launch ${run}/${count} passed (PID ${last}${timing})`);
   }
 }
 main().catch((error) => {
