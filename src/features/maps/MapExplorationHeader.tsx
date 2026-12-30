@@ -63,15 +63,17 @@ function MapSearchInput({
   onChangeText(value: string): void;
   onSubmit(value: string): void;
 }) {
-  const [draft, setDraft] = useState<{ base: string; text: string } | null>(null);
-  const pending = active && draft?.base === value ? draft.text : null;
-  // A selection, external reset or dismissal supersedes an unfinished search.
-  if (draft && pending === null) setDraft(null);
+  const [draft, setDraft] = useState({ base: value, text: value });
+  // External selections and dismissals replace a draft. A delayed commit from
+  // this input updates only its base, preserving keys typed during map work.
+  if (draft.base !== value || (!active && draft.text !== value))
+    setDraft({ base: value, text: value });
+  const pending = active && draft.text !== value ? draft.text : null;
 
   React.useLayoutEffect(() => {
     if (pending === null) return;
     const timer = setTimeout(() => {
-      setDraft(null);
+      setDraft(current => ({ ...current, base: pending }));
       onChangeText(pending);
     }, 180);
     return () => clearTimeout(timer);
@@ -80,13 +82,13 @@ function MapSearchInput({
   return (
     <TextInput
       {...props}
-      value={pending ?? value}
+      value={draft.text}
       onChangeText={(text) => {
-        setDraft(text ? { base: value, text } : null);
+        setDraft(current => ({ base: text ? current.base : "", text }));
         if (!text) onChangeText("");
       }}
       onSubmitEditing={({ nativeEvent }) => {
-        setDraft(null);
+        setDraft({ base: value, text: value });
         onSubmit(nativeEvent.text);
       }}
     />

@@ -176,6 +176,36 @@ test("spatial cache reuses grouping for reordered inputs and relevance changes b
   assert.equal(cache.stats.spatialBuilds, 3);
   assert.deepEqual(points, snapshot);
 });
+test("repeated pans retain dense members once and discard old friend, owner and selection data", () => {
+  const cache = new MapPresentationCache();
+  const view = { centerLatitude: 41.88, centerLongitude: -87.64, zoom: 15, width: 390, height: 844 };
+  const beacons: ClusterPoint[] = Array.from({ length: 2000 }, (_, i) => ({
+    kind: "beacon", id: "beacon:" + i, latitude: 41.88, longitude: -87.64, category: "Social",
+  }));
+  const friend: ClusterPoint = { id: "person:one", kind: "person", latitude: 41.88, longitude: -87.64 };
+  const points = [...beacons, friend];
+  const owned = new Set(["beacon:10"]);
+  const priorities = { "beacon:12": { tier: 0 } };
+  for (let i = 0; i < 6; i++) {
+    const camera = { ...view, centerLatitude: 41.88 + i * 0.0001 };
+    const result = cache.select(points, camera, "swarm", priorities, owned);
+    assert.equal(result.length, 1);
+    assert.equal(result[0].people.length, 1);
+    assert.equal(result[0].group.members.length, 2001);
+    assert.equal(result[0].owned[0].id, "beacon:10");
+  }
+  const privateView = cache.select(beacons, view, "swarm", priorities);
+  assert.equal(privateView[0].people.length, 0);
+  assert.equal(privateView[0].owned.length, 0);
+  assert.equal(privateView[0].beacons[0].id, "beacon:12");
+  const next = cache.select(beacons, { ...view, centerLongitude: -87.641 }, "swarm", { "beacon:9": { tier: 0 } });
+  assert.equal(next[0].beacons[0].id, "beacon:9");
+  const selected = cache.select(beacons, view, "swarm", { "beacon:9": { tier: -3 } });
+  assert.equal(selected.length, 2);
+  assert.ok(selected.some(item => item.group.members.length === 1 && item.group.members[0].id === "beacon:9"));
+  assert.equal(new Set(selected.flatMap(item => item.group.members.map(member => member.id))).size, 2000);
+});
+
 import { makeDemo, DEMO_ID } from "../src/shared/demo";
 import { ClusterArtworkCache } from "../src/features/maps/clusterArtwork";
 test("artwork models remain stable for unrelated edits; name and clock changes do not dirty bitmaps", () => {

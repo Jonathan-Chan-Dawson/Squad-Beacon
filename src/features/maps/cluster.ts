@@ -224,12 +224,23 @@ function materializeGroups(
   index: Supercluster<ClusterPoint>,
   features: ReturnType<typeof featuresInBounds>,
   centerLongitude: number,
+  cache?: ClusterIndexCache,
 ): MapPointGroup[] {
+  // A cluster id is stable only within its own immutable Supercluster index.
+  // Retain just the last visible set, not every leaf at every zoom level.
+  const previous = cache?.visible.get(index);
+  const visible = cache ? new Map<number, MapPointGroup>() : undefined;
+  if (visible) cache?.visible.set(index, visible);
   return features
     .map((feature) => {
       const [longitude, latitude] = feature.geometry.coordinates;
       const properties = feature.properties;
       if (properties && "cluster" in properties && properties.cluster) {
+        const prior = previous?.get(properties.cluster_id);
+        if (prior) {
+          visible?.set(properties.cluster_id, prior);
+          return prior;
+        }
         const members = index
           .getLeaves(properties.cluster_id, Infinity)
           .map((leaf) => leaf.properties)
@@ -238,7 +249,7 @@ function materializeGroups(
               !!member && typeof member.id === "string",
           )
           .sort((a, b) => a.id.localeCompare(b.id));
-        return {
+        const group = {
           id: `map-group:${members.map((point) => point.id).join("|")}`,
           latitude,
           longitude: wrappedLongitude(longitude + centerLongitude),
@@ -246,6 +257,8 @@ function materializeGroups(
           clusterId: properties.cluster_id,
           expansionZoom: index.getClusterExpansionZoom(properties.cluster_id),
         };
+        visible?.set(properties.cluster_id, group);
+        return group;
       }
       const point = properties as ClusterPoint;
       return {
@@ -292,6 +305,7 @@ function buildIndex(
 /** Reuse the indexed coordinates across committed camera moves and display changes. */
 export class ClusterIndexCache {
   private readonly byPoints = new WeakMap<ClusterPoint[], Map<string, Supercluster<ClusterPoint>>>();
+  readonly visible = new WeakMap<Supercluster<ClusterPoint>, Map<number, MapPointGroup>>();
 
   get(points: ClusterPoint[], radius: number, longitude: number) {
     let indexes = this.byPoints.get(points);
@@ -353,14 +367,14 @@ export function clusterMapPoints(
   for (let level = requestedZoom; level >= CLUSTER_MIN_ZOOM; level--) {
     const features = featuresInBounds(index, boxes, level);
     if (features.length <= MAX_RENDERED_MAP_FEATURES)
-      return materializeGroups(index, features, indexLongitude);
+      return materializeGroups(index, features, indexLongitude, cache);
   }
 
   for (clusterRadius *= 2; clusterRadius <= 4096; clusterRadius *= 2) {
     index = indexAt(clusterRadius);
     const features = featuresInBounds(index, boxes, CLUSTER_MIN_ZOOM);
     if (features.length <= MAX_RENDERED_MAP_FEATURES)
-      return materializeGroups(index, features, indexLongitude);
+      return materializeGroups(index, features, indexLongitude, cache);
   }
 
   // A very large, globally dispersed data set can exceed the cap even at the

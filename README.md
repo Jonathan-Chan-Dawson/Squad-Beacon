@@ -37,6 +37,8 @@ This starts Metro on IPv4 localhost and opens the development build through ADB.
 
 To check repeated cold starts, use a signed-out test emulator with the development build installed, Metro running and its port forwarded. Open the app once and dismiss Expo's developer tutorial if it appears. Run `node scripts/android-cold-start.cjs emulator-5554 8081 10` with the emulator serial, forwarded port and launch count. This stops the app between runs and checks for a fresh process, React startup and the welcome screen.
 
+If Android's home screen or System UI freezes before the app launches, check `adb shell uptime`, `adb shell df -h /data`, and `adb logcat -b events -d -s am_anr`. Try a separate clean API 35 emulator with host graphics, four cores, a 720 × 1560 display and several GB of free storage. Let boot finish before installing. Keep the existing device and its data intact. Measure performance with builds stopped and confirm on physical hardware.
+
 For a physical phone over Wi-Fi, or when Metro runs in WSL, use:
 
 ```sh
@@ -161,6 +163,18 @@ npm run export:web
 npx playwright install chromium
 npm run test:e2e
 ```
+
+After exporting web, run the mobile stress test in PowerShell. It intercepts the account snapshot locally. A fifth of the generated Beacons share one location so the test can open and search a large cluster before dragging and pinching the map.
+
+```powershell
+$env:SB_MEASURE_MAP = '1'
+$env:SB_MAP_TOUCH = '1'
+$env:SB_MAP_POINTS = '10000'
+$env:SB_MAP_TILES = '1'
+npx playwright test mapPerformance.spec.ts --workers 1
+```
+
+Unset `SB_MAP_TILES` to isolate rendering from tile traffic. Unset `SB_MAP_POINTS` for the ordinary demo. Compare runs at the same viewport and load. Browser frame timings do not measure native device latency.
 
 The database tests execute the real migration SQL in embedded PostgreSQL (PGlite), using a small Auth/Storage schema harness. They verify RLS and transactional behavior, including direct API-equivalent unauthorized reads and writes. They do not replace hosted Supabase Auth, Storage HTTP, Realtime, Edge Function or phone testing.
 

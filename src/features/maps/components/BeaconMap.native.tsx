@@ -157,14 +157,20 @@ const PlanningMapPin = React.memo(function PlanningMapPin({
   const kind = point.ideaRecipe ? "idea" : point.planningKind ?? "ping";
   const art = planningMarkerArtwork[kind];
   const faceSize = planningFaceSize(street, selected);
+  // Google Maps snapshots custom markers into a bitmap. Swapping between
+  // labelled and compact layouts needs a fresh bitmap with the new anchor.
+  const width = point.showIdeaName ? 100 : 44;
+  const height = point.showIdeaName ? 66 : 48;
   const tracking = useMarkerTracking(JSON.stringify([
     appearanceKey, kind, selected, faceSize, deadlineSoon, frame, beam,
     point.showIdeaName ? point.title : null,
   ]));
   return (
     <Marker
+      key={Platform.OS === "android" ? width : undefined}
+      style={Platform.OS === "android" ? { width, height } : undefined}
       coordinate={point}
-      anchor={{ x: 0.5, y: 16 / (point.showIdeaName ? 66 : 48) }}
+      anchor={{ x: 0.5, y: 16 / height }}
       zIndex={selected ? 900 : 2}
       tracksViewChanges={tracking}
       accessibilityState={{ selected }}
@@ -174,8 +180,8 @@ const PlanningMapPin = React.memo(function PlanningMapPin({
         if (!disabled) onPress(point.id);
       }}
     >
-      <View style={{ width: point.showIdeaName ? 100 : 44, height: point.showIdeaName ? 66 : 48, alignItems: "center", paddingTop: 16 - faceSize / 2 }}>
-        <MapProjector kind="planning" color={beam ?? art.color} center={point.showIdeaName ? 50 : 22}
+      <View collapsable={false} style={{ width, height, alignItems: "center", paddingTop: 16 - faceSize / 2 }}>
+        <MapProjector kind="planning" color={beam ?? art.color} center={width / 2}
           top={16 + faceSize / 2 - 4} {...planningProjectionDimensions(faceSize)} />
         <PlanningPinFace kind={kind} size={faceSize} frame={frame} selected={selected} deadlineSoon={deadlineSoon} />
         {point.showIdeaName && <Text numberOfLines={1} maxFontSizeMultiplier={1.1} style={{

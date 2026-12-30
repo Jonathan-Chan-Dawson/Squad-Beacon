@@ -373,14 +373,19 @@ export default function BeaconMap(props: MapProps) {
           if (event.cancelable) event.preventDefault();
         }
       };
+      let dragged = false;
+      const resetDrag = () => { dragged = false; };
+      const markDrag = () => { dragged = true; };
       const suppressHoldClick = (event: MouseEvent) => {
-        if (Date.now() < suppressClickUntil) {
+        if (Date.now() < suppressClickUntil || (dragged && event.detail > 0)) {
           event.preventDefault();
           event.stopImmediatePropagation();
           suppressClickUntil = 0;
         }
       };
       m.on("dragstart boxzoomstart", markGesture);
+      m.on("dragstart", markDrag);
+      container.addEventListener("pointerdown", resetDrag, true);
       m.on("zoomstart", markZoomGesture);
       container.addEventListener("wheel", markGesture, { passive: true });
       container.addEventListener("dblclick", markGesture);
@@ -394,6 +399,8 @@ export default function BeaconMap(props: MapProps) {
       container.addEventListener("touchcancel", endHold, { passive: false });
       container.addEventListener("click", suppressHoldClick, true);
       removeGestureListeners.current = () => {
+        m.off("dragstart", markDrag);
+        container.removeEventListener("pointerdown", resetDrag, true);
         cancelHold();
         container.removeEventListener("wheel", markGesture);
         container.removeEventListener("dblclick", markGesture);
@@ -757,6 +764,12 @@ export default function BeaconMap(props: MapProps) {
       group = layer.current;
     const decorations = decorationLayer.current;
     if (!ready || !L || !m || !group || !decorations) return;
+    // Leaflet's click helper also swallows the start of drags. In a dense
+    // neighborhood the only surface under a finger may be a marker.
+    const enableMarkerGestures = (node: HTMLElement) => {
+      L.DomEvent.disableClickPropagation(node);
+      L.DomEvent.off(node, "mousedown touchstart", L.DomEvent.stopPropagation);
+    };
     markerCache.begin(group);
     decorationCache.begin(decorations);
     contextPaths.forEach((path, index) =>
@@ -1098,7 +1111,7 @@ export default function BeaconMap(props: MapProps) {
         }
       }
 
-      L.DomEvent.disableClickPropagation(node);
+      enableMarkerGestures(node);
       node.onclick = click;
       if (detached) return node;
       return L.marker([lat, lng], {
@@ -1283,7 +1296,7 @@ export default function BeaconMap(props: MapProps) {
               label.style.cssText = "position:absolute;top:45px;left:50%;transform:translateX(-50%);max-width:92px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:2px 4px;border-radius:4px;color:#dbfffc;background:#102432ed;font:600 11px system-ui";
               node.append(label);
             }
-            L.DomEvent.disableClickPropagation(node);
+            enableMarkerGestures(node);
             node.onclick = () => markerCache.activate(contextKey);
             return L.marker([point.latitude, point.longitude], {
               // The inner button owns keyboard focus and its accessible name.
@@ -1474,8 +1487,7 @@ export default function BeaconMap(props: MapProps) {
               .filter(Boolean)
               .join("; ")}`,
           );
-          L.DomEvent.disableClickPropagation(rendered.node);
-          L.DomEvent.disableScrollPropagation(rendered.node);
+          enableMarkerGestures(rendered.node);
           if (onPick) {
             rendered.node.style.pointerEvents = "none";
             rendered.node.inert = true;

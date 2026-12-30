@@ -95,11 +95,20 @@ export function nativePetalOffset(index: number, expanded = false, count = 10) {
   return clusterPetalOffset(index, count);
 }
 
-/** Spatial queries ignore names, labels and availability. Ranking changes reuse the groups. */
+const NO_PRIORITIES: Record<string, MapPointPriority> = {};
+const NO_OWNERS: ReadonlySet<string> = new Set();
+type RankedGroups = WeakMap<MapPointGroup, NativeMapPresentation>;
+
+/** Both map adapters supply immutable snapshots. A camera move can reuse the
+ * partition, ranking and ownership without sorting or serializing every pin. */
 export class MapPresentationCache {
   private readonly indexes = new ClusterIndexCache();
   private partitionKey = "";
-  private renderedPartitionKey = "";
+  private points?: ClusterPoint[];
+  private priorities?: Record<string, MapPointPriority>;
+  private owners?: ReadonlySet<string>;
+  private ownerKey = "";
+  private ranked: RankedGroups = new WeakMap();
   private partition: ReturnType<typeof partitionMapPoints> = { selected: [], beacons: [], people: [] };
   private spatialKey = "";
   private rankKey = "";
@@ -110,41 +119,48 @@ export class MapPresentationCache {
       points,
       viewport,
       mode,
-      priorities = {},
-      owned = new Set<string>(),
+      priorities = NO_PRIORITIES,
+      owned = NO_OWNERS,
       budget,
       friendsProminent,
     ] = args;
-    const ordered = [...points].sort((a, b) => a.id.localeCompare(b.id));
-    const partitionKey = JSON.stringify([
-      ordered,
-      ordered
-        .filter((point) => priorities[point.id]?.tier === -3)
-        .map((point) => point.id),
-    ]);
-    if (partitionKey !== this.partitionKey) {
-      this.partition = partitionMapPoints(ordered, priorities);
+    let regroup = false;
+    let rerank = false;
+    if (points !== this.points || priorities !== this.priorities) {
+      const ordered = [...points].sort((a, b) => a.id.localeCompare(b.id));
+      const partitionKey = JSON.stringify([
+        ordered,
+        ordered.filter(point => priorities[point.id]?.tier === -3).map(point => point.id),
+      ]);
+      const rankKey = JSON.stringify(ordered.map(point => [point.id, priorities[point.id]]));
+      regroup = this.partitionKey !== partitionKey;
+      rerank = this.rankKey !== rankKey;
+      if (regroup) this.partition = partitionMapPoints(ordered, priorities);
       this.partitionKey = partitionKey;
+      this.rankKey = rankKey;
+      this.points = points;
+      this.priorities = priorities;
+    }
+    if (regroup || rerank || owned !== this.owners) this.ranked = new WeakMap();
+    if (owned !== this.owners) {
+      this.owners = owned;
+      this.ownerKey = JSON.stringify([...owned].sort());
     }
     const spatialKey = JSON.stringify([
       viewport,
       mode,
-      [...owned].sort(),
+      this.ownerKey,
       budget,
       friendsProminent,
     ]);
-    const rankKey = JSON.stringify(
-      ordered.map((point) => [point.id, priorities[point.id]]),
-    );
     const build = () => buildMapPresentations(
-      this.partition, viewport, mode, priorities, owned, budget, friendsProminent, this.indexes,
+      this.partition, viewport, mode, priorities, owned, budget, friendsProminent, this.indexes, this.ranked,
     );
-    if (spatialKey !== this.spatialKey || partitionKey !== this.renderedPartitionKey) {
+    if (spatialKey !== this.spatialKey || regroup) {
       this.value = build();
       this.spatialKey = spatialKey;
-      this.renderedPartitionKey = partitionKey;
       this.stats.spatialBuilds++;
-    } else if (rankKey !== this.rankKey) {
+    } else if (rerank) {
       this.value = this.value.map((item) =>
         nativePresentation(
           item.group,
@@ -163,7 +179,6 @@ export class MapPresentationCache {
         this.stats.spatialBuilds++;
       }
     } else this.stats.hits++;
-    this.rankKey = rankKey;
     return this.value;
   }
 }
@@ -403,6 +418,7 @@ function buildMapPresentations(
   budget = MAX_RENDERED_MAP_FEATURES,
   friendsProminent = false,
   indexes?: ClusterIndexCache,
+  ranked?: RankedGroups,
 ) {
   const selected = clusterMapPoints(
     selectedPoints,
@@ -418,7 +434,7 @@ function buildMapPresentations(
   const build = (scale: number) => {
     const baseRadius = BEACON_RADIUS[mode];
     const radius = baseRadius * scale;
-    const groups = clusterMapPoints(
+    const groups: MapPointGroup[] = clusterMapPoints(
       beacons,
       viewport,
       radius / zoomScale,
@@ -461,6 +477,7 @@ function buildMapPresentations(
       if (bucket) bucket.push(entry);
       else buckets.set(key, [entry]);
     }
+    const attached = new Map<MapPointGroup, ClusterPoint[]>();
     for (const person of eligiblePeople) {
       const p = screen(person);
       let nearest: MapPointGroup | undefined,
@@ -479,21 +496,31 @@ function buildMapPresentations(
               distance = d;
             }
           }
-      if (nearest) nearest.members.push(person);
-      else remaining.push(person);
+      if (!nearest) remaining.push(person);
+      else {
+        const list = attached.get(nearest);
+        if (list) list.push(person);
+        else attached.set(nearest, [person]);
+      }
     }
     const friendPoints = remaining.length === people.length ? people : remaining;
     groups.push(...clusterMapPoints(friendPoints, viewport, (FRIEND_RADIUS * scale) / zoomScale, indexes));
     const requested = pressured && mode === "stack" ? "swarm" : mode;
-    const result = groups.map((group) =>
-      nativePresentation(
-        group,
-        requested,
-        priorities,
-        ownedIds,
-        friendsProminent,
-      ),
-    );
+    const result = groups.map(group => {
+      // Nearby friends belong to this frame only. Never mutate cached leaves.
+      const friends = attached.get(group);
+      if (friends) return nativePresentation(
+        { ...group, members: [...group.members, ...friends] },
+        requested, priorities, ownedIds, friendsProminent,
+      );
+      const previous = ranked?.get(group);
+      if (previous && previous.mode === requested && previous.friendsProminent === friendsProminent)
+        return { ...previous };
+      const item = nativePresentation(group, requested, priorities, ownedIds, friendsProminent);
+      // Collision resolution mutates geometry at the top level for this viewport.
+      if (ranked && group.clusterId != null) ranked.set(group, { ...item });
+      return item;
+    });
     for (const point of selected)
       result.push(
         nativePresentation(
