@@ -639,7 +639,8 @@ function BeaconMapPinComponent({
 export const BeaconMapPin = React.memo(
   BeaconMapPinComponent,
   (left, right) =>
-    JSON.stringify(left.markerState) === JSON.stringify(right.markerState) &&
+    (left.markerState === right.markerState ||
+      JSON.stringify(left.markerState) === JSON.stringify(right.markerState)) &&
     left.id === right.id &&
     left.title === right.title &&
     left.coordinate.latitude === right.coordinate.latitude &&

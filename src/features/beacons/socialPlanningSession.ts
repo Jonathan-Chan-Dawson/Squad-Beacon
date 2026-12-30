@@ -251,6 +251,38 @@ export function setCreationDraftField(
   fields.set(field, value);
 }
 
+/**
+ * The editor is keyed by viewer and route. Keep hot inputs local to their
+ * controls, while Preview, Save and Publish can read the latest edit even
+ * before the next render. Only primitive values go into the saved draft.
+ */
+export function useCreationInput(
+  viewer: string | null,
+  token: string | undefined,
+  field: "title" | "description" | "duration",
+  initial: string,
+) {
+  const [input] = useState(() => {
+    const fields = draftFields(viewer, token);
+    let value = planningDraftObject(viewer, token, field, () => initial);
+    const listeners = new Set<() => void>();
+    return {
+      read: () => value,
+      set(next: string) {
+        if (next === value) return;
+        value = next;
+        if (fields && fields === draftFields(viewer, token)) fields.set(field, next);
+        listeners.forEach((listener) => listener());
+      },
+      subscribe(listener: () => void) {
+        listeners.add(listener);
+        return () => { listeners.delete(listener); };
+      },
+    };
+  });
+  return input;
+}
+
 /** Live account-scoped fields; explicit checkpoints serialize them for restart recovery. */
 export function usePlanningDraftState<T>(
   viewer: string | null,

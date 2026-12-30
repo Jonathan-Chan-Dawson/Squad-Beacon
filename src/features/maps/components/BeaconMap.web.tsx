@@ -10,9 +10,9 @@ import { ClusterArtworkCache, type ClusterMemberArtwork } from "../clusterArtwor
 import { appendUpcomingBeaconRing } from "../beaconRingArtwork";
 import { availabilityColors, nextAvailabilityExpiry } from "@/src/features/beacons/availability";
 import { useAvailabilityNow } from "@/src/features/beacons/availabilityClock";
+import { useMapBeaconMarkerStates } from "../useMapBeaconMarkerStates";
 import {
   prepareMapIdentity,
-  mapBeaconMarkerStates,
   markerStateLabel,
   beaconPinEmphasis,
   beaconMarkerSlots,
@@ -153,6 +153,11 @@ function mapTimeChip(activity: MapProps["activities"][number], now: number) {
     : "";
 }
 
+const EMPTY_POINTS: NonNullable<MapProps["contextPoints"]> = [];
+const EMPTY_PATHS: NonNullable<MapProps["contextPaths"]> = [];
+const EMPTY_PRIORITIES: NonNullable<MapProps["clusterPriorities"]> = {};
+const NO_PULSES: ProjectedPulse[] = [];
+
 export default function BeaconMap(props: MapProps) {
   const focusedRoute = useIsFocused();
   const { colors, resolvedAppearance } = useTheme();
@@ -166,9 +171,8 @@ export default function BeaconMap(props: MapProps) {
     () => prepareMapIdentity(identityData, identityViewer),
     [identityData, identityViewer],
   );
-  const markerStates = useMemo(
-    () => mapBeaconMarkerStates(identityData, props.activities, props.contextPoints, identityLookup, now),
-    [props.activities, props.contextPoints, identityData, identityLookup, now],
+  const markerStates = useMapBeaconMarkerStates(
+    identityData, props.activities, props.contextPoints, identityLookup, now,
   );
   const reducedMotion = useReducedMotion();
   const configuredCartoKey = Constants.expoConfig?.extra?.cartoBasemapsApiKey;
@@ -229,8 +233,8 @@ export default function BeaconMap(props: MapProps) {
   const [presentationCache] = useState(() => new MapPresentationCache());
   const [artworkCache] = useState(() => new ClusterArtworkCache());
   const [ready, setReady] = useState(false);
-  const [pulsePoints, setPulsePoints] = useState<ProjectedPulse[]>([]);
-  const [pulseHalos, setPulseHalos] = useState<ProjectedPulse[]>([]);
+  const [pulsePoints, setPulsePoints] = useState(NO_PULSES);
+  const [pulseHalos, setPulseHalos] = useState(NO_PULSES);
   const [viewVersion, setViewVersion] = useState(0);
   const [layoutVersion, setLayoutVersion] = useState(0);
   const { showAvatars } = usePreferences();
@@ -259,16 +263,15 @@ export default function BeaconMap(props: MapProps) {
         tapHold: false,
       }).setView([41.885, -87.642], guestAtMount.current && latest.current.fullScreen && !latest.current.onPick ? 9 : 13);
       map.current = m;
-      L.control.scale({ position: "bottomleft" }).addTo(m);
+      L.control.scale({ position: "bottomleft", updateWhenIdle: true }).addTo(m);
       layer.current = L.layerGroup().addTo(m);
       decorationLayer.current = L.layerGroup().addTo(m);
       const updateAnchor = () => {
         const p = latest.current.anchorCoordinate ?? latest.current.focused;
-        latest.current.onAnchor?.(
-          p && hasUsableMapViewport(m)
-            ? m.latLngToContainerPoint([p.latitude, p.longitude])
-            : null,
-        );
+        // The selection effect clears dismissed anchors. While dragging, use
+        // Leaflet's cached projection without a synchronous DOM layout read.
+        if (p && latest.current.onAnchor)
+          latest.current.onAnchor(m.latLngToContainerPoint([p.latitude, p.longitude]));
       };
       m.on("move", updateAnchor);
       let holdTimer: ReturnType<typeof setTimeout> | null = null;
@@ -287,8 +290,9 @@ export default function BeaconMap(props: MapProps) {
       const markGesture = () => {
         cancelHold();
         programmaticMove.current = false;
-        m.getContainer().classList.add("beacon-map-moving");
         pendingCameraCommand.current = null;
+        if (gestureActive.current) return;
+        m.getContainer().classList.add("beacon-map-moving");
         gestureActive.current = true;
         latest.current.onGestureChange?.(true);
       };
@@ -308,12 +312,7 @@ export default function BeaconMap(props: MapProps) {
           markGesture();
       };
       const markZoomGesture = () => {
-        if (!programmaticMove.current) {
-          m.getContainer().classList.add("beacon-map-moving");
-          pendingCameraCommand.current = null;
-          gestureActive.current = true;
-          latest.current.onGestureChange?.(true);
-        }
+        if (!programmaticMove.current) markGesture();
       };
       const markPinchGesture = (event: TouchEvent) => {
         if (event.touches.length > 1) markGesture();
@@ -494,6 +493,102 @@ export default function BeaconMap(props: MapProps) {
       map.current = null;
     };
   }, [markerCache, decorationCache, settleCameraCommand]);
+  const {
+    contextPoints = EMPTY_POINTS,
+    contextPaths = EMPTY_PATHS,
+    activities,
+    availabilityActivities = activities,
+    places,
+    locations,
+    profiles,
+    selected,
+    selectionIsTemporary = false,
+    selectedActivityId = null,
+    selectedPublicBeaconId = null,
+    selectedPlanningPointId,
+    selectedPersonId = null,
+    focusBackground,
+    focused,
+    fullScreen,
+    hideControls = false,
+    controlsTop = 12,
+    viewportInsets,
+    clusterPriorities = EMPTY_PRIORITIES,
+    friendsProminent = false,
+    explorationTarget,
+    onOptions,
+    onRecenter,
+    controlCommand,
+  } = props;
+  // Keep data validation and indexing independent of camera movement.
+  const activitiesById = useMemo(
+    () => new Map(activities.map((item) => [item.id, item])),
+    [activities],
+  );
+  const profilesById = useMemo(
+    () => new Map(profiles.map((item) => [item.id, item])),
+    [profiles],
+  );
+  const physicalByActivity = useMemo(() => {
+    const valid = new Map<string, MapProps["places"][number]>();
+    for (const place of places) {
+      if (place.online_url == null && place.latitude != null && place.longitude != null &&
+          activitiesById.has(place.activity_id) &&
+          isValidCoordinate({ latitude: place.latitude, longitude: place.longitude }))
+        valid.set(place.activity_id, place);
+    }
+    return valid;
+  }, [places, activitiesById]);
+  const freshLocations = useMemo(() => {
+    if (!showAvatars) return [];
+    const at = new Date(now);
+    const visible = locations.filter((location) =>
+      location.latitude != null && location.longitude != null &&
+      isValidCoordinate({ latitude: location.latitude, longitude: location.longitude }) &&
+      locationIsFresh(location, at) && formatLocationAge(location.updated_at, now) !== null,
+    ).sort((a, b) =>
+      Date.parse(a.updated_at ?? "") - Date.parse(b.updated_at ?? "") || a.id.localeCompare(b.id),
+    );
+    return [...new Map(visible.map((location) => [location.owner_id, location])).values()];
+  }, [locations, showAvatars, now]);
+  const localPoints = useMemo(() => {
+    const points: ClusterPoint[] = [];
+    for (const place of physicalByActivity.values()) {
+      const activity = activitiesById.get(place.activity_id);
+      if (activity && place.latitude != null && place.longitude != null)
+        points.push({
+          id: `beacon:${activity.id}`, kind: "beacon", category: activity.category,
+          latitude: place.latitude, longitude: place.longitude,
+        });
+    }
+    for (const location of freshLocations) {
+      if (profilesById.has(location.owner_id) && location.latitude != null && location.longitude != null)
+        points.push({
+          id: `person:${location.owner_id}`, kind: "person",
+          latitude: location.latitude, longitude: location.longitude,
+        });
+    }
+    return points;
+  }, [physicalByActivity, activitiesById, freshLocations, profilesById]);
+  const planningPoints = useMemo(() => planningClusterPoints(contextPoints), [contextPoints]);
+  const clusterPoints = useMemo(() => [
+      ...planningPoints,
+      ...contextPoints
+        .filter((point) => point.publicBeaconId)
+        .map((point) => ({
+          id: `beacon:${point.publicBeaconId}`,
+          kind: "beacon" as const,
+          latitude: point.latitude,
+          longitude: point.longitude,
+          category: point.category,
+          mapIcon: point.mapIcon,
+        })),
+      ...localPoints,
+    ], [planningPoints, contextPoints, localPoints]);
+  const ownedIds = useMemo(() => new Set(
+    activities.filter((activity) => ownsMapBeacon(identityData, activity, identityViewer))
+      .map((activity) => `beacon:${activity.id}`),
+  ), [activities, identityData, identityViewer]);
   useEffect(() => {
     const L = library.current;
     const currentMap = map.current;
@@ -572,6 +667,12 @@ export default function BeaconMap(props: MapProps) {
       ),
       props.pulseSummaries ?? [],
     );
+    if (!policy.badges.length && !policy.halos.length) {
+      setPulsePoints(NO_PULSES);
+      setPulseHalos(NO_PULSES);
+      return;
+    }
+    const authorizedPlaces = places.filter((place) => activitiesById.has(place.activity_id));
     const project = (summaries: typeof policy.badges) =>
       summaries.map((summary) => {
         const point = m.latLngToContainerPoint([summary.lat, summary.lng]);
@@ -579,14 +680,7 @@ export default function BeaconMap(props: MapProps) {
           summary,
           x: point.x,
           y: point.y,
-          satellite: pulseHasBeacon(
-            summary,
-            props.places.filter((place) =>
-              props.activities.some(
-                (activity) => activity.id === place.activity_id,
-              ),
-            ),
-          ),
+          satellite: pulseHasBeacon(summary, authorizedPlaces),
         };
       });
     setPulsePoints(
@@ -598,36 +692,9 @@ export default function BeaconMap(props: MapProps) {
     viewVersion,
     layoutVersion,
     props.pulseSummaries,
-    props.places,
-    props.activities,
-  ]);
-  const {
-    contextPoints = [],
-    contextPaths = [],
-    activities,
-    availabilityActivities = activities,
     places,
-    locations,
-    profiles,
-    selected,
-    selectionIsTemporary = false,
-    selectedActivityId = null,
-    selectedPublicBeaconId = null,
-    selectedPlanningPointId,
-    selectedPersonId = null,
-    focusBackground,
-    focused,
-    fullScreen,
-    hideControls = false,
-    controlsTop = 12,
-    viewportInsets,
-    clusterPriorities = {},
-    friendsProminent = false,
-    explorationTarget,
-    onOptions,
-    onRecenter,
-    controlCommand,
-  } = props;
+    activitiesById,
+  ]);
   const mapInsets = {
     top: viewportInsets?.top ?? (fullScreen ? controlsTop : 0),
     right: viewportInsets?.right ?? 0,
@@ -724,47 +791,6 @@ export default function BeaconMap(props: MapProps) {
         },
       );
     });
-    const activitiesById = new Map(activities.map((item) => [item.id, item]));
-    const profilesById = new Map(profiles.map((item) => [item.id, item]));
-    const physicalPlaces = [
-      ...new Map(
-        places
-          .filter(
-            (place) =>
-              place.online_url == null &&
-              place.latitude != null &&
-              place.longitude != null &&
-              isValidCoordinate({
-                latitude: place.latitude,
-                longitude: place.longitude,
-              }) &&
-              activitiesById.has(place.activity_id),
-          )
-          .map((place) => [place.activity_id, place]),
-      ).values(),
-    ];
-    const freshLocations = [
-      ...new Map(
-        locations
-          .filter(
-            (location) =>
-              locationIsFresh(location, new Date(now)) &&
-              formatLocationAge(location.updated_at, now) !== null &&
-              location.latitude != null &&
-              location.longitude != null &&
-              isValidCoordinate({
-                latitude: location.latitude,
-                longitude: location.longitude,
-              }),
-          )
-          .sort(
-            (a, b) =>
-              Date.parse(a.updated_at ?? "") - Date.parse(b.updated_at ?? "") ||
-              a.id.localeCompare(b.id),
-          )
-          .map((location) => [location.owner_id, location]),
-      ).values(),
-    ];
     const marker = (
       lat: number,
       lng: number,
@@ -1091,74 +1117,9 @@ export default function BeaconMap(props: MapProps) {
     };
     const size = m.getSize();
     const center = m.getCenter();
-    const planningPoints = planningClusterPoints(contextPoints);
-    const clusterPoints = [
-      ...planningPoints,
-      ...contextPoints
-        .filter((point) => point.publicBeaconId)
-        .map((point) => ({
-          id: `beacon:${point.publicBeaconId}`,
-          kind: "beacon" as const,
-          latitude: point.latitude,
-          longitude: point.longitude,
-          category: point.category,
-          mapIcon: point.mapIcon,
-        })),
-      ...physicalPlaces.flatMap((place) => {
-        const activity = activitiesById.get(place.activity_id);
-        return activity &&
-          place.online_url == null &&
-          place.latitude != null &&
-          place.longitude != null &&
-          isValidCoordinate({
-            latitude: place.latitude,
-            longitude: place.longitude,
-          })
-          ? [
-              {
-                id: `beacon:${place.activity_id}`,
-                kind: "beacon" as const,
-                latitude: place.latitude,
-                longitude: place.longitude,
-                category: activity.category,
-              },
-            ]
-          : [];
-      }),
-      ...(showAvatars
-        ? freshLocations.flatMap((location) => {
-            const profile = profilesById.get(location.owner_id);
-            return profile &&
-              locationIsFresh(location, new Date(now)) &&
-              formatLocationAge(location.updated_at, now) !== null &&
-              location.latitude != null &&
-              location.longitude != null &&
-              isValidCoordinate({
-                latitude: location.latitude,
-                longitude: location.longitude,
-              })
-              ? [
-                  {
-                    id: `person:${location.owner_id}`,
-                    kind: "person" as const,
-                    latitude: location.latitude,
-                    longitude: location.longitude,
-                  },
-                ]
-              : [];
-          })
-        : []),
-    ];
     presentationMode.current = nativeMapMode(
       m.getZoom(),
       presentationMode.current,
-    );
-    const ownedIds = new Set(
-      activities
-        .filter((activity) =>
-          ownsMapBeacon(identityData, activity, identityViewer),
-        )
-        .map((activity) => `beacon:${activity.id}`),
     );
     const presentations = presentationCache.select(
       clusterPoints,
@@ -1250,9 +1211,7 @@ export default function BeaconMap(props: MapProps) {
       if (
         point.publicBeaconId &&
         (!renderedSingletonIds.has(`beacon:${point.publicBeaconId}`) ||
-          physicalPlaces.some(
-            (place) => place.activity_id === point.publicBeaconId,
-          ))
+          physicalByActivity.has(point.publicBeaconId))
       )
         continue;
       if (
@@ -1414,7 +1373,7 @@ export default function BeaconMap(props: MapProps) {
         false,
         "",
         activity ? model.markerState : null,
-        !!activity && ownsMapBeacon(identityData, activity, identityViewer),
+        !!activity && ownedIds.has(member.id),
         true,
         false,
         undefined,
@@ -1443,6 +1402,7 @@ export default function BeaconMap(props: MapProps) {
         );
       };
       const clusterKey = `cluster:${cluster.id}`;
+      const geometry = bloomGeometry(presentation);
       const visualRevision = JSON.stringify([
         presentation.mode,
         presentation.scale,
@@ -1452,12 +1412,12 @@ export default function BeaconMap(props: MapProps) {
           models.get(point.id)?.revision,
         ]),
         presentation.friendsProminent,
-        bloomGeometry(presentation).satelliteOffsets,
-        bloomGeometry(presentation).countBadge,
-        bloomGeometry(presentation).signal,
-        bloomGeometry(presentation).shadowSize,
-        bloomGeometry(presentation).projector,
-        bloomGeometry(presentation).projector
+        geometry.satelliteOffsets,
+        geometry.countBadge,
+        geometry.signal,
+        geometry.shadowSize,
+        geometry.projector,
+        geometry.projector
           ? presentation.beacons.map((point) => beaconMarkerColor(markerStates.get(point.id.slice(7))))
           : null,
         presentation.owned.map((point) => point.id),
@@ -1543,7 +1503,7 @@ export default function BeaconMap(props: MapProps) {
       )
         constellationMarker.setLatLng([cluster.latitude, cluster.longitude]);
     }
-    physicalPlaces.forEach((p) => {
+    physicalByActivity.forEach((p) => {
       const a = activitiesById.get(p.activity_id);
       const state = a ? (markerStates.get(a.id) ?? null) : null;
       if (
@@ -1578,7 +1538,7 @@ export default function BeaconMap(props: MapProps) {
                 ? mapTimeChip(a, now)
                 : "",
           state,
-          ownsMapBeacon(identityData, a, identityViewer),
+          ownedIds.has(`beacon:${a.id}`),
           false,
           true,
           `beacon:${a.id}`,
@@ -1596,21 +1556,7 @@ export default function BeaconMap(props: MapProps) {
     });
     if (showAvatars)
       freshLocations
-        .filter(
-          (l) =>
-            locationIsFresh(l, new Date(now)) &&
-            formatLocationAge(l.updated_at, now) !== null &&
-            renderedSingletonIds.has(`person:${l.owner_id}`),
-        )
-        .filter(
-          (location) =>
-            location.latitude != null &&
-            location.longitude != null &&
-            isValidCoordinate({
-              latitude: location.latitude,
-              longitude: location.longitude,
-            }),
-        )
+        .filter((location) => renderedSingletonIds.has(`person:${location.owner_id}`))
         .forEach((l) => {
           const p = profilesById.get(l.owner_id);
           if (p && l.latitude != null && l.longitude != null) {
@@ -1730,8 +1676,13 @@ export default function BeaconMap(props: MapProps) {
     availabilityNow,
     activities,
     availabilityActivities,
-    places,
-    locations,
+    activitiesById,
+    profilesById,
+    physicalByActivity,
+    freshLocations,
+    planningPoints,
+    clusterPoints,
+    ownedIds,
     profiles,
     selected,
     selectionIsTemporary,
@@ -1745,7 +1696,6 @@ export default function BeaconMap(props: MapProps) {
     reducedMotion,
     clusterPriorities,
     friendsProminent,
-    adjustedMapCenter,
     mapInsets.bottom,
     mapInsets.left,
     mapInsets.right,
@@ -1956,6 +1906,7 @@ export default function BeaconMap(props: MapProps) {
           ...{ "--map-bottom": fullScreen ? `${mapInsets.bottom}px` : "0px" },
           position: "absolute",
           inset: 0,
+          contain: "layout paint",
           zIndex: 0,
           background: colors.bg,
         }}

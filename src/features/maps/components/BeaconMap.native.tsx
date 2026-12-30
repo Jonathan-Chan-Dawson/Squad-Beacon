@@ -11,7 +11,6 @@ import {
   mapAvailabilityColors,
   ownsMapBeacon,
   prepareMapIdentity,
-  mapBeaconMarkerStates,
   beaconPulseStyle,
   BEACON_SELECTED_SCALE,
 } from "../markerIdentity";
@@ -21,6 +20,7 @@ import { isBeaconLive } from "@/src/features/beacons/beaconLive";
 import { ClusterArtworkCache } from "../clusterArtwork";
 import { nextAvailabilityExpiry } from "@/src/features/beacons/availability";
 import { useAvailabilityNow } from "@/src/features/beacons/availabilityClock";
+import { useMapBeaconMarkerStates } from "../useMapBeaconMarkerStates";
 
 import {
   nativeMapMode,
@@ -64,7 +64,7 @@ import { isValidCoordinate } from "@/src/shared/exploration";
 import { useBeacon } from "@/src/shared/store";
 import { useTheme } from "@/src/shared/ui";
 import { usePreferences } from "@/src/shared/preferences";
-import { planPathArrowheads, planningClusterPoints } from "../contextFilters";
+import { planPathArrowheads, planningClusterPoints, type MapContextPoint } from "../contextFilters";
 import { useDesignTheme } from "@/src/theme";
 import { googleMapStyles } from "@/src/theme/map";
 import { useNow } from "@/src/shared/useNow";
@@ -85,6 +85,7 @@ import {
   FriendMapPin,
   NowBeaconHalo,
   BEACON_FACE_TO_TIP,
+  useMarkerTracking,
 } from "@/src/features/maps/components/BeaconMapMarkers.native";
 import { pulseLayerPolicy } from "@/src/features/pulse/pulseLayerPolicy";
 import {
@@ -96,6 +97,8 @@ import { providerMapBounds } from "../mapBounds";
 import { PulseMapOverlay } from "./PulseMapOverlay";
 import type { Category } from "@/src/shared/types";
 const fitEdgePadding = { top: 24, right: 24, bottom: 24, left: 24 };
+const EMPTY_POINTS = [] as const;
+const EMPTY_PRIORITIES = {};
 function hasUsableMapViewport(size: { width: number; height: number }) {
   return (
     Number.isFinite(size.width) &&
@@ -135,9 +138,58 @@ function mapTimeChip(activity: MapProps["activities"][number], now: number) {
     minute: "2-digit",
   });
 }
+
+// As with Beacon and friend pins, only ask the native provider to snapshot
+// this custom marker during initial layout and when its artwork changes.
+const PlanningMapPin = React.memo(function PlanningMapPin({
+  point, selected, street, deadlineSoon, frame, beam, disabled, appearanceKey, onPress,
+}: {
+  point: MapContextPoint;
+  selected: boolean;
+  street: boolean;
+  deadlineSoon: boolean;
+  frame?: string;
+  beam?: string;
+  disabled: boolean;
+  appearanceKey: string;
+  onPress: (id: string) => void;
+}) {
+  const kind = point.ideaRecipe ? "idea" : point.planningKind ?? "ping";
+  const art = planningMarkerArtwork[kind];
+  const faceSize = planningFaceSize(street, selected);
+  const tracking = useMarkerTracking(JSON.stringify([
+    appearanceKey, kind, selected, faceSize, deadlineSoon, frame, beam,
+    point.showIdeaName ? point.title : null,
+  ]));
+  return (
+    <Marker
+      coordinate={point}
+      anchor={{ x: 0.5, y: 16 / (point.showIdeaName ? 66 : 48) }}
+      zIndex={selected ? 900 : 2}
+      tracksViewChanges={tracking}
+      accessibilityState={{ selected }}
+      accessibilityLabel={`${art.label}${point.ideaCity ? " in " + point.ideaCity : ""}: ${point.title}${deadlineSoon ? ", decision deadline soon" : ""}`}
+      onPress={(event) => {
+        event.stopPropagation();
+        if (!disabled) onPress(point.id);
+      }}
+    >
+      <View style={{ width: point.showIdeaName ? 100 : 44, height: point.showIdeaName ? 66 : 48, alignItems: "center", paddingTop: 16 - faceSize / 2 }}>
+        <MapProjector kind="planning" color={beam ?? art.color} center={point.showIdeaName ? 50 : 22}
+          top={16 + faceSize / 2 - 4} {...planningProjectionDimensions(faceSize)} />
+        <PlanningPinFace kind={kind} size={faceSize} frame={frame} selected={selected} deadlineSoon={deadlineSoon} />
+        {point.showIdeaName && <Text numberOfLines={1} maxFontSizeMultiplier={1.1} style={{
+          position: "absolute", top: 45, maxWidth: 100, paddingHorizontal: 4, paddingVertical: 2,
+          backgroundColor: "#102432ed", color: "#dbfffc", borderRadius: 4, fontSize: 11, fontWeight: "600",
+        }}>{point.title}</Text>}
+      </View>
+    </Marker>
+  );
+});
+
 export default function BeaconMap({
-  contextPoints = [],
-  contextPaths = [],
+  contextPoints = EMPTY_POINTS,
+  contextPaths = EMPTY_POINTS,
   onContextPoint,
   activities,
   availabilityActivities,
@@ -159,7 +211,7 @@ export default function BeaconMap({
   anchorCoordinate,
   onAnchor,
   onCluster,
-  clusterPriorities = {},
+  clusterPriorities = EMPTY_PRIORITIES,
   friendsProminent = false,
   onMapTap,
   onViewportChange,
@@ -178,8 +230,8 @@ export default function BeaconMap({
   onLongPress,
   onPlace,
   onGestureChange,
-  pulseSummaries = [],
-  pulsePlaces = [],
+  pulseSummaries = EMPTY_POINTS,
+  pulsePlaces = EMPTY_POINTS,
   pulsePopToken,
   pulsePopPlaceKey,
   calm = false,
@@ -240,11 +292,15 @@ export default function BeaconMap({
       /* A subsequent region completion can retry while the map remains mounted. */
     }
   }, []);
-  const projectionBusy = useRef(false);
+  const anchorRequest = useRef(0);
+  const anchorPending = useRef(false);
   const suppressMapPressUntil = useRef(0);
   const [ready, setReady] = useState(false);
-  const [pulsePoints, setPulsePoints] = useState<ProjectedPulse[]>([]);
-  const [pulseHalos, setPulseHalos] = useState<ProjectedPulse[]>([]);
+  const [pulseProjection, setPulseProjection] = useState<{
+    policy: ReturnType<typeof pulseLayerPolicy>;
+    badges: ProjectedPulse[];
+    halos: ProjectedPulse[];
+  } | null>(null);
   const [region, setRegion] = useState({
     latitude: 41.885,
     longitude: -87.642,
@@ -276,11 +332,14 @@ export default function BeaconMap({
     () => prepareMapIdentity(identityData, identityViewer),
     [identityData, identityViewer],
   );
-  const markerStates = useMemo(
-    () => mapBeaconMarkerStates(identityData, activities, contextPoints, identityLookup, now),
-    [activities, contextPoints, identityData, identityLookup, now],
+  const markerStates = useMapBeaconMarkerStates(
+    identityData, activities, contextPoints, identityLookup, now,
   );
-  const nextStopId = nextMapPlanStop(contextPoints, markerStates);
+  const nextStopId = useMemo(
+    () => nextMapPlanStop(contextPoints, markerStates),
+    [contextPoints, markerStates],
+  );
+  const planArrows = useMemo(() => planPathArrowheads(contextPaths), [contextPaths]);
   const reducedMotion = useReducedMotion();
   const categoryColors = useMemo(
     () =>
@@ -292,34 +351,28 @@ export default function BeaconMap({
       ) as Record<Category, string>,
     [categories],
   );
-  useEffect(() => {
-    let active = true;
-    if (
-      !ready ||
-      !map.current ||
-      !mapSize.width ||
-      !mapSize.height ||
-      !pulseSummaries.length
-    ) {
-      setPulsePoints([]);
-      setPulseHalos([]);
-      return;
-    }
+  const policy = useMemo(() => {
+    if (!ready || !mapSize.width || !mapSize.height || !pulseSummaries.length) return null;
     const bounds = providerMapBounds(
       region.latitude + region.latitudeDelta / 2,
       region.latitude - region.latitudeDelta / 2,
       region.longitude + region.longitudeDelta / 2,
       region.longitude - region.longitudeDelta / 2,
     );
-    const policy = pulseLayerPolicy(
+    return pulseLayerPolicy(
       nativeMapZoom(region.longitudeDelta, mapSize.width),
       bounds,
       pulseSummaries,
     );
+  }, [ready, region, mapSize, pulseSummaries]);
+  useEffect(() => {
+    const currentMap = map.current;
+    if (!currentMap || !policy || (!policy.badges.length && !policy.halos.length)) return;
+    let active = true;
     const project = async (summaries: typeof policy.badges) =>
       Promise.all(
         summaries.map(async (summary) => {
-          const point = await map.current!.pointForCoordinate({
+          const point = await currentMap.pointForCoordinate({
             latitude: summary.lat,
             longitude: summary.lng,
           });
@@ -334,26 +387,29 @@ export default function BeaconMap({
     void Promise.all([project(policy.badges), project(policy.halos)])
       .then(([badges, halos]) => {
         if (active) {
-          setPulsePoints(
-            collidePulseBadges(badges, mapSize.width, mapSize.height),
-          );
-          setPulseHalos(halos);
+          setPulseProjection({
+            policy,
+            badges: collidePulseBadges(badges, mapSize.width, mapSize.height),
+            halos,
+          });
         }
       })
       .catch(() => {
-        if (active) {
-          setPulsePoints([]);
-          setPulseHalos([]);
-        }
+        if (active) setPulseProjection(null);
       });
     return () => {
       active = false;
     };
-  }, [ready, region, mapSize, pulseSummaries, authorizedPlaces]);
-  const latestSelectionActions = useRef({ onActivity, onPerson });
-  useEffect(() => {
-    latestSelectionActions.current = { onActivity, onPerson };
-  }, [onActivity, onPerson]);
+  }, [policy, mapSize, authorizedPlaces]);
+  const latestSelectionActions = useRef({ onActivity, onPerson, onContextPoint, contextPoints });
+  React.useLayoutEffect(() => {
+    latestSelectionActions.current = { onActivity, onPerson, onContextPoint, contextPoints };
+  }, [onActivity, onPerson, onContextPoint, contextPoints]);
+  const selectContext = useCallback((id: string) => {
+    const latest = latestSelectionActions.current;
+    const point = latest.contextPoints.find(row => row.id === id);
+    if (point) latest.onContextPoint?.(point);
+  }, []);
   const selectActivity = useCallback(
     (id: string) => latestSelectionActions.current.onActivity(id),
     [],
@@ -395,6 +451,14 @@ export default function BeaconMap({
     ],
     [places, activitiesById],
   );
+  const pinnedIds = useMemo(() => new Set(pins.map(place => place.activity_id)), [pins]);
+  const contextByActivity = useMemo(() => {
+    const byActivity = new Map<string, MapContextPoint>();
+    for (const point of contextPoints) {
+      if (point.activityId && !byActivity.has(point.activityId)) byActivity.set(point.activityId, point);
+    }
+    return byActivity;
+  }, [contextPoints]);
   const freshLocations = useMemo(
     () =>
       showAvatars
@@ -425,20 +489,13 @@ export default function BeaconMap({
         : [],
     [showAvatars, locations, now, profilesById],
   );
-  const points = [
-    ...pins.map((p) => ({
-      latitude: p.latitude!,
-      longitude: p.longitude!,
-    })),
-    ...freshLocations.map((location) => ({
-      latitude: location.latitude!,
-      longitude: location.longitude!,
-    })),
-  ];
+  const points = useMemo(() => [
+    ...pins.map((p) => ({ latitude: p.latitude!, longitude: p.longitude! })),
+    ...freshLocations.map((p) => ({ latitude: p.latitude!, longitude: p.longitude! })),
+  ], [pins, freshLocations]);
   useEffect(() => {
     if (onPick) didInitialFit.current = true;
   }, [onPick]);
-  const coordinates = JSON.stringify(points);
   useEffect(() => {
     if (
       !ready ||
@@ -449,7 +506,7 @@ export default function BeaconMap({
       didInitialFit.current
     )
       return;
-    const next = initialMapPoints<typeof points[number]>(JSON.parse(coordinates));
+    const next = initialMapPoints(points);
     if (next.length) {
       const currentMap = map.current;
       if (!currentMap) return;
@@ -460,7 +517,7 @@ export default function BeaconMap({
       }
       didInitialFit.current = true;
     }
-  }, [coordinates, ready, mapSize, onPick, explorationTarget, controlCommand]);
+  }, [points, ready, mapSize, onPick, explorationTarget, controlCommand]);
   useEffect(() => {
     if (
       !ready ||
@@ -531,8 +588,7 @@ export default function BeaconMap({
     if (controlCommand.kind === "fit") {
       didInitialFit.current = true;
       const padding = controlCommand.fitPadding ?? 24;
-      const visibleCoordinates =
-        controlCommand.coordinates ?? JSON.parse(coordinates);
+      const visibleCoordinates = controlCommand.coordinates ?? points;
       if (visibleCoordinates.length)
         currentMap.fitToCoordinates(visibleCoordinates, {
           edgePadding: {
@@ -561,7 +617,7 @@ export default function BeaconMap({
     mapSize.width,
     controlCommand,
     reducedMotion,
-    coordinates,
+    points,
     onPick,
     ready,
     region,
@@ -607,32 +663,37 @@ export default function BeaconMap({
   }
   const anchorLat = anchorCoordinate?.latitude ?? focused?.latitude;
   const anchorLng = anchorCoordinate?.longitude ?? focused?.longitude;
-  const updateAnchor = useCallback(async () => {
-    if (
-      anchorLat == null ||
-      anchorLng == null ||
-      !hasUsableMapViewport(mapSize)
-    ) {
+  // Never queue every gesture tick over the bridge. Settling the camera or
+  // switching previews always gets a final projection, even if a pan is in flight.
+  const updateAnchor = useCallback(async (duringPan = false) => {
+    if (duringPan && anchorPending.current) return;
+    const request = ++anchorRequest.current;
+    if (!onAnchor || anchorLat == null || anchorLng == null || !hasUsableMapViewport(mapSize)) {
+      anchorPending.current = false;
       onAnchor?.(null);
       return;
     }
-    if (projectionBusy.current) return;
-    projectionBusy.current = true;
+    anchorPending.current = true;
     try {
       const point = await map.current?.pointForCoordinate({
         latitude: anchorLat,
         longitude: anchorLng,
       });
-      if (point) onAnchor?.(point);
+      if (point && anchorRequest.current === request) onAnchor(point);
     } catch {
-      onAnchor?.(null);
+      if (anchorRequest.current === request) onAnchor(null);
     } finally {
-      projectionBusy.current = false;
+      if (anchorRequest.current === request) anchorPending.current = false;
     }
   }, [anchorLat, anchorLng, mapSize, onAnchor]);
+  const cancelAnchor = useCallback(() => {
+    anchorRequest.current++;
+    anchorPending.current = false;
+  }, []);
   useEffect(() => {
     if (ready) void updateAnchor();
-  }, [ready, updateAnchor]);
+    return cancelAnchor;
+  }, [ready, updateAnchor, cancelAnchor]);
   const first = (selected && isValidCoordinate(selected) ? selected : null) ??
     pins[0] ?? { latitude: 41.885, longitude: -87.642 };
   const initialTargetIsValid =
@@ -754,34 +815,53 @@ export default function BeaconMap({
     () => mapAvailabilityColors(availability),
     [availability],
   );
-  const clusterAppearanceKey = `${appearanceKey}:${JSON.stringify(categoryColors)}:${JSON.stringify(availabilityColors)}`;
-  const modelsFor = (item: NativeMapPresentation) =>
-    presentationArtworkPoints(item)
-      .map((point) => memberModels.get(point.id))
-      .filter((model): model is NonNullable<typeof model> => !!model);
-  const nativeFeatureCount = presentations.reduce(
-    (sum, item) => sum + item.featureCost,
-    0,
+  const clusterAppearanceKey = useMemo(
+    () => `${appearanceKey}:${JSON.stringify(categoryColors)}:${JSON.stringify(availabilityColors)}`,
+    [appearanceKey, categoryColors, availabilityColors],
   );
-  const renderedSingletonIds = new Set(
-    presentations
-      .filter(
-        (item) => item.group.members.length === 1 && (item.mode === "stack" || (item.mode === "swarm" && item.group.members[0].kind === "planning")),
-      )
-      .map((item) => item.group.members[0].id),
-  );
+  // A moving preview changes screen coordinates without changing map content.
+  // Reuse the last settled collision layout and marker artwork during those frames.
+  const { nativeFeatureCount, markerLabels, renderedSingletonIds } = useMemo(() => {
+    const singletons = new Set<string>();
+    const renderedSingletonIds = new Set<string>();
+    let nativeFeatureCount = 0;
+    for (const item of presentations) {
+      nativeFeatureCount += item.featureCost;
+      if (item.group.members.length !== 1) continue;
+      const point = item.group.members[0];
+      singletons.add(point.id);
+      if (item.mode === "stack" || (item.mode === "swarm" && point.kind === "planning"))
+        renderedSingletonIds.add(point.id);
+    }
+    const markerLabels = visibleMapLabels(
+      mapPoints, singletons, zoom,
+      (id) => {
+        if (id === `beacon:${selectedActivityId}` || id === `beacon:${selectedPublicBeaconId}` ||
+            id === `person:${selectedPersonId}`) return 0;
+        const state = markerStates.get(id.slice(7));
+        if (state?.owned || state?.joined) return 1;
+        return id.startsWith("person:") || state?.friendHosted ? 2 : 3;
+      },
+      mapLabelObstacles(presentations),
+      presentationMode,
+    );
+    for (const id of markerLabels) renderedSingletonIds.add(id);
+    return { nativeFeatureCount, markerLabels, renderedSingletonIds };
+  }, [presentations, mapPoints, zoom, selectedActivityId, selectedPublicBeaconId,
+    selectedPersonId, markerStates, presentationMode]);
+  const clusterPins = useMemo(() => presentations
+    .filter(item => item.group.members.length !== 1 || !renderedSingletonIds.has(item.group.members[0].id))
+    .map(presentation => ({
+      presentation,
+      members: presentationArtworkPoints(presentation)
+        .map(point => memberModels.get(point.id))
+        .filter((model): model is NonNullable<typeof model> => !!model),
+      accent: presentationOpensExplorer(presentation) && bloomGeometry(presentation).projector
+        ? clusterProjectionAccent(presentation.beacons.map(point =>
+            beaconMarkerColor(markerStates.get(point.id.slice(7)))), presentation.planning.length)
+        : undefined,
+    })), [presentations, renderedSingletonIds, memberModels, markerStates]);
   const lightingTier = { stack: "close", swarm: "medium", atmosphere: "far", micro: "micro" } as const;
-  const markerLabels = visibleMapLabels(
-    mapPoints,
-    new Set(presentations.flatMap(({ group }) =>
-      group.members.length === 1
-        ? [group.members[0].id] : [])),
-    zoom,
-    (id) => id === `beacon:${selectedActivityId}` || id === `beacon:${selectedPublicBeaconId}` || id === `person:${selectedPersonId}` ? 0 : (markerStates.get(id.slice(7))?.owned || markerStates.get(id.slice(7))?.joined) ? 1 : id.startsWith("person:") || markerStates.get(id.slice(7))?.friendHosted ? 2 : 3,
-    mapLabelObstacles(presentations),
-    presentationMode,
-  );
-  for (const id of markerLabels) renderedSingletonIds.add(id);
   const [cameraMoving, setCameraMoving] = useState(false);
   function selectStackMember(member: ClusterPoint) {
     if (onPick) return;
@@ -791,7 +871,7 @@ export default function BeaconMap({
       );
       if (
         context &&
-        !activities.some((activity) => activity.id === member.id.slice(7))
+        !activitiesById.has(member.id.slice(7))
       )
         onContextPoint?.(context);
       else selectActivity(member.id.slice(7));
@@ -819,30 +899,32 @@ export default function BeaconMap({
     0,
     MAX_RENDERED_MAP_FEATURES - nativeFeatureCount - reservedFeatures,
   );
-  const contextActivityIds = new Set(contextPoints.map((point) => point.activityId).filter(Boolean));
-  const haloCandidates = new Map<string, { latitude: number; longitude: number; category: Category }>();
-  for (const place of presentationMode === "stack" ? pins : []) {
-    const id = place.activity_id;
-    if (!renderedSingletonIds.has(`beacon:${id}`) || !markerStates.get(id)?.live ||
-        (selectedActivityId && selectedActivityId !== id) ||
-        (contextActivityIds.size && !contextActivityIds.has(id))) continue;
-    const activity = activities.find((row) => row.id === id);
-    if (activity) haloCandidates.set(id, {
-      latitude: place.latitude!, longitude: place.longitude!, category: activity.category,
-    });
-  }
-  for (const point of contextPoints) {
-    if (point.stopNumber && point.activityId && markerStates.get(point.activityId)?.live)
-      haloCandidates.set(point.activityId, {
-        latitude: point.latitude, longitude: point.longitude, category: point.category ?? "Other",
+  const liveHaloPins = useMemo(() => {
+    const haloCandidates = new Map<string, { latitude: number; longitude: number; category: Category }>();
+    for (const place of presentationMode === "stack" ? pins : []) {
+      const id = place.activity_id;
+      if (!renderedSingletonIds.has(`beacon:${id}`) || !markerStates.get(id)?.live ||
+          (selectedActivityId && selectedActivityId !== id) ||
+          (contextByActivity.size && !contextByActivity.has(id))) continue;
+      const activity = activitiesById.get(id);
+      if (activity) haloCandidates.set(id, {
+        latitude: place.latitude!, longitude: place.longitude!, category: activity.category,
       });
-  }
-  const liveHaloPins = [...haloCandidates]
-    .sort(([left], [right]) =>
-      Number(right === selectedActivityId) - Number(left === selectedActivityId) ||
-      Number(markerStates.get(right)?.participatingLive) - Number(markerStates.get(left)?.participatingLive) ||
-      left.localeCompare(right))
-    .slice(0, Math.min(3, availableHaloSlots));
+    }
+    for (const point of contextPoints) {
+      if (point.stopNumber && point.activityId && markerStates.get(point.activityId)?.live)
+        haloCandidates.set(point.activityId, {
+          latitude: point.latitude, longitude: point.longitude, category: point.category ?? "Other",
+        });
+    }
+    return [...haloCandidates]
+      .sort(([left], [right]) =>
+        Number(right === selectedActivityId) - Number(left === selectedActivityId) ||
+        Number(markerStates.get(right)?.participatingLive) - Number(markerStates.get(left)?.participatingLive) ||
+        left.localeCompare(right))
+      .slice(0, Math.min(3, availableHaloSlots));
+  }, [contextByActivity, contextPoints, presentationMode, pins, renderedSingletonIds, markerStates,
+    selectedActivityId, activitiesById, availableHaloSlots]);
   const haloRevision = JSON.stringify([
     identityViewer,
     zoom,
@@ -856,7 +938,7 @@ export default function BeaconMap({
     centers: Record<string, { latitude: number; longitude: number }>;
   }>({ revision: "", centers: {} });
   useEffect(() => {
-    if (!ready || cameraMoving || !map.current) return;
+    if (!ready || cameraMoving || !map.current || !liveHaloPins.length) return;
     let active = true;
     const view = map.current;
     void Promise.all(
@@ -916,11 +998,8 @@ export default function BeaconMap({
   );
   return (
     <View
-      onLayout={(event) =>
-        setMapSize({
-          width: event.nativeEvent.layout.width,
-          height: event.nativeEvent.layout.height,
-        })
+      onLayout={({ nativeEvent: { layout: { width, height } } }) =>
+        setMapSize(size => size.width === width && size.height === height ? size : { width, height })
       }
       style={{
         backgroundColor: colors.bg,
@@ -944,7 +1023,11 @@ export default function BeaconMap({
             moving.current = false;
             setCameraMoving(false);
           }
-          setRegion(nextRegion);
+          setRegion(previous =>
+            previous.latitude === nextRegion.latitude && previous.longitude === nextRegion.longitude &&
+            previous.latitudeDelta === nextRegion.latitudeDelta && previous.longitudeDelta === nextRegion.longitudeDelta
+              ? previous : nextRegion,
+          );
           setPresentationMode((previous) =>
             nativeMapMode(
               nativeMapZoom(nextRegion.longitudeDelta, mapSize.width),
@@ -998,7 +1081,7 @@ export default function BeaconMap({
             gestureActive.current = true;
             onGestureChange?.(true);
           }
-          if (anchorLat != null && anchorLng != null) void updateAnchor();
+          if (anchorLat != null && anchorLng != null) void updateAnchor(true);
         }}
         userInterfaceStyle={resolvedAppearance}
         customMapStyle={
@@ -1100,7 +1183,7 @@ export default function BeaconMap({
             zIndex={0}
           />
         ))}
-        {planPathArrowheads(contextPaths).map(({ coordinates, category }, index) => (
+        {planArrows.map(({ coordinates, category }, index) => (
           <Polyline
             key={`plan-direction:${index}`}
             coordinates={coordinates}
@@ -1114,9 +1197,7 @@ export default function BeaconMap({
             (point) =>
               (!point.publicBeaconId ||
                 (renderedSingletonIds.has(`beacon:${point.publicBeaconId}`) &&
-                  !pins.some(
-                    (place) => place.activity_id === point.publicBeaconId,
-                  ))) &&
+                  !pinnedIds.has(point.publicBeaconId))) &&
               (!!point.stopNumber ||
                 !point.activityId ||
                 renderedSingletonIds.has(`beacon:${point.activityId}`)),
@@ -1143,7 +1224,7 @@ export default function BeaconMap({
                   appearanceKey={appearanceKey}
                   markerState={(point.activityId && markerStates.get(point.activityId)) || EMPTY_MARKER_STATE}
                   disabled={!!onPick}
-                  onPress={() => onContextPoint?.(point)}
+                  onPress={selectContext}
                 />
               );
             }
@@ -1169,17 +1250,12 @@ export default function BeaconMap({
                   appearanceKey={appearanceKey}
                   markerState={publicBeaconMarkerState(point.publicSummary, now)}
                   disabled={!!onPick}
-                  onPress={() => onContextPoint?.(point)}
+                  onPress={selectContext}
                 />
               );
             }
-            const kind = point.ideaRecipe ? "idea" : point.planningKind ?? "ping";
-            const art = planningMarkerArtwork[kind];
-            const cosmetic = beaconMapLook(point.threadId ? identityData.equipped_looks?.[point.threadId] : undefined);
-            const planningSelected = selectedPlanningPointId === point.id;
-            const deadlineSoon = planningDeadlineSoon(point.planningDeadline, now);
-            const faceSize = planningFaceSize(presentationMode === "stack", planningSelected);
             if (!point.ideaRecipe && !point.activityId && !renderedSingletonIds.has(point.id)) return null;
+            const cosmetic = beaconMapLook(point.threadId ? identityData.equipped_looks?.[point.threadId] : undefined);
             return point.activityId ? (
               <Circle
                 key={`context:${point.id}`}
@@ -1191,28 +1267,18 @@ export default function BeaconMap({
                 zIndex={1}
               />
             ) : (
-              <Marker
+              <PlanningMapPin
                 key={point.id}
-                coordinate={point}
-                anchor={{ x: 0.5, y: 16 / (point.showIdeaName ? 66 : 48) }}
-                zIndex={planningSelected ? 900 : 2}
-                accessibilityState={{ selected: planningSelected }}
-                accessibilityLabel={`${art.label}${point.ideaCity ? " in " + point.ideaCity : ""}: ${point.title}${deadlineSoon ? ", decision deadline soon" : ""}`}
-                onPress={(event) => {
-                  event.stopPropagation();
-                  if (!onPick) onContextPoint?.(point);
-                }}
-              >
-                <View style={{ width: point.showIdeaName ? 100 : 44, height: point.showIdeaName ? 66 : 48, alignItems: "center", paddingTop: 16 - faceSize / 2 }}>
-                  <MapProjector kind="planning" color={cosmetic.beam ?? art.color} center={point.showIdeaName ? 50 : 22}
-                    top={16 + faceSize / 2 - 4} {...planningProjectionDimensions(faceSize)} />
-                  <PlanningPinFace kind={kind} size={faceSize} frame={cosmetic.frame} selected={planningSelected} deadlineSoon={deadlineSoon} />
-                  {point.showIdeaName && <Text numberOfLines={1} maxFontSizeMultiplier={1.1} style={{
-                    position: "absolute", top: 45, maxWidth: 100, paddingHorizontal: 4, paddingVertical: 2,
-                    backgroundColor: "#102432ed", color: "#dbfffc", borderRadius: 4, fontSize: 11, fontWeight: "600",
-                  }}>{point.title}</Text>}
-                </View>
-              </Marker>
+                point={point}
+                frame={cosmetic.frame}
+                beam={cosmetic.beam}
+                selected={selectedPlanningPointId === point.id}
+                street={presentationMode === "stack"}
+                deadlineSoon={planningDeadlineSoon(point.planningDeadline, now)}
+                appearanceKey={appearanceKey}
+                disabled={!!onPick}
+                onPress={selectContext}
+              />
             );
           })}
         {haloProjection.revision === haloRevision && liveHaloPins.map(([id, { category }]) => {
@@ -1230,39 +1296,29 @@ export default function BeaconMap({
               />
             );
           })}
-        {presentations
-          .filter(
-            (item) => item.group.members.length !== 1 || !renderedSingletonIds.has(item.group.members[0].id),
-          )
-          .map((presentation) => (
-            <LivingMapPin
-              key={presentation.group.id}
-              presentation={presentation}
-              projectorAccent={presentationOpensExplorer(presentation) && bloomGeometry(presentation).projector
-                ? clusterProjectionAccent(presentation.beacons.map((point) => beaconMarkerColor(markerStates.get(point.id.slice(7)))), presentation.planning.length)
-                : undefined}
-              members={modelsFor(presentation)}
-              categoryColors={categoryColors}
-              availabilityColors={availabilityColors}
-              appearanceKey={clusterAppearanceKey}
-              equippedLooks={identityData.equipped_looks}
-              onPress={handlePresentation}
-              onMember={handleMember}
-            />
-          ))}
+        {clusterPins.map(({ presentation, members, accent }) => (
+          <LivingMapPin
+            key={presentation.group.id}
+            presentation={presentation}
+            projectorAccent={accent}
+            members={members}
+            categoryColors={categoryColors}
+            availabilityColors={availabilityColors}
+            appearanceKey={clusterAppearanceKey}
+            equippedLooks={identityData.equipped_looks}
+            onPress={handlePresentation}
+            onMember={handleMember}
+          />
+        ))}
         {pins
           .filter((place) =>
             renderedSingletonIds.has(`beacon:${place.activity_id}`),
           )
           .map((place) => {
-            const activity = activities.find(
-              (item) => item.id === place.activity_id,
-            );
+            const activity = activitiesById.get(place.activity_id);
             if (!activity) return null;
             const selectedPin = selectedActivityId === activity.id;
-            const context = contextPoints.find(
-              (point) => point.activityId === activity.id,
-            );
+            const context = contextByActivity.get(activity.id);
             const streetTime = context
               ? context.suggestion
                 ? "Suggestion"
@@ -1312,9 +1368,7 @@ export default function BeaconMap({
             renderedSingletonIds.has(`person:${location.owner_id}`),
           )
           .map((location) => {
-            const profile = profiles.find(
-              (item) => item.id === location.owner_id,
-            );
+            const profile = profilesById.get(location.owner_id);
             if (!profile) return null;
             const model = memberModels.get(`person:${profile.id}`);
             const ownerAvailability = model?.availability ?? "unknown";
@@ -1376,15 +1430,17 @@ export default function BeaconMap({
           </Marker>
         )}
       </MapView>
-      <PulseMapOverlay
-        points={pulsePoints}
-        halos={pulseHalos}
-        places={pulsePlaces}
-        onPlace={onPlace}
-        popToken={pulsePopToken}
-        popPlaceKey={pulsePopPlaceKey}
-        calm={calm}
-      />
+      {pulseProjection && pulseProjection.policy === policy && (
+        <PulseMapOverlay
+          points={pulseProjection.badges}
+          halos={pulseProjection.halos}
+          places={pulsePlaces}
+          onPlace={onPlace}
+          popToken={pulsePopToken}
+          popPlaceKey={pulsePopPlaceKey}
+          calm={calm}
+        />
+      )}
       {!onPick && !hideControls && (
         <View
           style={{ position: "absolute", top: controlsTop, right: 16, gap: 8 }}

@@ -50,10 +50,54 @@ export type FriendScopeChoice = {
   label: string;
 };
 
+// Typing stays local. Publishing a query filters the map and updates other tabs.
+function MapSearchInput({
+  active,
+  value,
+  onChangeText,
+  onSubmit,
+  ...props
+}: Omit<React.ComponentProps<typeof TextInput>, "value" | "onChangeText"> & {
+  active: boolean;
+  value: string;
+  onChangeText(value: string): void;
+  onSubmit(value: string): void;
+}) {
+  const [draft, setDraft] = useState<{ base: string; text: string } | null>(null);
+  const pending = active && draft?.base === value ? draft.text : null;
+  // A selection, external reset or dismissal supersedes an unfinished search.
+  if (draft && pending === null) setDraft(null);
+
+  React.useLayoutEffect(() => {
+    if (pending === null) return;
+    const timer = setTimeout(() => {
+      setDraft(null);
+      onChangeText(pending);
+    }, 180);
+    return () => clearTimeout(timer);
+  }, [pending, onChangeText]);
+
+  return (
+    <TextInput
+      {...props}
+      value={pending ?? value}
+      onChangeText={(text) => {
+        setDraft(text ? { base: value, text } : null);
+        if (!text) onChangeText("");
+      }}
+      onSubmitEditing={({ nativeEvent }) => {
+        setDraft(null);
+        onSubmit(nativeEvent.text);
+      }}
+    />
+  );
+}
+
 export function MapExplorationHeader({
   areaLabel,
   onBackNearMe,
   query,
+  searchActive,
   onQueryChange,
   onQuerySubmit,
   onQuickFilter,
@@ -89,6 +133,7 @@ export function MapExplorationHeader({
   areaLabel?: string;
   onBackNearMe?: () => void;
   query: string;
+  searchActive: boolean;
   onQueryChange(value: string): void;
   onQuerySubmit(value: string): void;
   onQuickFilter(filter: MapQuickFilter): void;
@@ -225,14 +270,15 @@ export function MapExplorationHeader({
         }}
       >
         <View><Search size={18} color={colors.primary} /></View>
-        <TextInput
+        <MapSearchInput
+          active={searchActive}
           accessibilityLabel="Search places, Beacons, people and communities"
           placeholder={size.width < 390 ? "Search the map" : "Search places or people"}
           placeholderTextColor={colors.muted}
           value={query}
           onChangeText={onQueryChange}
           onFocus={onSearchFocus}
-          onSubmitEditing={({ nativeEvent }) => onQuerySubmit(nativeEvent.text)}
+          onSubmit={onQuerySubmit}
           returnKeyType="search"
           style={{
             position: "relative",

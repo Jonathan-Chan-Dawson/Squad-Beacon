@@ -7,6 +7,7 @@ async function startDemo(page: Page) {
   await mockOnboardingAccount(page, { signedOut: true });
   await page.goto("/auth/sign-in");
   await startDemoFromEntry(page);
+  await page.getByRole("tab", { name: "Map", exact: true }).click();
 }
 
 type SettledMapMarker = {

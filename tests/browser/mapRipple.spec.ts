@@ -198,6 +198,7 @@ test("upcoming Beacon rings have even rounded segments at actual face sizes", as
 test("Interests and Free focus can be enabled together and cleared from the Map", async ({ page }) => {
   await page.goto("/auth/sign-in");
   await page.getByRole("button", { name: /Explore the demo/ }).click();
+  await page.getByRole("tab", { name: "Map", exact: true }).click();
   const intro = page.getByRole("button", { name: "Skip introduction", exact: true });
   if (await intro.isVisible()) await intro.click();
   await page.getByRole("button", { name: "Free friends", exact: true }).click();

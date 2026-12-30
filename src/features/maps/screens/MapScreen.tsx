@@ -207,6 +207,11 @@ import {
   type MapContextPoint,
 } from "../contextFilters";
 
+import { findSnapshotRow } from "@/src/shared/snapshotRows";
+
+// An inactive layer should not invalidate marker calculations on a camera update.
+const EMPTY_LAYER: never[] = [];
+
 type SurpriseSession = {
   contextKey: string;
   viewerEpoch: number;
@@ -457,7 +462,9 @@ export default function MapScreen() {
     string | null
   >(null);
   const [myBeaconsOpen, setMyBeaconsOpen] = useState(false);
-  const myBeacons = selectMyMapBeacons(data, userId, now);
+  const myBeacons = useMemo(() => myBeaconsOpen
+    ? selectMyMapBeacons(data, userId, now)
+    : { hosting: [], joined: [] }, [myBeaconsOpen, data, userId, now]);
   const [compassBusy, setCompassBusy] = useState(false);
   const [compassMessage, setCompassMessage] = useState("");
   const [compassSheetOpen, setCompassSheetOpen] = useState(false);
@@ -559,12 +566,10 @@ export default function MapScreen() {
   const pulseScopeKey = pulse.scopeKey;
   const scopedPlace =
     pulseSelection?.scope === pulseScopeKey ? pulseSelection.place : null;
-  const pulsePlace =
+  const pulsePlace = useMemo(() =>
     scopedPlace?.placeKey.startsWith("saved:") &&
     !data.places.some((place) => {
-      const activity = data.activities.find(
-        (item) => item.id === place.activity_id,
-      );
+      const activity = findSnapshotRow(data.activities, "id", place.activity_id);
       return (
         !!userId &&
         data.viewer_id === userId &&
@@ -575,7 +580,7 @@ export default function MapScreen() {
       );
     })
       ? null
-      : scopedPlace;
+      : scopedPlace, [data, scopedPlace, userId]);
   function setPulsePlace(place: PulsePlace | null) {
     setPulseSelection(place ? { scope: pulseScopeKey, place } : null);
   }
@@ -599,9 +604,7 @@ export default function MapScreen() {
     () => [
       ...(pulse.demoPlaces ?? []),
       ...data.places.flatMap((place) => {
-        const activity = data.activities.find(
-          (item) => item.id === place.activity_id,
-        );
+        const activity = findSnapshotRow(data.activities, "id", place.activity_id);
         if (
           !userId ||
           !activity ||
@@ -907,17 +910,17 @@ export default function MapScreen() {
   }, []);
 
   const snapshotReady = !!userId && data.viewer_id === userId;
-  const friends = friendIds(data, userId ?? "");
-  const selectedPersonLocation =
-    person && userId && (person === userId || friends.includes(person))
+  const friends = useMemo(() => new Set(friendIds(data, userId ?? "")), [data, userId]);
+  const selectedPersonLocation = useMemo(() =>
+    person && userId && (person === userId || friends.has(person))
       ? selectFreshVisiblePersonLocation(data, person, userId, now)
-      : undefined;
-  const routeSelectedPersonLocation =
+      : undefined, [data, person, userId, now, friends]);
+  const routeSelectedPersonLocation = useMemo(() =>
     params.person &&
     userId &&
-    (params.person === userId || friends.includes(params.person))
+    (params.person === userId || friends.has(params.person))
       ? selectFreshVisiblePersonLocation(data, params.person, userId, now)
-      : undefined;
+      : undefined, [data, params.person, userId, now, friends]);
 
   const discoveryIds = useMemo(
     () =>
@@ -1206,6 +1209,15 @@ export default function MapScreen() {
     [data, userId],
   );
 
+  const squadMembers = useMemo(() => {
+    if (!userId || !snapshotReady || exploration.filters.audience !== "Squads") return null;
+    const readable = new Set(data.squads
+      .filter((squad) => canOpenSquadProfile(data, squad.id, userId))
+      .map((squad) => squad.id));
+    return new Set(data.squad_members
+      .filter((member) => readable.has(member.squad_id))
+      .map((member) => member.user_id));
+  }, [data, userId, snapshotReady, exploration.filters.audience]);
   const strictLocations = useMemo(
     () =>
       data.locations.filter((location) => {
@@ -1214,7 +1226,7 @@ export default function MapScreen() {
           !snapshotReady ||
           !userId ||
           (location.owner_id !== userId &&
-            !friends.includes(location.owner_id)) ||
+            !friends.has(location.owner_id)) ||
           !showAvatars ||
           !mapPreferences.showFriends ||
           !locationIsFresh(location, new Date(now))
@@ -1238,22 +1250,15 @@ export default function MapScreen() {
         )
           return false;
         const audience = exploration.filters.audience;
-        const accessibleSquadIds = data.squads
-          .filter((squad) => canOpenSquadProfile(data, squad.id, userId))
-          .map((squad) => squad.id);
         const audienceMatches =
           isSelectedPerson ||
           audience === "Everyone" ||
           (audience === "Friends"
-            ? friends.includes(location.owner_id)
+            ? friends.has(location.owner_id)
             : audience === "Public"
               ? false
               : audience === "Squads"
-                ? data.squad_members.some(
-                    (member) =>
-                      member.user_id === location.owner_id &&
-                      accessibleSquadIds.includes(member.squad_id),
-                  )
+                ? squadMembers?.has(location.owner_id)
                 : data.squad_members.some(
                     (member) =>
                       member.user_id === location.owner_id &&
@@ -1272,6 +1277,7 @@ export default function MapScreen() {
       exploration.filters.friendScope,
       discoveryFriends,
       friends,
+      squadMembers,
       now,
       selectedPersonLocation?.id,
       discoveryActive,
@@ -1338,19 +1344,20 @@ export default function MapScreen() {
   }, [focusInterests, focusFree, viewport, hasContexts, activities, strictActivities, publicMapRows, safePlaces, selected, strictPublicMapRows, publicSelection, strictLocations, freePeople, person]);
   const surpriseArea =
     surprise?.contextKey === surpriseContextKey ? surprise.area : viewport;
-  const surprisePublic = publicMapBeacons(
+  const surprisePublic = useMemo(() => publicMapBeacons(
     rankedPublic,
     exploration.filters,
     selectedCategories,
     normalActivities
       .filter((activity) => physicalPlaceActivityIds.has(activity.id))
       .map((a) => a.id),
-    !!contextViews.length,
+    hasContexts,
     surpriseArea,
     now,
     { data, viewerId: userId, now, friends: discoveryFriends, followingIds },
-  );
-  const surprisePool = surprise ? surpriseCandidates(
+  ), [rankedPublic, exploration.filters, selectedCategories, normalActivities, physicalPlaceActivityIds,
+    hasContexts, surpriseArea, now, data, userId, discoveryFriends, followingIds]);
+  const surprisePool = useMemo(() => surprise ? surpriseCandidates(
     data,
     userId,
     normalActivities,
@@ -1358,7 +1365,7 @@ export default function MapScreen() {
     exploration.filters,
     surpriseArea,
     now,
-  ) : [];
+  ) : [], [surprise, data, userId, normalActivities, surprisePublic, exploration.filters, surpriseArea, now]);
   const surprisePoolKey = JSON.stringify(surprisePool);
   useEffect(() => {
     if (!surprise) return;
@@ -1504,9 +1511,7 @@ export default function MapScreen() {
     }));
   }
   const hasVisibleBeacons = visibleActivities.some((activity) =>
-    safePlaces.some(
-      (place) => place.activity_id === activity.id && validPhysicalPlace(place),
-    ),
+    physicalPlaceActivityIds.has(activity.id),
   );
   const hasVisiblePeople = mapLocations.some(
     (row) =>
@@ -1719,7 +1724,6 @@ export default function MapScreen() {
   }, [data, now, personalizedRanking, query, safeActivities, searchOrigin, searchOverlayOpen, userId]);
   const searchPeopleResults: Profile[] = useMemo(() => {
     if (!searchOverlayOpen || !snapshotReady || !userId) return [];
-    const friendSet = new Set(friends);
     return data.profiles
           .filter(
             (profile) =>
@@ -1735,7 +1739,7 @@ export default function MapScreen() {
           )
           .sort(
             (a, b) =>
-              Number(friendSet.has(b.id)) - Number(friendSet.has(a.id)) ||
+              Number(friends.has(b.id)) - Number(friends.has(a.id)) ||
               a.name.localeCompare(b.name),
           )
           .slice(0, query ? 5 : 3);
@@ -1750,7 +1754,7 @@ export default function MapScreen() {
     null,
   );
   useEffect(() => {
-    if (!snapshotReady) return;
+    if (!snapshotReady || (!searchOverlayOpen && !directorySelection)) return;
     let current = true;
     const timer = setTimeout(() => {
       void searchDirectory({ query, pageSize: 20 })
@@ -1771,7 +1775,7 @@ export default function MapScreen() {
       current = false;
       clearTimeout(timer);
     };
-  }, [data, query, searchDirectory, snapshotReady]);
+  }, [data, query, searchDirectory, snapshotReady, searchOverlayOpen, directorySelection]);
   const directoryRows =
     directoryResult?.snapshot === data && directoryResult.query === query
       ? directoryResult.rows
@@ -1835,14 +1839,27 @@ export default function MapScreen() {
       };
     return priorities;
   }, [contextPoints, now, ordinaryPriorities, person, publicMapRows, selected, streetContext]);
-  const focusedBeacon =
+  const focusedBeacon = useMemo(() =>
     selected && userId
       ? data.activities.find(
           (activity) =>
             activity.id === selected &&
             canReadBeaconActivity(data, activity, userId),
         )
-      : undefined;
+      : undefined, [data, selected, userId]);
+  const markerActivities = useMemo(() => {
+    if (planFocus) return EMPTY_LAYER;
+    if (threadFocus) return threadFocus.activities;
+    return focusedBeacon && !activities.some((activity) => activity.id === selected)
+      ? [...activities, focusedBeacon] : activities;
+  }, [planFocus, threadFocus, focusedBeacon, activities, selected]);
+  const markerLocations = useMemo(() => {
+    if (activeContext) return EMPTY_LAYER;
+    return selectedPersonLocation &&
+      !mapLocations.some((location) => location.id === selectedPersonLocation.id) &&
+      strictLocations.some((location) => location.id === selectedPersonLocation.id)
+      ? [...mapLocations, selectedPersonLocation] : mapLocations;
+  }, [activeContext, selectedPersonLocation, mapLocations, strictLocations]);
   function openCommunity(row: SocialDirectorySummary) {
     setPlaceSearchOpen(false);
     if (row.action !== "joined")
@@ -2339,7 +2356,13 @@ export default function MapScreen() {
   }
 
   function handleViewportChange(next: MapViewport, userMoved = true, initial = false) {
-    setViewport(next);
+    setViewport(previous => previous &&
+      previous.zoom === next.zoom &&
+      previous.center.latitude === next.center.latitude &&
+      previous.center.longitude === next.center.longitude &&
+      previous.bounds.north === next.bounds.north && previous.bounds.south === next.bounds.south &&
+      previous.bounds.west === next.bounds.west && previous.bounds.east === next.bounds.east
+      ? previous : next);
     if (initial) return;
     // A programmatic zoom can emit gesture events. Keep the preview tied to
     // the pin until a pan actually takes it out of view.
@@ -3045,9 +3068,9 @@ export default function MapScreen() {
             }}
             calm={calm}
             pulseSummaries={
-              !planFocus && mapPreferences.liveUpdates ? pulse.summaries : []
+              !planFocus && mapPreferences.liveUpdates ? pulse.summaries : EMPTY_LAYER
             }
-            pulsePlaces={planFocus ? [] : knownPulsePlaces}
+            pulsePlaces={planFocus ? EMPTY_LAYER : knownPulsePlaces}
             pulsePopToken={pulsePopToken}
             pulsePopPlaceKey={pulsePopPlaceKey}
             onPlace={choosePulsePlace}
@@ -3111,21 +3134,10 @@ export default function MapScreen() {
                     : focusedCoordinate)
             }
             onAnchor={setMapAnchor}
-            activities={
-              planFocus
-                ? []
-                : threadFocus
-                  ? threadFocus.activities
-                : focusedBeacon &&
-                    !activities.some((activity) => activity.id === selected)
-                  ? [...activities, focusedBeacon]
-                  : activities
-            }
-            availabilityActivities={
-              discoveryActive || activeContext ? [] : availabilityActivities
-            }
+            activities={markerActivities}
+            availabilityActivities={discoveryActive || activeContext ? EMPTY_LAYER : availabilityActivities}
             places={safePlaces}
-            locations={activeContext ? [] : selectedPersonLocation && !mapLocations.some((location) => location.id === selectedPersonLocation.id) && strictLocations.some((location) => location.id === selectedPersonLocation.id) ? [...mapLocations, selectedPersonLocation] : mapLocations}
+            locations={markerLocations}
             profiles={data.profiles}
             clusterPriorities={clusterPriorities}
             areaName={
@@ -3322,6 +3334,8 @@ export default function MapScreen() {
             ) : null
           ) : (
             <MapExplorationHeader
+              key={viewerKey}
+              searchActive={mapIsFocused && searchOverlayOpen}
               areaLabel={
                 exploration.area?.kind === "place"
                   ? exploration.area.label
@@ -4544,7 +4558,7 @@ export default function MapScreen() {
           showWeather={mapPreferences.showWeather}
           onShowWeather={(value) => updateMapPreference({ showWeather: value })}
           showFriends={mapPreferences.showFriends}
-          friendsApplicable={showAvatars && friends.length > 0}
+          friendsApplicable={showAvatars && friends.size > 0}
           onShowFriends={(value) => updateMapPreference({ showFriends: value })}
           onFit={() => {
             if (discoveryRestore.current)

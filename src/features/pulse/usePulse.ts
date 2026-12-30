@@ -289,17 +289,18 @@ export function usePulse({
     }
   }
   const refresh = useCallback(() => controller.refresh(), [controller]);
+  const summaries = useMemo(() => enabled && userId
+    ? state.summaries.map((summary) => agePulseSummary(summary, now))
+    : [], [enabled, userId, state.summaries, now]);
+  const demoPlaces = useMemo(() => demo ? DEMO_PULSE_PLACES : [], [demo]);
   return {
     ...state,
-    summaries:
-      enabled && userId
-        ? state.summaries.map((summary) => agePulseSummary(summary, now))
-        : [],
+    summaries,
     post,
     confirm,
     reportNote,
     refresh,
-    demoPlaces: demo ? DEMO_PULSE_PLACES : [],
+    demoPlaces,
     lastAnswers: (placeKey: string) => ({ ...storage.answers.get(placeKey) }),
     confirmedUntil: (placeKey: string) =>
       storage.confirmations.get(placeKey) ?? 0,

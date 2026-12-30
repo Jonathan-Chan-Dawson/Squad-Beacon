@@ -16,8 +16,9 @@ test.beforeEach(async ({ page }) => {
   await page.routeWebSocket("**/message", () => {});
 });
 
-async function demo(page: Page, path = "/") {
-  await page.goto(path);
+async function demo(page: Page) {
+  await mockOnboardingAccount(page, { signedOut: true });
+  await page.goto("/auth/sign-in");
   const enterDemo = page.getByRole("button", { name: /Explore the demo/ });
   await expect
     .poll(
@@ -29,6 +30,7 @@ async function demo(page: Page, path = "/") {
     )
     .toBe(true);
   await enterDemo.tap();
+  await page.getByRole("tab", { name: "Map", exact: true }).tap();
   await expect(page.locator(".leaflet-container")).toBeVisible();
   await expect(page.locator(".leaflet-marker-icon").first()).toBeVisible();
   await expect(
@@ -53,7 +55,7 @@ async function touch(
   });
 }
 
-async function hold(page: Page, session: CDPSession, point = firstPoint) {
+async function emptyMapTarget(page: Page, point: { x: number; y: number }) {
   let previousLayout: string | undefined;
   await expect
     .poll(async () => {
@@ -101,6 +103,13 @@ async function hold(page: Page, session: CDPSession, point = firstPoint) {
             )
               return true;
             const box = control.getBoundingClientRect();
+            // Other tabs remain mounted underneath the Map. Their buttons
+            // cannot intercept a touch and must not disqualify open space.
+            const nearest = document.elementFromPoint(
+              Math.min(Math.max(x, box.left + 1), box.right - 1),
+              Math.min(Math.max(y, box.top + 1), box.bottom - 1),
+            );
+            if (!control.contains(nearest)) return true;
             return (
               !box.width ||
               !box.height ||
@@ -119,6 +128,11 @@ async function hold(page: Page, session: CDPSession, point = firstPoint) {
     emptyPoint,
     "a touch target safely away from markers and overlays",
   ).toBeDefined();
+  return emptyPoint!;
+}
+
+async function hold(page: Page, session: CDPSession, point = firstPoint) {
+  const emptyPoint = await emptyMapTarget(page, point);
   const previous = (await page.getByTestId("map-temporary-pin").count())
     ? await page.getByTestId("map-temporary-pin").getAttribute("data-latitude")
     : null;
@@ -150,13 +164,16 @@ test("touch taps and pans stay ordinary; long holds select, update and dismiss a
 }) => {
   const session = await demo(page);
   const menu = page.getByTestId("map-place-actions");
-  await page.touchscreen.tap(firstPoint.x, firstPoint.y);
+  // A live cluster may cover either of the original hard-coded starting positions.
+  const tap = await emptyMapTarget(page, firstPoint);
+  await page.touchscreen.tap(tap.x, tap.y);
   await expect(menu).toHaveCount(0);
   await expect(page.getByTestId("map-temporary-pin")).toHaveCount(0);
 
-  await touch(session, "touchStart", { x: 28, y: 590 });
-  await touch(session, "touchMove", { x: 28, y: 555 });
-  await touch(session, "touchMove", { x: 28, y: 520 });
+  const start = await emptyMapTarget(page, { x: 28, y: 590 });
+  await touch(session, "touchStart", start);
+  await touch(session, "touchMove", { x: start.x, y: start.y - 35 });
+  await touch(session, "touchMove", { x: start.x, y: start.y - 70 });
   await touch(session, "touchEnd");
   await expect(menu).toHaveCount(0);
 

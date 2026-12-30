@@ -56,6 +56,7 @@ import {
   setCreationDraftField,
   startCreationDraft,
   beginCreationLocationPick,
+  useCreationInput,
   usePlanningDraftState,
   usePlanningInvitees,
   planningDraftObject,
@@ -260,6 +261,31 @@ function ReviewDetail({ icon: Icon, label, children }: {
       </View>
     </View>
   );
+}
+
+type CreationInput = ReturnType<typeof useCreationInput>;
+
+function useInputValue(input: CreationInput) {
+  return React.useSyncExternalStore(input.subscribe, input.read, input.read);
+}
+
+function DraftText({
+  title, description, children,
+}: {
+  title: CreationInput;
+  description: CreationInput;
+  children: (title: string, description: string) => React.ReactNode;
+}) {
+  return children(useInputValue(title), useInputValue(description));
+}
+
+function DraftDuration({
+  input, children,
+}: {
+  input: CreationInput;
+  children: (duration: string) => React.ReactNode;
+}) {
+  return children(useInputValue(input));
 }
 
 function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean } = {}) {
@@ -611,13 +637,13 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
         ? "Squad"
         : "Beacon",
   );
-  const [title, setTitle] = usePlanningDraftState(
+  const draftTitle = useCreationInput(
     userId,
     draftToken,
     "title",
     statusSeed?.title ?? saved?.title ?? previous?.title ?? routeRecipe?.title ?? "",
   );
-  const [description, setDescription] = usePlanningDraftState(
+  const draftDescription = useCreationInput(
     userId,
     draftToken,
     "description",
@@ -654,21 +680,19 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
   useEffect(() => {
     if (!statusSeed || sourceHydrated.current) return;
     const seeded = mergeCreationStatusSeed(
-      { title, description, category },
+      { title: draftTitle.read(), description: draftDescription.read(), category },
       statusSeed,
       textEdited.current,
     );
-    setTitle(seeded.title);
-    setDescription(seeded.description);
+    draftTitle.set(seeded.title);
+    draftDescription.set(seeded.description);
     setCategory(seeded.category as Category);
     sourceHydrated.current = true;
   }, [
     statusSeed,
-    title,
-    description,
+    draftTitle,
+    draftDescription,
     category,
-    setTitle,
-    setDescription,
     setCategory,
   ]);
   const audienceEdited = useRef(
@@ -788,7 +812,7 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
         ? "Pick time"
         : "Now",
     ),
-    [duration, setDuration] = usePlanningDraftState(
+    draftDuration = useCreationInput(
       userId,
       draftToken,
       "duration",
@@ -1037,13 +1061,13 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
   );
   function applyTemplate(t: BeaconTemplate) {
     if (!statusSeed) {
-      setTitle(t.title);
+      draftTitle.set(t.title);
       setCategory(t.category);
-      setDescription(t.description ?? "");
+      draftDescription.set(t.description ?? "");
     }
     setSelectedRecipe(t);
     setPrepAnswers(t.prepPrompts?.map(() => "") ?? []);
-    setDuration(formatDurationLabel(t.minutes));
+    draftDuration.set(formatDurationLabel(t.minutes));
     setEnds(new Date(Date.parse(starts) + t.minutes * 60000).toISOString());
     setBeaconControls({
       ...beaconControls,
@@ -1057,14 +1081,15 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
         return answer ? [`${prompt}\n${answer}`] : [];
       },
     );
-    return [description.trim(), ...answers].filter(Boolean).join("\n\n");
+    return [draftDescription.read().trim(), ...answers].filter(Boolean).join("\n\n");
   }
   function effectiveStartAt(now = currentTime) {
     return resolveCreationStartAt(when, starts, now);
   }
   function chooseStart(at: number, choice: string) {
+    const duration = draftDuration.read();
     const minutes = durationMinutesForLabel(duration, starts, ends);
-    if (duration === "Custom" && minutes > 0) setDuration(formatDurationLabel(minutes));
+    if (duration === "Custom" && minutes > 0) draftDuration.set(formatDurationLabel(minutes));
     setStarts(new Date(at).toISOString());
     setWhen(choice === "Choose date" ? "Pick time" : choice === "In 30 min" ? fixedHalfHourStart : choice);
     setTimingErrors((current) => ({ ...current, start: false, end: false, order: false }));
@@ -1072,8 +1097,10 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
   function changeDuration(minutes: number) {
     const valid = Number.isInteger(minutes) && minutes > 0 &&
       Number.isFinite(new Date(effectiveStartAt() + minutes * 60000).getTime());
-    setTimingErrors((current) => ({ ...current, duration: !valid, order: valid ? false : current.order }));
-    if (valid) setDuration(formatDurationLabel(minutes));
+    if (timingErrors.duration !== !valid || (valid && timingErrors.order)) {
+      setTimingErrors((current) => ({ ...current, duration: !valid, order: valid ? false : current.order }));
+    }
+    if (valid) draftDuration.set(formatDurationLabel(minutes));
   }
   function chooseEnd(value: string) {
     const start = effectiveStartAt();
@@ -1086,13 +1113,13 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
       setWhen("Pick time");
     }
     setEnds(value);
-    setDuration("Custom");
+    draftDuration.set("Custom");
     setTimingErrors((current) => ({ ...current, order: false, duration: false }));
     return true;
   }
   function checkTiming() {
     const start = effectiveStartAt();
-    const end = Date.parse(resolveActivityEndAt(start, duration, ends));
+    const end = Date.parse(resolveActivityEndAt(start, draftDuration.read(), ends));
     if (!dateError && !durationError && end > start) return true;
     if (!(end > start)) setTimingErrors((current) => ({ ...current, order: true }));
     if (dateError || !(end > start)) setTiming(true);
@@ -1106,7 +1133,8 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
       throw new Error(
         `Combined details are ${templateDescription.length}/1000 characters. Shorten the description or template answers before saving.`,
       );
-    const minutes = durationMinutesForLabel(duration, starts, ends);
+    const minutes = durationMinutesForLabel(draftDuration.read(), starts, ends);
+    const title = draftTitle.read();
     if (!templateName.trim() || !title.trim())
       throw new Error("Give your template a name and activity.");
     await act("save_template", {
@@ -1303,6 +1331,8 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
     }
   }
   async function publish(start: number) {
+    const title = draftTitle.read();
+    const duration = draftDuration.read();
     if (
       invitationSession.current.createdId ||
       invitationSession.current.creationUnverified
@@ -1659,7 +1689,7 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
         compactHeader
         create={false}
       >
-        <Txt>{String(pendingPublication.payload.title ?? title)}</Txt>
+        <Txt>{String(pendingPublication.payload.title ?? draftTitle.read())}</Txt>
         <Txt muted>
           Publication needs confirmation. Retry uses this request ID and the
           original details. If saving failed, keep this editor open. A request
@@ -1734,7 +1764,7 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
     return (
       <Screen title="Confirm publication" eyebrow="" create={false}>
         <Text style={styles.h2}>
-          {String(createdSession.atomicAttempt.payload.title ?? title)}
+          {String(createdSession.atomicAttempt.payload.title ?? draftTitle.read())}
         </Text>
         <Txt muted>
           The publication response was not confirmed. Your saved draft and
@@ -1767,7 +1797,7 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
         eyebrow="MAKE TIME TOGETHER"
         create={false}
       >
-        <Text style={styles.h2}>{title}</Text>
+        <Text style={styles.h2}>{draftTitle.read()}</Text>
         <Txt muted>
           {createdSession.invitedIds.length} invitation
           {createdSession.invitedIds.length === 1 ? "" : "s"} sent or already
@@ -1902,6 +1932,25 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
         {fieldError.message}
       </Text>
     ) : null;
+  const appearanceButton = (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Customize appearance"
+      accessibilityValue={{ text: category }}
+      onPress={() => setAppearanceOpen(true)}
+      style={({ pressed }) => ({
+        width: 66, minHeight: 54, alignItems: "center", gap: 2, opacity: pressed ? 0.65 : 1,
+      })}
+    >
+      <View>
+        <BeaconIcon category={category} mapIcon={mapIcon} emoji={beaconControls.decoration_emoji} size={40} />
+        <View style={{ position: "absolute", bottom: 0, right: -3, padding: 4, borderRadius: 10, backgroundColor: colors.accent }}>
+          <Pencil size={11} color={colors.onAccent} />
+        </View>
+      </View>
+      <Text style={[styles.muted, { fontSize: 12, textAlign: "center" }]}>{category}</Text>
+    </Pressable>
+  );
   return (
     <CreationKeyboardScreen
       title={params.planningOptionId ? "Edit Council Option" : templateEditor ? "Beacon Template" : "Create Beacon"}
@@ -1985,97 +2034,89 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
         }}
         style={{ gap: 4, paddingTop: 4 }}
       >
-        <CreationTitle
-          label="Activity title"
-          inputRef={titleInput}
-          placeholder="e.g. Pizza night"
-          value={title}
-          onChangeText={(value) => {
-            textEdited.current.title = true;
-            if (fieldError?.field === "title" && value.trim()) setFieldError(null);
-            setTitle(value);
-          }}
-          maxLength={120}
-          leading={
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Customize appearance"
-              accessibilityValue={{ text: category }}
-              onPress={() => setAppearanceOpen(true)}
-              style={({ pressed }) => ({
-                width: 66, minHeight: 54, alignItems: "center", gap: 2, opacity: pressed ? 0.65 : 1,
-              })}
-            >
-              <View>
-                <BeaconIcon category={category} mapIcon={mapIcon} emoji={beaconControls.decoration_emoji} size={40} />
-                <View style={{ position: "absolute", bottom: 0, right: -3, padding: 4, borderRadius: 10, backgroundColor: colors.accent }}>
-                  <Pencil size={11} color={colors.onAccent} />
-                </View>
+        <DraftText title={draftTitle} description={draftDescription}>
+          {(title, description) => (
+            <>
+              <CreationTitle
+                label="Activity title"
+                inputRef={titleInput}
+                placeholder="e.g. Pizza night"
+                value={title}
+                onChangeText={(value) => {
+                  textEdited.current.title = true;
+                  if (fieldError?.field === "title" && value.trim()) setFieldError(null);
+                  draftTitle.set(value);
+                }}
+                maxLength={120}
+                leading={appearanceButton}
+              />
+              {!title.trim() && errorFor("title")}
+              {errorFor("description")}
+              {descriptionOpen || description ? (
+                <Field
+                  label="Description & details"
+                  inputRef={descriptionInput}
+                  style={{ minHeight: 72 }}
+                  value={description}
+                  onChangeText={(value) => {
+                    textEdited.current.description = true;
+                    draftDescription.set(value);
+                  }}
+                  multiline
+                  maxLength={templateEditor ? 1000 : 2000}
+                />
+              ) : null}
+              <View style={{flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8, paddingHorizontal: 4, paddingBottom: 2, borderBottomWidth: 1, borderBottomColor: colors.line}}>
+                {!descriptionOpen && !description && <Pressable accessibilityRole="button" accessibilityLabel="Add a description"
+                  style={({ pressed }) => ({ minHeight: 44, flexDirection: "row", alignItems: "center", gap: 7, opacity: pressed ? 0.65 : 1 })}
+                  onPress={() => {
+                    setDescriptionOpen(true);
+                    requestAnimationFrame(() => descriptionInput.current?.focus());
+                  }}>
+                  <AlignLeft size={16} color={colors.green} />
+                  <Text style={{ color: colors.accent, fontSize: 13, fontWeight: "600" }}>Add description</Text>
+                </Pressable>}
+                {kind === "Beacon" && !templateEditor && !params.planningOptionId && !pendingPublication && (
+                  <QuickQuest
+                    replacesText={!!(title.trim() || description.trim())}
+                    onApply={(idea) => {
+                      textEdited.current = { title: true, description: true, category: true };
+                      draftTitle.set(idea.title);
+                      draftDescription.set(idea.description);
+                      setCategory(idea.category);
+                      draftDuration.set(idea.duration);
+                      setFieldError((current) => current?.field === "title" ? null : current);
+                    }}
+                  />
+                )}
               </View>
-              <Text style={[styles.muted, { fontSize: 12, textAlign: "center" }]}>{category}</Text>
-            </Pressable>
-          }
-        />
-      {!title.trim() && errorFor("title")}
-      {errorFor("description")}
-      {descriptionOpen || description ? (
-        <Field
-          label="Description & details"
-          inputRef={descriptionInput}
-          style={{ minHeight: 72 }}
-          value={description}
-          onChangeText={(value) => {
-            textEdited.current.description = true;
-            setDescription(value);
-          }}
-          multiline
-          maxLength={templateEditor ? 1000 : 2000}
-        />
-      ) : null}
-      <View style={{flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8, paddingHorizontal: 4, paddingBottom: 2, borderBottomWidth: 1, borderBottomColor: colors.line}}>
-        {!descriptionOpen && !description && <Pressable accessibilityRole="button" accessibilityLabel="Add a description"
-          style={({ pressed }) => ({ minHeight: 44, flexDirection: "row", alignItems: "center", gap: 7, opacity: pressed ? 0.65 : 1 })}
-          onPress={() => {
-            setDescriptionOpen(true);
-            requestAnimationFrame(() => descriptionInput.current?.focus());
-          }}>
-          <AlignLeft size={16} color={colors.green} />
-          <Text style={{ color: colors.accent, fontSize: 13, fontWeight: "600" }}>Add description</Text>
-        </Pressable>}
-      {kind === "Beacon" && !templateEditor && !params.planningOptionId && !pendingPublication && (
-        <QuickQuest
-          replacesText={!!(title.trim() || description.trim())}
-          onApply={(idea) => {
-            textEdited.current = { title: true, description: true, category: true };
-            setTitle(idea.title);
-            setDescription(idea.description);
-            setCategory(idea.category);
-            setDuration(idea.duration);
-            setFieldError((current) => current?.field === "title" ? null : current);
-          }}
-        />
-      )}
-      </View>
-          {selectedRecipe?.prepPrompts?.map((prompt, index) => (
-            <Field
-              key={prompt}
-              label={prompt}
-              value={prepAnswers[index] ?? ""}
-              onChangeText={(answer) =>
-                setPrepAnswers((current) => {
-                  const next = [...current];
-                  next[index] = answer;
-                  return next;
-                })
-              }
-              maxLength={240}
-            />
-          ))}
+            </>
+          )}
+        </DraftText>
+        {selectedRecipe?.prepPrompts?.map((prompt, index) => (
+          <Field
+            key={prompt}
+            label={prompt}
+            value={prepAnswers[index] ?? ""}
+            onChangeText={(answer) =>
+              setPrepAnswers((current) => {
+                const next = [...current];
+                next[index] = answer;
+                return next;
+              })
+            }
+            maxLength={240}
+          />
+        ))}
       </View>
       <View onLayout={(event) => recordSection("timing", event.nativeEvent.layout.y)} style={{ gap: 5 }}>
         {templateEditor ? (
           <>
-            <DurationControl value={durationMinutesForLabel(duration, starts, ends)} onChange={changeDuration} />
+            <DraftDuration input={draftDuration}>
+              {(duration) => (
+                <DurationControl value={durationMinutesForLabel(duration, starts, ends)} onChange={changeDuration} />
+              )}
+            </DraftDuration>
             {!!durationError && <Text accessibilityRole="alert" style={styles.error}>{durationError}</Text>}
             <Field label="Where? (optional)" value={label} onChangeText={setLabel} maxLength={160} />
             <CreationSwitch
@@ -2096,26 +2137,30 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
               }} />
           )}
         </View>
-        <CreationTimingFields
-          now={currentTime}
-          starts={effectiveStartAt()}
-          ends={resolveActivityEndAt(effectiveStartAt(), duration, ends)}
-          timezone={creationTimezone}
-          when={when === fixedHalfHourStart ? "In 30 min" : when}
-          minutes={durationMinutesForLabel(duration, starts, ends)}
-          expanded={timing}
-          dateError={dateError}
-          durationError={durationError}
-          onExpand={(value) => {
-            setTiming(value);
-            if (!value) setTimingErrors((current) => ({ ...current, start: false, end: false, order: false }));
-          }}
-          onPreset={(choice, value) => chooseStart(value, choice)}
-          onStart={(value) => chooseStart(Date.parse(value), "Choose date")}
-          onEnd={chooseEnd}
-          onDuration={changeDuration}
-          onDateValidity={(field, valid) => setTimingErrors((current) => ({ ...current, [field]: !valid }))}
-        />
+        <DraftDuration input={draftDuration}>
+          {(duration) => (
+            <CreationTimingFields
+              now={currentTime}
+              starts={effectiveStartAt()}
+              ends={resolveActivityEndAt(effectiveStartAt(), duration, ends)}
+              timezone={creationTimezone}
+              when={when === fixedHalfHourStart ? "In 30 min" : when}
+              minutes={durationMinutesForLabel(duration, starts, ends)}
+              expanded={timing}
+              dateError={dateError}
+              durationError={durationError}
+              onExpand={(value) => {
+                setTiming(value);
+                if (!value) setTimingErrors((current) => ({ ...current, start: false, end: false, order: false }));
+              }}
+              onPreset={(choice, value) => chooseStart(value, choice)}
+              onStart={(value) => chooseStart(Date.parse(value), "Choose date")}
+              onEnd={chooseEnd}
+              onDuration={changeDuration}
+              onDateValidity={(field, valid) => setTimingErrors((current) => ({ ...current, [field]: !valid }))}
+            />
+          )}
+        </DraftDuration>
         {errorFor("timing")}
         </>
         )}
@@ -2377,7 +2422,7 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
         <ActivityCategoryChoices value={category} onChange={(value, idea) => {
           textEdited.current.category = true;
           setCategory(value);
-          if (idea && !title.trim()) { textEdited.current.title = true; setTitle(idea); }
+          if (idea && !draftTitle.read().trim()) { textEdited.current.title = true; draftTitle.set(idea); }
         }} />
         {!templateEditor && <CreationAppearance
           category={category}
@@ -2481,6 +2526,9 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
                 disabled={inviteeIds.length > 0 || !!inviteeError}
                 run={async () => {
                   if (!checkTiming()) { closeDestination(); return; }
+                  const title = draftTitle.read();
+                  const description = descriptionWithPrep();
+                  const duration = draftDuration.read();
                   await checkpoint();
                   closeDestination();
                   router.push({
@@ -2489,7 +2537,7 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
                       create: "yes",
                       beaconDraft: JSON.stringify({
                         title,
-                        description: descriptionWithPrep(),
+                        description,
                         category,
                         location_name: label,
                         lat: pin?.latitude ?? null,
@@ -2595,18 +2643,18 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
             <BeaconCardArtwork category={category} accent={beaconControls.decoration_accent} variant={previewBackground} radius={12} />
             <BeaconIdentity
               mapIcon={mapIcon}
-              title={title.trim() || "Untitled Beacon"}
+              title={draftTitle.read().trim() || "Untitled Beacon"}
               category={category}
               subtitle={templateEditor ? "Template preview" : "Unpublished draft"}
               emoji={beaconControls.decoration_emoji}
             />
           </View>
-          {!title.trim() && <Text style={styles.error}>Give your Beacon a title.</Text>}
+          {!draftTitle.read().trim() && <Text style={styles.error}>Give your Beacon a title.</Text>}
           <ReviewDetail icon={Clock3}>
             <Txt>
               {templateEditor
-                ? durationSummary(durationMinutesForLabel(duration, starts, ends))
-                : creationScheduleSummary(effectiveStartAt(), resolveActivityEndAt(effectiveStartAt(), duration, ends), creationTimezone, currentTime)}
+                ? durationSummary(durationMinutesForLabel(draftDuration.read(), starts, ends))
+                : creationScheduleSummary(effectiveStartAt(), resolveActivityEndAt(effectiveStartAt(), draftDuration.read(), ends), creationTimezone, currentTime)}
             </Txt>
           </ReviewDetail>
           {(!templateEditor || !!label.trim()) && (

@@ -42,6 +42,8 @@ export function publicMapBeacons(
       ))
   )
     return [];
+  const existing = new Set(existingIds);
+  const selected = selectedBeaconCategories(filters);
   return rows
     .filter((row) => {
       if (filters.onlyFollowing && !context?.followingIds?.has(row.activity_id)) return false;
@@ -52,7 +54,7 @@ export function publicMapBeacons(
         Date.parse(row.ends_at) <= now ||
         row.coarse_lat === null ||
         row.coarse_lng === null ||
-        existingIds.includes(row.activity_id)
+        existing.has(row.activity_id)
       )
         return false;
       if (
@@ -61,8 +63,7 @@ export function publicMapBeacons(
       )
         return false;
       if (
-        (selectedBeaconCategories(filters).length > 0 &&
-          !selectedBeaconCategories(filters).includes(row.category)) ||
+        (selected.length > 0 && !selected.includes(row.category)) ||
         !matchesSelectedCategories(row.category, categories)
       )
         return false;
