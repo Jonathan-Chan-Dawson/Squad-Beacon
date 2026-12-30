@@ -160,7 +160,7 @@ export function CreationCapacity({
         onChange={(strict) =>
           onChange({ ...value, capacity_policy: strict ? "strict" : "soft" })
         }
-        detail="Off: advisory. On: joining stops when full. Counts the host and accepted seats."
+        detail="Stop new joins when full. The host counts toward the limit."
       />
     </View>
   );
@@ -222,7 +222,7 @@ export function CreationPeople({
   onPanel: (value: CreationPeoplePanel) => void;
 }) {
   const { styles, tokens, semanticColors } = useTheme();
-  const divider = <View style={{ height: 1, marginLeft: 48, marginRight: 12, backgroundColor: semanticColors.border }} />;
+  const divider = <View style={{ height: 1, marginLeft: 49, marginRight: 12, backgroundColor: semanticColors.border }} />;
   const [query, setQuery] = useState("");
   const [communityKind, setCommunityKind] = useState("all");
   const toggle = (value: CreationPeoplePanel) =>
@@ -235,7 +235,7 @@ export function CreationPeople({
   const selected = (row: CreationCommunityChoice) =>
     row.entity_type === selectedCommunity?.entity_type &&
     row.entity_id === selectedCommunity.entity_id;
-  const choices = [...communityChoices]
+  const choices = panel !== "community" ? [] : [...communityChoices]
     .sort(
       (a, b) =>
         Number(selected(b)) - Number(selected(a)) ||

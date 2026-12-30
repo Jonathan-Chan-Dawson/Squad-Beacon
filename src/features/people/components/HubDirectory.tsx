@@ -265,7 +265,6 @@ export function HubDirectory({
     <View style={{ gap: 10 }}>
       {exploreSection && !fullList && (
         <CommunitySectionHeading
-          type={entityType}
           title={
             entityType === "squad"
               ? "Discoverable Squads"

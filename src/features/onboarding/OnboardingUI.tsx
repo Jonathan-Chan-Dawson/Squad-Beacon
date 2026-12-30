@@ -1,8 +1,8 @@
-import { BeaconMark } from "@/src/shared/BeaconMark";
+import { Postcard } from "@/src/shared/Postcard";
 import React, { useCallback, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
-import { ArrowRight, Compass, Info, Plus, X } from "lucide-react-native";
+import { ArrowRight, Compass, Info, Plus, UserPlus, X } from "lucide-react-native";
 import { EmptyState, Toast, useDesignTheme } from "@/src/shared/design-system";
 import { actionNoticeMessage } from "@/src/shared/actionNotice";
 import { useBeacon } from "@/src/shared/store";
@@ -12,48 +12,47 @@ import { getCopy, type CopyKey } from "./copy";
 import { useOnboarding } from "./runtime";
 import type { OnboardingKey } from "./progress";
 
-function WelcomeCard({ onDismiss }: { onDismiss(): void }) {
+function WelcomeCard({ onDismiss, findFriends }: { onDismiss(): void; findFriends: boolean }) {
   const { keys } = useOnboarding();
   const hasHosted = keys.has("success.firstBeacon.v1") || keys.has("success.firstCompletion.v1");
+  const explore = () => router.push("/browse-beacons");
   return (
-    <View style={{ backgroundColor: "#192247", overflow: "hidden", borderRadius: 16, paddingHorizontal: 14, paddingTop: 6, paddingBottom: 12, gap: 7 }}>
-      <View pointerEvents="none" aria-hidden style={{ position: "absolute", right: -16, top: -36, width: 160, height: 160, alignItems: "center", justifyContent: "center" }}>
-        {[76, 116, 156].map(size => (
-          <View key={size} style={{
-            position: "absolute", width: size, height: size, borderRadius: size / 2,
-            borderWidth: 1, borderColor: "#9AB9FF28",
-          }} />
-        ))}
-      </View>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-        <BeaconMark size={28} />
-        <Text accessibilityRole="header" style={{ flex: 1, color: "white", fontSize: 19, lineHeight: 24, fontWeight: "700" }}>
-          {hasHosted ? "Your next plan" : "Your first plan"}
-        </Text>
-        <Pressable accessibilityRole="button" accessibilityLabel="Dismiss welcome" onPress={onDismiss}
-          style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center", marginRight: -8 }}>
-          <X size={19} color="#DDE6FF" />
-        </Pressable>
-      </View>
-      <Text style={{ fontSize: 14, lineHeight: 20, color: "#DAE3FA" }}>
-        {hasHosted
-          ? "Find a Beacon to join, or tap + to host another."
-          : "Join a public Beacon or tap + to invite friends to your own."}
-      </Text>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Explore Beacons" onPress={() => router.push("/browse-beacons")}
-          style={({ pressed }) => ({
-            flexGrow: 1, flexDirection: "row", justifyContent: "center", alignItems: "center",
-            minHeight: 46, gap: 5, paddingHorizontal: 9, borderRadius: 12, backgroundColor: pressed ? "#99D8CE" : "#A2F2DB",
-          })}>
-          <Text style={{ color: "#112442", fontSize: 14, fontWeight: "700", flexShrink: 1 }}>Explore Beacons</Text>
-          <ArrowRight size={16} color="#112442" />
-        </Pressable>
+    <View style={{ backgroundColor: "#192247", overflow: "hidden", borderRadius: 21, padding: 14, paddingTop: 4 }}>
+      <Postcard scene="park" />
+      <View pointerEvents="none" style={{ position: "absolute", inset: 0, backgroundColor: "#08162D55" }} />
+      <View style={{ flexDirection: "row", alignItems: "center" }}>
         <Pressable accessibilityRole="button" accessibilityLabel="Show me around"
           onPress={() => router.push({ pathname: "/help", params: { tour: "yes" } })}
-          style={({ pressed }) => ({ flexDirection: "row", flexGrow: 1, gap: 5, minHeight: 44, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.7 : 1 })}>
-          <Compass size={16} color="#DDE6FF" />
-          <Text style={{ color: "#DDE6FF", fontWeight: "600", flexShrink: 1 }}>Tour</Text>
+          style={({ pressed }) => ({ flexDirection: "row", gap: 6, minHeight: 44, alignItems: "center", opacity: pressed ? 0.7 : 1 })}>
+          <Compass size={16} color="#AFFCE4" />
+          <Text style={{ color: "white", fontWeight: "600" }}>Quick tour</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="Dismiss welcome" onPress={onDismiss}
+          style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center", marginLeft: "auto", marginRight: -8 }}>
+          <X size={20} color="white" />
+        </Pressable>
+      </View>
+      <Text accessibilityRole="header" style={{ color: "white", fontSize: 23, lineHeight: 28, fontWeight: "700", letterSpacing: -0.5, marginTop: 8 }}>
+        {hasHosted ? "Your next plan" : "Your first plan"}
+      </Text>
+      <Text style={{ fontSize: 14, lineHeight: 20, color: "#EDF3FF", marginVertical: 6 }}>
+        {findFriends ? "Add a friend to see when they’re free, or join a public Beacon."
+          : "Check who’s free below, then tap + to invite them."}
+      </Text>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, alignItems: "center", marginTop: 4 }}>
+        {findFriends && (
+          <Pressable accessibilityRole="button" accessibilityLabel="Find Friends" onPress={() => router.push("/find-friends")}
+            style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", minHeight: 44, gap: 6, paddingHorizontal: 12,
+              borderRadius: 13, backgroundColor: pressed ? "#8EDDC5" : "#AAF4DE" })}>
+            <UserPlus size={16} color="#10213B" />
+            <Text style={{ color: "#10213B", fontWeight: "700" }}>Find Friends</Text>
+          </Pressable>
+        )}
+        <Pressable accessibilityRole="button" accessibilityLabel="Explore Beacons" onPress={explore}
+          style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", minHeight: 44,
+            gap: 4, paddingHorizontal: 6, opacity: pressed ? 0.7 : 1 })}>
+          <Text style={{ color: "#E6F6FF", fontWeight: "600" }}>{findFriends ? "Explore" : "Explore Beacons"}</Text>
+          <ArrowRight size={16} color="#E6F6FF" />
         </Pressable>
       </View>
     </View>
@@ -96,13 +95,13 @@ export function SemanticEmpty({
     />
   );
 }
-export function HomeInvitation({ welcome }: { welcome: boolean }) {
+export function HomeInvitation({ welcome, findFriends = false }: { welcome: boolean; findFriends?: boolean }) {
   const { mark, status, retry } = useOnboarding();
   const { colors, tokens } = useDesignTheme();
   return (
     <View testID={welcome ? "onboarding-welcome" : "onboarding-returning"}>
       {welcome ? (
-        <WelcomeCard onDismiss={() => void mark("welcome.dismissed.v1")} />
+        <WelcomeCard findFriends={findFriends} onDismiss={() => void mark("welcome.dismissed.v1")} />
       ) : (
         <View style={{ gap: 4 }}>
           <Text style={{ ...tokens.type.secondary, color: colors.textSecondary }}>No upcoming Beacons</Text>

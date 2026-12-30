@@ -31,11 +31,9 @@ export function ChoiceStrip({
         flexDirection: "row",
         flexWrap: "wrap",
         maxWidth: "100%",
-        paddingHorizontal: 2,
+        paddingHorizontal: 3,
         backgroundColor: colors.surface,
-        borderRadius: 11,
-        borderWidth: 1,
-        borderColor: colors.border,
+        borderRadius: 13,
       }}
     >
       {choices.map(
@@ -59,7 +57,7 @@ export function ChoiceStrip({
               minWidth: compact ? 76 : 44,
               flexGrow: 1,
               justifyContent: "center",
-              paddingVertical: 3,
+              paddingVertical: 5,
               opacity: disabled ? 0.45 : pressed ? 0.7 : 1,
             })}
           >
@@ -70,18 +68,15 @@ export function ChoiceStrip({
                 paddingHorizontal: 4,
                 paddingVertical: 6,
                 flexGrow: 1,
-                borderRadius: 8,
-                borderWidth: 1,
-                borderColor: selected ? colors.accent : "transparent",
-                backgroundColor: selected
-                  ? colors.surfaceSelected
-                  : "transparent",
+                borderRadius: 9,
+                backgroundColor: selected ? colors.surfaceSelected : "transparent",
               }}
             >
               <Text
                 style={{
                   fontSize: 13,
                   lineHeight: 18,
+                  textAlign: "center",
                   fontWeight: selected ? "700" : "500",
                   color: selected ? colors.accent : colors.textSecondary,
                 }}

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { MoreHorizontal } from "lucide-react-native";
+import { CalendarDays, MoreHorizontal, Repeat2, X } from "lucide-react-native";
 import { QuickChoiceDialog, ConfirmDialog } from "@/src/shared/Dialogs";
 import { SegmentedControl } from "@/src/shared/design-system";
 import { router } from "expo-router";
@@ -234,7 +234,7 @@ function InlineRoutine({
     <View
       testID="inline-routine-editor"
       style={{
-        gap: 14,
+        gap: 12,
         paddingVertical: 16,
         borderTopWidth: 1,
         borderColor: c.border,
@@ -244,11 +244,19 @@ function InlineRoutine({
         style={{
           flexDirection: "row",
           alignItems: "center",
-          justifyContent: "space-between",
+          gap: 10,
         }}
       >
-        <Text style={styles.h2}>Repeat {plan.title}</Text>
-        {inline("Close repeat settings", onClose)}
+        <View style={{ backgroundColor: c.surfaceSelected, padding: 9, borderRadius: 12 }}>
+          <Repeat2 size={19} color={c.accent} />
+        </View>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text accessibilityRole="header" style={[styles.h2, { fontSize: 17 }]} numberOfLines={2}>Repeat {plan.title}</Text>
+          <Text style={styles.muted}>{plan.timezone.replace(/_/g, " ")}</Text>
+        </View>
+        <IconButton label="Close repeat settings" onPress={onClose}>
+          <X size={18} color={c.textSecondary} />
+        </IconButton>
       </View>
       {routine && (
         <View style={{ flexDirection: "row", gap: 12, alignItems: "center" }}>
@@ -337,7 +345,7 @@ function InlineRoutine({
         onChangeText={setInterval}
       />
       {frequency === "weekly" && (
-        <View style={{ flexDirection: "row", gap: 6, flexWrap: "wrap" }}>
+        <View style={{ flexDirection: "row", gap: 3, flexWrap: "wrap" }}>
           {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((label, i) => (
             <Pressable
               key={label}
@@ -353,17 +361,17 @@ function InlineRoutine({
               }
               style={{
                 minHeight: 44,
-                minWidth: 36,
-                padding: 8,
-                borderRadius: 12,
-                borderWidth: 1,
-                borderColor: days.includes(i + 1) ? c.accent : c.border,
-                backgroundColor: days.includes(i + 1)
-                  ? c.surfaceRaised
-                  : undefined,
+                flexGrow: 1,
+                flexBasis: 37,
+                alignItems: "center",
+                justifyContent: "center",
+                borderRadius: 10,
+                backgroundColor: days.includes(i + 1) ? c.accent : c.surfaceRaised,
               }}
             >
-              <Text style={{ color: c.textPrimary }}>{label}</Text>
+              <Text style={{ fontSize: 12, fontWeight: "600", color: days.includes(i + 1) ? c.onAccent : c.textPrimary }}>
+                {label}
+              </Text>
             </Pressable>
           ))}
         </View>
@@ -375,7 +383,7 @@ function InlineRoutine({
       />
       {frequency === "monthly" && Number(start.slice(8)) > 28 && (
         <Txt muted>
-          Shorter months use their last day; later months return to day{" "}
+          Shorter months use their last day. Later months return to day{" "}
           {Number(start.slice(8))}.
         </Txt>
       )}
@@ -436,20 +444,28 @@ function InlineRoutine({
         </>
       )}
       {!manual && routine?.status !== "ended" && (
-        <View style={{ gap: 8 }}>
-          <Text style={styles.label}>Upcoming Repeats</Text>
+        <View style={{ gap: 6, paddingTop: 10, borderTopColor: c.border, borderTopWidth: 1 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+            <CalendarDays color={c.accent} size={16} />
+            <Text style={styles.label}>Upcoming Repeats</Text>
+          </View>
           {rows.map((row) => (
             <View
               key={row.date}
-              style={{ flexDirection: "row", gap: 8, alignItems: "center" }}
+              style={{ flexDirection: "row", gap: 10, alignItems: "center", minHeight: 44 }}
             >
+              <View style={{ width: 8, height: 8, borderRadius: 4, marginLeft: 4,
+                borderWidth: 1.5, borderColor: row.state === "materialized" ? c.success : c.textSecondary,
+                backgroundColor: row.state === "materialized" ? c.success : "transparent" }} />
               <View style={{ flex: 1 }}>
-                <Txt>{row.date}</Txt>
-                <Txt muted>
-                  {row.state === "materialized"
-                    ? "Scheduled occurrence"
-                    : "Projected · not published"}
-                </Txt>
+                <Text style={{ color: c.textPrimary, fontSize: 14, fontWeight: "600" }}>
+                  {new Date(row.date + "T12:00:00Z").toLocaleDateString(undefined, {
+                    weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "UTC",
+                  })}
+                </Text>
+                <Text style={{ color: c.textSecondary, fontSize: 12 }}>
+                  {row.state === "materialized" ? "Scheduled" : "Preview · unpublished"}
+                </Text>
               </View>
               {row.state === "materialized" &&
                 row.plan_id &&

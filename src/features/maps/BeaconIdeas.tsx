@@ -121,10 +121,13 @@ export function HomeIdeas() {
         const Icon = ideaIcons[idea.recipe] ?? tokens.categories[idea.category].icon;
         return <Pressable key={idea.recipe} accessibilityRole="button" accessibilityLabel={"Start " + idea.title}
           onPress={() => onChoose(idea.recipe)}
-          style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", minHeight: 56, gap: 12,
-            borderBottomWidth: i === 1 ? 1 : 0, borderColor: colors.border, opacity: pressed ? 0.6 : 1,
-            ...(i === 0 ? { backgroundColor: colors.surfaceRaised, borderRadius: 16, padding: 16, minHeight: 84 } : {}) })}>
-          <Icon color={colors.accent} size={i === 0 ? 30 : 20} />
+          style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", minHeight: 55, gap: 11,
+            borderBottomWidth: i < 2 ? 1 : 0, borderColor: colors.border, paddingVertical: 7,
+            opacity: pressed ? 0.65 : 1 })}>
+          <View style={{ width: 34, height: 34, borderRadius: 11, backgroundColor: colors.surfaceSelected,
+            alignItems: "center", justifyContent: "center" }}>
+            <Icon color={colors.accent} size={18} />
+          </View>
           <Text style={{ flex: 1, color: colors.textPrimary, fontSize: 15, fontWeight: "600" }}>{idea.title}</Text>
           <Text style={{ color: colors.textSecondary, fontSize: 13 }}>{idea.minutes} min</Text>
           <ChevronRight size={16} color={colors.textSecondary} />

@@ -28,7 +28,7 @@ import {
   useOverlayKeyboardFocus,
 } from "@/src/shared/overlayFocus";
 
-export function CreationInvitees({
+export const CreationInvitees = React.memo(function CreationInvitees({
   ids,
   onChange,
   allowedIds,
@@ -61,12 +61,13 @@ export function CreationInvitees({
     setOpen(true);
   };
 
+  const needsDirectory = open || ids.length > 0;
   const friends = useMemo(
     () =>
-      socialFriends(data, userId, now).filter(
+      !needsDirectory ? [] : socialFriends(data, userId, now).filter(
         (friend) => !allowedIds || allowedIds.includes(friend.id),
       ),
-    [data, userId, now, allowedIds],
+    [needsDirectory, data, userId, now, allowedIds],
   );
   const unavailable = (open ? draftIds : ids).filter(
     (id) => !friends.some((friend) => friend.id === id),
@@ -318,4 +319,4 @@ export function CreationInvitees({
       )}
     </View>
   );
-}
+});

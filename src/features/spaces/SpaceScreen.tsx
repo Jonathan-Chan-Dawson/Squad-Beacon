@@ -9,6 +9,8 @@ import { CommunityPublicProfile } from "@/src/features/discovery/CommunityPublic
 import { communityProfileMode } from "@/src/features/discovery/communityPublicProfileAccess";
 import { canReadOrganization } from "@/src/features/organizations/domain";
 import {
+  CommunityAction,
+  CommunityMembersLink,
   ProfileActions,
   CommunitySettingsRow,
   ProfileLink,
@@ -55,8 +57,8 @@ import {
   type NavigationAction,
 } from "expo-router/react-navigation";
 import { CommunityCover } from "../people/components/CommunityCard";
-import { Radio, Settings2, UserPlus } from "lucide-react-native";
-import { useRef, useState } from "react";
+import { Layers, Radio, Settings2, UserPlus } from "lucide-react-native";
+import { useMemo, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import {
   activeSpaceRole,
@@ -98,6 +100,7 @@ export default function SpaceScreen() {
   const topicSelection = useCommunityTopicSelection(id);
   const legacyView = params.tab ?? params.view;
   const { data, userId, act } = useBeacon();
+  const profilesById = useMemo(() => new Map(data.profiles.map(profile => [profile.id, profile])), [data.profiles]);
   const {
     summary: safeSummary,
     loading: summaryLoading,
@@ -255,12 +258,11 @@ export default function SpaceScreen() {
         (member) => member.space_id === id && member.status === "requested",
       )
     : [];
-  const invitees = data.profiles.filter(
+  const inviteeIds = userId && mayInvite && menu === "invite" ? new Set(friendIds(data, userId)) : null;
+  const invitees = !inviteeIds || !userId ? [] : data.profiles.filter(
     (profile) =>
-      !!userId &&
-      friendIds(data, userId).includes(profile.id) &&
+      inviteeIds.has(profile.id) &&
       canInviteSpaceMember(data, id, userId, profile.id) &&
-      !!userId &&
       canViewProfile(data, profile, userId) &&
       !data.space_members.some(
         (member) => member.space_id === id && member.user_id === profile.id,
@@ -274,15 +276,16 @@ export default function SpaceScreen() {
       first.name.localeCompare(second.name)
     );
   });
-  const searchedMembers = members.flatMap((member) => {
-    const profile = data.profiles.find((row) => row.id === member.user_id);
-    return profile &&
-      userId &&
-      canViewProfile(data, profile, userId) &&
-      matchesSearch(memberSearch, profile.name, profile.username)
+
+  const visibleMembers = members.flatMap((member) => {
+    const profile = profilesById.get(member.user_id);
+    return profile && userId && canViewProfile(data, profile, userId)
       ? [{ member, profile }]
       : [];
   });
+  const searchedMembers = memberSearch.trim()
+    ? visibleMembers.filter(({ profile }) => matchesSearch(memberSearch, profile.name, profile.username))
+    : visibleMembers;
   const spaceActivities = data.activities
     .filter(
       (activity) =>
@@ -408,9 +411,9 @@ export default function SpaceScreen() {
         </IconButton>
       }
     >
-      {tab !== "squads" && tab !== "settings" ? (
-        <View style={{ gap: 10 }}>
-          <CommunityCover type="space" name={profileSummary.name}>
+      {tab === "overview" ? (
+        <View style={{ gap: 12 }}>
+          <CommunityCover type="space" name={profileSummary.name} tint={rewardTint(data.equipped_looks?.[id]?.community)}>
             <Txt muted>
               {space.space_type
                 ? `${space.space_type.replaceAll("_", " ")} · `
@@ -419,45 +422,16 @@ export default function SpaceScreen() {
               {profileSummary.member_count === 1 ? "member" : "members"}
             </Txt>
           </CommunityCover>
-          {!!profileSummary.description.trim() && <Text style={styles.muted}>{profileSummary.description}</Text>}
+          {!!profileSummary.description.trim() && <Text style={styles.body}>{profileSummary.description}</Text>}
+          <ProfileActions>
+            <CommunityAction primary title="Beacons" icon={Radio} onPress={() => selectTab("activity")} />
+            {mayInvite && <CommunityAction title="Invite" icon={UserPlus} onPress={() => setMenu("invite")} />}
+          </ProfileActions>
         </View>
-      ) : null}
-      {tab === "overview" ? (
-        <ProfileActions>
-          <Button
-            compact
-            title="Beacons"
-            icon={<Radio size={17} />}
-            onPress={() => selectTab("activity")}
-          />
-          {mayInvite ? (
-            <Button
-              compact
-              secondary
-              title="Invite"
-              onPress={() => setMenu("invite")}
-              icon={<UserPlus size={16} color={colors.green} />}
-            />
-          ) : null}
-        </ProfileActions>
       ) : null}
       {tab === "overview" &&
         upcoming.length > 0 && (
-          <View style={{ gap: 8 }}>
-            <View style={styles.between}>
-              <View style={{ flex: 1, gap: 3 }}>
-                <Text style={styles.h2}>Upcoming Beacons</Text>
-                <Text style={styles.muted}>
-                  {spaceActivities.length} shared Beacons visible
-                </Text>
-              </View>
-              <HomeAction
-                header="link"
-                label="All Beacons"
-                title="See all"
-                onPress={() => selectTab("activity")}
-              />
-            </View>
+          <ProfileSection title="Upcoming Beacons">
             {upcoming.slice(0, 2)
               .map((activity) => (
                 <CommunityActivityRow
@@ -465,21 +439,25 @@ export default function SpaceScreen() {
                   activity={activity}
                 />
               ))}
-          </View>
+          </ProfileSection>
         )}
-      {tab === "overview" ? (
-        <View style={styles.between}>
-          <Text style={styles.h2}>Squads</Text>
-          <HomeAction header="link" title="See all" label="All Squads" onPress={() => selectTab("squads")} />
-        </View>
-      ) : null}
       {tab === "overview" && (
-        <SpaceSquadPreview spaceId={id} />
+        <>
+          {viewerRole && (
+            <CommunityMembersLink count={profileSummary.member_count} profiles={visibleMembers.slice(0, 4).map(row => row.profile)}
+              onPress={() => selectTab("members")} />
+          )}
+          <ProfileSection title="Squads" action={
+            <HomeAction header="link" title="See all" label="All Squads" onPress={() => selectTab("squads")} />
+          }>
+            <SpaceSquadPreview spaceId={id} />
+          </ProfileSection>
+        </>
       )}
       {tab === "squads" && (
         <View style={{ flex: 1, minHeight: 0, gap: 8 }}>
-          <View style={styles.between}>
-            <Txt muted>Only Squads you can independently open appear here.</Txt>
+          <View style={[styles.between, { flexWrap: "wrap" }]}>
+            <Text style={[styles.muted, { flex: 1 }]}>Squads you can view</Text>
             {manageable ? (
               <Button
                 compact
@@ -532,38 +510,14 @@ export default function SpaceScreen() {
         />
         </>
       ) : null}
-      {tab === "overview" ? (
-        <View style={{ gap: 4 }}>
-          {!upcoming.length && (
-            <ProfileLink title="All Beacons" onPress={() => selectTab("activity")} />
-          )}
-          {viewerRole ? (
-            <ProfileLink
-              title="Members"
-              detail={`${members.length} members`}
-              onPress={() => selectTab("members")}
-            />
-          ) : null}
-          {profileSummary.description.trim() ? (
-            <ProfileSection title="About">
-              <Txt>{profileSummary.description}</Txt>
-            </ProfileSection>
-          ) : null}
-        </View>
-      ) : null}
+
       {tab === "settings" && !settingsSection ? (
         <View style={{ gap: 8 }}>
-          <View style={styles.card}>
-            <Text style={styles.h2}>{profileSummary.name}</Text>
-            <Txt muted>
-              {viewerRole
-                ? `Your role: ${viewerRole}`
-                : "Public profile settings"}
-            </Txt>
-          </View>
-          <View style={{ backgroundColor: rewardTint(data.equipped_looks?.[id]?.community), borderRadius: 12 }}>
-            {manageable && <Button compact secondary title="Shop community looks" onPress={() => router.push(rewardsHref("space", id))} />}
-          </View>
+          <CommunityCover type="space" compact name={profileSummary.name} tint={rewardTint(data.equipped_looks?.[id]?.community)}>
+            <Txt muted>{viewerRole ?? "Public profile settings"}</Txt>
+          </CommunityCover>
+          {manageable && <ProfileLink title="Shop community looks" icon={<Layers size={18} color={c.accent} />}
+            onPress={() => router.push(rewardsHref("space", id))} />}
           {manageable && <CommunityBeaconTopics type="space" entity={id} manage browse={false} />}
           {settingsSections
             .filter((section) =>
@@ -590,7 +544,7 @@ export default function SpaceScreen() {
       ) : null}
       {tab === "settings" && settingsSection === "details" ? (
         <View style={{ gap: 10 }}>
-          <Text style={styles.h2}>Organization details</Text>
+          <CommunityCover compact type="space" name={detailValues.name} />
           {manageable ? (
             <>
               <Field
@@ -603,6 +557,7 @@ export default function SpaceScreen() {
               />
               <Field
                 label="Description"
+                placeholder="What brings your Squads together?"
                 value={detailValues.description}
                 maxLength={500}
                 multiline
@@ -783,7 +738,7 @@ export default function SpaceScreen() {
           {!spaceActivities.length && (
             <Empty
               title="No shared Beacons yet"
-              body="Use the audience picker or associate an accessible Beacon with this Organization."
+              body="Share your next Beacon with this Organization."
             />
           )}
         </View>
@@ -887,17 +842,14 @@ export default function SpaceScreen() {
                 styles.row,
                 {
                   minHeight: 64,
-                  padding: 12,
-                  marginBottom: 6,
-                  borderRadius: 14,
-                  backgroundColor: c.surfaceRaised,
-                  borderWidth: 1,
-                  borderColor: c.border,
+                  paddingVertical: 8,
+                  borderBottomWidth: 1,
+                  borderBottomColor: c.border,
                 },
               ]}
             >
               <ProfileAvatar profile={profile} size={44} />
-              <Text style={[styles.body, { flex: 1 }]}>{profile.name}</Text>
+              <Text numberOfLines={2} style={[styles.body, { flex: 1, fontWeight: "600" }]}>{profile.name}</Text>
               <Text style={styles.muted}>
                 {member.role === "owner"
                   ? "Owner"

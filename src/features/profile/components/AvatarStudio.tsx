@@ -3,7 +3,7 @@ import { Pressable, Text, View } from "react-native";
 import { Check, RotateCcw, Shuffle } from "lucide-react-native";
 import { MiniAvatar } from "@/src/features/people/MiniAvatar";
 import { useDesignTheme } from "@/src/shared/design-system";
-import { IconButton } from "@/src/shared/ui";
+import { Postcard } from "@/src/shared/Postcard";
 import { avatarChoice, changeAvatarPart, hairstyles, shirts, skin, type AvatarPart } from "../avatarArt";
 
 const options = {
@@ -11,6 +11,45 @@ const options = {
   Tone: ["Peach", "Umber", "Honey", "Deep brown", "Sand", "Caramel"],
   Outfit: ["Violet", "Sea green", "Apricot", "Rose", "Sky", "Lime"],
 };
+
+export function PortraitStage({ children, left, right }: {
+  children: React.ReactNode;
+  left?: React.ReactNode;
+  right?: React.ReactNode;
+}) {
+  return (
+    <View style={{ backgroundColor: "#19213D", borderRadius: 20, overflow: "hidden",
+      flexDirection: "row", alignItems: "center", paddingVertical: 13, paddingHorizontal: 8 }}>
+      <Postcard scene="twilight" />
+      <View style={{ flex: 1, alignItems: "center" }}>{left}</View>
+      <View style={{ borderWidth: 2, borderColor: "#FFFFFFCC", padding: 3,
+        borderRadius: 56, backgroundColor: "#101828" }}>
+        {children}
+      </View>
+      <View style={{ flex: 1, alignItems: "center" }}>{right}</View>
+    </View>
+  );
+}
+
+function StudioTool({ label, title, icon: Icon, disabled, onPress }: {
+  label: string;
+  title: string;
+  icon: typeof Shuffle;
+  disabled: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label}
+      accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
+      style={({ pressed }) => ({ alignItems: "center", justifyContent: "center", gap: 4,
+        minWidth: 44, minHeight: 48, opacity: pressed ? 0.6 : disabled ? 0.55 : 1 })}>
+      <View style={{ backgroundColor: "#10182ECC", borderRadius: 12, padding: 9 }}>
+        <Icon size={18} color="#fff" />
+      </View>
+      <Text style={{ color: "#fff", fontSize: 12, fontWeight: "600", textAlign: "center" }}>{title}</Text>
+    </Pressable>
+  );
+}
 
 export function AvatarStudio({ seed, original, disabled, onChange }: {
   seed: number;
@@ -27,23 +66,21 @@ export function AvatarStudio({ seed, original, disabled, onChange }: {
     onChange(next * 6 + seed % 6);
   };
   return (
-    <View style={{ gap: 8 }}>
-      <View style={{ backgroundColor: colors.surfaceSelected, borderRadius: 24,
-        flexDirection: "row", alignItems: "center", justifyContent: "space-around", paddingVertical: 12 }}>
-        <IconButton label="Restore saved avatar" disabled={disabled || original === seed} onPress={() => onChange(original)}>
-          <RotateCcw size={18} color={colors.accent} />
-        </IconButton>
-        <MiniAvatar seed={seed} name="Your avatar preview" size={112} />
-        <IconButton label="Shuffle hair and outfit" disabled={disabled} onPress={shuffle}>
-          <Shuffle size={18} color={colors.accent} />
-        </IconButton>
-      </View>
+    <View style={{ gap: 6 }}>
+      <PortraitStage
+        left={<StudioTool label="Restore saved avatar" title="Reset" icon={RotateCcw}
+          disabled={disabled || original === seed} onPress={() => onChange(original)} />}
+        right={<StudioTool label="Shuffle hair and outfit" title="Shuffle" icon={Shuffle}
+          disabled={disabled} onPress={shuffle} />}
+      >
+        <MiniAvatar seed={seed} name="Your avatar preview" size={90} />
+      </PortraitStage>
       <View accessibilityRole="tablist" style={{ flexDirection: "row", gap: 4 }}>
         {(["Hair", "Tone", "Outfit"] as const).map((key) => (
           <Pressable key={key} accessibilityRole="tab" accessibilityState={{ selected: part === key }}
             aria-selected={part === key} onPress={() => setPart(key)}
             style={{ flex: 1, minHeight: 44, alignItems: "center", justifyContent: "center",
-              borderBottomWidth: 2, borderColor: part === key ? colors.accent : colors.border }}>
+              borderBottomWidth: 2, borderColor: part === key ? colors.accent : "transparent" }}>
             <Text style={{ fontSize: 14, fontWeight: "600", textAlign: "center",
               color: part === key ? colors.accent : colors.textSecondary }}>
               {key === "Tone" ? "Skin tone" : key}
@@ -77,7 +114,7 @@ export function AvatarStudio({ seed, original, disabled, onChange }: {
           );
         })}
       </View>
-      <Text accessibilityLiveRegion="polite" style={{ color: colors.textSecondary, textAlign: "center", fontSize: 13 }}>
+      <Text accessibilityLiveRegion="polite" style={{ color: colors.textSecondary, textAlign: "center", fontSize: 12, fontWeight: "600" }}>
         {options[part][selected]}
       </Text>
     </View>

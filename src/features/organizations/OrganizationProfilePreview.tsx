@@ -2,7 +2,7 @@ import { RowChevron } from "@/src/shared/RowChevron";
 import React, { useState } from "react";
 import { router } from "expo-router";
 import {
-  Building2,
+
   Layers3,
   UsersRound,
 } from "lucide-react-native";
@@ -208,36 +208,12 @@ export function OrganizationProfilePreview({
           />
         ) : (
           <View style={{ gap: 14 }}>
-            <CommunityCover type="organization" compact />
-            <View
-              style={{ flexDirection: "row", alignItems: "center", gap: 11 }}
-            >
-              <View
-                style={{
-                  width: 46,
-                  height: 46,
-                  borderRadius: 15,
-                  backgroundColor: colors.lime,
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <Building2 size={22} color={colors.green} />
-              </View>
-              <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-                <Text style={styles.h2}>{organization.name}</Text>
-                <Text style={styles.muted}>
-                  {memberCount.toLocaleString()}{" "}
-                  {memberCount === 1 ? "member" : "members"} ·
-                  Network
-                </Text>
-                {role ? (
-                  <Text style={[styles.label, { color: colors.green }]}>
-                    {communityRoleLabel(role)}
-                  </Text>
-                ) : null}
-              </View>
-            </View>
+            <CommunityCover type="organization" compact name={organization.name}>
+              <Text style={styles.muted}>
+                {memberCount.toLocaleString()} {memberCount === 1 ? "member" : "members"} · Network
+                {role ? ` · ${communityRoleLabel(role)}` : ""}
+              </Text>
+            </CommunityCover>
             {!!organization.description && (
               <Txt>{organization.description}</Txt>
             )}

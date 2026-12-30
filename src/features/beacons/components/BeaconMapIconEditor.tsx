@@ -1,3 +1,4 @@
+import { ImagePlus, Shapes } from "lucide-react-native";
 import { BeaconSymbolPicker } from "./BeaconSymbolPicker";
 import React, { useState } from "react";
 import { Pressable, Text, View } from "react-native";
@@ -110,6 +111,7 @@ export function BeaconMapIconEditor({
           compact
           secondary
           title={choosing ? "Hide icons" : "Choose an icon"}
+          icon={<Shapes size={16} color={colors.accent} />}
           disabled={uploading}
           onPress={() => setChoosing(!choosing)}
         />
@@ -117,6 +119,7 @@ export function BeaconMapIconEditor({
           compact
           secondary
           title={uploading ? "Preparing image…" : "Upload an image"}
+          icon={<ImagePlus size={16} color={colors.accent} />}
           disabled={uploading}
           onPress={() => void chooseImage()}
         />
@@ -126,27 +129,25 @@ export function BeaconMapIconEditor({
           <BeaconSymbolPicker onBusy={setUploading} onApply={(image) => { onChange(image, shared); setChoosing(false); }} />
           <Text style={styles.label}>Standard icons</Text>
           <View style={[styles.row, { flexWrap: "wrap" }]}>
-          {Object.keys(beaconPinSymbols).map((icon) => (
-            <Button
-              key={icon}
-              disabled={uploading}
-              compact
-              secondary
-              title={icon[0].toUpperCase() + icon.slice(1)}
-              icon={
-                <BeaconPinGlyph
-                  category={category}
-                  icon={icon}
-                  size={16}
-                  color={colors.ink}
-                />
-              }
-              onPress={() => {
-                onChange(icon, shared);
-                setChoosing(false);
-              }}
-            />
-          ))}
+            {Object.keys(beaconPinSymbols).map((icon) => (
+              <Pressable
+                key={icon}
+                accessibilityRole="button"
+                accessibilityLabel={icon[0].toUpperCase() + icon.slice(1)}
+                accessibilityState={{ selected: icon === value, disabled: uploading }}
+                disabled={uploading}
+                onPress={() => {
+                  onChange(icon, shared);
+                  setChoosing(false);
+                }}
+                style={({ pressed }) => ({
+                  width: 46, minHeight: 46, alignItems: "center", justifyContent: "center",
+                  borderRadius: 12, backgroundColor: pressed || value === icon ? colors.surfaceSelected : colors.surface,
+                })}
+              >
+                <BeaconPinGlyph category={category} icon={icon} size={22} color={value === icon ? colors.accent : colors.ink} />
+              </Pressable>
+            ))}
           </View>
         </View>
       )}

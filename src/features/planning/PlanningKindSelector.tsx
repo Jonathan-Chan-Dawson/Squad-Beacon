@@ -1,6 +1,6 @@
 import { RowChevron } from "@/src/shared/RowChevron";
 import React from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, Text, View, useWindowDimensions } from "react-native";
 import { CalendarDays, Dices, Radar, ListChecks } from "lucide-react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { randomUUID } from "expo-crypto";
@@ -107,6 +107,8 @@ export function PlanningKindSelector({
 }) {
   const { data, userId } = useBeacon();
   const { styles, colors } = useTheme();
+  const { width, fontScale } = useWindowDimensions();
+  const stacked = width / fontScale < 365;
   const params = useLocalSearchParams<Record<string, string>>();
   return (
     <View
@@ -114,8 +116,7 @@ export function PlanningKindSelector({
       accessibilityLabel="Planning type"
       style={{
         flexDirection: "row",
-        borderBottomWidth: 1,
-        borderBottomColor: colors.line,
+        gap: 3,
       }}
     >
       {planningCreationModes
@@ -166,18 +167,19 @@ export function PlanningKindSelector({
               flex: 1,
               minWidth: 0,
               minHeight: 44,
+              flexDirection: stacked ? "column" : "row",
               paddingVertical: 5,
               paddingHorizontal: 2,
-              gap: 2,
+              gap: stacked ? 3 : 5,
               alignItems: "center",
               justifyContent: "center",
-              borderBottomWidth: 2,
-              borderBottomColor: kind === value ? colors.green : "transparent",
+              borderRadius: 13,
+              backgroundColor: kind === value ? colors.surfaceSelected : pressed ? colors.surface : "transparent",
               opacity: disabled ? 0.5 : pressed ? 0.7 : 1,
             })}
           >
             <Icon
-              size={21}
+              size={18}
               strokeWidth={kind === value ? 2.2 : 1.7}
               color={kind === value ? colors.green : colors.muted}
               aria-hidden
@@ -188,7 +190,8 @@ export function PlanningKindSelector({
                 {
                   textAlign: "center",
                   color: kind === value ? colors.green : colors.muted,
-                  fontWeight: kind === value ? "700" : "400",
+                  fontWeight: kind === value ? "700" : "500",
+                  fontSize: 13,
                 },
               ]}
             >

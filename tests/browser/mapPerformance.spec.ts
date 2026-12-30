@@ -8,10 +8,11 @@ test("measure repeatable Map gestures on the existing demo", async ({ page }, in
   await mockOnboardingAccount(page, { signedOut: true });
   await page.route(/.*(?:cartocdn\.com|basemaps\.carto\.com).*/, (route) => route.abort());
   await page.goto("/auth/sign-in");
-  const start = Date.now();
   await startDemoFromEntry(page);
+  const start = Date.now();
+  await page.getByRole("tab", { name: "Map", exact: true }).click();
   const map = page.locator(".leaflet-container").first();
-  await expect(map.locator(".leaflet-marker-icon").first()).toBeAttached();
+  await expect(map.locator(".leaflet-marker-icon").first()).toBeVisible({ timeout: 15000 });
   const timeToMarkersMs = Date.now() - start;
   const bounds = (await map.boundingBox())!;
   const center = { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height * 0.57 };

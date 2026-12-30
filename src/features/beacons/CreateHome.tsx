@@ -11,7 +11,7 @@ import React, { useCallback, useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { router, useFocusEffect, useLocalSearchParams, type Href } from "expo-router";
 import {
-  ArrowRight, ChevronDown, ChevronUp, Plus, Search, X, Route, NotebookPen, Shuffle, Pencil, Sparkles,
+  ArrowRight, ChevronDown, ChevronUp, Plus, Search, X, Route, NotebookPen, Shuffle, Pencil, Sparkles, Bookmark, LayoutGrid,
   CupSoda, Footprints, BookOpenText, ShoppingCart, MessagesSquare, Utensils, Bike, GraduationCap, ShoppingBag, MapPinned, Mountain, Joystick,
   Paintbrush, Laptop, HeartPulse, Luggage, Handshake, Cake, Headphones, Aperture, Bus, House,
 } from "lucide-react-native";
@@ -281,20 +281,18 @@ export function CreateHome({
           flexDirection: "row",
           alignItems: "center",
           gap: 12,
-          paddingVertical: 11,
-          minHeight: 64,
-          borderBottomWidth: 1,
-          borderColor: colors.line,
+          paddingVertical: 9,
+          minHeight: 62,
           opacity: pressed ? 0.75 : 1,
         },
       ]}
     >
       <View style={{ width: 38, alignItems: "center" }}>{icon}</View>
       <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-        <Text numberOfLines={1} style={[styles.h2, { fontSize: 15 }]}>
+        <Text numberOfLines={2} style={[styles.h2, { fontSize: 15 }]}>
           {title}
         </Text>
-        <Text numberOfLines={2} style={[styles.muted, { fontSize: 12 }]}>
+        <Text numberOfLines={2} style={[styles.muted, { fontSize: 13, lineHeight: 17 }]}>
           {detail}
         </Text>
       </View>
@@ -357,7 +355,17 @@ export function CreateHome({
   };
   function familyIcon(group?: TemplateFamily) {
     const Icon = icons[group?.icon as keyof typeof icons] ?? Sparkles;
-    return <Icon size={22} strokeWidth={1.8} color={design.colors.accent} />;
+    const tone = group && ["food", "errands", "celebrations"].includes(group.icon) ? design.colors.warning
+      : group && ["outdoors", "wellness", "sports", "hangout"].includes(group.icon) ? design.colors.success
+        : design.colors.accent;
+    return (
+      <View style={{
+        width: 38, height: 38, alignItems: "center", justifyContent: "center",
+        backgroundColor: tone + "20", borderRadius: 13,
+      }}>
+        <Icon size={20} strokeWidth={1.8} color={tone} />
+      </View>
+    );
   }
   function recipeIcon(item: BeaconTemplate) {
     const recipeIcons = { Coffee: CupSoda, Running: Footprints, Reading: BookOpenText, "Grocery Run": ShoppingCart };
@@ -365,13 +373,17 @@ export function CreateHome({
     const group = [...mainTemplateFamilies, ...moreTemplateFamilies].find(
       (row) => row.groupId === recommendationFamily(item),
     );
-    return <View style={{ width: 38, alignItems: "center" }}>{Icon ? <Icon size={22} strokeWidth={1.8} color={design.colors.accent} /> : familyIcon(group)}</View>;
+    return Icon ? (
+      <View style={{ width: 38, height: 38, alignItems: "center", justifyContent: "center", backgroundColor: colors.surfaceSelected, borderRadius: 13 }}>
+        <Icon size={20} strokeWidth={1.8} color={design.colors.accent} />
+      </View>
+    ) : familyIcon(group);
   }
   const familyCard = (item: TemplateFamily) =>
     card(item.id, item.title, item.description, () => setFamily(item), familyIcon(item));
   const search = (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 9, paddingLeft: 14,
-      borderRadius: 12, backgroundColor: design.colors.surface, borderColor: colors.line, borderWidth: 1 }}>
+      borderRadius: 15, backgroundColor: design.colors.surface }}>
       <Search size={17} color={colors.muted} />
       <TextInput accessibilityLabel={browser ? "Search" : "Search activities or templates"}
         placeholder="Search templates" placeholderTextColor={colors.muted}
@@ -397,7 +409,7 @@ export function CreateHome({
   );
   const section = (title: string, children: React.ReactNode) => (
     <View style={{ gap: 8 }}>
-      <Text style={styles.label}>{title}</Text>
+      <Text accessibilityRole="header" style={[styles.h2, { fontSize: 16, letterSpacing: -0.35 }]}>{title}</Text>
       {children}
     </View>
   );
@@ -414,13 +426,17 @@ export function CreateHome({
         create={false}
         scrollStateKey={source + (family?.id ?? "")}
       >
-        <View style={{ flexDirection: "row" }}>
+        <View style={{ flexDirection: "row", gap: 6 }}>
           {["Browse", "My Templates"].map((tab) => (
             <Pressable key={tab} accessibilityRole="button" accessibilityState={{ selected: source === tab }}
               onPress={() => { setSource(tab); setFamily(null); }}
-              style={{ flex: 1, alignItems: "center", justifyContent: "center", minHeight: 44,
-                borderBottomWidth: 2, borderColor: source === tab ? colors.green : colors.line }}>
-              <Text style={{ fontWeight: "600", color: source === tab ? colors.green : colors.muted }}>{tab}</Text>
+              style={({ pressed }) => ({
+                flex: 1, flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center", minHeight: 44,
+                borderRadius: 13, backgroundColor: source === tab ? colors.surfaceSelected : pressed ? colors.surface : "transparent",
+              })}>
+              {tab === "Browse" ? <LayoutGrid size={16} color={source === tab ? colors.accent : colors.muted} />
+                : <Bookmark size={16} color={source === tab ? colors.accent : colors.muted} />}
+              <Text style={{ flexShrink: 1, fontWeight: "600", color: source === tab ? colors.green : colors.muted }}>{tab}</Text>
             </Pressable>
           ))}
         </View>
@@ -506,13 +522,13 @@ export function CreateHome({
         ) : (
           <>
             {section(
-              "QUICK START",
+              "Quick start",
               <View>
                 {mainTemplateFamilies.map(familyCard)}
               </View>,
             )}
             {section(
-              "MORE ACTIVITIES",
+              "More activities",
               <View>
                 {moreTemplateFamilies.map(familyCard)}
               </View>,

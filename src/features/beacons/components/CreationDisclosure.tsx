@@ -44,9 +44,9 @@ export function CreationDisclosure({
         aria-expanded={open}
         onPress={onToggle}
         style={({ pressed }) => ({
-          minHeight: 58,
-          paddingHorizontal: 12,
-          paddingVertical: 10,
+          minHeight: summary ? 56 : 48,
+          paddingHorizontal: 9,
+          paddingVertical: 7,
           borderRadius: 10,
           borderBottomLeftRadius: open ? 0 : 10,
           borderBottomRightRadius: open ? 0 : 10,
@@ -59,7 +59,7 @@ export function CreationDisclosure({
         {icon}
         <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
           <Text style={[styles.body, { fontWeight: "600", fontSize: 14 }]}>{title}</Text>
-          {summary ? <Text style={[styles.muted, { fontSize: 12 }]}>{summary}</Text> : null}
+          {summary ? <Text style={[styles.muted, { fontSize: 13 }]}>{summary}</Text> : null}
         </View>
         <Animated.View
           accessible={false}

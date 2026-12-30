@@ -1,6 +1,6 @@
 import { rewardsHref } from "@/src/features/beacons/rewardLooks";
 import { ChatKeyboardFrame } from "@/src/features/messages/ChatKeyboard";
-import { AvatarStudio } from "../components/AvatarStudio";
+import { AvatarStudio, PortraitStage } from "../components/AvatarStudio";
 import {
   Chip,
   GlassBar,
@@ -17,8 +17,8 @@ import {
   usePreventRemove,
   type NavigationAction,
 } from "expo-router/react-navigation";
-import { Camera, Check, Store, X } from "lucide-react-native";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Camera, Check, ChevronDown, ChevronUp, Radio, Search, Store, X } from "lucide-react-native";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Animated,
   Image,
@@ -79,6 +79,75 @@ export default function ProfileEditScreen() {
         {loading ? "Your profile is loading." : "Your profile is unavailable."}
       </Text>
       <Button title="Close editor" secondary onPress={() => router.back()} />
+    </View>
+  );
+}
+
+// Keep the activity picker out of the form's render path while the user is typing.
+function FeaturedBeaconPicker({ draft, disabled, choose }: {
+  draft: ProfileEditorDraft;
+  disabled: boolean;
+  choose: (id: string | null, hidden: boolean) => void;
+}) {
+  const { data, userId } = useBeacon();
+  const { colors } = useDesignTheme();
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [limit, setLimit] = useState(6);
+  const owned = useMemo(() => data.activities.filter(item => item.owner_id === userId), [data.activities, userId]);
+  const selected = owned.find(item => item.id === draft.featured_activity_id);
+  const needle = query.trim().toLocaleLowerCase();
+  const matches = open && needle ? owned.filter(item => item.title.toLocaleLowerCase().includes(needle)) : owned;
+  const summary = draft.hide_featured ? "Hidden" : selected?.title ?? (draft.featured_activity_id ? "Unavailable Beacon" : "Automatic");
+  return (
+    <View style={{ gap: 8 }}>
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }}
+        accessibilityLabel="Featured Beacon" accessibilityHint={summary}
+        disabled={disabled} onPress={() => setOpen(!open)}
+        style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12,
+          backgroundColor: pressed ? colors.surfaceSelected : colors.surface, padding: 12, borderRadius: 16 })}>
+        <Radio size={19} color={colors.accent} />
+        <View style={{ flex: 1, gap: 3 }}>
+          <Text style={{ color: colors.textPrimary, fontWeight: "600", fontSize: 15 }}>Featured Beacon</Text>
+          <Text style={{ color: colors.textSecondary, fontSize: 13 }} numberOfLines={2}>{summary}</Text>
+        </View>
+        {open ? <ChevronUp size={18} color={colors.accent} /> : <ChevronDown size={18} color={colors.accent} />}
+      </Pressable>
+      {open && (
+        <>
+          <View style={{ flexDirection: "row", gap: 8 }}>
+            <Chip label="Automatic" selected={!draft.hide_featured && !draft.featured_activity_id}
+              style={{ flex: 1 }} disabled={disabled} onPress={() => choose(null, false)} />
+            <Chip label="Hidden" selected={draft.hide_featured} style={{ flex: 1 }}
+              disabled={disabled} onPress={() => choose(null, true)} />
+          </View>
+          {owned.length > 6 && (
+            <Field label="Find a Beacon" value={query} editable={!disabled}
+              leadingAdornment={<Search size={16} color={colors.textSecondary} />}
+              onChangeText={value => { setQuery(value); setLimit(6); }} />
+          )}
+          {matches.slice(0, limit).map(item => {
+            const active = !draft.hide_featured && draft.featured_activity_id === item.id;
+            return (
+              <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={item.title}
+                accessibilityState={{ selected: active }} disabled={disabled}
+                onPress={() => { choose(item.id, false); setOpen(false); }}
+                style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48,
+                  paddingHorizontal: 8, paddingVertical: 6, opacity: pressed ? 0.65 : 1 })}>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={{ color: active ? colors.accent : colors.textPrimary, fontWeight: "600" }}>{item.title}</Text>
+                  <Text style={{ color: colors.textSecondary, fontSize: 12 }}>
+                    {new Date(item.starts_at).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}
+                  </Text>
+                </View>
+                {active && <Check size={17} color={colors.accent} />}
+              </Pressable>
+            );
+          })}
+          {matches.length > limit && <Button title="Show more Beacons" secondary compact onPress={() => setLimit(limit + 12)} />}
+          {!matches.length && <Text style={{ color: colors.textSecondary }}>{needle ? "No matching Beacons." : "Your Beacons will appear here."}</Text>}
+        </>
+      )}
     </View>
   );
 }
@@ -163,6 +232,10 @@ function Editor({ profile }: { profile: Profile }) {
     if (!actionLock.current && !surveyOpen)
       setDraft((current) => ({ ...current, [field]: value }));
   };
+  const updateInterests = useCallback((interests: string[]) => {
+    if (!actionLock.current && !surveyOpen)
+      setDraft(current => ({ ...current, interests }));
+  }, [surveyOpen]);
   const focusSection = useCallback(
     (name: string, y: number) => {
       if (!focusedSection.current && name === section) {
@@ -266,13 +339,13 @@ function Editor({ profile }: { profile: Profile }) {
     <View style={{ gap: 4 }}>
       <Text
         accessibilityRole="header"
-        style={{ color: colors.textPrimary, fontSize: 20, fontWeight: "700" }}
+        style={{ color: colors.textPrimary, fontSize: 17, letterSpacing: -0.3, fontWeight: "700" }}
       >
         {title}
       </Text>
       {body && (
         <Text
-          style={{ color: colors.textSecondary, fontSize: 16, lineHeight: 22 }}
+          style={{ color: colors.textSecondary, fontSize: 13, lineHeight: 18 }}
         >
           {body}
         </Text>
@@ -313,7 +386,9 @@ function Editor({ profile }: { profile: Profile }) {
       <View
         style={{
           paddingTop: insets.top,
-          paddingHorizontal: 16,
+          paddingHorizontal: 10,
+          paddingBottom: 4,
+          backgroundColor: colors.surface,
           flexDirection: "row",
           alignItems: "center",
           gap: 12,
@@ -322,7 +397,7 @@ function Editor({ profile }: { profile: Profile }) {
         {closeButton}
         <Text
           accessibilityRole="header"
-          style={{ flex: 1, color: colors.textPrimary, fontSize: 21, fontWeight: "700" }}
+          style={{ flex: 1, color: colors.textPrimary, textAlign: "center", fontSize: 18, fontWeight: "700" }}
         >
           Edit profile
         </Text>
@@ -334,11 +409,11 @@ function Editor({ profile }: { profile: Profile }) {
         ref={scroll}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
-        contentContainerStyle={{ padding: 16, gap: 24, paddingBottom: 32 }}
+        contentContainerStyle={{ padding: 16, paddingTop: 12, width: "100%", maxWidth: 640, alignSelf: "center", paddingBottom: 24 }}
       >
         <Animated.View
           style={{
-            gap: 24,
+            gap: 20,
             opacity: entrance,
             transform: [
               {
@@ -350,15 +425,14 @@ function Editor({ profile }: { profile: Profile }) {
             ],
           }}
         >
-          <View style={{ gap: 12 }}>
-            {heading("Your avatar")}
+          <View style={{ gap: 8 }} accessibilityLabel="Your avatar">
             {draft.avatar_style === "illustrated" ? (
               <AvatarStudio seed={draft.avatar_seed} original={baseline.avatar_seed} disabled={locked}
                 onChange={(seed) => update("avatar_seed", seed)} />
             ) : (
-              <View style={{ alignItems: "center", paddingVertical: 8 }}>
-                <ProfileAvatar profile={photoPreview} size={112} />
-              </View>
+              <PortraitStage>
+                <ProfileAvatar profile={photoPreview} size={90} />
+              </PortraitStage>
             )}
             {!demo && supabase && profile.avatar_updated_at && (
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
@@ -390,8 +464,7 @@ function Editor({ profile }: { profile: Profile }) {
               />
             )}
           </View>
-          <View style={{ gap: 16 }}>
-            {heading("Basics")}
+          <View style={{ gap: 12 }}>
             <Field
               label="Name"
               value={draft.name}
@@ -402,6 +475,8 @@ function Editor({ profile }: { profile: Profile }) {
             />
             <Field
               label="Bio"
+              placeholder="What would you love to do together?"
+              style={{ minHeight: 82 }}
               value={draft.bio}
               onChangeText={(value) => update("bio", value)}
               maxLength={500}
@@ -424,10 +499,7 @@ function Editor({ profile }: { profile: Profile }) {
             />
           </View>
           <View style={{ gap: 12 }}>
-            {heading(
-              "Interests & Identity",
-              "Optional details you choose to share on your profile.",
-            )}
+            {heading("Identity badges")}
             <Button
               title={
                 identityOpen
@@ -444,7 +516,7 @@ function Editor({ profile }: { profile: Profile }) {
                 onChange={(value) => update("identity_tags", value)}
                 disabled={locked}
               />
-            ) : (
+            ) : draft.identity_tags.length > 0 && (
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
                 {draft.identity_tags.map((value) => (
                   <Chip
@@ -470,13 +542,10 @@ function Editor({ profile }: { profile: Profile }) {
             }
             style={{ gap: 12 }}
           >
-            {heading(
-              "Interests",
-              "Search the catalog or add something of your own.",
-            )}
+            {heading("Interests")}
             <EditorInterests
               values={draft.interests}
-              onChange={(value) => update("interests", value)}
+              onChange={updateInterests}
               disabled={locked}
             />
           </View>
@@ -506,8 +575,8 @@ function Editor({ profile }: { profile: Profile }) {
             />
           </View>
           ) : null}
-          <View style={{ gap: 16 }}>
-            {heading("More about you", "These details are optional.")}
+          <View style={{ gap: 12 }}>
+            {heading("More about you")}
             <Field
               label="Personality"
               value={draft.personality}
@@ -523,44 +592,11 @@ function Editor({ profile }: { profile: Profile }) {
               multiline
               editable={!locked}
             />
-            {heading("Featured Beacon")}
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-              <Chip
-                label="Automatic"
-                selected={!draft.hide_featured && !draft.featured_activity_id}
-                disabled={locked}
-                onPress={() => {
-                  update("hide_featured", false);
-                  update("featured_activity_id", null);
-                }}
-              />
-              <Chip
-                label="Hidden"
-                selected={draft.hide_featured}
-                disabled={locked}
-                onPress={() => {
-                  update("hide_featured", true);
-                  update("featured_activity_id", null);
-                }}
-              />
-              {data.activities
-                .filter((activity) => activity.owner_id === userId)
-                .map((activity) => (
-                  <Chip
-                    key={activity.id}
-                    label={activity.title}
-                    selected={
-                      !draft.hide_featured &&
-                      draft.featured_activity_id === activity.id
-                    }
-                    disabled={locked}
-                    onPress={() => {
-                      update("hide_featured", false);
-                      update("featured_activity_id", activity.id);
-                    }}
-                  />
-                ))}
-            </View>
+            <FeaturedBeaconPicker draft={draft} disabled={locked}
+              choose={(id, hidden) => {
+                if (!actionLock.current && !surveyOpen)
+                  setDraft(current => ({ ...current, hide_featured: hidden, featured_activity_id: id }));
+              }} />
             <Button
               title={
                 profile.onboarding_survey_status === "completed"
@@ -578,8 +614,9 @@ function Editor({ profile }: { profile: Profile }) {
         testID="profile-editor-save-bar"
         style={{
           borderRadius: 0,
-          padding: 16,
-          paddingBottom: Math.max(16, insets.bottom),
+          paddingHorizontal: 16,
+          paddingTop: 8,
+          paddingBottom: Math.max(10, insets.bottom),
           gap: 8,
         }}
       >
@@ -670,7 +707,8 @@ function Editor({ profile }: { profile: Profile }) {
               accessibilityRole="header"
               style={{
                 color: colors.textPrimary,
-                fontSize: 24,
+                fontSize: 18,
+                flex: 1,
                 fontWeight: "700",
               }}
             >

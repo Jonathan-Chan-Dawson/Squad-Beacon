@@ -1,7 +1,7 @@
 import { RowChevron } from "@/src/shared/RowChevron";
 import React, { useState } from "react";
 import { router } from "expo-router";
-import { Layers3, UsersRound } from "lucide-react-native";
+import { UsersRound } from "lucide-react-native";
 import { Text, View } from "react-native";
 import { canReadBeaconActivity } from "@/src/features/beacons/beaconModules";
 import {
@@ -178,37 +178,13 @@ export function SpaceProfilePreview({
           />
         ) : (
           <View style={{ gap: 14 }}>
-            <CommunityCover type="space" compact />
-            <View
-              style={{ flexDirection: "row", alignItems: "center", gap: 11 }}
-            >
-              <View
-                style={{
-                  width: 46,
-                  height: 46,
-                  borderRadius: 15,
-                  backgroundColor: colors.lime,
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <Layers3 size={22} color={colors.green} />
-              </View>
-              <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-                <Text style={styles.h2}>{space.name}</Text>
-                <Text style={styles.muted}>
-                  {members.length} {members.length === 1 ? "member" : "members"}
-                  {space.space_type
-                    ? ` · ${space.space_type.replaceAll("_", " ").replace(/\b\w/g, (char) => char.toUpperCase())}`
-                    : ""}
-                </Text>
-                {role ? (
-                  <Text style={[styles.label, { color: colors.green }]}>
-                    {communityRoleLabel(role)}
-                  </Text>
-                ) : null}
-              </View>
-            </View>
+            <CommunityCover type="space" compact name={space.name}>
+              <Text style={styles.muted}>
+                {members.length} {members.length === 1 ? "member" : "members"}
+                {space.space_type ? ` · ${space.space_type.replaceAll("_", " ")}` : ""}
+                {role ? ` · ${communityRoleLabel(role)}` : ""}
+              </Text>
+            </CommunityCover>
             <CommunityBreadcrumb
               items={[
                 ...parents.slice(0, 1).map((organization) => ({

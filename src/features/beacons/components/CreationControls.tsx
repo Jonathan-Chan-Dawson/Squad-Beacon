@@ -1,6 +1,6 @@
 import { ThemedSwitch } from "@/src/shared/ThemedSwitch";
 import React from "react";
-import { Pressable, Text, View } from "react-native";
+import { Platform, Pressable, Text, TextInput, View, type TextInputProps } from "react-native";
 import {
   ChevronRight, Images, ListChecks, MessageCircle, MessagesSquare,
   Music2, NotebookPen, Smile, Timer, Trophy, type LucideIcon,
@@ -25,14 +25,52 @@ const toolIcons = {
   enable_music: Music2,
 } satisfies Record<CreationModuleField, LucideIcon>;
 
+/** A single writing surface for the main question or title. */
+export function CreationTitle({
+  label, inputRef, leading, ...input
+}: TextInputProps & {
+  label: string;
+  inputRef?: React.Ref<TextInput>;
+  leading?: React.ReactNode;
+}) {
+  const { colors } = useTheme();
+  const [focused, setFocused] = React.useState(false);
+  return (
+    <View style={{
+      backgroundColor: colors.surface, flexDirection: "row", gap: 10, alignItems: "center",
+      paddingHorizontal: 13, paddingTop: 10, paddingBottom: 4, borderRadius: 18,
+      borderWidth: 1, borderColor: focused ? colors.accent : "transparent",
+    }}>
+      {leading}
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={{ color: focused ? colors.accent : colors.muted, fontSize: 13, lineHeight: 17, fontWeight: "600" }}>
+          {label}
+        </Text>
+        <TextInput
+          ref={inputRef}
+          accessibilityLabel={label}
+          placeholderTextColor={colors.muted}
+          {...input}
+          onFocus={(event) => { setFocused(true); input.onFocus?.(event); }}
+          onBlur={(event) => { setFocused(false); input.onBlur?.(event); }}
+          style={{
+            color: colors.ink, fontSize: 18, fontWeight: "600", letterSpacing: -0.35,
+            minHeight: 44, padding: 0, paddingBottom: 4,
+            // The enclosing label and border already show the focus state.
+            ...(Platform.OS === "web" && { outlineStyle: "solid", outlineWidth: 0 }),
+          }}
+        />
+      </View>
+    </View>
+  );
+}
+
 export function CreationRowGroup({ children }: { children: React.ReactNode }) {
   const { semanticColors, tokens } = useTheme();
   return (
     <View style={{
       backgroundColor: semanticColors.surface,
-      borderColor: semanticColors.border,
-      borderWidth: 1,
-      borderRadius: tokens.radius.md,
+      borderRadius: 17,
       padding: tokens.space.xxs,
     }}>
       {children}
@@ -44,13 +82,14 @@ export function CreationRowIcon({ icon: Icon }: { icon: LucideIcon }) {
   const { semanticColors } = useTheme();
   return (
     <View accessible={false} style={{
-      width: 26,
+      width: 30,
       height: 30,
+      borderRadius: 10,
+      backgroundColor: semanticColors.surfaceSelected,
       alignItems: "center",
       justifyContent: "center",
-
     }}>
-      <Icon size={20} strokeWidth={1.8} color={semanticColors.accent} />
+      <Icon size={17} strokeWidth={1.8} color={semanticColors.accent} />
     </View>
   );
 }
@@ -78,9 +117,9 @@ export function CreationRow({
       {...{ "aria-haspopup": "dialog" as const }}
       onPress={onPress}
       style={({ pressed }) => ({
-        minHeight: 58,
-        paddingVertical: 10,
-        paddingHorizontal: 12,
+        minHeight: detail ? 56 : 48,
+        paddingVertical: 7,
+        paddingHorizontal: 9,
         borderRadius: 10,
         backgroundColor: pressed ? colors.surfaceSelected : undefined,
         flexDirection: "row",
@@ -98,7 +137,7 @@ export function CreationRow({
         ) : null}
       </View>
       {actionLabel ? <Text style={[styles.muted, { fontSize: 12 }]}>{actionLabel}</Text> : null}
-      <ChevronRight size={19} color={colors.green} aria-hidden />
+      <ChevronRight size={17} color={colors.muted} aria-hidden />
     </Pressable>
   );
 }
@@ -120,7 +159,7 @@ export function CreationSwitch({
   return (
     <View
       style={{
-        minHeight: 56,
+        minHeight: 50,
         flexDirection: "row",
         alignItems: "center",
         gap: 12,
@@ -182,17 +221,15 @@ export function CreationModuleControls({
         />
       </View>}
       {(["Social", "Collaboration", "Media"] as const).map((family) => (
-        <View key={family} style={{ gap: 4 }}>
-          <Text style={styles.label}>{family}</Text>
+        <View key={family} style={{ gap: 4, paddingHorizontal: 4 }}>
+          <Text accessibilityRole="header" style={[styles.label, { fontSize: 14, color: colors.accent }]}>{family}</Text>
           {creationModules
             .filter((row) => row.family === family && !(template && row.field === "enable_reactions"))
             .map((row) => (
               <View
                 key={row.field}
                 style={{
-                  borderBottomWidth: 1,
-                  borderColor: colors.line,
-                  paddingBottom: 6,
+                  paddingVertical: 4,
                 }}
               >
                 <CreationSwitch

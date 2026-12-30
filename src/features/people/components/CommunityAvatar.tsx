@@ -39,7 +39,10 @@ export function CommunityAvatar({
   iconKey?: SquadIconKey;
   size?: number;
 }) {
-  const { colors } = useTheme();
+  const { colors, tokens } = useTheme();
+  const tone = type === "organization" ? tokens.categories.Social
+    : type === "space" ? tokens.categories.Study
+    : undefined;
   const key = squadIconKey(iconKey);
   const Icon =
     type === "squad"
@@ -67,14 +70,14 @@ export function CommunityAvatar({
         height: size,
         flexShrink: 0,
         borderRadius: Math.round(size * 0.3),
-        backgroundColor: colors.lime,
+        backgroundColor: tone?.tint ?? colors.lime,
         alignItems: "center",
         justifyContent: "center",
       }}
     >
       <Icon
         size={Math.round(size * 0.52)}
-        color={colors.green}
+        color={tone?.color ?? colors.green}
         aria-hidden
       />
     </View>

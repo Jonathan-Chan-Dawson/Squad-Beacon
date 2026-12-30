@@ -151,15 +151,20 @@ export function PlanningDateField({
   const [custom, setCustom] = useState(false);
   const [pending, setPending] = useState("");
   const [valid, setValid] = useState(true);
-  const zoneLabel = planningZoneLabel(timezone, now);
+  // Presets resolve local wall times. Avoid that work while typing into a closed form.
+  const zoneLabel = open ? planningZoneLabel(timezone, now) : "";
+  const summary = React.useMemo(
+    () => value ? planningTimeSummary(value, planningTimezone(timezone), now) : "Flexible",
+    [now, timezone, value],
+  );
   const allowed = (instant: string) =>
     Date.parse(instant) > min &&
     (max === undefined || Date.parse(instant) < max);
-  const daysToSaturday =
+  const daysToSaturday = !open || !allowFlexible ? 0 :
     (13 -
       new Date(`${localDate(new Date(now), timezone)}T12:00:00Z`).getUTCDay()) %
     7;
-  const presets = [
+  const presets = !open ? [] : [
     { label: "Tonight", value: planningTimeOnDay(now, 0, allowFlexible ? "18:00" : "23:59", timezone) },
     { label: "Tomorrow", value: planningTimeOnDay(now, 1, "18:00", timezone) },
     ...(allowFlexible && daysToSaturday >= 2
@@ -187,11 +192,7 @@ export function PlanningDateField({
     <>
       <PlanningCreationRow
         label={label}
-        summary={
-          value
-            ? planningTimeSummary(value, planningTimezone(timezone), now)
-            : "Flexible"
-        }
+        summary={summary}
         icon={
           <CreationRowIcon icon={allowFlexible ? CalendarDays : Clock3} />
         }
@@ -226,10 +227,11 @@ export function PlanningDateField({
                     onPress={() => apply(preset.value)}
                     style={({ pressed }) => ({
                       flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8,
-                      minHeight: 48, paddingVertical: 6, borderBottomColor: colors.border, borderBottomWidth: 1,
+                      minHeight: 48, paddingVertical: 6, paddingHorizontal: 10, borderRadius: 12,
+                      backgroundColor: selected || pressed ? colors.surfaceSelected : undefined,
                       opacity: pressed ? 0.6 : 1,
                     })}>
-                    <Text style={{ ...tokens.type.body, color: colors.textPrimary, flexGrow: 1 }}>{preset.label}</Text>
+                    <Text style={{ ...tokens.type.body, color: selected ? colors.accent : colors.textPrimary, fontWeight: selected ? "700" : "500", flexGrow: 1 }}>{preset.label}</Text>
                     {!!preset.value && <Text style={{ ...tokens.type.secondary, color: colors.textSecondary }}>
                       {new Date(preset.value).toLocaleTimeString([], {timeZone: timezone, hour: "numeric", minute: "2-digit"})}
                     </Text>}
@@ -239,7 +241,7 @@ export function PlanningDateField({
               })}
               <Pressable accessibilityRole="button" accessibilityState={{ expanded: custom }} aria-expanded={custom}
                 accessibilityLabel="Custom date & time" onPress={() => setCustom(!custom)}
-                style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 48 }}>
+                style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 10, minHeight: 48 }}>
                 <CalendarClock size={17} color={colors.accent} />
                 <Text style={{ ...tokens.type.secondary, flex: 1, color: colors.accent, fontWeight: "600" }}>Custom date & time</Text>
                 <ChevronRight size={16} color={colors.accent} style={{transform: [{ rotate: custom ? "90deg" : "0deg" }]}} />

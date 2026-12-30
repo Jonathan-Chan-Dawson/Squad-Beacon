@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from "react";
-import { Text, View } from "react-native";
+import React, { memo, useMemo, useState } from "react";
+import { ScrollView, Text, View } from "react-native";
 import { Button, Field } from "@/src/shared/ui";
 import { Chip, useDesignTheme } from "@/src/shared/design-system";
 import {
@@ -8,7 +8,14 @@ import {
 } from "@/src/shared/interestCatalog";
 import type { AspirationGoal } from "@/src/shared/types";
 
-export function EditorInterests({
+import { Search, X } from "lucide-react-native";
+
+const interestIndex = INTEREST_CATALOG.map(group => ({
+  category: group.name,
+  items: group.subcategories.flatMap(sub => sub.interests),
+}));
+
+export const EditorInterests = memo(function EditorInterests({
   values,
   onChange,
   disabled,
@@ -21,25 +28,14 @@ export function EditorInterests({
   const [category, setCategory] = useState(INTEREST_CATALOG[0].name);
   const [custom, setCustom] = useState("");
   const { colors } = useDesignTheme();
-  const choices = useMemo(
-    () =>
-      [
-        ...new Set(
-          INTEREST_CATALOG.filter(
-            (group) => query.trim() || group.name === category,
-          ).flatMap((group) =>
-            group.subcategories.flatMap((sub) => sub.interests),
-          ),
-        ),
-      ].filter(
-        (interest) =>
-          !query.trim() ||
-          interest
-            .toLocaleLowerCase()
-            .includes(query.trim().toLocaleLowerCase()),
-      ),
-    [category, query],
-  );
+  const [limit, setLimit] = useState(8);
+  const [customOpen, setCustomOpen] = useState(false);
+  const [showSelected, setShowSelected] = useState(false);
+  const needle = query.trim().toLocaleLowerCase();
+  const choices = useMemo(() => {
+    const items = interestIndex.flatMap(group => needle || group.category === category ? group.items : []);
+    return [...new Set(items)].filter(interest => !needle || interest.toLocaleLowerCase().includes(needle));
+  }, [category, needle]);
   const toggle = (value: string) =>
     onChange(
       values.includes(value)
@@ -51,46 +47,48 @@ export function EditorInterests({
       <Field
         label="Search interests"
         value={query}
-        onChangeText={setQuery}
+        onChangeText={value => { setQuery(value); setLimit(8); }}
+        placeholder="Hiking, pottery, live music…"
+        leadingAdornment={<Search size={16} color={colors.textSecondary} />}
         editable={!disabled}
       />
-      {values.length > 0 && (
-        <View style={{ gap: 8 }}>
-          <Text style={{ color: colors.textSecondary, fontSize: 16 }}>
-            Your interests
+      {values.length > 0 && !needle && (
+        <View style={{ gap: 4 }}>
+          <Text style={{ color: colors.textSecondary, fontSize: 13, fontWeight: "600" }}>
+            {values.length} selected
           </Text>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-            {values.map((value) => (
-              <Chip
-                key={value}
-                label={value}
-                selected
-                disabled={disabled}
-                accessibilityLabel={`Remove ${value} interest`}
-                onPress={() => toggle(value)}
-              />
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 5 }}>
+            {(showSelected ? values : values.slice(0, 5)).map(value => (
+              <Chip key={value} label={value} selected disabled={disabled}
+                icon={<X size={13} color={colors.accent} />} style={{ maxWidth: "100%", borderBottomWidth: 0 }}
+                accessibilityLabel={`Remove ${value} interest`} onPress={() => toggle(value)} />
             ))}
+            {values.length > 5 && (
+              <Chip label={showSelected ? "Show fewer" : `+${values.length - 5} more`}
+                onPress={() => setShowSelected(!showSelected)} />
+            )}
           </View>
         </View>
       )}
-      {!query.trim() && (
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+      {!needle && (
+        <ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false}>
           {INTEREST_CATALOG.map((group) => (
             <Chip
               key={group.name}
               label={group.name}
               selected={category === group.name}
               disabled={disabled}
-              onPress={() => setCategory(group.name)}
+              onPress={() => { setCategory(group.name); setLimit(8); }}
             />
           ))}
-        </View>
+        </ScrollView>
       )}
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-        {choices.map((value) => (
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 4 }}>
+        {choices.slice(0, limit).map((value) => (
           <Chip
             key={value}
             label={value}
+            style={{ maxWidth: "100%", borderBottomWidth: 0, backgroundColor: values.includes(value) ? colors.surfaceSelected : colors.surface }}
             selected={values.includes(value)}
             accessibilityLabel={`${values.includes(value) ? "Remove" : "Choose"} ${value} interest`}
             disabled={disabled}
@@ -98,31 +96,32 @@ export function EditorInterests({
           />
         ))}
       </View>
-      {choices.length === 0 && (
-        <Text style={{ color: colors.textSecondary, fontSize: 16 }}>
-          No catalog matches. Add your own below.
-        </Text>
+      {choices.length > limit && (
+        <Button title="More interests" secondary compact onPress={() => setLimit(limit + 12)} />
       )}
-      <Field
-        label="Custom interest"
-        value={custom}
-        onChangeText={setCustom}
-        maxLength={80}
-        editable={!disabled}
-      />
-      <Button
-        title="Add interest"
-        secondary
-        disabled={disabled || !custom.trim()}
-        onPress={() => {
-          const value = custom.trim();
-          if (value && !values.includes(value)) onChange([...values, value]);
-          setCustom("");
-        }}
-      />
+      {!choices.length && <Text style={{ color: colors.textSecondary }}>No matches yet.</Text>}
+      <Button title={customOpen ? "Hide custom interest" : "Add your own interest"} secondary compact
+        disabled={disabled} onPress={() => {
+          if (!customOpen && !custom && needle) setCustom(query.trim().slice(0, 80));
+          setCustomOpen(!customOpen);
+        }} />
+      {customOpen && (
+        <>
+          <Field label="Custom interest" value={custom} onChangeText={setCustom} maxLength={80} editable={!disabled} />
+          <Button title="Add interest" disabled={disabled || !custom.trim()}
+            onPress={() => {
+              const value = custom.trim();
+              if (value && !values.includes(value)) onChange([...values, value]);
+              setCustom("");
+              setQuery("");
+              setCustomOpen(false);
+              setLimit(8);
+            }} />
+        </>
+      )}
     </View>
   );
-}
+});
 
 export function EditorIdentity({
   values,

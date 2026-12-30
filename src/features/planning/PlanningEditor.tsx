@@ -19,9 +19,9 @@ export function PlanningEditor({
     );
   if (!visible) return null;
   return (
-    <View style={{ gap: 12 }}>
+    <View style={{ gap: 10 }}>
       <ActionRow label="Back to decision" icon={<ArrowLeft size={17} color={colors.muted} />} onPress={onClose} />
-      <Text accessibilityRole="header" style={styles.h2}>{title}</Text>
+      <Text accessibilityRole="header" style={[styles.h2, { letterSpacing: -0.4 }]}>{title}</Text>
       {children}
     </View>
   );

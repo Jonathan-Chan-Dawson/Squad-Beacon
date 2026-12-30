@@ -38,7 +38,7 @@ const horizon: Record<Category, string> = {
   Other: "M40 37Q85 10 122 38T190 12V60Q161 89 121 60T40 37Z",
 };
 
-const accentCategories = {
+export const accentCategories = {
   ocean: "Study",
   lime: "Social",
   sunset: "Fitness",

@@ -1,4 +1,4 @@
-import { CommunityAvatar } from "../components/CommunityAvatar";
+import { CommunityCover } from "../components/CommunityCard";
 import React, { useId, useState } from "react";
 import { Text, View } from "react-native";
 import { router } from "expo-router";
@@ -168,18 +168,11 @@ export function SquadProfilePreview({
           />
         ) : (
           <View style={{ gap: 14 }}>
-            <View style={styles.row}>
-              <CommunityAvatar iconKey={squad.icon_key} size={52} />
-              <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-                <Text style={styles.h2} numberOfLines={1}>
-                  {squad.name}
-                </Text>
-                <Text style={styles.muted}>
-                  {members.length} {members.length === 1 ? "member" : "members"}{" "}
-                  · {squadSizeLabel(members.length)}
-                </Text>
-              </View>
-            </View>
+            <CommunityCover compact type="squad" name={squad.name} iconKey={squad.icon_key}>
+              <Text style={styles.muted}>
+                {members.length} {members.length === 1 ? "member" : "members"} · {squadSizeLabel(members.length)}
+              </Text>
+            </CommunityCover>
             <CommunityBreadcrumb
               items={[
                 ...(organization

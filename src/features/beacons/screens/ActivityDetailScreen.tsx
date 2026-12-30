@@ -1,3 +1,4 @@
+import { CreationTitle, CreationRowIcon } from "../components/CreationControls";
 import { RowChevron } from "@/src/shared/RowChevron";
 import {ParticipantSharing} from "../components/activity-detail/ParticipantSharing";
 import { BeaconHosting } from "../components/BeaconHosting";
@@ -2010,18 +2011,23 @@ export default function ActivityDetail() {
         visible={edit}
         onClose={() => { setEdit(false); setEditTiming(false); }}
       >
-        <Field label="Title" value={title} onChangeText={setTitle} />
+        <CreationTitle
+          label="Title"
+          value={title}
+          onChangeText={setTitle}
+          leading={<BeaconIcon category={activity.category} mapIcon={activity.map_icon} size={40} />}
+        />
         <Pressable accessibilityRole="button" accessibilityLabel="Change date & time"
           accessibilityHint={creationScheduleSummary(Date.parse(starts), ends, planningTimezone(activity.timezone))}
           onPress={() => setEditTiming(true)}
           style={({pressed}) => ({
             minHeight: 60, flexDirection: "row", alignItems: "center", gap: 12,
-            paddingVertical: 8, opacity: pressed ? 0.65 : 1,
+            padding: 12, borderRadius: 16, backgroundColor: pressed ? colors.surfaceSelected : colors.surface,
           })}>
-          <CalendarClock size={20} color={colors.green} />
+          <CreationRowIcon icon={CalendarClock} />
           <View style={{ flex: 1, gap: 3 }}>
             <Text style={styles.label}>Date & time</Text>
-            <Text style={styles.body}>
+            <Text style={[styles.body, { fontWeight: "600", fontVariant: ["tabular-nums"] }]}>
               {creationScheduleSummary(Date.parse(starts), ends, planningTimezone(activity.timezone))}
             </Text>
           </View>

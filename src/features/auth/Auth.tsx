@@ -1,3 +1,4 @@
+import { IdentityCard } from "../onboarding/IdentityCard";
 import { Postcard } from "@/src/shared/Postcard";
 import { router } from "expo-router";
 import { BeaconMark } from "@/src/shared/BeaconMark";
@@ -22,6 +23,8 @@ import {
   EyeOff,
   ArrowRight,
   Mail,
+  MailCheck,
+  UserRound,
   ShieldCheck,
 } from "lucide-react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -132,7 +135,7 @@ export function Auth({
     ? "Check your email"
     : resetting
       ? "Reset your password"
-      : mode;
+      : registering ? "Join your friends" : "Welcome back";
 
   return (
     <ChatKeyboardFrame>
@@ -149,7 +152,7 @@ export function Auth({
                 { backgroundColor: "#192247" },
               ]}
             >
-              <Postcard scene="twilight" />
+              <Postcard scene={needsConfirmation ? "park" : registering ? "sunset" : "twilight"} />
               <View pointerEvents="none" style={{ position: "absolute", inset: 0, backgroundColor: "#0B133F52" }} />
               <View
                 style={[
@@ -163,8 +166,8 @@ export function Auth({
                     accessibilityRole="header"
                     style={{
                       color: "white",
-                      fontWeight: "800",
-                      letterSpacing: -0.6,
+                      fontWeight: "700",
+                      letterSpacing: -0.45,
                       fontSize: wide ? 36 : 23,
                       lineHeight: wide ? 42 : 28,
                     }}
@@ -177,7 +180,7 @@ export function Auth({
                     reducedMotion ? undefined : FadeInDown.duration(440)
                   }
                 >
-                  <BeaconMark size={wide ? 106 : 44} />
+                  {needsConfirmation ? <MailCheck size={wide ? 72 : 34} color="#ACF6DF" /> : <BeaconMark size={wide ? 90 : 42} />}
                 </Animated.View>
               </View>
               {wide && (
@@ -203,9 +206,10 @@ export function Auth({
                         <Text style={styles.body}>
                           {resetting
                             ? "If an account uses this email, you’ll receive a password reset link."
-                            : "Open the link in your email to finish creating your account."}
+                            : "Open the confirmation link we sent to"}
                         </Text>
                         <Text selectable style={[styles.body, { fontWeight: "700" }]}>{email}</Text>
+                        {!resetting && <Txt muted>Then choose the name your friends will see.</Txt>}
                       </View>
                       <Button
                         title={resetting ? "Back to sign in" : "Sign in after confirming"}
@@ -244,6 +248,7 @@ export function Auth({
                           editable={!busy}
                           autoCapitalize="none"
                           autoCorrect={false}
+                          leadingAdornment={<Mail size={17} color={semanticColors.textSecondary} />}
                           keyboardType="email-address"
                           returnKeyType={resetting ? "done" : "next"}
                           onSubmitEditing={() => passwordInput.current?.focus()}
@@ -287,11 +292,15 @@ export function Auth({
                                 </IconButton>
                               </View>
                             </View>
-                            {registering && <Txt muted>Use at least 10 characters.</Txt>}
+                            {registering && (
+                              <Text style={[styles.muted, { fontSize: 13, color: password.length >= 10 ? semanticColors.success : semanticColors.textSecondary }]}>
+                                {password.length >= 10 ? "✓ At least 10 characters" : "Use at least 10 characters."}
+                              </Text>
+                            )}
                           </View>
                         )}
                       </View>
-                      {registering && <Text style={styles.muted}>For ages 16+. Location sharing is optional.</Text>}
+
                       <Action
                         key={mode}
                         icon={
@@ -311,6 +320,12 @@ export function Auth({
                         disabled={busy}
                         run={submit}
                       />
+                      {registering && (
+                        <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
+                          <ShieldCheck size={16} color={semanticColors.success} />
+                          <Text style={[styles.muted, { flex: 1, fontSize: 13 }]}>For ages 16+. Location sharing is optional.</Text>
+                        </View>
+                      )}
                     </>
                   )}
                   {!needsConfirmation && !registering && (
@@ -446,7 +461,7 @@ const entryStyles = StyleSheet.create({
     borderRadius: 22,
     padding: 18,
     justifyContent: "flex-end",
-    minHeight: 134,
+    minHeight: 126,
     gap: 12,
   },
   wideIntro: { flex: 1, justifyContent: "center", padding: 36, gap: 20 },
@@ -460,7 +475,7 @@ const entryStyles = StyleSheet.create({
   main: { minWidth: 0, gap: 6 },
   form: { paddingVertical: 6, gap: 8 },
   wideForm: { padding: 24, gap: 18 },
-  modeText: { fontWeight: "700", textAlign: "center" },
+  modeText: { fontWeight: "600", textAlign: "center" },
   pressed: { opacity: 0.72 },
   heading: { gap: 5 },
   fields: { gap: 12 },
@@ -514,6 +529,7 @@ export function Onboard() {
       if (active.current) setBusy(false);
     }
   }
+  const initials = name.trim().split(/\s+/).slice(0, 2).map(word => Array.from(word)[0]).join("").toUpperCase();
   return (
     <ChatKeyboardFrame>
       <Screen
@@ -523,12 +539,18 @@ export function Onboard() {
         compactHeader
         create={false}
       >
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-          <BeaconMark size={40} />
-          <Text accessibilityRole="header" style={[styles.h2, { flex: 1 }]}>
-            What should friends call you?
-          </Text>
-        </View>
+        <IdentityCard>
+          <View style={{ width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center", backgroundColor: "#BBF6E0" }}>
+            {initials ? <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: "#173348", fontSize: 19, fontWeight: "700" }}>{initials}</Text>
+              : <UserRound size={24} color="#173348" />}
+          </View>
+          <View style={{ flex: 1, gap: 3 }}>
+            <Text accessibilityRole="header" numberOfLines={2} style={{ color: "white", fontSize: 19, fontWeight: "700", lineHeight: 23 }}>
+              {name.trim() || "What should friends call you?"}
+            </Text>
+            {!!username && <Text numberOfLines={1} style={{ color: "#ADF5E3", fontWeight: "600" }}>@{username}</Text>}
+          </View>
+        </IdentityCard>
         <View style={{ gap: 12 }}>
           <Field
             label="Your name"
@@ -574,6 +596,7 @@ export function Onboard() {
             </Text>
           </View>
           <Action
+            icon={<ArrowRight size={17} />}
             title={busy ? "Creating profile…" : "Enter Squad Beacon"}
             disabled={busy}
             run={submit}

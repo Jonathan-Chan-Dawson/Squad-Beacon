@@ -1,7 +1,8 @@
 import { performDirectoryAction } from "@/src/features/social/directoryActions";
 import React, { useEffect, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { Building2, Layers3, UsersRound } from "lucide-react-native";
+import { CommunityAvatar } from "./components/CommunityAvatar";
+import { CommunityCover } from "./components/CommunityCard";
 import { useBeacon } from "@/src/shared/store";
 import type {
   SocialDirectorySummary,
@@ -50,7 +51,7 @@ export function SocialDirectoryResults({
   onOpenOrganization: (id: string) => void;
 }) {
   const { data, userId, act, searchDirectory } = useBeacon();
-  const { styles, colors } = useTheme();
+  const { styles } = useTheme();
   const [revision, setRevision] = useState(0);
   const [loadingMoreFor, setLoadingMoreFor] = useState<string | null>(null);
   const [loadMoreErrorFor, setLoadMoreErrorFor] = useState<string | null>(null);
@@ -265,12 +266,7 @@ export function SocialDirectoryResults({
         />
       ) : (
         groups.map(({ type, rows: groupRows }) => {
-          const Icon =
-            type === "organization"
-              ? Building2
-              : type === "space"
-                ? Layers3
-                : UsersRound;
+
           return (
             <View key={type} style={{ gap: 7 }}>
               <Text style={styles.label}>
@@ -312,7 +308,7 @@ export function SocialDirectoryResults({
                 return (
                   <View
                     key={`${row.entity_type}:${row.entity_id}`}
-                    style={[styles.card, { padding: 10, gap: 6 }]}
+                    style={[styles.card, { padding: 12, gap: 8, borderWidth: 0, borderRadius: 18 }]}
                   >
                     <View
                       style={{
@@ -321,18 +317,7 @@ export function SocialDirectoryResults({
                         gap: 9,
                       }}
                     >
-                      <View
-                        style={{
-                          width: 36,
-                          height: 36,
-                          borderRadius: 12,
-                          backgroundColor: colors.lime,
-                          alignItems: "center",
-                          justifyContent: "center",
-                        }}
-                      >
-                        <Icon size={19} color={colors.green} />
-                      </View>
+                      <CommunityAvatar type={row.entity_type} size={38} />
                       <Pressable
                         accessibilityRole="button"
                         accessibilityLabel={`Preview ${entitySingular[type]} ${row.name}`}
@@ -346,12 +331,12 @@ export function SocialDirectoryResults({
                         }}
                       >
                         <Text
-                          numberOfLines={1}
+                          numberOfLines={2}
                           style={[styles.body, { fontWeight: "700" }]}
                         >
                           {row.name}
                         </Text>
-                        <Text numberOfLines={1} style={styles.muted}>
+                        <Text numberOfLines={2} style={styles.muted}>
                           {subtitle}
                         </Text>
                       </Pressable>
@@ -364,6 +349,7 @@ export function SocialDirectoryResults({
                     <View
                       style={{
                         flexDirection: "row",
+                        flexWrap: "wrap",
                         alignItems: "center",
                         justifyContent: "space-between",
                         gap: 8,
@@ -435,17 +421,15 @@ export function SocialDirectoryResults({
         {() =>
           selected ? (
             <View style={{ gap: 12 }}>
-              <Text style={styles.h2}>{selected.name}</Text>
-              <Text style={styles.label}>
-                {entitySingular[selected.entity_type].toUpperCase()}
-              </Text>
-              <Text style={styles.body}>
-                {selected.member_count.toLocaleString()}{" "}
-                {selected.member_count === 1 ? "member" : "members"}
-                {selected.child_count > 0
-                  ? ` · ${selected.child_count} ${selected.entity_type === "space" ? "Squads" : "communities"}`
-                  : ""}
-              </Text>
+              <CommunityCover type={selected.entity_type} name={selected.name} compact>
+                <Text style={styles.muted}>
+                  {entitySingular[selected.entity_type]} · {selected.member_count.toLocaleString()}{" "}
+                  {selected.member_count === 1 ? "member" : "members"}
+                  {selected.child_count > 0
+                    ? ` · ${selected.child_count} ${selected.entity_type === "space" ? "Squads" : "communities"}`
+                    : ""}
+                </Text>
+              </CommunityCover>
               {!!selected.parent_name && (
                 <Text style={styles.muted}>In {selected.parent_name}</Text>
               )}

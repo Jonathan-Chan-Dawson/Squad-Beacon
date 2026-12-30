@@ -9,6 +9,8 @@ import { CommunityPublicBeacons } from "@/src/features/discovery/CommunityPublic
 import { CommunityPublicProfile } from "@/src/features/discovery/CommunityPublicProfile";
 import { communityProfileMode } from "@/src/features/discovery/communityPublicProfileAccess";
 import {
+  CommunityAction,
+  CommunityMembersLink,
   ProfileActions,
   CommunitySettingsRow,
   ProfileLink,
@@ -54,8 +56,8 @@ import {
 } from "expo-router/react-navigation";
 import { HomeAction } from "@/src/features/beacons/components/HomeAction";
 import { CommunityCover } from "../people/components/CommunityCard";
-import { Layers, MessageCircle, RadioTower, Users, Settings2 } from "lucide-react-native";
-import { useRef, useState } from "react";
+import { Layers, MessageCircle, RadioTower, Settings2 } from "lucide-react-native";
+import { useMemo, useRef, useState } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -129,6 +131,7 @@ export default function OrganizationScreen() {
     section?: string;
   }>();
   const { data, userId, act } = useBeacon();
+  const profilesById = useMemo(() => new Map(data.profiles.map(profile => [profile.id, profile])), [data.profiles]);
   const topicSelection = useCommunityTopicSelection(id);
   const {
     summary: safeSummary,
@@ -304,11 +307,12 @@ export default function OrganizationScreen() {
             thread.audience_id === organization?.id,
         )
       : [];
+
   const visibleMemberRows = members
     .filter((member) => member.status === "active")
     .filter((member) => {
       if (!memberSearch.trim()) return true;
-      const profile = data.profiles.find((item) => item.id === member.user_id);
+      const profile = profilesById.get(member.user_id);
       return !!(
         profile &&
         userId &&
@@ -518,7 +522,7 @@ export default function OrganizationScreen() {
       router.push({ pathname: "/person/[id]", params: { id: personId } });
   }
   const memberName = (personId: string) => {
-    const profile = data.profiles.find((item) => item.id === personId);
+    const profile = profilesById.get(personId);
     return profile && userId && canViewProfile(data, profile, userId)
       ? profile.name
       : "Member";
@@ -551,7 +555,7 @@ export default function OrganizationScreen() {
 
   const peopleRows = (rows: typeof activeMembers) =>
     rows.map((member) => {
-      const profile = data.profiles.find((item) => item.id === member.user_id);
+      const profile = profilesById.get(member.user_id);
       const profileVisible = !!(
         profile &&
         userId &&
@@ -578,12 +582,9 @@ export default function OrganizationScreen() {
           }}
           style={({ pressed }) => [
             {
-              padding: 12,
-              marginBottom: 6,
-              borderRadius: 14,
-              backgroundColor: c.surfaceRaised,
+              paddingVertical: 8,
               minHeight: 64,
-              borderWidth: 1,
+              borderBottomWidth: 1,
               borderBottomColor: colors.line,
               flexDirection: "row",
               alignItems: "center",
@@ -597,7 +598,7 @@ export default function OrganizationScreen() {
             size={44}
           />
           <View style={{ flex: 1, gap: 3 }}>
-            <Text style={styles.body}>{memberName(member.user_id)}</Text>
+            <Text numberOfLines={2} style={[styles.body, { fontWeight: "600" }]}>{memberName(member.user_id)}</Text>
             <Text style={styles.muted}>
               {member.user_id === organization.owner_id ? "Owner" : member.role}
             </Text>
@@ -611,7 +612,7 @@ export default function OrganizationScreen() {
       );
     });
 
-  const inviteCandidates = data.profiles.filter(
+  const inviteCandidates = sheet !== "invite" || !inviteRoles.length ? [] : data.profiles.filter(
     (profile) =>
       profile.id !== userId &&
       profile.id !== organization.owner_id &&
@@ -932,50 +933,34 @@ export default function OrganizationScreen() {
     <>
       {tab === "overview" && (
         <View style={{ gap: 12 }}>
-          <View style={{ gap: 9 }}>
-            <CommunityCover type="organization" name={organization.name}>
+          <View style={{ gap: 12 }}>
+            <CommunityCover type="organization" name={organization.name}
+              tint={rewardTint(data.equipped_looks?.[organization.id]?.community)}>
               <Txt muted>
                 {profileSummary.member_count.toLocaleString()} {profileSummary.member_count === 1 ? "member" : "members"}
-                {role ? ` · Joined · ${role === "coowner" ? "Co-owner" : role[0].toUpperCase() + role.slice(1)}` : ""}
+                {role ? ` · ${role === "coowner" ? "Co-owner" : role[0].toUpperCase() + role.slice(1)}` : ""}
               </Txt>
             </CommunityCover>
             {profileSummary.description.trim() ? (
-              <Text style={styles.muted}>
+              <Text style={styles.body}>
                 {profileSummary.description}
               </Text>
             ) : null}
             <ProfileActions>
-              <Button
-                compact
-                title="Browse Organizations"
-                icon={<Layers size={16} color={c.onAccent} />}
-                onPress={() => selectTab("squads")}
-              />
-              {role ? (
-                <Button
-                  compact
-                  secondary
-                  title="Chat"
-                  icon={<MessageCircle size={16} color={c.textPrimary} />}
-                  onPress={() => selectTab("chat")}
-                />
-              ) : null}
+              {role && <CommunityAction primary title="Chat" icon={MessageCircle} onPress={() => selectTab("chat")} />}
+              <CommunityAction primary={!role} title="Beacons & Pings" icon={RadioTower} onPress={() => selectTab("activity")} />
             </ProfileActions>
           </View>
+          <CommunityMembersLink
+            count={count}
+            profiles={!canReadMembers || !userId ? [] : directoryMembers.slice(0, 4).flatMap(member => {
+              const profile = profilesById.get(member.user_id);
+              return profile && canViewProfile(data, profile, userId) ? [profile] : [];
+            })}
+            onPress={() => selectTab("members")}
+          />
           {organizationActivities.length ? (
-            <ProfileSection
-              title="Upcoming Beacons"
-              action={
-                organizationActivities.length > 2 ? (
-                  <HomeAction
-                    header="link"
-                    title="See all"
-                    label="All Beacons"
-                    onPress={() => selectTab("activity")}
-                  />
-                ) : undefined
-              }
-            >
+            <ProfileSection title="Upcoming Beacons">
               {organizationActivities.slice(0, 2)
                 .map((activity) => (
                   <CommunityActivityRow
@@ -985,7 +970,9 @@ export default function OrganizationScreen() {
                 ))}
             </ProfileSection>
           ) : null}
-          <ProfileSection title="Organizations">
+          <ProfileSection title="Organizations" action={
+            <HomeAction header="link" title="See all" label="Browse Organizations" onPress={() => selectTab("squads")} />
+          }>
             <OrganizationRelatedPreview
               organizationId={organization.id}
               entityType="space"
@@ -1014,17 +1001,7 @@ export default function OrganizationScreen() {
             />
           ) : null}
           <CommunityInCommon type="organization" id={organization.id} />
-          {organizationActivities.length <= 2 && <ProfileLink
-            title="Beacons & Pings"
-            icon={<RadioTower size={18} color={c.accent} />}
-            onPress={() => selectTab("activity")}
-          />}
-          <ProfileLink
-            title="Members"
-            icon={<Users size={18} color={c.accent} />}
-            detail={`${count.toLocaleString()} members`}
-            onPress={() => selectTab("members")}
-          />
+
         </View>
       )}
       {tab === "overview" ? (
@@ -1058,7 +1035,6 @@ export default function OrganizationScreen() {
                     <Text style={styles.h2}>
                       {count.toLocaleString()} members
                     </Text>
-                    <Text style={styles.muted}>Active members</Text>
                   </View>
                   {inviteRoles.length > 0 && (
                     <Button compact title="+ Invite" onPress={openInvite} />
@@ -1374,7 +1350,7 @@ export default function OrganizationScreen() {
       {tab === "manage" &&
         (settingsSection === "details" ? (
           <View style={{ gap: 10 }}>
-            <Text style={styles.h2}>Network details</Text>
+            <CommunityCover compact type="organization" name={detailValues.name} />
             {canManage ? (
               <>
                 <Field
@@ -1387,6 +1363,7 @@ export default function OrganizationScreen() {
                 />
                 <Field
                   label="Description"
+                  placeholder="What brings your network together?"
                   value={detailValues.description}
                   maxLength={500}
                   multiline
@@ -1578,17 +1555,12 @@ export default function OrganizationScreen() {
           </View>
         ) : (
           <View style={{ gap: 10 }}>
-            <View style={styles.card}>
-              <Text style={styles.h2}>{organization.name}</Text>
-              <Txt muted>
-                {role
-                  ? `Your role: ${role === "coowner" ? "Co-owner" : role}`
-                  : "Public profile settings"}
-              </Txt>
-            </View>
-          <View style={{ backgroundColor: rewardTint(data.equipped_looks?.[organization.id]?.community), borderRadius: 12 }}>
-            {canManageCurrentNetworkSettings && <Button compact secondary title="Shop community looks" onPress={() => router.push(rewardsHref("organization", organization.id))} />}
-          </View>
+            <CommunityCover compact type="organization" name={organization.name}
+              tint={rewardTint(data.equipped_looks?.[organization.id]?.community)}>
+              <Txt muted>{role === "coowner" ? "Co-owner" : role ?? "Public profile settings"}</Txt>
+            </CommunityCover>
+            {canManageCurrentNetworkSettings && <ProfileLink title="Shop community looks" icon={<Layers size={18} color={c.accent} />}
+              onPress={() => router.push(rewardsHref("organization", organization.id))} />}
             {canManageCurrentNetworkSettings && <CommunityBeaconTopics type="organization" entity={organization.id} manage browse={false} />}
             {settingsSections
               .filter((section) =>

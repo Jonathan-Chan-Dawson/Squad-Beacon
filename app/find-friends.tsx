@@ -9,6 +9,7 @@ import {
   Share2,
   ChevronRight,
 } from "lucide-react-native";
+import { IdentityCard } from "@/src/features/onboarding/IdentityCard";
 import { InviteQR } from "@/src/features/people/InviteQR";
 import { useBeacon } from "@/src/shared/store";
 import { friendIds } from "@/src/shared/domain";
@@ -125,7 +126,7 @@ function AddFriend() {
   const sent = !!submitted && submitted === username;
   return (
     <Screen title="Find your people" eyebrow="" compactHeader create={false}>
-      <View style={{ gap: 12, paddingTop: 12 }}>
+      <View style={{ gap: 12 }}>
         <Field
           label="Friend’s username"
           value={name}
@@ -146,7 +147,7 @@ function AddFriend() {
           <>
             <View
               accessibilityLiveRegion="polite"
-              style={{ flexDirection: "row", gap: 8 }}
+              style={{ flexDirection: "row", gap: 8, padding: 12, backgroundColor: semanticColors.surface, borderRadius: 14 }}
             >
               <Check color={semanticColors.success} size={20} />
               <Text style={[styles.body, { flex: 1 }]}>
@@ -175,12 +176,17 @@ function AddFriend() {
               borderTopColor: colors.border,
               borderTopWidth: 1,
               marginTop: 8,
-              paddingTop: 16,
+              paddingTop: 18,
               gap: 4,
             }}
           >
-            <Text style={styles.label}>Your username</Text>
-            <Text style={styles.body}>@{me.username}</Text>
+            <IdentityCard>
+              <ProfileAvatar profile={me} size={44} />
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={{ color: "#CEDEF8", fontSize: 13 }}>Your username</Text>
+                <Text selectable numberOfLines={1} adjustsFontSizeToFit style={{ fontWeight: "700", fontSize: 17, color: "white" }}>@{me.username}</Text>
+              </View>
+            </IdentityCard>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Share invite link"
@@ -195,7 +201,8 @@ function AddFriend() {
                 flexDirection: "row",
                 alignItems: "center",
                 gap: 10,
-                minHeight: 48,
+                minHeight: 50,
+                paddingHorizontal: 4,
               }}
             >
               <Share2 size={18} color={colors.green} />
@@ -210,7 +217,8 @@ function AddFriend() {
                 flexDirection: "row",
                 alignItems: "center",
                 gap: 10,
-                minHeight: 48,
+                minHeight: 50,
+                paddingHorizontal: 4,
               }}
             >
               <QrCode size={18} color={colors.green} />

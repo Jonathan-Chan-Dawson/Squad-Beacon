@@ -1,10 +1,8 @@
 import { RowChevron } from "@/src/shared/RowChevron";
 import React from "react";
 import { Pressable, Text, View } from "react-native";
-import {
-  ArrowRight,
-  UsersRound,
-} from "lucide-react-native";
+import { ArrowRight } from "lucide-react-native";
+import { Postcard } from "@/src/shared/Postcard";
 import Svg, {
   Circle,
   Path,
@@ -21,9 +19,9 @@ export const communityRoleLabel = (role: SocialRole) =>
   role === "coowner" ? "Co-owner" : role[0].toUpperCase() + role.slice(1);
 
 export const communityDirectoryTypes = [
-  "organization",
-  "space",
   "squad",
+  "space",
+  "organization",
 ] as const;
 const communityAccent = {
   organization: "Social",
@@ -31,22 +29,37 @@ const communityAccent = {
   squad: "Fitness",
 } as const;
 
-export function CommunityCover({ type, name, iconKey, children, compact }: {
+const communityScenes = {
+  organization: "twilight",
+  space: "sunset",
+  squad: "park",
+} as const;
+
+/** One identity for overviews, previews and drafts. No roster or fetch is required. */
+export function CommunityCover({ type, name, iconKey, children, compact, tint }: {
   type: SocialEntityType;
   compact?: boolean;
   name?: string;
   iconKey?: SquadIconKey;
+  tint?: string;
   children?: React.ReactNode;
 }) {
-  const { tokens, styles } = useTheme();
-  const tone = tokens.categories[communityAccent[type]];
+  const { styles, semanticColors: colors } = useTheme();
+  const title = name?.trim() || communityTypeLabel(type);
   return (
-    <View style={{ backgroundColor: tone.tint, overflow: "hidden", padding: compact ? 9 : 15, borderRadius: 20 }}>
-      <CommunityArtwork type={type} compact />
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-        <CommunityAvatar type={type} iconKey={iconKey} size={compact ? 40 : 52} />
-        <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-          <Text accessibilityRole="header" style={[styles.h2, { fontSize: name ? 20 : 15, lineHeight: name ? 25 : 20 }]}>{name ?? communityTypeLabel(type)}</Text>
+    <View style={{ borderRadius: 20, overflow: "hidden", backgroundColor: colors.surface }}>
+      <View style={{ height: compact ? 54 : 84 }}>
+        <Postcard scene={communityScenes[type]} shade={false} />
+        {tint && <View pointerEvents="none" style={{ position: "absolute", inset: 0, backgroundColor: tint }} />}
+      </View>
+      <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10, padding: 12, paddingTop: 9 }}>
+        <View style={{ marginTop: -28, padding: 4, borderRadius: 19, backgroundColor: colors.surface }}>
+          <CommunityAvatar type={type} iconKey={iconKey} size={compact ? 40 : 50} />
+        </View>
+        <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+          <Text accessibilityRole="header" style={[styles.h2, {
+            fontSize: compact ? 17 : 21, lineHeight: compact ? 21 : 25, letterSpacing: -0.5,
+          }]}>{title}</Text>
           {children}
         </View>
       </View>
@@ -127,22 +140,22 @@ export function CommunityArtwork({ type, compact = false, tint }: { type: Social
 }
 
 export function CommunitySectionHeading({
-  type,
   title,
+  count,
   onToggle,
 }: {
-  type: SocialEntityType;
   title: string;
+  count?: number;
   onToggle?: () => void;
 }) {
   const { styles, colors } = useTheme();
   return (
-    <View style={[styles.between, { minHeight: 44, gap: 4 }]}>
-      <View style={[styles.row, { flex: 1, minWidth: 0 }]}>
-        <CommunityAvatar type={type} size={30} />
-        <Text accessibilityRole="header" style={styles.h2}>
+    <View style={[styles.between, { minHeight: 44, gap: 8 }]}>
+      <View style={[styles.row, { flex: 1, minWidth: 0, gap: 6 }]}>
+        <Text accessibilityRole="header" style={[styles.h2, { flexShrink: 1, letterSpacing: -0.35 }]}>
           {title}
         </Text>
+        {count !== undefined && <Text style={styles.muted}>{count}</Text>}
       </View>
       {onToggle && (
         <Pressable
@@ -151,10 +164,10 @@ export function CommunitySectionHeading({
           onPress={onToggle}
           style={({ pressed }) => [
             styles.row,
-            { minHeight: 44, opacity: pressed ? 0.7 : 1 },
+            { minHeight: 44, gap: 4, opacity: pressed ? 0.7 : 1 },
           ]}
         >
-          <Text style={[styles.label, { color: colors.green }]}>See more</Text>
+          <Text style={[styles.label, { color: colors.green }]}>See all</Text>
           <ArrowRight size={15} color={colors.green} />
         </Pressable>
       )}
@@ -173,6 +186,7 @@ export function CommunityCardDetails({
   members = [],
   iconKey,
   compact = false,
+  preview = false,
 }: {
   type: SocialEntityType;
   name: string;
@@ -183,74 +197,65 @@ export function CommunityCardDetails({
   members?: Profile[];
   iconKey?: SquadIconKey;
   compact?: boolean;
+  preview?: boolean;
 }) {
-  const { styles, colors, tokens } = useTheme();
-  const accent = tokens.categories[communityAccent[type]];
+  const { styles, colors, semanticColors } = useTheme();
+  const memberLabel = `${memberCount.toLocaleString()} ${memberCount === 1 ? "member" : "members"}`;
+  const summary = compact ? [communityTypeLabel(type), badge, memberLabel] : [memberLabel, badge];
+  if (preview) return (
+    <View style={[styles.row, { gap: 9 }]}>
+      <CommunityArtwork type={type} compact />
+      <CommunityAvatar type={type} iconKey={iconKey} size={40} />
+      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+        <Text style={[styles.h2, { fontSize: 15, lineHeight: 19, letterSpacing: -0.2 }]} numberOfLines={2}>
+          {name}
+        </Text>
+        <Text style={[styles.muted, { fontSize: 12, lineHeight: 17 }]}>{summary.filter(Boolean).join(" · ")}</Text>
+      </View>
+      {!!members.length && (
+        <View style={styles.row}>
+          {members.slice(0, 3).map((member, index) => (
+            <View key={member.id} style={{
+              marginLeft: index ? -12 : 0, padding: 1, borderRadius: 16, backgroundColor: semanticColors.surface,
+            }}>
+              <ProfileAvatar profile={member} size={24} />
+            </View>
+          ))}
+        </View>
+      )}
+      <RowChevron color={colors.muted} />
+    </View>
+  );
   return (
-    <View style={{ gap: 8 }}>
-      <View
-        style={[
-          styles.row,
-          { gap: 12 },
-          !compact && {
-            position: "relative",
-            overflow: "hidden",
-            minHeight: 56,
-            paddingHorizontal: 10,
-            paddingVertical: 7,
-            borderRadius: 18,
-            backgroundColor: accent.tint,
-          },
-        ]}
-      >
-        {!compact && <CommunityArtwork type={type} />}
-        <CommunityAvatar type={type} iconKey={iconKey} size={compact ? 36 : 44} />
+    <View style={{ gap: 7 }}>
+      <View style={[styles.row, { gap: 10 }]}>
+        <CommunityAvatar type={type} iconKey={iconKey} size={compact ? 36 : 42} />
         <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-          <Text style={[styles.label, { color: accent.color }]}>
-            {compact || badge === communityTypeLabel(type) ? badge : [communityTypeLabel(type), badge].filter(Boolean).join(" · ")}
-          </Text>
-          <Text
-            style={[styles.h2, compact && { fontSize: 16 }]}
-            numberOfLines={2}
-          >
+          <Text style={[styles.h2, { fontSize: 16, lineHeight: 20, letterSpacing: -0.3 }]} numberOfLines={2}>
             {name}
           </Text>
+          <Text style={styles.muted}>{[...new Set(summary.filter(Boolean))].join(" · ")}</Text>
         </View>
         <RowChevron color={colors.muted} />
       </View>
       {!!description?.trim() && description.trim() !== name.trim() && (
-        <Text style={styles.muted} numberOfLines={2}>
-          {description.trim()}
-        </Text>
+        <Text style={styles.muted} numberOfLines={2}>{description.trim()}</Text>
       )}
-      <View style={[styles.row, { flexWrap: "wrap", gap: 6 }]}>
-        <UsersRound size={15} color={colors.muted} aria-hidden />
-        <Text style={styles.label}>
-          {memberCount.toLocaleString()}{" "}
-          {memberCount === 1 ? "member" : "members"}
-        </Text>
-        {!!context && context !== badge && (
-          <Text style={[styles.label, { flexShrink: 1 }]} numberOfLines={2}>
-            · {context}
-          </Text>
-        )}
-      </View>
+      {!!context && context !== badge && (
+        <Text style={styles.label} numberOfLines={2}>{context}</Text>
+      )}
       {!!members.length && (
-        <View
-          style={[
-            styles.row,
-            {
-              gap: 8,
-              paddingVertical: 4,
-            },
-          ]}
-        >
-          {members.slice(0, 3).map((member, index) => (
-            <View key={member.id} style={{ marginLeft: index ? -14 : 0 }}>
-              <ProfileAvatar profile={member} size={26} />
-            </View>
-          ))}
-          <Text style={[styles.muted, { flex: 1 }]} numberOfLines={2}>
+        <View style={[styles.row, { gap: 7 }]}>
+          <View style={styles.row}>
+            {members.slice(0, 3).map((member, index) => (
+              <View key={member.id} style={{
+                marginLeft: index ? -14 : 0, padding: 1, borderRadius: 14, backgroundColor: semanticColors.surface,
+              }}>
+                <ProfileAvatar profile={member} size={22} />
+              </View>
+            ))}
+          </View>
+          <Text style={[styles.muted, { flex: 1, fontSize: 12 }]} numberOfLines={1}>
             {members.map((member) => member.name).join(", ")}
           </Text>
         </View>

@@ -1,3 +1,4 @@
+import { ChoiceStrip } from "@/src/shared/ChoiceStrip";
 import { useNow } from "@/src/shared/useNow";
 import React, { useState } from "react";
 import { View } from "react-native";
@@ -100,19 +101,17 @@ function TimingSession({
         </View>
       }
     >
-      <View style={{ gap: 14 }}>
+      <View style={{ gap: 12 }}>
         {quickStarts && (
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-            {["Now", "In 30 min", "Later today", "Tomorrow"].map((value) => (
-              <Button
-                key={value}
-                compact
-                secondary
-                title={value}
-                onPress={() => choose(value)}
-              />
-            ))}
-          </View>
+          <ChoiceStrip
+            buttons
+            label="Start time"
+            choices={["Now", "In 30 min", "Later today", "Tomorrow"].map((value) => ({
+              label: value,
+              selected: value === choice,
+              onPress: () => choose(value),
+            }))}
+          />
         )}
         <DateField
           label="Starts"

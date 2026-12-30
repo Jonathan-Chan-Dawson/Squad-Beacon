@@ -853,7 +853,7 @@ export function Sheet({
       enableDynamicSizing={!centered && snapHeight === undefined}
       detached={centered}
       enablePanDownToClose={!centeredNative}
-      enableContentPanningGesture={!centeredNative}
+      enableContentPanningGesture={Platform.OS !== "web" && !centeredNative}
       enableHandlePanningGesture={!centeredNative}
       enableBlurKeyboardOnGesture
       keyboardBehavior="interactive"

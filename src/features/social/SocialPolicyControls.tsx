@@ -1,6 +1,6 @@
 import React, { useState } from "react";
-import { Text, View } from "react-native";
-import { ChevronDown, ChevronUp } from "lucide-react-native";
+import { Pressable, Text, View } from "react-native";
+import { ChevronDown, ChevronUp, ShieldCheck } from "lucide-react-native";
 import type {
   Discoverability,
   InvitePolicy,
@@ -54,33 +54,32 @@ function PolicyChoices<T extends string>({
   prefix: string;
   onChange: (value: T) => void;
 }) {
-  const { styles, colors } = useTheme();
+  const { semanticColors: colors } = useTheme();
   return (
-    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+    <View style={{ flexDirection: "row", gap: 3, padding: 3, borderRadius: 14, backgroundColor: colors.surfaceRaised }}>
       {options.map((option) => {
         const selected = value === option.value;
         return (
-          <MotionPressable
+          <Pressable
             key={option.value}
             accessibilityRole="button"
             accessibilityLabel={`${prefix}: ${option.label}`}
             accessibilityState={{ selected }}
+            aria-selected={selected}
             onPress={() => onChange(option.value)}
-            style={[
-              styles.chip,
-              { minHeight: 44, justifyContent: "center" },
-              selected && {
-                backgroundColor: colors.ink,
-                borderColor: colors.ink,
-              },
-            ]}
+            style={({ pressed }) => ({
+              flex: 1, minHeight: 44, justifyContent: "center", paddingVertical: 6,
+              borderRadius: 11, backgroundColor: selected ? colors.accent : "transparent",
+              opacity: pressed ? 0.7 : 1,
+            })}
           >
-            <Text
-              style={[styles.chipText, selected && { color: colors.white }]}
-            >
+            <Text style={{
+              color: selected ? colors.onAccent : colors.textSecondary,
+              textAlign: "center", fontSize: 12, lineHeight: 16, fontWeight: "600",
+            }}>
               {option.label}
             </Text>
-          </MotionPressable>
+          </Pressable>
         );
       })}
     </View>
@@ -109,16 +108,17 @@ export function SocialPolicyFields({
           style={[
             styles.row,
             {
-              minHeight: 48,
-              paddingHorizontal: 8,
-              borderWidth: 1,
-              borderColor: colors.line,
+              minHeight: 52,
+              gap: 10,
+              padding: 10,
+              backgroundColor: colors.lime,
               borderRadius: 14,
             },
           ]}
         >
+          <ShieldCheck size={19} color={colors.green} />
           <View style={{ flex: 1, gap: 2 }}>
-            <Text style={styles.body}>Access & joining</Text>
+            <Text style={[styles.body, { fontWeight: "600" }]}>Access & joining</Text>
             <Text style={styles.muted}>
               {discoverabilityLabel(value.discoverability)} ·{" "}
               {joinModeLabel(value.join_mode)} ·{" "}
@@ -135,10 +135,11 @@ export function SocialPolicyFields({
       {expanded ? (
         <>
           <View style={{ gap: 5 }}>
-            <Text style={styles.label}>WHO CAN FIND IT</Text>
+            <Text style={styles.body}>Who can find this group?</Text>
             <Txt muted>
-              Community discovery only includes linked community members.
-              Private communities stay out of discovery.
+              {value.discoverability === "private" ? "Hidden from discovery." :
+                value.discoverability === "community" ? "Only members of linked groups can discover it." :
+                  "Anyone can discover this group."}
             </Txt>
             <PolicyChoices
               prefix="Discoverability"
@@ -150,10 +151,11 @@ export function SocialPolicyFields({
             />
           </View>
           <View style={{ gap: 5 }}>
-            <Text style={styles.label}>HOW PEOPLE JOIN</Text>
+            <Text style={styles.body}>How do people join?</Text>
             <Txt muted>
-              Requests are reviewed by community admins. Invitations can still
-              be accepted directly.
+              {value.join_mode === "request" ? "Admins review requests. Invited people can join directly." :
+                value.join_mode === "invite" ? "People need an invitation to join." :
+                  "People can join without approval."}
             </Txt>
             <PolicyChoices
               prefix="Join mode"
@@ -163,7 +165,7 @@ export function SocialPolicyFields({
             />
           </View>
           <View style={{ gap: 5 }}>
-            <Text style={styles.label}>WHO CAN INVITE</Text>
+            <Text style={styles.body}>Who can send invites?</Text>
             <PolicyChoices
               prefix="Invite policy"
               options={invitePolicyOptions}

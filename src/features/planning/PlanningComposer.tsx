@@ -1,5 +1,5 @@
-import { Coffee, Lightbulb, Send, UsersRound } from "lucide-react-native";
-import { CreationRowGroup } from "@/src/features/beacons/components/CreationControls";
+import { Check, Coffee, Lightbulb, Search, Send, UsersRound } from "lucide-react-native";
+import { CreationRowGroup, CreationTitle } from "@/src/features/beacons/components/CreationControls";
 import { PlanningKindSelector } from "./PlanningKindSelector";
 import {
   PlanningAudienceField,
@@ -55,6 +55,68 @@ import {
 } from "./composerSession";
 import type { BeaconDraft, PlanningThread, PlanningThreadKind } from "./types";
 import type { Payload } from "@/src/shared/types";
+
+/** The full friend directory is only needed when More options is open. */
+function Coorganizers({
+  thread, selected, disabled, onChange,
+}: {
+  thread: PlanningThread;
+  selected: string[];
+  disabled: boolean;
+  onChange: (ids: string[]) => void;
+}) {
+  const { data, userId } = useBeacon();
+  const { styles, colors } = useTheme();
+  const [search, setSearch] = useState("");
+  const [limit, setLimit] = useState(6);
+  const eligible = React.useMemo(() => data.profiles.filter((profile) =>
+    profile.id !== userId && canReadPlanningThread(data, thread, profile.id),
+  ), [data, userId, thread]);
+  if (!eligible.length) return null;
+  const query = search.trim().toLowerCase();
+  const results = query
+    ? eligible.filter((profile) => `${profile.name} @${profile.username}`.toLowerCase().includes(query))
+    : eligible;
+  return (
+    <View style={{ gap: 4 }}>
+      {eligible.length > 6 ? (
+        <Field label="Co-organizers · Optional" value={search} placeholder="Name or @username"
+          autoCapitalize="none" autoCorrect={false}
+          leadingAdornment={<Search size={17} color={colors.muted} />}
+          onChangeText={(text) => { setSearch(text); setLimit(6); }}
+        />
+      ) : <Text style={styles.label}>Co-organizers · Optional</Text>}
+      {!results.length && <Txt muted>No matching people.</Txt>}
+      {results.slice(0, limit).map((profile) => {
+        const checked = selected.includes(profile.id);
+        return (
+          <Pressable
+            key={profile.id}
+            accessibilityRole="button"
+            accessibilityLabel={`${profile.name}, @${profile.username}`}
+            accessibilityState={{ selected: checked, disabled }}
+            aria-pressed={checked}
+            onPress={() => onChange(checked
+              ? selected.filter((id) => id !== profile.id)
+              : [...selected, profile.id])}
+            disabled={disabled}
+            style={({ pressed }) => ({
+              minHeight: 52, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 10,
+              borderRadius: 10, backgroundColor: pressed || checked ? colors.surfaceSelected : undefined,
+            })}
+          >
+            <View style={{ flex: 1, minWidth: 0, gap: 1, paddingVertical: 5 }}>
+              <Text style={[styles.body, { fontSize: 14, fontWeight: "600" }]}>{profile.name}</Text>
+              <Text style={[styles.muted, { fontSize: 12 }]}>@{profile.username}</Text>
+            </View>
+            {checked && <Check size={17} color={colors.accent} />}
+          </Pressable>
+        );
+      })}
+      {results.length > limit && <Button compact secondary title="Show more people" onPress={() => setLimit(limit + 12)} />}
+    </View>
+  );
+}
 
 export function PlanningComposer({ sessionId }: { sessionId: string }) {
   const { styles, semanticColors: colors } = useTheme();
@@ -279,12 +341,6 @@ export function PlanningComposer({ sessionId }: { sessionId: string }) {
     created_at: "",
     resolved_at: null,
   };
-  const coowners = data.profiles.filter(
-    (profile) =>
-      profile.id !== userId &&
-      canReadPlanningThread(data, candidate, profile.id),
-  );
-
   function editOption(id: string) {
     const next = structuredClone(draft);
     const option = next.options.find((row) => row.id === id);
@@ -429,7 +485,8 @@ export function PlanningComposer({ sessionId }: { sessionId: string }) {
               });
         if (
           (draft.coownerIds ?? []).some(
-            (id) => !coowners.some((profile) => profile.id === id),
+            (id) => id === userId || !data.profiles.some((profile) => profile.id === id) ||
+              !canReadPlanningThread(data, candidate, id),
           )
         )
           throw new Error(
@@ -557,9 +614,9 @@ export function PlanningComposer({ sessionId }: { sessionId: string }) {
         importantForAccessibility={
           frozen || busy ? "no-hide-descendants" : "auto"
         }
-        style={{ gap: 8, opacity: frozen ? 0.65 : 1 }}
+        style={{ gap: 12, opacity: frozen ? 0.65 : 1 }}
       >
-        <Field
+        <CreationTitle
           inputRef={titleInput}
           label={
             kind === "ping"
@@ -573,7 +630,7 @@ export function PlanningComposer({ sessionId }: { sessionId: string }) {
               ? "Basketball tonight?"
               : kind === "vote"
                 ? "Where should we eat?"
-                : "What should we play?"
+                : "What’s for dinner?"
           }
           value={draft.title}
           maxLength={120}
@@ -589,7 +646,7 @@ export function PlanningComposer({ sessionId }: { sessionId: string }) {
           <>
             {(!draft.title.trim() || pingStarters.some((row) => row.title === draft.title)) && (
               <View>
-                <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 10 }}>
+                <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 6 }}>
                   {pingStarters.map((starter) => {
                     const Icon = { free: UsersRound, try: Lightbulb, nearby: Coffee }[starter.id];
                     const selected = draft.title === starter.title;
@@ -602,7 +659,8 @@ export function PlanningComposer({ sessionId }: { sessionId: string }) {
                           titleInput.current?.focus();
                         }}
                         style={({ pressed }) => ({ minHeight: 44, alignItems: "center", flexDirection: "row",
-                          gap: 5, flexGrow: 1, opacity: pressed ? 0.6 : 1 })}>
+                          gap: 5, flexGrow: 1, justifyContent: "center", borderRadius: 12,
+                          backgroundColor: selected || pressed ? colors.surfaceSelected : colors.surface })}>
                         <Icon size={16} color={colors.accent} />
                         <Text style={{ fontSize: 13, color: colors.accent, fontWeight: selected ? "700" : "500" }}>
                           {starter.id === "free" ? "Hang out" : starter.id === "try" ? "Try this" : "Coffee"}
@@ -613,9 +671,9 @@ export function PlanningComposer({ sessionId }: { sessionId: string }) {
                 </View>
               </View>
             )}
-            <Text style={[styles.muted, { fontSize: 13, lineHeight: 18 }]}>
+            <Text style={[styles.muted, { fontSize: 13, lineHeight: 18, paddingHorizontal: 2 }]}>
               {draft.audience === "friends"
-                ? "All friends can reply. Set a time later."
+                ? "Friends can show interest before you set a time."
                 : "Replies show interest. Confirm plans later."}
             </Text>
           </>
@@ -667,7 +725,7 @@ export function PlanningComposer({ sessionId }: { sessionId: string }) {
           (data.is_demo === true ||
             data.capabilities?.connected_planning === true) && (
             <View style={{ gap: 6 }}>
-              <Txt>How can people vote?</Txt>
+              <Text style={styles.label}>How can people vote?</Text>
               <Chips
                 options={["Choose one", "Choose any that work"]}
                 value={
@@ -788,26 +846,13 @@ export function PlanningComposer({ sessionId }: { sessionId: string }) {
                 )}
               </>
             ) : (
-              <View style={{ gap: 6 }}>
-                <Txt>Co-organizers · Optional</Txt>
-                {coowners.map((profile) => (
-                  <Button
-                    key={profile.id}
-                    compact
-                    secondary={!draft.coownerIds?.includes(profile.id)}
-                    title={`${draft.coownerIds?.includes(profile.id) ? "✓ " : ""}${profile.name}`}
-                    disabled={busy || frozen}
-                    onPress={() =>
-                      update(
-                        "coownerIds",
-                        draft.coownerIds?.includes(profile.id)
-                          ? draft.coownerIds.filter((id) => id !== profile.id)
-                          : [...(draft.coownerIds ?? []), profile.id],
-                      )
-                    }
-                  />
-                ))}
-              </View>
+              <Coorganizers
+                key={JSON.stringify([userId, draft.audience, draft.audienceId])}
+                thread={candidate}
+                selected={draft.coownerIds ?? []}
+                disabled={busy || frozen}
+                onChange={(ids) => update("coownerIds", ids)}
+              />
             )}
             {(data.is_demo === true ||
               data.capabilities?.connected_planning === true) && (

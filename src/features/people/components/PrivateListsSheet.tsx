@@ -13,7 +13,7 @@ import {
   useTheme,
 } from "@/src/shared/ui";
 import { MoreVertical, Star, Users } from "lucide-react-native";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import {
   privateListName,
@@ -42,20 +42,20 @@ export function PrivateListsSheet({
   const lists = current
     ? data.lists.filter((row) => row.owner_id === userId)
     : [];
-  const people = selectListPeople(data, userId);
-  const friends = data.profiles
-    .filter((profile) => people.has(profile.id))
-    .map((profile) => ({
-      id: profile.id,
-      name:
-        userId && canViewProfile(data, profile, userId)
-          ? profile.name
-          : "Friend",
-      profile:
-        userId && canViewProfile(data, profile, userId) ? profile : undefined,
-    }))
-    .sort((a, b) => a.name.localeCompare(b.name));
   const edited = lists.find((row) => row.id === editing);
+  const showFriends = !!edited && current;
+  const friends = useMemo(() => {
+    if (!showFriends || !userId) return [];
+    const people = selectListPeople(data, userId);
+    return data.profiles
+      .filter(profile => people.has(profile.id))
+      .map(profile => {
+        const visibleProfile = canViewProfile(data, profile, userId) ? profile : undefined;
+        return { id: profile.id, name: visibleProfile?.name ?? "Friend", profile: visibleProfile };
+      })
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }, [showFriends, data, userId]);
+
   const Panel = inline ? InlineListPanel : Sheet;
   const select = (selection: PeopleListSelection) => {
     onClose();
@@ -132,8 +132,8 @@ export function PrivateListsSheet({
         <Txt muted>
           Organize your friends and chats. Only you can see these lists.
         </Txt>
-        {row("favorites", "Favorites", true)}
-        {row("friends", "Friends", true)}
+        {visible && row("favorites", "Favorites", true)}
+        {visible && row("friends", "Friends", true)}
         <View
           testID="private-lists-divider"
           style={[
@@ -158,7 +158,7 @@ export function PrivateListsSheet({
             }}
           />
         </View>
-        {lists.map((list) => row(`custom:${list.id}`, list.name))}
+        {visible && lists.map((list) => row(`custom:${list.id}`, list.name))}
       </Panel>
       <Panel
         title={

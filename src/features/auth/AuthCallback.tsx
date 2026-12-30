@@ -10,6 +10,9 @@ import { isAuthPKCECodeVerifierMissingError } from "@supabase/supabase-js";
 import { supabase } from "@/src/shared/supabase";
 import { useBeacon } from "@/src/shared/store";
 import { Action, Button, Field, Screen, Txt } from "@/src/shared/ui";
+import { Text } from "react-native";
+import { MailCheck } from "lucide-react-native";
+import { IdentityCard } from "../onboarding/IdentityCard";
 import { ChatKeyboardFrame } from "@/src/features/messages/ChatKeyboard";
 import { consumeEntryIntent } from "./entryIntent";
 import {
@@ -54,7 +57,7 @@ function AuthCallbackBody({
   const { getViewerEpoch } = useBeacon();
   const [message, setMessage] = useState(
     requireConfirmation
-      ? "Confirm this account link to continue into Squad Beacon."
+      ? "Only continue if you requested this link for your Squad Beacon account."
       : "Checking your account link…",
   );
   const [started, setStarted] = useState(
@@ -148,6 +151,12 @@ function AuthCallbackBody({
         <Head>
           <meta name="referrer" content="no-referrer" />
         </Head>
+        {requireConfirmation && usable && !started && (
+          <IdentityCard>
+            <MailCheck color="#B4F9DE" size={25} />
+            <Text style={{ flex: 1, color: "white", fontSize: 20, fontWeight: "700" }}>One last check</Text>
+          </IdentityCard>
+        )}
         <Txt>
           {invalid
             ? "This link is incomplete or invalid. Request a fresh link below."

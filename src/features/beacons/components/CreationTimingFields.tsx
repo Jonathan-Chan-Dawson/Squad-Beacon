@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, Text, View, useWindowDimensions } from "react-native";
 import { CalendarDays, Pencil } from "lucide-react-native";
 import DateField from "@/components/DateField";
 import { ChoiceStrip } from "@/src/shared/ChoiceStrip";
@@ -49,15 +49,24 @@ export function CreationTimingFields({
   onDateValidity(field: "start" | "end", valid: boolean): void;
 }) {
   const { styles, colors } = useTheme();
+  const { width, fontScale } = useWindowDimensions();
+  const compact = width / fontScale < 360;
   const [durationRevision, setDurationRevision] = useState(0);
-  const schedule = creationScheduleSummary(starts, ends, timezone, now);
-  const zoneName =
+  const schedule = React.useMemo(
+    () => creationScheduleSummary(starts, ends, timezone, now),
+    [starts, ends, timezone, now],
+  );
+  const laterAvailable = React.useMemo(
+    () => creationPresetStart("Later today", now, timezone) != null,
+    [now, timezone],
+  );
+  const zoneName = React.useMemo(() =>
     new Intl.DateTimeFormat(undefined, {
       timeZone: timezone,
       timeZoneName: "longGeneric",
     })
       .formatToParts(starts)
-      .find((part) => part.type === "timeZoneName")?.value ?? timezone;
+      .find((part) => part.type === "timeZoneName")?.value ?? timezone, [starts, timezone]);
   return (
     <View style={{ gap: 8 }} testID="inline-beacon-timing">
       <Pressable
@@ -71,29 +80,33 @@ export function CreationTimingFields({
         }}
         onPress={() => onExpand(true)}
         style={({ pressed }) => ({
-          minHeight: 44,
+          minHeight: 48,
           flexDirection: "row",
           alignItems: "center",
           gap: 9,
           opacity: pressed ? 0.72 : 1,
         })}
       >
-        <CalendarDays size={19} color={colors.green} />
+        <CalendarDays size={19} color={colors.accent} />
         <View style={{ flex: 1, gap: 2 }}>
           <Text
             style={[
               styles.body,
               { fontWeight: "700", fontVariant: ["tabular-nums"] },
+              compact && { fontSize: 14 },
             ]}
           >
             {schedule}
           </Text>
           <Text style={[styles.muted, { fontSize: 12 }]}>
             {zoneName}
-            {when === "Now" ? " · Starts on creation" : ""}
+            {when === "Now" ? " · Starts when posted" : ""}
           </Text>
         </View>
-        <Pencil size={16} color={colors.green} />
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+          <Pencil size={14} color={colors.green} />
+          {!compact && <Text style={{ color: colors.accent, fontSize: 13, fontWeight: "600" }}>Edit</Text>}
+        </View>
       </Pressable>
       <ChoiceStrip
         buttons
@@ -106,7 +119,7 @@ export function CreationTimingFields({
             selected: choice === when,
             disabled:
               choice === "Later today" &&
-              creationPresetStart(choice, now, timezone) == null,
+              !laterAvailable,
             onPress: () => {
               const value = creationPresetStart(choice, Date.now(), timezone);
               if (value != null) {

@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { CommunityCover } from "@/src/features/people/components/CommunityCard";
 import { Pressable, Text, View } from "react-native";
 import { router } from "expo-router";
 import { HomeAction } from "@/src/features/beacons/components/HomeAction";
@@ -45,13 +46,7 @@ export function OrganizationDirectory({
     router.push({ pathname: "/organization/[id]", params: { id } });
   const createOpen = controlledCreateOpen ?? localCreateOpen;
   const setCreateOpen = onCreateOpenChange ?? setLocalCreateOpen;
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  const [policy, setPolicy] = useState<SocialPolicyValue>({
-    discoverability: "private",
-    join_mode: "invite",
-    invite_policy: "admins",
-  });
+
   const [localSearch, setSearch] = useState("");
   const search = query ?? localSearch;
   const visibleOwner = (ownerId: string) =>
@@ -217,9 +212,9 @@ export function OrganizationDirectory({
           (activity) =>
             activity.status !== "cancelled" &&
             !!userId &&
-            canReadBeaconActivity(data, activity, userId) &&
             activity.audience === "organization" &&
-            activity.audience_id === organization.id,
+            activity.audience_id === organization.id &&
+            canReadBeaconActivity(data, activity, userId),
         ).length;
         return (
           <Pressable
@@ -279,57 +274,79 @@ export function OrganizationDirectory({
         />
       )}
 
-      <Sheet
-        title="Create a network"
-        visible={createOpen}
-        onClose={() => setCreateOpen(false)}
-      >
-        <Txt muted>
-          Start with a name and short description. You can invite people and
-          connect Squads next.
-        </Txt>
-        <Field
-          label="Network name"
-          placeholder="Lakefront Collective"
-          value={name}
-          onChangeText={setName}
-          maxLength={60}
-        />
-        <Field
-          label="Description"
-          placeholder="What brings your people together?"
-          value={description}
-          onChangeText={setDescription}
-          maxLength={500}
-          multiline
-        />
-        <SocialPolicyFields value={policy} onChange={setPolicy} collapsible />
-        <Action
-          title="Create network"
-          run={async () => {
-            if (!name.trim())
-              throw new Error("Give your network a name first.");
-            const result = await act("create_organization", {
-              name: name.trim(),
-              description: description.trim(),
-              ...policy,
-            });
-            setCreateOpen(false);
-            setPolicy({
-              discoverability: "private",
-              join_mode: "invite",
-              invite_policy: "admins",
-            });
-            const id =
-              typeof result.organization_id === "string"
-                ? result.organization_id
-                : typeof result.id === "string"
-                  ? result.id
-                  : "";
-            if (id) openOrganization(id);
-          }}
-        />
-      </Sheet>
+      <CreateNetworkSheet createOpen={createOpen} setCreateOpen={setCreateOpen} onOpen={openOrganization} />
     </View>
+  );
+}
+
+export function CreateNetworkSheet({ createOpen, setCreateOpen, onOpen }: {
+  createOpen: boolean;
+  setCreateOpen: (open: boolean) => void;
+  onOpen?: (id: string) => void;
+}) {
+  const { act } = useBeacon();
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [policy, setPolicy] = useState<SocialPolicyValue>({
+    discoverability: "private",
+    join_mode: "invite",
+    invite_policy: "admins",
+  });
+  return (
+    <Sheet
+      title="Create a network"
+      visible={createOpen}
+      onClose={() => setCreateOpen(false)}
+    >
+      <CommunityCover compact type="organization" name={name || "Your Network"}>
+        <Txt muted>Connect Organizations and Squads.</Txt>
+      </CommunityCover>
+      <Field
+        label="Network name"
+        placeholder="Lakefront Collective"
+        value={name}
+        onChangeText={setName}
+        maxLength={60}
+      />
+      <Field
+        label="Description"
+        placeholder="What brings your people together?"
+        value={description}
+        onChangeText={setDescription}
+        maxLength={500}
+        multiline
+      />
+      <SocialPolicyFields value={policy} onChange={setPolicy} collapsible />
+      <Action
+        title="Create network"
+        run={async () => {
+          if (!name.trim())
+            throw new Error("Give your network a name first.");
+          const result = await act("create_organization", {
+            name: name.trim(),
+            description: description.trim(),
+            ...policy,
+          });
+          setCreateOpen(false);
+          setPolicy({
+            discoverability: "private",
+            join_mode: "invite",
+            invite_policy: "admins",
+          });
+          const id =
+            typeof result.organization_id === "string"
+              ? result.organization_id
+              : typeof result.id === "string"
+                ? result.id
+                : "";
+          if (id) {
+            setName("");
+            setDescription("");
+            if (onOpen) onOpen(id);
+            else router.push({ pathname: "/organization/[id]", params: { id } });
+          }
+        }}
+      />
+    </Sheet>
   );
 }

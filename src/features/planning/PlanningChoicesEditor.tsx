@@ -1,9 +1,9 @@
 import { RowChevron } from "@/src/shared/RowChevron";
 import React, { useRef, useState } from "react";
-import { TextInput, View } from "react-native";
+import { Pressable, Text, TextInput, View } from "react-native";
 import { ArrowDown, ArrowUp, MapPin, MoreHorizontal, Plus, Trash2 } from "lucide-react-native";
 import { ActionRow, ContextMenu, MenuGroup } from "@/src/shared/ContextMenu";
-import { Button, IconButton, Txt, useTheme } from "@/src/shared/ui";
+import { useTheme } from "@/src/shared/ui";
 import type { ComposerOption } from "./composerSession";
 
 export function PlanningChoicesEditor({
@@ -21,7 +21,7 @@ export function PlanningChoicesEditor({
   onChange: (options: ComposerOption[]) => void;
   onAdd: () => void;
 }) {
-  const { colors } = useTheme();
+  const { colors, styles } = useTheme();
   function move(index: number, offset: number) {
     const next = [...options];
     const [option] = next.splice(index, 1);
@@ -29,8 +29,20 @@ export function PlanningChoicesEditor({
     onChange(next);
   }
   return (
-    <View style={{ gap: 6 }}>
-      <Txt>Choices</Txt>
+    <View style={{ gap: 4 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 6 }}>
+        <Text style={styles.label}>Choices</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Add a choice"
+          disabled={disabled} onPress={onAdd}
+          style={({ pressed }) => ({
+            flexDirection: "row", gap: 5, alignItems: "center", minHeight: 44, paddingHorizontal: 4,
+            opacity: disabled || pressed ? 0.55 : 1,
+          })}
+        >
+          <Plus size={16} color={colors.accent} />
+          <Text style={{ color: colors.accent, fontWeight: "600", fontSize: 14 }}>Add a choice</Text>
+        </Pressable>
+      </View>
       {options.map((option, index) => (
         <ChoiceRow
           key={option.id}
@@ -48,14 +60,7 @@ export function PlanningChoicesEditor({
           }
         />
       ))}
-      <Button
-        compact
-        secondary
-        title="Add a choice"
-        icon={<Plus size={17} color={colors.green} />}
-        disabled={disabled}
-        onPress={onAdd}
-      />
+
     </View>
   );
 }
@@ -81,6 +86,7 @@ function ChoiceRow({
 }) {
   const { colors, styles } = useTheme();
   const anchor = useRef<View>(null);
+  const [focused, setFocused] = useState(false);
   const [open, setOpen] = useState(false);
   const name = option.payload.title.trim() || `Choice ${index + 1}`;
   function select(action: () => void) {
@@ -88,8 +94,17 @@ function ChoiceRow({
     action();
   }
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+    <View style={{
+      flexDirection: "row", alignItems: "center", gap: 8, paddingLeft: 12,
+      backgroundColor: colors.surface, borderRadius: 14,
+      borderWidth: 1, borderColor: focused ? colors.accent : "transparent",
+    }}>
+      <Text style={{ color: colors.accent, fontSize: 13, fontWeight: "700", minWidth: 16, fontVariant: ["tabular-nums"] }}>
+        {index + 1}
+      </Text>
       <TextInput
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
         accessibilityLabel="Activity option"
         placeholder={
           index === 0 ? "Pizza" : index === 1 ? "Burgers" : "Another choice"
@@ -99,16 +114,18 @@ function ChoiceRow({
         maxLength={120}
         editable={!disabled}
         onChangeText={onTitle}
-        style={[styles.input, { flex: 1, minWidth: 0, minHeight: 44, paddingVertical: 7 }]}
+        style={[styles.body, { flex: 1, minWidth: 0, minHeight: 46, paddingVertical: 7 }]}
       />
       <View ref={anchor} collapsable={false}>
-        <IconButton
-          label={`More for ${name}`}
+        <Pressable
+          accessibilityRole="button"
+          style={({ pressed }) => ({ width: 44, minHeight: 44, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.6 : 1 })}
+          accessibilityLabel={`More for ${name}`}
           disabled={disabled}
           onPress={() => setOpen(true)}
         >
           <MoreHorizontal size={19} color={colors.muted} aria-hidden />
-        </IconButton>
+        </Pressable>
       </View>
       {open && (
         <ContextMenu

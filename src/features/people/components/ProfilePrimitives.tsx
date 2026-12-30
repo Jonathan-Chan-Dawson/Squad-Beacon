@@ -1,5 +1,8 @@
 import { RowChevron } from "@/src/shared/RowChevron";
 import React from "react";
+import type { LucideIcon } from "lucide-react-native";
+import type { Profile } from "@/src/shared/types";
+import { ProfileAvatar } from "@/src/features/profile/ProfileAvatar";
 import { ScrollView, Text, useWindowDimensions, View } from "react-native";
 import {
   FileText,
@@ -56,27 +59,24 @@ export function ProfileLink({
       onPress={onPress}
       accessibilityHint={detail}
       style={({ pressed }) => ({
-        minHeight: preview ? 56 : surface ? 68 : 48,
+        minHeight: preview ? 56 : surface ? 62 : 48,
         flexDirection: "row",
         alignItems: "center",
-        gap: 10,
-        paddingVertical: preview ? 6 : surface ? 12 : 8,
-        paddingHorizontal: surface ? 12 : 0,
-        borderRadius: surface ? 14 : 0,
-        borderWidth: surface ? 1 : 0,
-        borderColor: semanticColors.border,
-        backgroundColor: surface ? semanticColors.surfaceRaised : "transparent",
-        marginBottom: preview ? 0 : surface ? 6 : 0,
+        gap: 11,
+        paddingVertical: preview ? 6 : 8,
+        paddingHorizontal: surface ? 10 : 0,
+        borderRadius: surface ? 16 : 0,
+        backgroundColor: surface ? semanticColors.surface : "transparent",
         overflow: preview ? "hidden" : "visible",
-        opacity: pressed ? 0.75 : 1,
+        opacity: pressed ? 0.7 : 1,
       })}
     >
       {preview}
       {icon}
       <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
         <Text
-          numberOfLines={preview ? 1 : 2}
-          style={[styles.body, surface && { fontWeight: "600" }]}
+          numberOfLines={2}
+          style={[styles.body, surface && { fontWeight: "700", fontSize: 15, letterSpacing: -0.25 }]}
         >
           {title}
         </Text>
@@ -93,16 +93,70 @@ export function ProfileLink({
 
 export function ProfileActions({ children }: { children: React.ReactNode }) {
   return (
-    <View
-      style={{
-        flexDirection: "row",
-        flexWrap: "wrap",
-        alignItems: "center",
-        gap: 8,
-      }}
-    >
+    <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "stretch", gap: 7 }}>
       {children}
     </View>
+  );
+}
+
+export function CommunityAction({ title, label, icon: Icon, primary, onPress }: {
+  title: string;
+  label?: string;
+  icon: LucideIcon;
+  primary?: boolean;
+  onPress: () => void;
+}) {
+  const { semanticColors: colors } = useTheme();
+  const ink = primary ? colors.onAccent : colors.accent;
+  return (
+    <MotionPressable
+      accessibilityRole="button"
+      accessibilityLabel={label ?? title}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        minHeight: 46, flexGrow: 1, minWidth: 64, maxWidth: "100%",
+        flexDirection: "row", alignItems: "center", justifyContent: "center",
+        gap: 6, paddingHorizontal: 8, paddingVertical: 8, borderRadius: 14,
+        backgroundColor: primary ? colors.accent : colors.surfaceSelected, opacity: pressed ? 0.7 : 1,
+      })}
+    >
+      <Icon size={17} color={ink} aria-hidden />
+      <Text style={{ flexShrink: 1, color: ink, textAlign: "center", fontSize: 14, fontWeight: "700" }}>
+        {title}
+      </Text>
+    </MotionPressable>
+  );
+}
+
+/** Receives only profiles already visible in the member directory. */
+export function CommunityMembersLink({ count, profiles, onPress }: {
+  count: number;
+  profiles: Profile[];
+  onPress: () => void;
+}) {
+  const { styles, semanticColors: colors } = useTheme();
+  return (
+    <MotionPressable
+      accessibilityRole="button"
+      accessibilityLabel="Members"
+      accessibilityHint={`${count.toLocaleString()} members`}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48, opacity: pressed ? 0.7 : 1,
+      })}
+    >
+      <Text style={[styles.h2, { flex: 1, minWidth: 0 }]}>Members · {count.toLocaleString()}</Text>
+      <View style={{ flexDirection: "row" }}>
+        {profiles.map((profile, index) => (
+          <View key={profile.id} style={{
+            marginLeft: index ? -10 : 0, padding: 2, borderRadius: 22, backgroundColor: colors.background,
+          }}>
+            <ProfileAvatar profile={profile} size={30} />
+          </View>
+        ))}
+      </View>
+      <RowChevron color={colors.textSecondary} />
+    </MotionPressable>
   );
 }
 
@@ -135,7 +189,7 @@ export function CommunitySettingsRow({
     details: "Name and description",
     appearance: "Community icon and style",
     members: "Members, roles and invitations",
-    connections: "Linked communities with independent membership",
+    connections: "Link or manage groups",
     access: "Discovery, joining and invitations",
     policy: "Discovery, joining and invitations",
     actions: "Membership and advanced actions",
@@ -145,8 +199,7 @@ export function CommunitySettingsRow({
       style={
         category === "actions"
           ? {
-              paddingTop: 12,
-              marginTop: 6,
+              paddingTop: 8,
               borderTopWidth: 1,
               borderTopColor: colors.border,
             }
@@ -157,7 +210,11 @@ export function CommunitySettingsRow({
         surface
         title={title}
         detail={detail ?? descriptions[category]}
-        icon={<Icon size={22} color={colors.accent} />}
+        icon={
+          <View style={{ width: 36, height: 36, alignItems: "center", justifyContent: "center", borderRadius: 12, backgroundColor: colors.surfaceSelected }}>
+            <Icon size={18} color={colors.accent} />
+          </View>
+        }
         onPress={onPress}
       />
     </View>
@@ -176,8 +233,8 @@ export function ProfileSection({
   const { styles } = useTheme();
   return (
     <View style={{ gap: 8 }}>
-      <View style={[styles.between, { flexWrap: "wrap", gap: 4 }]}>
-        <Text accessibilityRole="header" style={styles.h2}>
+      <View style={[styles.between, { minHeight: 36, gap: 6 }]}>
+        <Text accessibilityRole="header" style={[styles.h2, { flex: 1, minWidth: 0, letterSpacing: -0.3 }]}>
           {title}
         </Text>
         {action}

@@ -57,21 +57,19 @@ export function ActivityCategoryChoices({
             aria-pressed={value === category}
             onPress={() => onChange(category)}
             style={{
-              width: "31%",
+              flexBasis: "30%", flexGrow: 1,
               minHeight: 44,
-              flexDirection: "row",
               alignItems: "center",
               justifyContent: "center",
-              gap: 5,
-              borderRadius: 8,
-              borderWidth: 1,
-              borderColor: value === category ? colors.accent : colors.border,
-              backgroundColor: colors.surface,
+              paddingVertical: 7,
+              gap: 4,
+              borderRadius: 12,
+              backgroundColor: value === category ? colors.surfaceSelected : colors.surface,
             }}
           >
-            <BeaconIcon category={category} size={18} />
-            <Text style={[styles.body, { fontSize: 12 }]}>{category}</Text>
-            {value === category && <Check size={12} color={colors.accent} />}
+            <BeaconIcon category={category} size={24} />
+            <Text style={[styles.body, { fontSize: 12, fontWeight: value === category ? "700" : "500" }]}>{category}</Text>
+            {value === category && <Check size={13} color={colors.accent} style={{ position: "absolute", top: 6, right: 6 }} />}
           </Pressable>
         ))}
       </View>
@@ -118,8 +116,7 @@ export function ActivityCategoryChoices({
                   alignItems: "center",
                   paddingHorizontal: 8,
                   borderRadius: 8,
-                  borderWidth: 1,
-                  borderColor: colors.border,
+                  backgroundColor: colors.surface,
                 }}
               >
                 <Icon size={18} color={colors.textSecondary} />

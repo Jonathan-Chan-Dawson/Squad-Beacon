@@ -1,14 +1,13 @@
-import { CardAppearancePreview } from "./components/CreationAppearance";
+import { AccentChoices, CardAppearancePreview } from "./components/CreationAppearance";
 import { BeaconDiscoverySettings } from "@/src/features/discovery/BeaconDiscoverySettings";
 import React, { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { CreationDisclosure } from "./components/CreationDisclosure";
 import { CreationRowIcon } from "./components/CreationControls";
-import { ChevronDown, ChevronUp, SlidersHorizontal } from "lucide-react-native";
+import { ChevronDown, ChevronUp, ListChecks, MessagesSquare, Music2, SlidersHorizontal } from "lucide-react-native";
 import type { Activity } from "@/src/shared/types";
 import {
   beaconControlValuesFromActivity,
-  DECORATION_ACCENTS,
   DECORATION_EMOJIS,
   defaultBeaconControlValues,
   validateBeaconControlValues,
@@ -144,15 +143,35 @@ export function BeaconSettings({
   const toggle = (field: string, selected: string) =>
     change({ [field]: selected === "On" } as Partial<BeaconControlValues>);
   const renderToggle = ({ label, field, explanation }: ModuleToggle) => (
-    <View key={field} style={{ gap: 5, paddingVertical: 7 }}>
-      <Text style={styles.body}>{label}</Text>
-      <Txt muted>{explanation}</Txt>
-      <Chips
-        accessibilityPrefix={label}
-        options={["On", "Off"]}
-        value={fields[field] === false ? "Off" : "On"}
-        onChange={(choice) => toggle(field, choice)}
-      />
+    <View key={field} style={{ paddingVertical: 8, gap: 4, borderTopWidth: 1, borderTopColor: colors.line }}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
+        <Text style={[styles.body, { flexGrow: 1, flexShrink: 1, fontSize: 14, fontWeight: "600" }]}>{label}</Text>
+        <View style={{ flexDirection: "row", gap: 2 }}>
+          {["On", "Off"].map((choice) => {
+            const selected = (fields[field] !== false) === (choice === "On");
+            return (
+              <Pressable
+                key={choice}
+                accessibilityRole="button"
+                accessibilityLabel={label + ": " + choice}
+                accessibilityState={{ selected }}
+                aria-selected={selected}
+                onPress={() => toggle(field, choice)}
+                style={({ pressed }) => ({
+                  minHeight: 44, minWidth: 44, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.6 : 1,
+                })}
+              >
+                <Text style={{
+                  paddingVertical: 6, minWidth: 44, textAlign: "center", fontSize: 13, fontWeight: selected ? "700" : "500",
+                  backgroundColor: selected ? colors.surfaceSelected : "transparent", borderRadius: 9,
+                  color: selected ? colors.accent : colors.muted,
+                }}>{choice}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+      <Text style={[styles.muted, { fontSize: 13 }]}>{explanation}</Text>
     </View>
   );
   const renderGroup = (group: (typeof moduleGroups)[number]) => {
@@ -162,7 +181,7 @@ export function BeaconSettings({
         key={group.id}
         style={[
           styles.card,
-          { padding: 12, borderColor: colors.line, gap: open ? 6 : 0 },
+          { paddingHorizontal: 10, paddingVertical: 4, borderWidth: 0, gap: open ? 6 : 0 },
         ]}
       >
         <Pressable
@@ -183,7 +202,8 @@ export function BeaconSettings({
             opacity: pressed ? 0.72 : 1,
           })}
         >
-          <Text style={[styles.body, { flex: 1, fontWeight: "700" }]}>
+          <CreationRowIcon icon={group.id === "social" ? MessagesSquare : group.id === "tools" ? ListChecks : Music2} />
+          <Text style={[styles.body, { flex: 1, fontSize: 14, fontWeight: "700" }]}>
             {group.title}
           </Text>
           <Text style={styles.muted}>{group.toggles.length} options</Text>
@@ -298,18 +318,11 @@ export function BeaconSettings({
                   })
                 }
               />
-              <Chips
-                accessibilityPrefix="Beacon accent"
-                options={["Default", ...DECORATION_ACCENTS]}
-                value={current.decoration_accent ?? "Default"}
-                onChange={(choice) =>
-                  change({
-                    decoration_accent:
-                      choice === "Default"
-                        ? null
-                        : (choice as BeaconControlValues["decoration_accent"]),
-                  })
-                }
+              <Text style={styles.label}>Accent</Text>
+              <AccentChoices
+                allowDefault
+                value={current.decoration_accent ?? null}
+                onChange={(decoration_accent) => change({ decoration_accent })}
               />
             </>
           )}

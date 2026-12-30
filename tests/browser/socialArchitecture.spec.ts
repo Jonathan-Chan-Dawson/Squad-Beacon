@@ -1,9 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 import { openConversation } from "./chatHelpers";
 import { startDemoFromEntry } from "./demoEntry";
+import { mockOnboardingAccount } from "./onboardingAccount";
 
 async function communities(page: Page) {
-  await page.goto("/");
+  await mockOnboardingAccount(page, { signedOut: true });
+  await page.goto("/auth/sign-in");
   await startDemoFromEntry(page);
   await page.getByRole("tab", { name: "Squads", exact: true }).click();
   await page.getByRole("button", { name: "Communities", exact: true }).click();
@@ -84,7 +86,7 @@ test("Organization opens directly with compact content and focused directories",
     page.getByRole("textbox", { name: "Search this Space", exact: true }),
   ).toHaveCount(0);
   await page.goBack();
-  await page.getByRole("button", { name: "All Beacons", exact: true }).click();
+  await page.getByRole("button", { name: "Beacons", exact: true }).click();
   await expect(page).toHaveURL(/tab=activity/);
   await page.goBack();
   await expect(

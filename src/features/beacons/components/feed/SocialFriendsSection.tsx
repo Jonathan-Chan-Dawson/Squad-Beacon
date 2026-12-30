@@ -629,7 +629,7 @@ function FriendCard({ friend, now, width, list, color, selection, onPress, onOpe
   );
 }
 
-export function SocialFriendsSection({ responseCount = 0 }: { responseCount?: number }) {
+export function SocialFriendsSection({ responseCount = 0, inviteInWelcome = false }: { responseCount?: number; inviteInWelcome?: boolean }) {
   const { colors, tokens } = useDesignTheme();
   const { data, getCurrentData } = useBeacon();
   const { peopleLayout, setPeopleLayout, ready: preferencesReady } = usePreferences();
@@ -733,7 +733,7 @@ export function SocialFriendsSection({ responseCount = 0 }: { responseCount?: nu
       onPress={() => controller.openDetail(item.id)}
     />
   );
-  const emptyFriends = !loading && !friends.length ? (
+  const emptyFriends = inviteInWelcome ? null : !loading && !friends.length ? (
     <HomeAction title="Find Friends" icon={<UserPlus size={18} color={colors.onAccent} />}
       primary prominent stretch onPress={() => router.push("/find-friends")} />
   ) : (

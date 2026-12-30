@@ -4,8 +4,8 @@ import { router } from "expo-router";
 import { useBeacon } from "@/src/shared/store";
 import { rewardsHref, rewardTint } from "@/src/features/beacons/rewardLooks";
 import { Text, View } from "react-native";
-import { CommunityAvatar } from "@/src/features/people/components/CommunityAvatar";
-import { ProfileSection } from "@/src/features/people/components/ProfilePrimitives";
+import { CommunityCover } from "@/src/features/people/components/CommunityCard";
+
 import { CommunityMembershipAction } from "./BeaconCommunityRow";
 import { CommunityPublicBeacons } from "./CommunityPublicBeacons";
 import { CommunityPublicRelatedCommunities } from "./CommunityPublicRelatedCommunities";
@@ -38,29 +38,18 @@ export function CommunityPublicProfile({
 
   return (
     <View style={{ gap: 12 }} testID="community-public-profile">
-      <View style={[styles.row, { gap: 12, backgroundColor: tint, borderRadius: 14 }]}>
-        <CommunityAvatar type={summary.entity_type} size={52} />
-        <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-          <Text style={styles.h2}>{summary.name}</Text>
-          <Txt muted>
-            {communityTypeLabel(summary.entity_type)} · {summary.member_count}{" "}
-            {summary.member_count === 1 ? "member" : "members"}
-          </Txt>
-          <Txt muted>
-            {summary.discoverability === "public"
-              ? "Public"
-              : summary.discoverability === "private"
-                ? "Private"
-                : "Community-only"}{" "}
-            ·{" "}
-            {summary.join_mode === "open"
-              ? "Open to join"
-              : summary.join_mode === "request"
-                ? "Request to join"
-                : "Invitation required"}
-          </Txt>
-        </View>
-      </View>
+      <CommunityCover type={summary.entity_type} name={summary.name} tint={tint}>
+        <Txt muted>
+          {communityTypeLabel(summary.entity_type)} · {summary.member_count}{" "}
+          {summary.member_count === 1 ? "member" : "members"}
+        </Txt>
+        <Txt muted>
+          {summary.discoverability === "public" ? "Public" : summary.discoverability === "private" ? "Private" : "Community-only"}
+          {" · "}
+          {summary.join_mode === "open" ? "Open to join" : summary.join_mode === "request" ? "Request to join" : "Invitation required"}
+        </Txt>
+      </CommunityCover>
+      {!!summary.description.trim() && <Text style={styles.body}>{summary.description}</Text>}
       <CommunityMembershipAction
         summary={summary}
         onChanged={onSummaryChanged}
@@ -70,20 +59,9 @@ export function CommunityPublicProfile({
         <Button compact secondary title="Shop community looks" onPress={() => router.push(rewardsHref(summary.entity_type, id))} />
       )}
 
-      {summary.description.trim() ? (
-        <ProfileSection title="About">
-          <Txt>{summary.description}</Txt>
-        </ProfileSection>
-      ) : null}
-
-      {summary.entity_type !== "squad" ? (
-        <ProfileSection title="Visible connections">
-          <Txt muted>
-            {summary.child_count} visible linked{" "}
-            {summary.child_count === 1 ? "community" : "communities"}
-          </Txt>
-        </ProfileSection>
-      ) : null}
+      {summary.entity_type !== "squad" && summary.child_count > 0 && (
+        <Txt muted>{summary.child_count} linked {summary.child_count === 1 ? "community" : "communities"}</Txt>
+      )}
 
       {summary.entity_type !== "squad" ? (
         <CommunityPublicRelatedCommunities summary={summary} />

@@ -1,3 +1,4 @@
+import { Postcard } from "@/src/shared/Postcard";
 import React, { useState } from "react";
 import { Text, View } from "react-native";
 import { ArrowUpRight, LockKeyhole, X } from "lucide-react-native";
@@ -20,28 +21,24 @@ export function LoginToUse({
   dismissible?: boolean;
   resumeCurrentPage?: boolean;
 }) {
-  const { styles, colors } = useTheme();
+  const { styles, colors, semanticColors } = useTheme();
   const [dismissed, setDismissed] = useState<string | null>(null);
   const kind = preview ?? loginPreviewKind(destination, params);
   const card = kind ? loginPreviews[kind] : undefined;
   const cardKey = `${destination}:${kind ?? detail}`;
   const Icon = card?.icon ?? LockKeyhole;
   const social = kind === "chats" || kind === "friends" || kind === "communities" || kind === "profile" || kind === "interests";
-  const accent = social ? colors.secondary : colors.primary;
-  const accentSurface = social ? colors.secondaryContainer : colors.primaryContainer;
+
   const example = card && "example" in card ? card.example : undefined;
   const login = () => openGuestEntry(destination, undefined, undefined, params, resumeCurrentPage);
   if (dismissed === cardKey) {
     return <Button title="Sign in to continue" onPress={login} secondary compact />;
   }
   return (
-    <View testID="login-to-use-card" style={[styles.card, { gap: 12, padding: 14 }]}>
+    <View testID="login-to-use-card" style={{ gap: 10 }}>
       <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}>
-        <View style={{ width: 36, height: 36, borderRadius: 11, alignItems: "center", justifyContent: "center", backgroundColor: accentSurface }}>
-          <Icon size={19} color={accent} aria-hidden />
-        </View>
         <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-          <Text accessibilityRole="header" style={[styles.body, { fontWeight: "700" }]}>{card?.title ?? "Continue with your account"}</Text>
+          <Text accessibilityRole="header" style={styles.h2}>{card?.title ?? "Continue with your account"}</Text>
           <Text style={styles.muted}>{card?.detail ?? detail}</Text>
         </View>
         {dismissible && (
@@ -54,13 +51,18 @@ export function LoginToUse({
         )}
       </View>
       {example && (
-        <View testID="guest-feature-preview" style={{ gap: 4, padding: 10, borderRadius: 10, backgroundColor: accentSurface + "55" }}>
-          <Text style={styles.muted}>Example</Text>
-          <Text style={[styles.body, { fontWeight: "600" }]}>{example[0]}</Text>
-          <Text style={styles.muted}>{example[1]}</Text>
+        <View testID="guest-feature-preview" style={{ backgroundColor: "#1C2448", minHeight: 135, borderRadius: 18,
+          justifyContent: "flex-end", padding: 14, gap: 3, overflow: "hidden" }}>
+          <Postcard scene={social ? "park" : "twilight"} />
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+            <Icon size={15} color="#A4F7E0" aria-hidden />
+            <Text style={{ fontSize: 13, color: "#A4F7E0", fontWeight: "600" }}>Example</Text>
+          </View>
+          <Text style={{ color: "#FFFFFF", fontSize: 18, fontWeight: "700" }}>{example[0]}</Text>
+          <Text style={{ color: "#E6ECFF", lineHeight: 19 }}>{example[1]}</Text>
         </View>
       )}
-      <Button title="Sign in to continue" onPress={login} secondary compact icon={<ArrowUpRight size={15} color={colors.primary} aria-hidden />} />
+      <Button title="Sign in to continue" onPress={login} compact icon={<ArrowUpRight size={16} color={semanticColors.onAccent} aria-hidden />} />
     </View>
   );
 }

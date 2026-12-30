@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { CommunityCover } from "../components/CommunityCard";
 import { Pressable, Share, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -232,9 +233,14 @@ export default function MessagingHubScreen({
         visible={squadOpen}
         onClose={() => setSquadOpen(false)}
       >
-        <Field label="Name" value={name} onChangeText={setName} />
+        <CommunityCover compact type="squad" name={name || "Your Squad"}>
+          <Txt muted>Plan and chat with your people.</Txt>
+        </CommunityCover>
+        <Field label="Name" placeholder="Friday night crew" value={name} onChangeText={setName} />
         <Field
           label="What brings you together?"
+          placeholder="Weekend games and coffee"
+          multiline
           value={description}
           onChangeText={setDescription}
         />

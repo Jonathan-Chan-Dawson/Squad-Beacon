@@ -108,14 +108,12 @@ export function SocialDirectorySummaryCard(
           flexDirection: "row",
           alignItems: "center",
           gap: 8,
-          paddingVertical: 6,
+          paddingVertical: 10,
           paddingHorizontal: 10,
           overflow: "hidden",
           marginBottom: 6,
-          borderRadius: 14,
-          backgroundColor: cosmetic ?? c.surfaceRaised,
-          borderWidth: 1,
-          borderColor: c.border,
+          borderRadius: 16,
+          backgroundColor: cosmetic ?? c.surface,
         }}
       >
         <Pressable
@@ -132,7 +130,7 @@ export function SocialDirectorySummaryCard(
             />
             <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
               <Text
-                numberOfLines={1}
+                numberOfLines={2}
                 style={[styles.body, { fontWeight: "700" }]}
               >
                 {summary.name}
@@ -144,7 +142,7 @@ export function SocialDirectorySummaryCard(
               </Text>
             </View>
             {summary.action === "joined" && props.showJoinedStatus && (
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 3, borderRadius: 10, backgroundColor: c.surfaceSelected, paddingHorizontal: 6, paddingVertical: 3 }}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 3 }}>
                 <Check size={12} color={c.accent} />
                 <Text style={{ color: c.accent, fontSize: 12, fontWeight: "600" }}>Joined</Text>
               </View>
@@ -181,7 +179,7 @@ export function SocialDirectorySummaryCard(
     <View
       style={
         props.discoveryCard
-          ? [styles.card, { padding: 12, gap: 10 }, cosmetic ? { backgroundColor: cosmetic } : undefined]
+          ? [styles.card, { padding: 12, gap: 10, borderWidth: 0, backgroundColor: cosmetic ?? c.surface }]
           : {
               gap: 8,
               paddingVertical: 10,

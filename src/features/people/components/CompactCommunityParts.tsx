@@ -32,10 +32,8 @@ export function CommunityBreadcrumb({
               style={{
                 minHeight: 44,
                 maxWidth: "100%",
-                paddingHorizontal: 12,
+                paddingHorizontal: 3,
                 justifyContent: "center",
-                borderRadius: 22,
-                backgroundColor: colors.lime,
               }}
             >
               <Text
@@ -48,9 +46,9 @@ export function CommunityBreadcrumb({
           </React.Fragment>
         ))}
       </View>
-      <Text style={styles.muted}>
-        Linked communities keep separate membership and privacy.
-      </Text>
+      {items.length > 1 && <Text style={styles.muted}>
+        Linked groups have separate memberships.
+      </Text>}
     </View>
   );
 }
@@ -70,13 +68,13 @@ export function CompactQuickAction({
       accessibilityRole="button"
       accessibilityLabel={title}
       onPress={onPress}
-      style={{ alignItems: "center", gap: 8, flex: 1, minWidth: 56 }}
+      style={({ pressed }) => ({ alignItems: "center", gap: 4, flex: 1, minWidth: 56, opacity: pressed ? 0.7 : 1 })}
     >
       <View
         style={{
           width: 44,
           height: 44,
-          borderRadius: 22,
+          borderRadius: 14,
           backgroundColor: colors.lime,
           alignItems: "center",
           justifyContent: "center",

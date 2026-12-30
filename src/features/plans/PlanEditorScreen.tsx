@@ -14,7 +14,7 @@ import {
   Pressable,
   Text,
   View,
-  type TextInput,
+  TextInput,
 } from "react-native";
 import {
   router,
@@ -26,6 +26,9 @@ import {
 import { randomUUID } from "expo-crypto";
 import {
   ArrowDown,
+  Pencil,
+  Route,
+  SlidersHorizontal,
   ArrowUpRight,
   Copy,
   Link2,
@@ -43,6 +46,7 @@ import {
 } from "lucide-react-native";
 import { useBeacon } from "@/src/shared/store";
 import { Action, Button, Field, Screen, Txt, useTheme } from "@/src/shared/ui";
+import { Postcard } from "@/src/shared/Postcard";
 import { MotionPressable } from "@/src/shared/MotionPressable";
 import { PlanChoice } from "./PlanPresentation";
 import { mapBeaconTitle } from "@/src/features/discovery/discoveryCardPresentation";
@@ -135,6 +139,7 @@ function PlanAddAction({
   onPress: () => void;
 }) {
   const { styles, semanticColors: colors } = useTheme();
+  const tone = Icon === Lightbulb ? colors.warning : Icon === MessageCircle ? colors.success : colors.accent;
   return (
     <MotionPressable
       accessibilityRole="button"
@@ -143,23 +148,24 @@ function PlanAddAction({
       style={({ pressed }) => ({
         flex: 1,
         minWidth: 0,
-        minHeight: 52,
-        paddingHorizontal: 4,
+        minHeight: 60,
+        paddingHorizontal: 2,
         paddingVertical: 8,
         alignItems: "center",
         justifyContent: "center",
         gap: 4,
-        borderRadius: 12,
-        backgroundColor: pressed
-          ? colors.surfaceSelected
-          : colors.surface,
+        borderRadius: 14,
+        backgroundColor: pressed ? colors.surfaceRaised : "transparent",
       })}
     >
-      <Icon size={17} color={colors.accent} />
+      <View style={{ width: 32, height: 32, borderRadius: 11, alignItems: "center",
+        justifyContent: "center", backgroundColor: tone + "20" }}>
+        <Icon size={18} color={tone} />
+      </View>
       <Text
         style={[
           styles.label,
-          { color: colors.textPrimary, textAlign: "center" },
+          { color: colors.textPrimary, fontWeight: "600", fontSize: 12, textAlign: "center" },
         ]}
       >
         {label}
@@ -423,7 +429,8 @@ function Editor({
   const lock = useRef(false);
   const ideaInput = useRef<TextInput>(null);
   const rowOffsets = useRef(new Map<string, number>());
-  const visibleStops = draft.stops.filter((stop) => !isStagedPlanBeacon(stop));
+  const visibleStops = useMemo(() => draft.stops.filter(stop => !isStagedPlanBeacon(stop)), [draft.stops]);
+  const activitiesById = useMemo(() => new Map(data.activities.map(item => [item.id, item])), [data.activities]);
   const full = visibleStops.length >= 30;
   const locked = busy || !!draft.request;
 
@@ -990,27 +997,30 @@ function Editor({
       },
     });
   };
-  const decisions = data.planning_threads.filter(
-    (t) =>
-      canReadPlanningThread(data, t, viewer) &&
-      t.status !== "cancelled" &&
-      (!draft.squad_id ||
-        (t.audience === "squad" && t.audience_id === draft.squad_id)) &&
-      !draft.stops.some((s) => s.thread_id === t.id) &&
-      t.title.toLowerCase().includes(query.toLowerCase()),
+  // Keep catalog scans and permission checks out of ordinary draft keystrokes.
+  const readableThreads = useMemo(() =>
+    data.planning_threads.filter(thread => canReadPlanningThread(data, thread, viewer)),
+  [data, viewer]);
+  const decisionsForView = useMemo(() => new Map(
+    readableThreads.map(thread => [thread.id, thread]),
+  ), [readableThreads]);
+  const needle = query.toLowerCase();
+  const decisions = picker !== "existing" ? [] : readableThreads.filter(
+    t => t.status !== "cancelled" &&
+      (!draft.squad_id || (t.audience === "squad" && t.audience_id === draft.squad_id)) &&
+      !draft.stops.some(s => s.thread_id === t.id) &&
+      t.title.toLowerCase().includes(needle),
   );
-  const candidates = data.activities.filter(
-    (a) =>
-      a.status !== "cancelled" &&
-      compatiblePlanActivity(data, provisional, a, viewer) &&
-      !draft.stops.some((s) => s.activity_id === a.id) &&
-      a.title.toLowerCase().includes(query.toLowerCase()),
+  const candidates = picker !== "existing" ? [] : data.activities.filter(
+    a => a.status !== "cancelled" &&
+      a.title.toLowerCase().includes(needle) &&
+      !draft.stops.some(s => s.activity_id === a.id) &&
+      compatiblePlanActivity(data, provisional, a, viewer),
   );
-  const templates = data.plan_templates.filter(
-    (t) =>
-      ((t.owner_id === viewer && !t.squad_id) ||
+  const templates = picker !== "templates" ? [] : data.plan_templates.filter(
+    t => ((t.owner_id === viewer && !t.squad_id) ||
         (!!draft.squad_id && t.squad_id === draft.squad_id)) &&
-      t.title.toLowerCase().includes(query.toLowerCase()),
+      t.title.toLowerCase().includes(needle),
   );
   const routine = data.plan_routines.find(
     (r) => r.plan_id === plan?.id && r.status !== "ended",
@@ -1034,9 +1044,7 @@ function Editor({
   const duplicate = (stop: EditorStop) => {
     const latest = current.current;
     if (lock.current || latest.request || full) return;
-    const activity = data.activities.find(
-      (item) => item.id === stop.activity_id,
-    );
+    const activity = stop.activity_id ? activitiesById.get(stop.activity_id) : undefined;
     if (
       stop.activity_id &&
       (!activity || !canReadBeaconActivity(data, activity, viewer))
@@ -1093,11 +1101,8 @@ function Editor({
     setError(
       failure instanceof Error ? failure.message : "Could not update the Plan.",
     );
-  const decisionsForView = new Map(
-    data.planning_threads
-      .filter((thread) => canReadPlanningThread(data, thread, viewer))
-      .map((thread) => [thread.id, thread]),
-  );
+  // Keep both types discoverable, even when a popular search matches many Beacons.
+  const beaconSlots = Math.min(candidates.length, limit - Math.min(decisions.length, Math.floor(limit / 2)));
   const matches =
     picker === "existing"
       ? candidates.length + decisions.length
@@ -1245,23 +1250,33 @@ function Editor({
                     }
                   />
                 )}
-                <Field
-                  label="Plan name"
-                  placeholder="A little adventure"
-                  value={draft.title}
-                  maxLength={100}
-                  editable={!locked}
-                  onChangeText={(title) =>
-                    update({ ...current.current, title })
-                  }
-                />
-                <View style={{ gap: 2 }} testID="plan-items">
-                  {!!visibleStops.length && <Text style={styles.label}>Itinerary</Text>}
+                <View style={{ borderRadius: 18, overflow: "hidden", backgroundColor: "#151D35" }}>
+                  <Postcard scene="park" />
+                  <View style={{ padding: 12, gap: 8, backgroundColor: "#0A12274D" }}>
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 3 }}>
+                      <Route size={17} color="#AEFAE2" />
+                      <Text style={{ fontSize: 13, fontWeight: "700", color: "#FFFFFF" }}>Plan name</Text>
+                    </View>
+                    <TextInput
+                      accessibilityLabel="Plan name"
+                      placeholder="Saturday with friends"
+                      placeholderTextColor="#C3C9DE"
+                      value={draft.title}
+                      maxLength={100}
+                      editable={!locked}
+                      onChangeText={(title) => update({ ...current.current, title })}
+                      style={{ minHeight: 48, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 12, fontSize: 18,
+                        color: "#FFFFFF", fontWeight: "600", backgroundColor: "#12182BD9", borderColor: "#FFFFFF47", borderWidth: 1 }}
+                    />
+                  </View>
+                </View>
+                <View style={{ gap: 6, display: visibleStops.length ? "flex" : "none" }} testID="plan-items">
+                  {!!visibleStops.length && (
+                    <Text style={[styles.h2, { fontSize: 17, letterSpacing: -0.3 }]}>Itinerary</Text>
+                  )}
                   {visibleStops.map((stop, index) => {
                     const expanded = selected === stop.id;
-                    const linked = data.activities.find(
-                      (item) => item.id === stop.activity_id,
-                    );
+                    const linked = stop.activity_id ? activitiesById.get(stop.activity_id) : undefined;
                     const activity =
                       linked && canReadBeaconActivity(data, linked, viewer)
                         ? linked
@@ -1302,6 +1317,7 @@ function Editor({
                       <View
                         key={stop.id}
                         testID={`plan-row-${stop.id}`}
+                        style={{ borderRadius: 16, backgroundColor: c.surface, paddingRight: 10, paddingLeft: visibleStops.length > 1 && !locked ? 0 : 10 }}
                         onLayout={(event) =>
                           rowOffsets.current.set(
                             stop.id,
@@ -1335,6 +1351,8 @@ function Editor({
                               accessibilityLabel={title}
                               title={mapBeaconTitle(title, !!activity).title}
                               detail={detail}
+                              inset
+                              tone={stop.kind === "idea" ? c.warning : stop.kind === "decision" ? c.success : c.accent}
                               icon={Icon}
                               expanded={expanded}
                               onPress={() => {
@@ -1346,7 +1364,7 @@ function Editor({
                         </View>
                         {expanded && (
                           <View
-                            style={{ paddingHorizontal: 10, paddingVertical: 4, backgroundColor: c.surface, borderRadius: 12 }}
+                            style={{ paddingLeft: 12, paddingVertical: 6, gap: 8, borderTopWidth: 1, borderTopColor: c.border }}
                           >
                             {stop.kind === "idea" && editing === stop.id && (
                               <>
@@ -1383,6 +1401,7 @@ function Editor({
                               {stop.kind === "idea" && !locked && (
                                 <>
                                   <InlineLink
+                                    icon={editing === stop.id ? <Check size={16} color={c.accent} /> : <Pencil size={15} color={c.accent} />}
                                     label={
                                       editing === stop.id
                                         ? "Finish editing"
@@ -1396,6 +1415,7 @@ function Editor({
                                   />
                                   <InlineLink
                                     label="Turn into Beacon"
+                                    icon={<Radio size={16} color={c.accent} />}
                                     onPress={() =>
                                       void editBeacon(stop).catch(report)
                                     }
@@ -1487,13 +1507,20 @@ function Editor({
                   })}
                 </View>
                 <View style={{ gap: 8 }}>
-                  {!locked && !full && !addingIdea && <Text style={styles.label}>{visibleStops.length ? "Add a stop" : "Start with a stop"}</Text>}
+                  {!locked && !full && !addingIdea && (
+                    <View style={{ gap: 3 }}>
+                      <Text style={[styles.h2, { fontSize: 17, letterSpacing: -0.3 }]}>
+                        {visibleStops.length ? "Add a stop" : "Start with a stop"}
+                      </Text>
+                      {!visibleStops.length && <Text style={styles.muted}>Save an idea now or invite friends with a Beacon.</Text>}
+                    </View>
+                  )}
                   {full ? (
                     <Txt muted>This Plan has 30 items.</Txt>
                   ) : (
                     !locked && (
                       <>
-                        <View style={{ flexDirection: "row", gap: 8 }}>
+                        <View style={{ flexDirection: "row", gap: 2, backgroundColor: c.surface, borderRadius: 16, padding: 3 }}>
                           <PlanAddAction
                             label="Idea"
                             accessibilityLabel="Add Idea"
@@ -1510,6 +1537,12 @@ function Editor({
                             label="Ask Group"
                             icon={MessageCircle}
                             onPress={() => openPicker("ask")}
+                          />
+                          <PlanAddAction
+                            label="Existing"
+                            accessibilityLabel="Add existing"
+                            icon={Link2}
+                            onPress={() => openPicker("existing")}
                           />
                         </View>
                         {addingIdea && (
@@ -1545,11 +1578,6 @@ function Editor({
                             </View>
                           </View>
                         )}
-                        <InlineLink
-                          icon={<Link2 size={16} color={c.accent} />}
-                          label="Add existing"
-                          onPress={() => openPicker("existing")}
-                        />
                       </>
                     )
                   )}
@@ -1562,11 +1590,12 @@ function Editor({
                 )}
                 <PlanningDisclosure
                   title="Plan details"
+                  icon={<SlidersHorizontal size={18} color={c.accent} />}
                   summary={
                     draft.squad_id
                       ? (data.squads.find((item) => item.id === draft.squad_id)
                           ?.name ?? "Squad Plan")
-                      : undefined
+                      : "Personal · Date, description and sharing"
                   }
                 >
                   <Field
@@ -1812,7 +1841,7 @@ function Editor({
                   {picker === "templates" && <PremiumPreview kind="Plan" />}
                   {picker === "existing"
                     ? [
-                        ...candidates.map((activity) => (
+                        ...candidates.slice(0, beaconSlots).map((activity) => (
                           <PlanChoice
                             key={activity.id}
                             title={activity.title}
@@ -1829,7 +1858,7 @@ function Editor({
                             }
                           />
                         )),
-                        ...decisions.map((thread) => {
+                        ...decisions.slice(0, limit - beaconSlots).map((thread) => {
                           const mode = planningCreationModes.find(
                             (item) => item.kind === thread.kind,
                           );
@@ -1851,7 +1880,7 @@ function Editor({
                             />
                           );
                         }),
-                      ].slice(0, limit)
+                      ]
                     : templates.slice(0, limit).map((template) => (
                         <PlanChoice
                           key={template.id}

@@ -1,4 +1,4 @@
-import { CreationRowGroup } from "@/src/features/beacons/components/CreationControls";
+import { CreationRowGroup, CreationTitle } from "@/src/features/beacons/components/CreationControls";
 import { PlanningKindSelector } from "./PlanningKindSelector";
 import { PlanningAudienceField, PlanningCreationOptions, PlanningDateField } from "./PlanningCreationFields";
 import { PlanningTimeSlots } from "./PlanningTimeSlots";
@@ -13,7 +13,7 @@ import {
 } from "./PlanningControls";
 import React, { useRef, useState } from "react";
 import {
-  CalendarClock, CalendarCheck, CalendarDays, Check, Clock3, Minus, X,
+  CalendarClock, CalendarCheck, CalendarDays, Check, Clock3, Minus, Send, X,
   ThumbsUp,
   CircleHelp,
   ThumbsDown,
@@ -467,11 +467,11 @@ export function TimeFinderComposer({ sessionId }: { sessionId: string }) {
       title="Find a Time"
       eyebrow=""
       compactHeader
-      footer={<Action title={frozen ? "Verify creation" : "Send Time Poll"} disabled={submitting} run={publish} />}
+      footer={<Action title={frozen ? "Verify creation" : "Send Time Poll"} icon={frozen ? undefined : <Send size={17} />} disabled={submitting} run={publish} />}
     >
       <PlanningKindSelector kind="time" sessionId={sessionId} disabled={locked} />
-      <View pointerEvents={locked ? "none" : "auto"} accessibilityElementsHidden={locked} importantForAccessibility={locked ? "no-hide-descendants" : "auto"} style={{ gap: 8, opacity: frozen ? 0.65 : 1 }}>
-        <Field
+      <View pointerEvents={locked ? "none" : "auto"} accessibilityElementsHidden={locked} importantForAccessibility={locked ? "no-hide-descendants" : "auto"} style={{ gap: 12, opacity: frozen ? 0.65 : 1 }}>
+        <CreationTitle
           inputRef={titleInput}
           label="What are you planning?"
           placeholder="A pickup basketball game"

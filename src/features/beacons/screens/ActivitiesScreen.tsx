@@ -543,10 +543,11 @@ export default function ActivitiesScreen() {
         )}
         {!userId && home.kind !== "loading" && <><VisitorInvitation /><HomeIdeas /></>}
         {userId && home.kind === "welcome" && (
-          <HomeInvitation welcome />
+          <HomeInvitation welcome findFriends={!home.friends} />
         )}
         {userId && <View testID="home-friends-section">
-            <SocialFriendsSection key={userId} responseCount={responseCount} />
+            <SocialFriendsSection key={userId} responseCount={responseCount}
+              inviteInWelcome={home.kind === "welcome" && !home.friends} />
         </View>}
         {userId && data.viewer_id === userId && (
           <View testID="home-personal-timeline" style={{ gap: 6, paddingTop: 2 }}>

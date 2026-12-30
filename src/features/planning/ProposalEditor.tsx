@@ -1,3 +1,4 @@
+import { CreationTitle } from "@/src/features/beacons/components/CreationControls";
 import { RowChevron } from "@/src/shared/RowChevron";
 import { PlanningEditor } from "./PlanningEditor";
 import React, { useMemo, useState } from "react";
@@ -13,7 +14,7 @@ import {
 import type { Category } from "@/src/shared/types";
 import { makeCouncilProposalDraft, validateCouncilProposal } from "./domain";
 import type { BeaconDraft, PlanningThread } from "./types";
-import { ArrowLeft, Pencil } from "lucide-react-native";
+import { ArrowLeft, Pencil, Plus, Search } from "lucide-react-native";
 import { ActionRow, MenuGroup } from "@/src/shared/ContextMenu";
 import { BeaconIcon } from "@/src/features/beacons/components/BeaconIcon";
 
@@ -116,11 +117,14 @@ export function ProposalEditor({
           />
         ) : null}
         <View style={{ gap: 8 }}>
-          <Text style={styles.label}>QUICK ADD</Text>
+          <Text accessibilityRole="header" style={styles.label}>Quick add</Text>
           {quickRecipes.map((recipe) => (
             <Action
               key={recipe.id}
-              title={`Quick add ${recipe.label} - ${recipe.minutes} min`}
+              accessibilityLabel={`Quick add ${recipe.label} - ${recipe.minutes} min`}
+              title={`${recipe.label} · ${recipe.minutes} min`}
+              icon={<Plus size={16} color={colors.accent} />}
+              compact
               secondary
               run={() =>
                 onSave(makeCouncilProposalDraft(thread, recipe, now)).then(
@@ -134,6 +138,7 @@ export function ProposalEditor({
         </View>
         <Field
           label="Search activity ideas"
+          leadingAdornment={<Search size={17} color={colors.muted} />}
           value={query}
           onChangeText={setQuery}
           placeholder="Try birdwatching, dinner, or study"
@@ -157,14 +162,14 @@ export function ProposalEditor({
         </MenuGroup>}
         {draft ? (
           <View style={{ gap: 8 }}>
-            <Field
+            <CreationTitle
               label="Option title"
               value={draft.title}
               onChangeText={(title) => setDraft({ ...draft, title })}
               maxLength={120}
             />
             <Text style={styles.muted}>
-              {draft.category} -{" "}
+              {draft.category} ·{" "}
               {Math.round(
                 (Date.parse(draft.ends_at) - Date.parse(draft.starts_at)) /
                   60000,

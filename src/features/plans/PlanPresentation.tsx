@@ -98,6 +98,8 @@ export function PlanChoice({
   onPress,
   expanded,
   selected,
+  tone,
+  inset,
 }: {
   title: string;
   accessibilityLabel?: string;
@@ -106,6 +108,8 @@ export function PlanChoice({
   onPress: () => void;
   expanded?: boolean;
   selected?: boolean;
+  tone?: string;
+  inset?: boolean;
 }) {
   const { semanticColors: c, tokens } = useTheme();
   const EndIcon =
@@ -132,7 +136,7 @@ export function PlanChoice({
         gap: 12,
         paddingVertical: 10,
         minHeight: 60,
-        borderBottomWidth: 1,
+        borderBottomWidth: inset ? 0 : 1,
         borderBottomColor: c.border,
       }}
     >
@@ -141,12 +145,12 @@ export function PlanChoice({
           width: 36,
           height: 36,
           borderRadius: 12,
-          backgroundColor: selected ? c.surfaceSelected : c.surfaceRaised,
+          backgroundColor: tone ? tone + "20" : selected ? c.surfaceSelected : c.surfaceRaised,
           alignItems: "center",
           justifyContent: "center",
         }}
       >
-        <Icon size={18} color={c.accent} />
+        <Icon size={18} color={tone ?? c.accent} />
       </View>
       <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
         <Text

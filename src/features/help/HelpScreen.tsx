@@ -2,8 +2,8 @@ import { RowChevron } from "@/src/shared/RowChevron";
 import React, { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { router, useLocalSearchParams, type Href } from "expo-router";
-import { SignalScout } from "@/src/shared/SignalScout";
-import { ChevronDown, ChevronUp, CirclePlay } from "lucide-react-native";
+import { Postcard } from "@/src/shared/Postcard";
+import { ChevronDown, ChevronUp, CirclePlay, Compass, CalendarDays, Plus, Users } from "lucide-react-native";
 import { Button, Field, Screen, Txt, useTheme } from "@/src/shared/ui";
 import { matchesSearch } from "@/src/shared/search";
 import { tipCopy, SemanticEmpty } from "@/src/features/onboarding/OnboardingUI";
@@ -95,19 +95,21 @@ export default function HelpScreen() {
     matchesSearch(query, topic.title, topic.answer),
   );
   return (
-    <Screen title="A friendly field guide" eyebrow="HELP & TIPS" create={false}>
+    <Screen title="Help & Tips" eyebrow="" create={false}>
       {tutorial && <TutorialDialog item={tutorial} close={() => setTutorial(null)} />}
       {!query.trim() && (
         <View style={{ gap: 8 }}>
           <Pressable
             accessibilityRole="button"
             accessibilityState={{ expanded: tourOpen }}
-            style={{ flexDirection: "row", alignItems: "center", minHeight: 48, gap: 8 }}
+            style={{ flexDirection: "row", alignItems: "flex-end", minHeight: 105, borderRadius: 19, overflow: "hidden",
+              backgroundColor: "#202446", padding: 15, gap: 9 }}
             onPress={() => setTourOpen(!tourOpen)}
           >
-            <SignalScout size={50} />
-            <Text style={[styles.h2, { flex: 1 }]}>Quick Tour</Text>
-            {tourOpen ? <ChevronUp size={18} color={colors.muted} /> : <ChevronDown size={18} color={colors.muted} />}
+            <Postcard scene="sunset" />
+            <CirclePlay color="white" size={22} />
+            <Text style={{ color: "white", fontSize: 18, fontWeight: "700", flex: 1 }}>Quick Tour</Text>
+            {tourOpen ? <ChevronUp size={20} color="white" /> : <ChevronDown size={20} color="white" />}
           </Pressable>
           {tourOpen && (Object.keys(tutorials) as Tutorial[]).map((item) => (
             <Pressable key={item} accessibilityRole="button"
@@ -119,24 +121,23 @@ export default function HelpScreen() {
               <RowChevron color={colors.muted} />
             </Pressable>
           ))}
+          {tourOpen && <Text style={[styles.label, { marginTop: 12 }]}>Try it yourself</Text>}
           {tourOpen && ([
-            ["Discover", "Browse activities nearby or look around the Map.", "/browse-beacons"],
-            ["Create", "Make a Beacon or send a Ping to see who’s interested.", "/create"],
-            ["Connect", "Keep your group’s conversations and activities together in Squads.", "/squads"],
-            ["Your Activity", "Find your upcoming activities, Plans, and calendar.", "/your-activity"],
-          ] as const).map(([label, body, path]) => (
+            [Compass, "Discover", "Browse activities nearby or look around the Map.", "/browse-beacons"],
+            [Plus, "Create", "Make a Beacon or send a Ping to see who’s interested.", "/create"],
+            [Users, "Connect", "Keep your group’s conversations and activities together in Squads.", "/squads"],
+            [CalendarDays, "Your Activity", "Find your upcoming activities, Plans, and calendar.", "/your-activity"],
+          ] as const).map(([Icon, label, body, path]) => (
             <Pressable
               key={label}
               accessibilityRole="button"
               accessibilityLabel={label}
               accessibilityHint={body}
               onPress={() => router.push(path)}
-              style={{ alignItems: "center", flexDirection: "row", gap: 12, minHeight: 56, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.line }}
+              style={{ alignItems: "center", flexDirection: "row", gap: 12, minHeight: 44, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: colors.line }}
             >
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text style={[styles.h2, { fontSize: 16 }]}>{label}</Text>
-                <Txt muted>{body}</Txt>
-              </View>
+              <Icon color={colors.green} size={18} />
+              <Text style={[styles.body, { flex: 1, fontWeight: "600" }]}>{label}</Text>
               <RowChevron color={colors.muted} />
             </Pressable>
           ))}

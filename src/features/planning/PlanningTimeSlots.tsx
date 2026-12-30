@@ -1,6 +1,6 @@
 import { CreationRowGroup, CreationRowIcon } from "@/src/features/beacons/components/CreationControls";
 import React, { useState } from "react";
-import { Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { ArrowDown, ArrowUp, CalendarClock, Plus, Trash2 } from "lucide-react-native";
 import { randomUUID } from "expo-crypto";
 import DateField from "@/components/DateField";
@@ -91,7 +91,19 @@ export function PlanningTimeSlots({
             : "";
   return (
     <View style={{ gap: 6 }}>
-      <Txt>Proposed times</Txt>
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 6 }}>
+        <Text style={[styles.label, { flexShrink: 1 }]}>Proposed times</Text>
+        {slots.length < 10 && (
+          <Pressable accessibilityRole="button" accessibilityLabel="Add a time" onPress={add}
+            style={({ pressed }) => ({
+              flexDirection: "row", gap: 5, alignItems: "center", minHeight: 44, paddingHorizontal: 4, opacity: pressed ? 0.55 : 1,
+            })}
+          >
+            <Plus size={16} color={colors.accent} />
+            <Text style={{ color: colors.accent, fontWeight: "600", fontSize: 14 }}>Add a time</Text>
+          </Pressable>
+        )}
+      </View>
       {slots.length < 2 && <Txt muted>Add at least two times to compare.</Txt>}
       {slots.length ? (
         <CreationRowGroup>
@@ -109,15 +121,6 @@ export function PlanningTimeSlots({
         })}
         </CreationRowGroup>
       ) : null}
-      {slots.length < 10 && (
-        <Button
-          compact
-          secondary
-          title="Add a time"
-          icon={<Plus size={17} color={colors.green} />}
-          onPress={add}
-        />
-      )}
       <CreationPicker
         centered
         visible={!!editing}
@@ -127,8 +130,10 @@ export function PlanningTimeSlots({
       >
         {!!slot && (
           <View style={{ gap: 10 }}>
-            {!!zoneLabel && <Txt muted>{zoneLabel}</Txt>}
-            {Number.isFinite(end - start) && <Txt muted>{Math.round((end - start) / 60000)} min</Txt>}
+            <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap", justifyContent: "space-between" }}>
+              {!!zoneLabel && <Txt muted>{zoneLabel}</Txt>}
+              {Number.isFinite(end - start) && end > start && <Txt muted>{Math.round((end - start) / 60000)} min</Txt>}
+            </View>
             {editing?.adjusted && <Txt muted>Suggested one hour after the response deadline or current time, whichever is later.</Txt>}
             <DateField
               label="Starts"

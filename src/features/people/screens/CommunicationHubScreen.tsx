@@ -6,7 +6,7 @@ import { RowChevron } from "@/src/shared/RowChevron";
 import { NavigationFilterChip } from "@/src/shared/NavigationTabs";
 import { SemanticEmpty } from "@/src/features/onboarding/OnboardingUI";
 import { LoginToUse } from "@/src/features/auth/LoginToUse";
-import { OrganizationDirectory } from "@/src/features/organizations/OrganizationDirectory";
+import { CreateNetworkSheet } from "@/src/features/organizations/OrganizationDirectory";
 import {
   activeOrganizationRole,
   canReadOrganization,
@@ -16,7 +16,7 @@ import { ProfileAvatar } from "@/src/features/profile/ProfileAvatar";
 import { canViewProfile } from "@/src/features/profile/privacy";
 import { communityTypePlural } from "@/src/features/social/communityPresentation";
 import type { SocialEntityType, SocialRole } from "@/src/features/social/types";
-import { SpacesDirectory } from "@/src/features/spaces/SpacesDirectory";
+import { CreateSpaceSheet } from "@/src/features/spaces/SpacesDirectory";
 import {
   activeSpaceRole,
   canReadSpace,
@@ -51,7 +51,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
-  CommunityArtwork,
   CommunityCardDetails,
   CommunitySectionHeading,
   communityDirectoryTypes,
@@ -75,8 +74,7 @@ export type { ChatFilter } from "../hubState";
 type Section = "Chats" | "Communities";
 type InitialSection = Section | "Pings" | "Organizations";
 const CHAT_FILTERS = ["All", "Squads", "Friends", "Unread"] as const;
-const joinedPreviewSize = (type: SocialEntityType) =>
-  type === "organization" ? 1 : 2;
+const joinedPreviewSize = 1;
 type CommunityItem = {
   id: string;
   type: SocialEntityType;
@@ -168,11 +166,9 @@ export function CommunicationHub({
       ? "Communities"
       : "Chats");
   const networkOnly = initialSection === "Organizations";
-  const directoryTypes = focusedType
+  const directoryTypes: readonly SocialEntityType[] = focusedType
     ? [focusedType]
-    : networkOnly
-      ? communityDirectoryTypes.slice(0, 1)
-      : communityDirectoryTypes;
+    : networkOnly ? ["organization"] : communityDirectoryTypes;
   const [exploreOpen, setExploreOpen] = useState(false);
   const setRowGestureActive = useCallback(() => {}, []);
   const [refreshing, setRefreshing] = useState(false);
@@ -182,10 +178,15 @@ export function CommunicationHub({
   const communityQuery = (queries?.Communities ?? query).trim();
   const chatList = useRef<FlashListRef<ListItem>>(null);
   const communityList = useRef<FlashListRef<ListItem>>(null);
+  // Never collapse a mounted virtual list to zero height. Keep just its scroll
+  // position while the other tab is active, so offscreen rows don't remeasure.
+  const positions = useRef({ Chats: 0, Communities: 0 });
   useEffect(() => {
+    positions.current.Chats = 0;
     chatList.current?.scrollToOffset({ offset: 0, animated: false });
   }, [activeQuery, conversationFilter, activeList]);
   useEffect(() => {
+    positions.current.Communities = 0;
     communityList.current?.scrollToOffset({ offset: 0, animated: false });
   }, [communityQuery]);
   const listPeople = useMemo(() => activeList
@@ -213,15 +214,15 @@ export function CommunicationHub({
   }, [activeList, activeQuery, conversationFilter, current, data, now, section, userId]);
   const communityCount = invites.squads.length + invites.organizations.length + invites.spaces.length + invites.requests.length;
   const allChats = useMemo(
-    () => selectHubConversations(data, userId, now),
-    [data, userId, now],
+    () => focusedType ? [] : selectHubConversations(data, userId, now),
+    [data, userId, now, focusedType],
   );
   const chats = useMemo(() => filterHubConversations(allChats, conversationFilter, activeQuery)
     .filter(row => !listPeople || (row.kind === "friend" && listPeople.has(row.id))),
     [allChats, conversationFilter, activeQuery, listPeople]);
   // Searching and changing tabs should not recheck every friend's profile permissions.
-  const contacts = useMemo(() => selectStartChatFriends(data, userId, "", allChats),
-    [data, userId, allChats]);
+  const contacts = useMemo(() => focusedType ? [] : selectStartChatFriends(data, userId, "", allChats),
+    [data, userId, allChats, focusedType]);
   const startFriends = useMemo(() => contacts.filter(row =>
     (!listPeople || listPeople.has(row.id)) &&
     (!activeQuery || (row.profile && matchesSearch(activeQuery, row.name, row.profile.username)))),
@@ -251,19 +252,16 @@ export function CommunicationHub({
         router.push({ pathname: "/organization/[id]", params: { id } });
     }
   }
-  const communities = useMemo<CommunityItem[]>(() =>
-    !current || !userId
+  // Permissions and linked group labels depend on the authorized snapshot.
+  // Searching that same snapshot should only match names and descriptions.
+  const joined = useMemo<CommunityItem[]>(() =>
+    !current || !userId || discoverOnly
       ? []
       : [
-          ...(!networkOnly
+          ...(!networkOnly && (!focusedType || focusedType === "space")
             ? data.spaces.flatMap((space) => {
                 const role = activeSpaceRole(space, data.space_members, userId);
-                if (
-                  !role ||
-                  !canReadSpace(data, space.id, userId) ||
-                  !matchesSearch(communityQuery, space.name, space.description)
-                )
-                  return [];
+                if (!role || !canReadSpace(data, space.id, userId)) return [];
                 const memberIds = [
                   ...new Set([
                     space.owner_id,
@@ -292,18 +290,13 @@ export function CommunicationHub({
                 ];
               })
             : []),
-          ...data.organizations.flatMap((org) => {
+          ...(focusedType && focusedType !== "organization" ? [] : data.organizations.flatMap((org) => {
             const role = activeOrganizationRole(
               org,
               data.organization_members,
               userId,
             );
-            if (
-              !role ||
-              !canReadOrganization(data, org.id, userId) ||
-              !matchesSearch(communityQuery, org.name, org.description)
-            )
-              return [];
+            if (!role || !canReadOrganization(data, org.id, userId)) return [];
             const ids = new Set(
               data.organization_squads
                 .filter((link) => link.organization_id === org.id)
@@ -359,19 +352,15 @@ export function CommunicationHub({
                     : undefined,
               },
             ];
-          }),
-          ...(!networkOnly
+          })),
+          ...(!networkOnly && (!focusedType || focusedType === "squad")
             ? data.squads.flatMap((squad) => {
                 const membership = activeSquadMembership(
                   data,
                   squad.id,
                   userId,
                 );
-                if (
-                  !membership ||
-                  !matchesSearch(communityQuery, squad.name, squad.description)
-                )
-                  return [];
+                if (!membership) return [];
                 const memberIds = data.squad_members
                   .filter((row) => row.squad_id === squad.id)
                   .map((row) => row.user_id);
@@ -389,7 +378,9 @@ export function CommunicationHub({
                 ];
               })
             : []),
-        ], [current, data, userId, networkOnly, communityQuery]);
+        ], [current, data, userId, networkOnly, discoverOnly, focusedType]);
+  const communities = useMemo(() => !communityQuery ? joined : joined.filter(({ name, description }) =>
+    matchesSearch(communityQuery, name, description)), [communityQuery, joined]);
 
   const refreshList = useCallback(async () => {
     setRefreshing(true);
@@ -444,7 +435,7 @@ export function CommunicationHub({
         const visible =
           communityQuery || focusedType
             ? rows
-            : rows.slice(0, joinedPreviewSize(type));
+            : rows.slice(0, joinedPreviewSize);
         return [
           ...(!focusedType
             ? [
@@ -540,10 +531,10 @@ export function CommunicationHub({
       const type = item.entityType;
       return (
         <CommunitySectionHeading
-          type={type}
+          count={item.count}
           title={communityTypePlural(type)}
           onToggle={
-            !communityQuery && item.count > joinedPreviewSize(type)
+            !communityQuery && item.count > joinedPreviewSize
               ? () =>
                   router.push({
                     pathname: "/community-directory",
@@ -556,14 +547,15 @@ export function CommunicationHub({
     }
     if (item.type === "community") {
       const { community } = item;
-      const members = data.profiles
-        .filter(
-          (profile) =>
-            profile.id !== userId &&
-            community.memberIds.includes(profile.id) &&
-            canViewProfile(data, profile, userId),
-        )
-        .slice(0, 3);
+      // Preserve snapshot order and visibility, and stop as soon as the row is full.
+      const memberIds = new Set(community.memberIds);
+      const members: typeof data.profiles[number][] = [];
+      for (const profile of data.profiles) {
+        if (profile.id !== userId && memberIds.has(profile.id) && canViewProfile(data, profile, userId)) {
+          members.push(profile);
+          if (members.length === 3) break;
+        }
+      }
       return (
         <Pressable
           accessibilityRole="button"
@@ -576,13 +568,14 @@ export function CommunicationHub({
             .filter(Boolean)
             .join(". ")}
           onPress={() => openCommunity(community.type, community.id)}
-          style={({ pressed }) => [
-            styles.card,
-            { padding: 14, opacity: pressed ? 0.75 : 1 },
-          ]}
+          style={({ pressed }) => ({
+            backgroundColor: colors.white, borderRadius: 16, padding: 11, overflow: "hidden",
+            opacity: pressed ? 0.75 : 1,
+          })}
         >
           <CommunityCardDetails
             {...community}
+            preview={!focusedType && !communityQuery}
             badge={communityRoleLabel(community.role)}
             members={members}
           />
@@ -702,19 +695,10 @@ export function CommunicationHub({
           accessibilityState={{ expanded: exploreOpen || !!communityQuery }}
           disabled={!!communityQuery}
           onPress={() => setExploreOpen((value) => !value)}
-          style={[
-            styles.card,
-            styles.row,
-            { backgroundColor: colors.lime, padding: 14, gap: 12 },
-          ]}
+          style={[styles.row, { minHeight: 52, gap: 10, paddingHorizontal: 6 }]}
         >
-          <Compass size={25} color={colors.green} />
-          <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-            <Text style={styles.h2}>Explore Communities</Text>
-            <Text style={styles.muted}>
-              Find Networks, Organizations, and Squads to join.
-            </Text>
-          </View>
+          <Compass size={20} color={colors.green} />
+          <Text style={[styles.h2, { flex: 1, fontSize: 16 }]}>Explore Communities</Text>
           {exploreOpen || communityQuery ? (
             <ChevronUp size={20} color={colors.green} />
           ) : (
@@ -869,33 +853,13 @@ export function CommunicationHub({
               style={{ height: 1, backgroundColor: decision ? "transparent" : colors.line }} />
           </>
         ) : !focusedType ? (
-          <View
-            style={{
-              position: "relative",
-              overflow: "hidden",
-              gap: 4,
-              padding: 13,
-              borderRadius: 18,
-              backgroundColor: tokens.categories.Social.tint,
-            }}
-          >
-            <CommunityArtwork type="organization" />
-            <Text
-              accessibilityRole="header"
-              style={[styles.title, { fontSize: 20, lineHeight: 26 }]}
-            >
+          <View style={{ gap: 5, paddingTop: 6 }}>
+            <Text accessibilityRole="header" style={[styles.label, { color: colors.muted, letterSpacing: 0.5 }]}>
               Your Communities
             </Text>
-            <Txt muted>
-              {communities.length
-                ? communityDirectoryTypes.flatMap((type) => {
-                      const count = communities.filter((group) => group.type === type).length;
-                      return count ? [`${communityTypePlural(type)} · ${count}`] : [];
-                    }).join("    ")
-                : communityQuery
-                  ? "No joined communities match your search."
-                  : "Communities you join will appear here."}
-            </Txt>
+            {!communities.length && (
+              <Txt muted>{communityQuery ? "No joined communities match your search." : "Explore groups to find your people."}</Txt>
+            )}
           </View>
         ) : null}
       </View>
@@ -916,24 +880,12 @@ export function CommunicationHub({
                 accessibilityLabel={`Community requests, ${communityCount} pending`}
                 onPress={() => router.push({ pathname: "/responses", params: { scope: "communities" } })}
                 style={{
-                  minHeight: 56,
-                  flexDirection: "row",
-                  alignItems: "center",
-                  gap: 10,
-                  backgroundColor: colors.white,
-                  borderRadius: 12,
-                  paddingHorizontal: 12,
+                  minHeight: 46, flexDirection: "row", alignItems: "center", gap: 8,
+                  backgroundColor: colors.lime, borderRadius: 14, paddingHorizontal: 12,
                 }}
               >
-                <Bell size={20} color={colors.green} />
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text numberOfLines={1} style={styles.body}>
-                    Community requests
-                  </Text>
-                  <Text numberOfLines={1} style={styles.muted}>
-                    Invitations and membership requests
-                  </Text>
-                </View>
+                <Bell size={17} color={colors.green} />
+                <Text style={[styles.body, { flex: 1, fontWeight: "600", fontSize: 14 }]}>Community requests</Text>
                 <Text style={{ color: colors.green, fontWeight: "700" }}>
                   {communityCount > 99 ? "99+" : communityCount}
                 </Text>
@@ -942,7 +894,7 @@ export function CommunicationHub({
             ) : null}</View>}
         ListFooterComponent={pageName === "Communities" ? renderDiscovery() : undefined}
         ItemSeparatorComponent={() => (
-          <View style={{ height: pageName === "Chats" ? 0 : 8 }} />
+          <View style={{ height: pageName === "Chats" ? 0 : 4 }} />
         )}
         contentContainerStyle={{
           paddingHorizontal: 16,
@@ -954,7 +906,15 @@ export function CommunicationHub({
           onSearchOpenChange(true);
           void refreshList();
         }}
+        onLoad={() => {
+          const offset = positions.current[pageName];
+          if (offset > 0) {
+            const list = pageName === "Chats" ? chatList : communityList;
+            list.current?.scrollToOffset({ offset, animated: false });
+          }
+        }}
         onScroll={(event) => {
+          positions.current[pageName] = Math.max(0, event.nativeEvent.contentOffset.y);
           if (event.nativeEvent.contentOffset.y < -30 && !searchOpen)
             onSearchOpenChange(true);
         }}
@@ -982,35 +942,9 @@ export function CommunicationHub({
           </View>
         ) : null}
       </View>
-      {(focusedType
-        ? (["Communities"] as const)
-        : (["Chats", "Communities"] as const)
-      ).map((destination) => (
-        <View
-          key={destination}
-          style={{
-            flex: 1,
-            minHeight: 0,
-            display: section === destination ? "flex" : "none",
-          }}
-        >
-          {page(destination)}
-        </View>
-      ))}
-      <View style={{ height: 0, overflow: "hidden" }}>
-        <SpacesDirectory
-          hideWhenEmpty
-          showHeader={false}
-          createOpen={createSpaceOpen}
-          onCreateOpenChange={onCreateSpaceOpenChange}
-        />
-        <OrganizationDirectory
-          showHeader={false}
-          showSearch={false}
-          createOpen={createOrganizationOpen}
-          onCreateOpenChange={onCreateOrganizationOpenChange}
-        />
-      </View>
+      {page(section)}
+      <CreateSpaceSheet createOpen={createSpaceOpen} setCreateOpen={onCreateSpaceOpenChange} />
+      <CreateNetworkSheet createOpen={createOrganizationOpen} setCreateOpen={onCreateOrganizationOpenChange} />
       <QuickChoiceDialog
         title={section === "Chats" ? "New conversation" : "Create community"}
         visible={newMenuOpen}

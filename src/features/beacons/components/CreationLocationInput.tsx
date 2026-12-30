@@ -9,7 +9,7 @@ import {
   View,
   type TextInput,
 } from "react-native";
-import { MapPin, Search } from "lucide-react-native";
+import { Map as MapIcon, MapPin, Search } from "lucide-react-native";
 import { Field, useTheme } from "@/src/shared/ui";
 import { useBeacon } from "@/src/shared/store";
 import {
@@ -102,7 +102,7 @@ export function CreationLocationInput({
               onChange("");
             }}
           >
-            <Text style={styles.muted}>Change location</Text>
+            <Text style={styles.label}>Change location</Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"
@@ -110,7 +110,7 @@ export function CreationLocationInput({
             style={{ minHeight: 44, justifyContent: "center" }}
             onPress={onPickMap}
           >
-            <Text style={styles.muted}>Adjust on Map</Text>
+            <Text style={[styles.label, { color: colors.accent }]}>Adjust on Map</Text>
           </Pressable>
         </View>
       </View>
@@ -138,19 +138,18 @@ export function CreationLocationInput({
           accessibilityRole="button"
           accessibilityLabel="Choose location on Map"
           onPress={onPickMap}
-          style={{
+          style={({ pressed }) => ({
             minWidth: 44,
             minHeight: 44,
             flexShrink: 0,
             alignItems: "center",
             justifyContent: "center",
             borderRadius: 12,
-            borderWidth: 1,
-            borderColor: colors.line,
-            backgroundColor: semanticColors.surface,
-          }}
+            backgroundColor: semanticColors.surfaceSelected,
+            opacity: pressed ? 0.65 : 1,
+          })}
         >
-          <MapPin size={20} color={colors.primary} />
+          <MapIcon size={19} color={colors.accent} />
         </Pressable>
       </View>
       {visible && state.busy && (

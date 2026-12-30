@@ -1,8 +1,10 @@
-import { BeaconCardArtwork } from "../beacons/components/BeaconCardArtwork";
+import { Postcard } from "@/src/shared/Postcard";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import {
   Check,
+  Search,
+  X,
   Trash2,
   UserRound,
   Heart,
@@ -91,6 +93,17 @@ const categoryArt: Record<string, typeof Trophy> = {
   Other: Sparkles,
 };
 
+const catalog = INTEREST_CATALOG.flatMap(category =>
+  category.subcategories.flatMap(subcategory =>
+    subcategory.interests.map(interest => ({
+      interest,
+      category: category.name,
+      subcategory: subcategory.name,
+      search: `${interest} ${category.name} ${subcategory.name}`.toLocaleLowerCase(),
+    })),
+  ),
+);
+
 function SurveyChip({
   label,
   selected,
@@ -135,6 +148,8 @@ function SurveyChip({
           styles.chip,
           {
             minHeight: 34,
+            borderWidth: 0,
+            borderRadius: 10,
             maxWidth: "100%",
             flexDirection: "row",
             alignItems: "center",
@@ -149,10 +164,10 @@ function SurveyChip({
       >
         {Art ? (
           <Art size={16} color={semanticColors.accent} />
+        ) : remove ? (
+          <X size={14} color={semanticColors.accent} />
         ) : selected ? (
           <Check size={14} color={semanticColors.accent} />
-        ) : remove ? (
-          <Trash2 size={14} color={colors.muted} />
         ) : null}
         <Text
           style={[
@@ -223,6 +238,8 @@ function ProfileSurveyBody({
   }, []);
   const [step, setStep] = useState(0);
   const [showIdentity, setShowIdentity] = useState(false);
+  const [showGoals, setShowGoals] = useState(false);
+  const [interestLimit, setInterestLimit] = useState(10);
   const [name, setName] = useState(profile.name);
   const [bio, setBio] = useState(profile.bio ?? "");
   const [identityTags, setIdentityTags] = useState<string[]>(
@@ -262,20 +279,8 @@ function ProfileSurveyBody({
   );
   const matchingInterests = useMemo(() => {
     const query = interestSearch.trim().toLocaleLowerCase();
-    const visible = INTEREST_CATALOG.flatMap((category) =>
-      category.subcategories.flatMap((subcategory) =>
-        subcategory.interests.map((interest) => ({
-          interest,
-          category: category.name,
-          subcategory: subcategory.name,
-        })),
-      ),
-    );
-    return visible.filter((entry) => {
-      if (query)
-        return `${entry.interest} ${entry.category} ${entry.subcategory}`
-          .toLocaleLowerCase()
-          .includes(query);
+    return catalog.filter(entry => {
+      if (query) return entry.search.includes(query);
       return (
         entry.category === interestCategory &&
         entry.subcategory === interestSubcategory
@@ -349,9 +354,9 @@ function ProfileSurveyBody({
       body: "Pick what you’d love to do with friends.",
     },
     {
-      label: "Aspirations",
+      label: "Weekly goals",
       title: "What would you like to make time for?",
-      body: "Link a Beacon to a goal to track your week.",
+      body: "Set a weekly goal if you like, or save your profile now.",
     },
   ][step];
 
@@ -373,6 +378,7 @@ function ProfileSurveyBody({
           <Text style={[styles.label, { color: semanticColors.accent }]}>
             {stepCopy.label} · {step + 1} of 3
           </Text>
+          {step === 1 && <Text style={[styles.muted, { marginLeft: "auto" }]}>{interests.length} selected</Text>}
         </View>
         <View
           accessibilityRole="progressbar"
@@ -399,29 +405,17 @@ function ProfileSurveyBody({
           ))}
         </View>
         {step === 0 ? (
-          <View
-            style={{
-              overflow: "hidden",
-              borderRadius: 20,
-              padding: 16,
-              backgroundColor: semanticColors.surfaceRaised,
-              flexDirection: "row",
-              gap: 12,
-              alignItems: "center",
-            }}
-          >
-            <BeaconCardArtwork
-              category="Creative"
-              variant="Orbit"
-              integrated
-              quiet
-            />
-            <ProfileAvatar profile={profile} size={60} />
+          <View style={{ overflow: "hidden", borderRadius: 18, padding: 16, minHeight: 112,
+            backgroundColor: "#162040", flexDirection: "row", gap: 12, alignItems: "flex-end" }}>
+            <Postcard scene="twilight" />
+            <View style={{ backgroundColor: "#151C32", borderRadius: 36, borderWidth: 2, borderColor: "#FFFFFFDC" }}>
+              <ProfileAvatar profile={profile} size={56} />
+            </View>
             <View style={{ flex: 1, gap: 4 }}>
-              <Text style={styles.h2} numberOfLines={2}>
+              <Text style={[styles.h2, { color: "#FFFFFF" }]} numberOfLines={2}>
                 {name.trim() || "Your name"}
               </Text>
-              <Text style={styles.muted} numberOfLines={2}>
+              <Text style={[styles.muted, { color: "#FFFFFF" }]} numberOfLines={2}>
                 {bio.trim() || "What’s your idea of a great day?"}
               </Text>
             </View>
@@ -446,6 +440,8 @@ function ProfileSurveyBody({
           <Field
             editable={!savingProfile}
             label="About me (optional)"
+            placeholder="A few words for your friends"
+            style={{ minHeight: 86 }}
             value={bio}
             onChangeText={setBio}
             maxLength={500}
@@ -467,8 +463,7 @@ function ProfileSurveyBody({
         <View style={styles.card}>
           <Text style={styles.h2}>Identity badges</Text>
           <Txt muted>
-            Add badges that help friends understand who you are. Every choice is
-            optional.
+            Choose what you’d like friends to know.
           </Txt>
           <SurveyOptions
             options={IDENTITY_CATALOG.map((group) => group.name)}
@@ -540,27 +535,13 @@ function ProfileSurveyBody({
       )}
 
       {step === 1 && (
-        <View style={styles.card}>
-          <View
-            style={{
-              flexDirection: "row",
-              justifyContent: "space-between",
-              gap: 8,
-            }}
-          >
-            <Text style={styles.h2}>Interests</Text>
-            <Text style={[styles.label, { alignSelf: "center" }]}>
-              {interests.length} selected
-            </Text>
-          </View>
-          {identityTags.length >= 50 && (
-            <Txt muted>You can choose up to 50 identity tags.</Txt>
-          )}
+        <View style={{ gap: 10 }}>
           <Field
             editable={!savingProfile}
             label="Search interests"
             value={interestSearch}
-            onChangeText={setInterestSearch}
+            leadingAdornment={<Search size={16} color={semanticColors.textSecondary} />}
+            onChangeText={value => { setInterestSearch(value); setInterestLimit(10); }}
             placeholder="Try hiking, jazz, volunteering…"
             autoCapitalize="none"
           />
@@ -572,6 +553,7 @@ function ProfileSurveyBody({
                   value={interestCategory}
                   onChange={(category) => {
                     setInterestCategory(category);
+                    setInterestLimit(10);
                     setInterestSubcategory(
                       INTEREST_CATALOG.find((entry) => entry.name === category)
                         ?.subcategories[0]?.name ?? "",
@@ -586,15 +568,15 @@ function ProfileSurveyBody({
                     (subcategory) => subcategory.name,
                   )}
                   value={interestSubcategory}
-                  onChange={setInterestSubcategory}
+                  onChange={value => { setInterestSubcategory(value); setInterestLimit(10); }}
                 />
               </ScrollView>
             </>
           )}
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-            {matchingInterests.slice(0, 80).map((entry) => (
+            {matchingInterests.slice(0, interestLimit).map((entry) => (
               <SurveyChip
-                key={`${entry.category}:${entry.interest}`}
+                key={`${entry.category}:${entry.subcategory}:${entry.interest}`}
                 label={entry.interest}
                 selected={interests.includes(entry.interest)}
                 disabled={
@@ -606,8 +588,9 @@ function ProfileSurveyBody({
               />
             ))}
           </View>
-          {matchingInterests.length > 80 && (
-            <Txt muted>Keep typing to narrow these results.</Txt>
+          {!matchingInterests.length && <Txt muted>No matches yet. You can add your own below.</Txt>}
+          {matchingInterests.length > interestLimit && (
+            <Button compact secondary title="More interests" onPress={() => setInterestLimit(interestLimit + 12)} />
           )}
           <Button
             compact
@@ -645,7 +628,7 @@ function ProfileSurveyBody({
           )}
           {interests.length > 0 && (
             <View style={{ gap: 8 }}>
-              <Text style={styles.label}>SELECTED · TAP TO REMOVE</Text>
+              <Text style={styles.label}>Your picks</Text>
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
                 {selectedInterests.map((interest) => (
                   <SurveyChip
@@ -686,7 +669,18 @@ function ProfileSurveyBody({
       )}
 
       {step === 2 && (
-        <View style={styles.card}>
+        <View style={{ gap: 12 }}>
+          {interests.length > 0 && (
+            <View style={{ backgroundColor: semanticColors.surface, padding: 14, borderRadius: 16, gap: 6 }}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                <Heart size={16} color={semanticColors.accent} />
+                <Text style={styles.label}>Your interests</Text>
+              </View>
+              <Text style={styles.body} numberOfLines={3}>
+                {interests.slice(0, 5).join(" · ")}{interests.length > 5 ? ` +${interests.length - 5}` : ""}
+              </Text>
+            </View>
+          )}
           {!!profile.aspirations?.trim() && (
             <View
               style={{
@@ -696,7 +690,7 @@ function ProfileSurveyBody({
               }}
             >
               <Txt muted>
-                Your existing aspiration note will stay on your profile:
+                Your profile keeps this note
               </Txt>
               <Txt>{profile.aspirations}</Txt>
             </View>
@@ -754,7 +748,7 @@ function ProfileSurveyBody({
                   }
                   maxLength={80}
                 />
-                <Text style={styles.label}>PACE · TIMES PER WEEK</Text>
+                <Text style={styles.label}>Times per week</Text>
                 <SurveyOptions
                   options={["1", "2", "3", "4", "5", "6", "7"] as const}
                   value={String(aspiration.target_per_week)}
@@ -774,6 +768,10 @@ function ProfileSurveyBody({
               </View>
             );
           })}
+          <Button secondary compact title={showGoals ? "Hide goal options" : "Add a weekly goal"}
+            onPress={() => setShowGoals(!showGoals)} />
+          {showGoals && (
+          <>
           <Field
             editable={!savingProfile}
             label="A new aspiration"
@@ -783,7 +781,7 @@ function ProfileSurveyBody({
             maxLength={80}
             returnKeyType="done"
           />
-          <Text style={styles.label}>CATEGORY</Text>
+          <Text style={styles.label}>Category</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
             <SurveyOptions
               options={categories}
@@ -791,7 +789,7 @@ function ProfileSurveyBody({
               onChange={setAspirationCategory}
             />
           </ScrollView>
-          <Text style={styles.label}>TIMES PER WEEK</Text>
+          <Text style={styles.label}>Times per week</Text>
           <SurveyOptions
             options={["1", "2", "3", "4", "5", "6", "7"] as const}
             value={aspirationTarget}
@@ -813,8 +811,11 @@ function ProfileSurveyBody({
                 },
               ]);
               setAspirationTitle("");
+              setShowGoals(false);
             }}
           />
+          </>
+          )}
           {aspirations.length >= 20 && (
             <Txt muted>You can save up to 20 aspirations.</Txt>
           )}
@@ -823,7 +824,7 @@ function ProfileSurveyBody({
 
       <View style={{ flexDirection: "row", gap: 10 }}>
         {step > 0 && (
-          <View style={{ flex: 1 }}>
+          <View style={{ flexShrink: 1 }}>
             <Button
               compact
               secondary
@@ -859,15 +860,10 @@ function ProfileSurveyBody({
           </View>
         )}
       </View>
-      {
-        <Button
-          compact
-          secondary
-          title="Not now"
-          disabled={savingProfile}
-          onPress={() => onSkip?.()}
-        />
-      }
+      <Pressable accessibilityRole="button" accessibilityLabel="Not now" disabled={savingProfile}
+        onPress={() => onSkip?.()} style={{ alignItems: "center", justifyContent: "center", minHeight: 44 }}>
+        <Text style={{ color: semanticColors.textSecondary, fontWeight: "600" }}>Not now</Text>
+      </Pressable>
     </View>
   );
 }

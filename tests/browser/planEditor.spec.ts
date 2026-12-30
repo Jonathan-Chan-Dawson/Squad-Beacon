@@ -9,8 +9,10 @@ const item = (page: Page, title: string) =>
   items(page).getByRole("button", { name: title, exact: true });
 
 async function start(page: Page) {
-  await page.goto("/create");
+  await mockOnboardingAccount(page, { signedOut: true });
+  await page.goto("/auth/sign-in");
   await startDemoFromEntry(page);
+  await button(page, "Create").click();
   await button(page, "Create Plan").click();
   await expect(page).toHaveURL(/plan-editor/);
   await expect(page.getByRole("heading", { name: "New Plan" })).toBeVisible();

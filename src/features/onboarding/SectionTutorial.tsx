@@ -1,12 +1,12 @@
-import { BeaconMark } from "@/src/shared/BeaconMark";
+import { Postcard } from "@/src/shared/Postcard";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
-import { CircleHelp, X } from "lucide-react-native";
+import { CalendarDays, CircleHelp, Lightbulb, MapPin, MessageCircle, Radio, Radar, Users, UserRound, X, type LucideIcon } from "lucide-react-native";
 import { Pressable, Text, View } from "react-native";
 import { useIsFocused } from "expo-router";
 import { Button, Txt, useTheme } from "@/src/shared/ui";
 import { Dialog } from "@/src/shared/Dialogs";
 import { hasActiveOverlay, subscribeToSheetStack } from "@/src/shared/overlays";
-import { BeaconIllustration, type IllustrationKey } from "./illustrations";
+import { type IllustrationKey } from "./illustrations";
 import {
   finishVisitorWelcome,
   noteVisitorWelcomeSeen,
@@ -94,13 +94,56 @@ export const tutorials = {
 
 export type Tutorial = keyof typeof tutorials;
 
-const guestCopy: Record<Tutorial, string> = {
-  welcome: tutorials.welcome.copy,
-  map: "Tap a Beacon to see the plan. Want inspiration? Tap Ideas, then choose a turquoise spark to start a draft.",
-  squads: "A Squad keeps one group’s plans and chat together. Sign in to start one or join your friends.",
-  profile: "Set yourself to Free when you want company. You choose who can see your status and location.",
-  create: "Try both examples. A Ping asks who’s in. A Beacon sets the time and place.",
+type Sample = { text: string; icon: LucideIcon; label: string };
+const examples: Record<Tutorial, [Sample, Sample]> = {
+  welcome: [
+    { label: "Ping", icon: Radar, text: "Anyone up for coffee later?" },
+    { label: "Beacon", icon: Radio, text: "Coffee at the park · Saturday at 10 am" },
+  ],
+  map: [
+    { label: "Beacon", icon: MapPin, text: "Tap a marker to see the plan, who’s going and how to join." },
+    { label: "Ideas", icon: Lightbulb, text: "Tap Ideas, then a turquoise spark to start a draft. Tap Ideas again to clear them." },
+  ],
+  squads: [
+    { label: "Chat", icon: MessageCircle, text: "Message a friend or talk through plans with your group." },
+    { label: "Squad", icon: Users, text: "Find your group in Communities to see its members and upcoming Beacons." },
+  ],
+  profile: [
+    { label: "Status", icon: UserRound, text: "Set yourself to Free and choose who can see it." },
+    { label: "Location", icon: MapPin, text: "Location sharing is optional. You choose who sees you and for how long." },
+  ],
+  create: [
+    { label: "Ping", icon: Radar, text: "Anyone up for coffee later?" },
+    { label: "Beacon", icon: CalendarDays, text: "Coffee at the park · Saturday at 10 am" },
+  ],
 };
+
+function TourExample({ item }: { item: Tutorial }) {
+  const { semanticColors: colors } = useTheme();
+  const [selected, setSelected] = useState(0);
+  const options = examples[item];
+  return (
+    <View style={{ backgroundColor: colors.surfaceRaised, borderRadius: 16, overflow: "hidden" }}>
+      <View style={{ flexDirection: "row" }}>
+        {options.map(({ label, icon: Icon }, index) => {
+          const color = index === selected ? colors.accent : colors.textSecondary;
+          return (
+            <Pressable key={label} accessibilityRole="button" accessibilityLabel={label}
+              accessibilityState={{ selected: index === selected }} onPress={() => setSelected(index)}
+              style={{ flex: 1, minHeight: 46, padding: 6, alignItems: "center", justifyContent: "center",
+                flexDirection: "row", gap: 6, borderBottomWidth: 2, borderColor: index === selected ? color : colors.border }}>
+              <Icon color={color} size={17} />
+              <Text style={{ flexShrink: 1, color, fontWeight: "600" }}>{label}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      <Text accessibilityLiveRegion="polite" style={{ color: colors.textPrimary, padding: 14, lineHeight: 20, fontSize: 14 }}>
+        {options[selected].text}
+      </Text>
+    </View>
+  );
+}
 
 export function SectionHint({ templates = false }: { templates?: boolean }) {
   const [expanded, setExpanded] = useState(false);
@@ -128,28 +171,19 @@ export function TutorialDialog({
   visible?: boolean;
 }) {
   const { styles, tokens, semanticColors: colors } = useTheme();
-  const [example, setExample] = useState("Ping");
   const tutorial = tutorials[item];
   return (
     <Dialog closeLabel="Close tip" title={tutorial.title} visible={visible} onClose={close}>
       <View style={{ gap: tokens.space.sm }}>
-        <View style={{ alignItems: "center" }}>
-          {item === "welcome" ? <BeaconMark size={62} /> : <BeaconIllustration name={tutorial.art} size={62} />}
+        <View style={{ height: 92, borderRadius: 15, overflow: "hidden", backgroundColor: "#1D284C" }}>
+          <Postcard shade={false} scene={item === "map" || item === "profile" ? "park" : item === "create" ? "sunset" : "twilight"} />
         </View>
         {automatic ? (
           <>
-            <Txt>{guestCopy[item]}</Txt>
-            {item === "create" && <>
-              <View style={{ flexDirection: "row" }}>
-                {["Ping", "Beacon"].map(name => <Pressable key={name} accessibilityRole="button"
-                  accessibilityState={{selected: name === example}} onPress={() => setExample(name)}
-                  style={{ flex: 1, minHeight: 44, alignItems: "center", justifyContent: "center",
-                    borderBottomWidth: 2, borderColor: example === name ? colors.accent : colors.border }}>
-                  <Text style={{ color: example === name ? colors.accent : colors.textSecondary }}>{name}</Text>
-                </Pressable>)}
-              </View>
-              <Txt muted>{example === "Ping" ? "Anyone up for coffee later?" : "Coffee at the park · Saturday at 10 am"}</Txt>
-            </>}
+            <Txt muted>{item === "map" ? "Explore a plan or get an idea for your own."
+              : item === "create" ? "Send a Ping to see who’s in. Use a Beacon when you know the details."
+              : tutorial.copy}</Txt>
+            <TourExample key={item} item={item} />
           </>
         ) : <Txt muted>{tutorial.copy}</Txt>}
         {!automatic && tutorial.tips.length > 0 && (

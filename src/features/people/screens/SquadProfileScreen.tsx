@@ -12,6 +12,7 @@ import { CommunityPublicBeacons } from "@/src/features/discovery/CommunityPublic
 import { CommunityPublicProfile } from "@/src/features/discovery/CommunityPublicProfile";
 import { communityProfileMode } from "@/src/features/discovery/communityPublicProfileAccess";
 import {
+  CommunityAction,
   ProfileActions,
   CommunitySettingsRow,
   ProfileLink,
@@ -58,7 +59,7 @@ import {
   CircleHelp,
   Layers3,
   MessageCircle,
-  MapPin,
+  Radar,
   Radio,
   Settings2,
   Vote,
@@ -642,8 +643,9 @@ export default function SquadProfileScreen() {
     >
       {tab === "Overview" ? (
         <>
-          <View style={{ gap: 10, paddingVertical: 8 }}>
-            <CommunityCover type="squad" name={squad.name} iconKey={squad.icon_key}>
+          <View style={{ gap: 12 }}>
+            <CommunityCover type="squad" name={squad.name} iconKey={squad.icon_key}
+              tint={rewardTint(data.equipped_looks?.[activeSquadId]?.community)}>
                 <Txt muted>
                   {members.length} {members.length === 1 ? "member" : "members"}{" "}
                   ·{" "}
@@ -655,28 +657,11 @@ export default function SquadProfileScreen() {
                   Squad
                 </Txt>
             </CommunityCover>
-            {!!squad.description?.trim() && <Txt muted>{squad.description}</Txt>}
+            {!!squad.description?.trim() && <Text style={styles.body}>{squad.description}</Text>}
             <ProfileActions>
-              <Button
-                compact
-                title="Chat"
-                onPress={openChat}
-                icon={<MessageCircle size={17} color={colors.ink} />}
-              />
-              <Button
-                compact
-                secondary
-                title="Ping"
-                onPress={openPing}
-                icon={<Radio size={17} color={colors.green} />}
-              />
-              <Button
-                compact
-                secondary
-                title="Beacon"
-                icon={<MapPin size={17} color={colors.green} />}
-                onPress={openBeaconCreate}
-              />
+              <CommunityAction title="Chat" icon={MessageCircle} primary onPress={openChat} />
+              <CommunityAction title="Ping" icon={Radar} onPress={openPing} />
+              <CommunityAction title="Beacon" icon={Radio} onPress={openBeaconCreate} />
             </ProfileActions>
           </View>
 
@@ -713,12 +698,7 @@ export default function SquadProfileScreen() {
           <ProfileSection
             title={`Members · ${members.length}`}
             action={
-              <Button
-                compact
-                secondary
-                title="View members"
-                onPress={() => selectTab("Members")}
-              />
+              <HomeAction header="link" label="View members" title="See all" onPress={() => selectTab("Members")} />
             }
           >
             <ScrollView
@@ -726,7 +706,7 @@ export default function SquadProfileScreen() {
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={{
                 flexDirection: "row",
-                gap: 14,
+                gap: 7,
                 paddingVertical: 4,
               }}
             >
@@ -746,11 +726,13 @@ export default function SquadProfileScreen() {
                           })
                       : undefined
                   }
-                  style={{ width: 144, minHeight: 54, borderRadius: 12, flexDirection: "row", alignItems: "center", gap: 8, padding: 8, backgroundColor: c.surfaceRaised }}
+                  style={({ pressed }) => ({ width: 80, alignItems: "center", gap: 5, padding: 5, borderRadius: 12, opacity: pressed ? 0.7 : 1 })}
                 >
-                  <BeaconCardArtwork category="Study" variant="Waves" quiet integrated radius={12} tint={rewardTint(data.equipped_looks?.[member.user_id]?.profile_card)} />
-                  <ProfileAvatar profile={profile} size={34} />
-                  <Text style={[styles.label, { flex: 1 }]} numberOfLines={1}>
+                  {profile && data.equipped_looks?.[member.user_id]?.profile_card && (
+                    <BeaconCardArtwork category="Study" variant="Waves" quiet integrated radius={12} tint={rewardTint(data.equipped_looks[member.user_id]?.profile_card)} />
+                  )}
+                  <ProfileAvatar profile={profile} size={42} />
+                  <Text style={[styles.label, { textAlign: "center" }]} numberOfLines={2}>
                     {member.user_id === userId
                       ? "You"
                       : (profile?.name ?? "Member")}
@@ -777,27 +759,20 @@ export default function SquadProfileScreen() {
           keyExtractor={({ member }) => member.user_id}
           getItemType={() => "member"}
           extraData={`${userId}:${viewerRole ?? ""}:${memberToManage ?? ""}`}
-          ItemSeparatorComponent={() => <View style={{ height: 8 }} />}
+          ItemSeparatorComponent={() => <View style={{ height: 1, backgroundColor: c.border }} />}
           ListHeaderComponent={
             <View style={{ gap: 8, paddingBottom: 8 }}>
-              <View style={styles.card}>
-                <Text style={styles.h2}>Squad members</Text>
-                <Txt muted>
-                  {members.length}{" "}
-                  {members.length === 1 ? "current member" : "current members"}.
-                  Names and photos follow each person’s profile privacy.
-                </Txt>
-              </View>
-              {canInviteMembers ? (
-                <View style={{ alignSelf: "flex-start" }}>
+              <View style={[styles.row, { flexWrap: "wrap" }]}>
+                <Text style={[styles.h2, { flex: 1 }]}>{members.length} {members.length === 1 ? "member" : "members"}</Text>
+                {canInviteMembers ? (
                   <Button
                     compact
                     secondary
                     title="Invite people"
                     onPress={() => selectTab("Invite")}
                   />
-                </View>
-              ) : null}
+                ) : null}
+              </View>
               {canReviewRequests && joinRequests.length ? (
                 <View
                   style={{
@@ -893,12 +868,8 @@ export default function SquadProfileScreen() {
             return (
               <View
                 style={{
-                  gap: 8,
-                  padding: 12,
-                  backgroundColor: c.surfaceRaised,
-                  borderWidth: 1,
-                  borderColor: c.border,
-                  borderRadius: 14,
+                  gap: canRemove || canManageRole ? 6 : 0,
+                  paddingVertical: 9,
                 }}
               >
                 <View style={styles.row}>
@@ -1071,16 +1042,13 @@ export default function SquadProfileScreen() {
 
       {tab === "Settings" && !settingsCategory ? (
         <>
-          <View style={styles.card}>
-            <Text style={styles.h2}>{squad.name}</Text>
-            <Txt muted>
-              Your role: {isOwner ? "Owner" : (viewerRole ?? "Member")}
-            </Txt>
-          </View>
-          <View style={{ backgroundColor: rewardTint(data.equipped_looks?.[activeSquadId]?.community), borderRadius: 12 }}>
-            <NotificationMenu scope="squad_planning" target={activeSquadId} />
-            {isAdmin && <Button compact secondary title="Shop community looks" onPress={() => router.push(rewardsHref("squad", activeSquadId))} />}
-          </View>
+          <CommunityCover type="squad" compact name={squad.name} iconKey={squad.icon_key}
+            tint={rewardTint(data.equipped_looks?.[activeSquadId]?.community)}>
+            <Txt muted>{isOwner ? "Owner" : (viewerRole ?? "Member")}</Txt>
+          </CommunityCover>
+          <NotificationMenu scope="squad_planning" target={activeSquadId} />
+          {isAdmin && <ProfileLink title="Shop community looks" icon={<Layers3 size={18} color={c.accent} />}
+            onPress={() => router.push(rewardsHref("squad", activeSquadId))} />}
           {isAdmin && <CommunityBeaconTopics type="squad" entity={activeSquadId} manage browse={false} />}
           {settingsCategories.map((category) => (
             <CommunitySettingsRow
@@ -1108,10 +1076,7 @@ export default function SquadProfileScreen() {
 
       {tab === "Settings" && settingsCategory === "appearance" ? (
         <>
-          <View style={styles.card}>
-            <Text style={styles.h2}>Appearance</Text>
-            <Txt muted>Choose the icon shown for this Squad.</Txt>
-          </View>
+
           {isAdmin ? (
             <SquadIconPicker
               key={`${squad.id}:${squad.icon_key}`}
@@ -1132,13 +1097,9 @@ export default function SquadProfileScreen() {
 
       {tab === "Settings" && settingsCategory === "details" ? (
         <>
-          <View style={styles.card}>
-            <Text style={styles.h2}>Squad details</Text>
-            <Text style={styles.label}>NAME</Text>
-            <Txt>{squad.name}</Txt>
-            <Text style={styles.label}>DESCRIPTION</Text>
-            <Txt>{squad.description || "No description set."}</Txt>
-          </View>
+          <CommunityCover type="squad" name={squad.name} iconKey={squad.icon_key}>
+            <Txt muted>{squad.description || "No description set."}</Txt>
+          </CommunityCover>
           <Button secondary title="Back to settings" onPress={backToSettings} />
         </>
       ) : null}
