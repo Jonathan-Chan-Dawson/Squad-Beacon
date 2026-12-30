@@ -177,8 +177,8 @@ function ProfileTags({ values }: { values: string[] }) {
           style={{
             backgroundColor: colors.surfaceSelected,
             maxWidth: "100%",
-            borderRadius: 20,
-            paddingHorizontal: 11,
+            borderRadius: 9,
+            paddingHorizontal: 9,
             paddingVertical: 6,
           }}
         >
@@ -330,7 +330,7 @@ export function ProfileExperience({
           onPress={own ? () => edit() : undefined}
           disabled={!own}
           style={{
-            padding: 3, marginTop: -24, backgroundColor: colors.surface,
+            padding: 3, marginTop: -30, backgroundColor: colors.surface,
             borderRadius: 50,
             borderWidth: 1.5,
             borderColor: tokens.categories[identityCategory].color,
@@ -416,14 +416,14 @@ export function ProfileExperience({
     </View>
   );
   return (
-    <View ref={sectionRoot} style={{ gap: 14 }}>
+    <View ref={sectionRoot} testID="profile-experience" style={{ gap: 10 }}>
       <View
         testID={ownPage ? "profile-identity" : "person-profile-identity"}
-        style={{ gap: 8, padding: 14, overflow: "hidden", borderRadius: 22,
-          backgroundColor: rewardTint(data.equipped_looks?.[personId]?.profile) ?? colors.surface }}
+        style={{ gap: 10, padding: 12, overflow: "hidden", borderRadius: 18,
+          backgroundColor: rewardTint(data.equipped_looks?.[personId]?.profile) ?? "transparent" }}
       >
         {profile && (
-          <View style={{ height: 94, marginHorizontal: -14, marginTop: -14, marginBottom: -4, overflow: "hidden" }}>
+          <View style={{ height: profileWidth < 360 ? 96 : 116, marginHorizontal: -12, marginTop: -12, marginBottom: -3, overflow: "hidden", borderRadius: 18 }}>
             <Postcard scene={own ? "twilight" : (["park", "sunset", "twilight"] as const)[signature % 3]} shade={false} />
           </View>
         )}
@@ -461,7 +461,7 @@ export function ProfileExperience({
           >
             <Text
               numberOfLines={expandedBio ? undefined : 2}
-              style={[styles.body, { fontSize: 14, lineHeight: 20 }]}
+              style={[styles.body, { color: colors.textSecondary, fontSize: 14, lineHeight: 20 }]}
             >
               {profile.bio}
             </Text>
@@ -475,8 +475,23 @@ export function ProfileExperience({
             onPress={() => edit()}
           />
         )}
+        {sharedInterests.length > 0 && (
+          <MotionPressable
+            accessibilityRole="button"
+            accessibilityLabel="Interests in common"
+            onPress={() => onTabChange("About")}
+            style={{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: 10 }}
+          >
+            <Users size={17} color={colors.accent} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={[styles.muted, { fontSize: 12 }]}>Both into</Text>
+              <Text style={styles.body} numberOfLines={2}>{sharedInterests.slice(0, 5).join(" · ")}</Text>
+            </View>
+            <RowChevron color={colors.textSecondary} />
+          </MotionPressable>
+        )}
         <View
-          style={{ flexDirection: "row", paddingVertical: 1 }}
+          style={{ flexDirection: "row", paddingVertical: 3, borderTopWidth: 0.5, borderTopColor: colors.border }}
           accessibilityLabel="Profile counts"
         >
           {[
@@ -503,7 +518,7 @@ export function ProfileExperience({
               count: summary.page?.squadIds.length,
               press: () => profile ? setDirectory("squads") : router.push({ pathname: "/squads", params: { section: "Communities" } }),
             },
-          ].map((stat, i) => (
+          ].map((stat) => (
             <MotionPressable
               accessibilityRole="button"
               accessibilityLabel={`Open ${ownPage ? "your " : ""}${stat.label.toLowerCase()}`}
@@ -515,8 +530,6 @@ export function ProfileExperience({
                 justifyContent: "center",
                 minHeight: 48,
                 gap: 3,
-                borderLeftWidth: i ? 1 : 0,
-                borderLeftColor: colors.border,
               }}
             >
               <Text style={[styles.h2, { fontVariant: ["tabular-nums"] }]}>
@@ -538,7 +551,7 @@ export function ProfileExperience({
             onPress={summary.retry}
           />
         )}
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, justifyContent: "center" }}>
           {actions}
         </View>
       </View>
@@ -549,6 +562,8 @@ export function ProfileExperience({
           flexDirection: "row",
           flexWrap: "wrap",
           gap: 8,
+          borderBottomWidth: 0.5,
+          borderBottomColor: colors.border,
         }}
       >
         {(["Overview", "Beacons", "About"] as const).map((value) => (
@@ -656,13 +671,9 @@ export function ProfileExperience({
           {profile ? overviewAccessory : loginSection("Membership", "Log in to see your membership.", "communities")}
           {!own &&
             (contexts.length > 0 ||
-              sharedInterests.length > 0 ||
               friendPeople.length > 0) && (
               <View style={{ gap: 10 }}>
                 <Text style={styles.h2}>In common</Text>
-                {!!sharedInterests.length && (
-                  <ProfileTags values={sharedInterests.slice(0, 5)} />
-                )}
                 {contexts.slice(0, 2).map((context) => (
                   <MotionPressable
                     accessibilityRole="button"

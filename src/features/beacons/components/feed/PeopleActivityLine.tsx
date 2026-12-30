@@ -21,8 +21,10 @@ export function PeopleActivityLine({ activity, now, color, onPress, list }: {
   const label = planning ? planningKindLabels[activity.kind] : undefined;
   const state = peopleActivityLabel(activity, now);
   const metadata = [label, state].filter(Boolean).join(" · ");
+  // The detailed role stays in the spoken hint and list view. Prioritize the time on a narrow card.
+  const compactMetadata = label ?? state?.split(" · ").at(-1) ?? "";
   const title = activity.title.replace(/^Plan stop \d+\s*:\s*(?=\S)/i, "");
-  const rowStyle = { minHeight: list ? 44 : 56, flexDirection: "row", alignItems: "center", gap: 4, flex: 1, minWidth: 0, paddingVertical: 4 } as const;
+  const rowStyle = { minHeight: list ? 44 : 54, flexDirection: "row", alignItems: "center", gap: 4, flex: 1, minWidth: 0, paddingVertical: 4 } as const;
   const badge = (
       <View style={{ width: list ? 22 : 18, height: list ? 22 : 18, borderRadius: 6, backgroundColor: accent + "28", alignItems: "center", justifyContent: "center" }}>
         {activity.kind === "beacon"
@@ -40,22 +42,22 @@ export function PeopleActivityLine({ activity, now, color, onPress, list }: {
   const content = list ? (
     <>
       {badge}
-      <View style={{ flex: 1, flexDirection: "row", alignItems: "baseline", gap: 4, minWidth: 0 }}>
+      <View style={{ flex: 1, gap: 2, minWidth: 0 }}>
         {heading}
         {!!metadata && (
-          <Text numberOfLines={1} style={{ ...tokens.type.caption, color: colors.textSecondary, maxWidth: "58%" }}>
-            · {metadata}
+          <Text numberOfLines={1} style={{ ...tokens.type.caption, color: colors.textSecondary }}>
+            {metadata}
           </Text>
         )}
       </View>
     </>
   ) : (
-    <View style={{ flex: 1, gap: 3, minWidth: 0 }}>
+    <View style={{ flex: 1, gap: 2, minWidth: 0 }}>
       {heading}
       <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
         {badge}
-        <Text numberOfLines={2} style={{ ...tokens.type.caption, color: colors.textSecondary, flexShrink: 1 }}>
-          {metadata}
+        <Text numberOfLines={1} style={{ ...tokens.type.caption, color: colors.textSecondary, flexShrink: 1 }}>
+          {compactMetadata}
         </Text>
       </View>
     </View>

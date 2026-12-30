@@ -28,6 +28,8 @@ import { matchesSearch } from "@/src/shared/search";
 import { useBeacon } from "@/src/shared/store";
 import { Button, Txt, useTheme } from "@/src/shared/ui";
 import { useNow } from "@/src/shared/useNow";
+import { nextAvailabilityExpiry } from "@/src/features/beacons/availability";
+import { useAvailabilityNow } from "@/src/features/beacons/availabilityClock";
 import type { SquadIconKey } from "@/src/shared/types";
 import { FlashList, type FlashListRef } from "@shopify/flash-list";
 import { router, useSegments } from "expo-router";
@@ -157,9 +159,9 @@ export function CommunicationHub({
   onCreateOrganizationOpenChange: (open: boolean) => void;
 }) {
   const { data, userId, act, refresh, loading, error } = useBeacon();
-  const { colors, styles, tokens } = useTheme();
+  const { colors, styles, tokens, semanticColors } = useTheme();
   const insets = useSafeAreaInsets();
-  const now = useNow();
+  const clock = useNow();
   const section: Section =
     controlledSection ??
     (initialSection === "Organizations" || initialSection === "Communities"
@@ -174,6 +176,11 @@ export function CommunicationHub({
   const [refreshing, setRefreshing] = useState(false);
   const [refreshError, setRefreshError] = useState("");
   const current = !!userId && data.viewer_id === userId;
+  const expiry = useMemo(
+    () => nextAvailabilityExpiry(current ? data.presence : undefined, clock),
+    [current, data.presence, clock],
+  );
+  const now = Math.max(clock, useAvailabilityNow(expiry, current && section === "Chats"));
   const activeQuery = (queries?.Chats ?? query).trim();
   const communityQuery = (queries?.Communities ?? query).trim();
   const chatList = useRef<FlashListRef<ListItem>>(null);
@@ -733,7 +740,7 @@ export function CommunicationHub({
             style={{
               flexDirection: "row",
               alignItems: "center",
-              flex: 1, minWidth: 0, borderRadius: 16,
+              flex: 1, minWidth: 0, borderRadius: 12,
               backgroundColor: colors.white,
               paddingHorizontal: 12,
               gap: 8,
@@ -786,10 +793,10 @@ export function CommunicationHub({
               onPress={() => onNewMenuOpenChange(true)}
               style={({ pressed }) => ({
                 width: 44, height: 44, alignItems: "center", justifyContent: "center",
-                borderRadius: 12, backgroundColor: colors.lime, opacity: pressed ? 0.65 : 1,
+                borderRadius: 12, backgroundColor: semanticColors.accent, opacity: pressed ? 0.65 : 1,
               })}
             >
-              <SquarePen size={20} color={colors.green} />
+              <SquarePen size={20} color={semanticColors.onAccent} />
             </Pressable>
           )}
         </View>
@@ -834,19 +841,23 @@ export function CommunicationHub({
                 accessibilityLabel={`${decision.verb}: ${decision.thread.title}`}
                 onPress={() => router.push(planningDestination(decision.thread.id, decision.manage ? "manage" : "participate"))}
                 style={({ pressed }) => ({
-                  flexDirection: "row", alignItems: "center", gap: 10, padding: 12,
-                  backgroundColor: pressed ? colors.lime : colors.white, borderRadius: 18,
+                  flexDirection: "row", alignItems: "center", gap: 9,
+                  paddingHorizontal: 10, paddingVertical: 9, marginBottom: 4,
+                  backgroundColor: colors.lime, borderRadius: 14, opacity: pressed ? 0.75 : 1,
                 })}
               >
                 <PlanningTypeIcon kind={decision.thread.kind} />
-                <View style={{ flex: 1, gap: 3 }}>
-                  <Text style={{ color: colors.muted, fontSize: 12, fontWeight: "600" }}>
+                <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+                  <Text style={{ color: colors.green, fontSize: 12, fontWeight: "600" }}>
                     {planningKindLabels[decision.thread.kind]} · {decision.manage ? "Your decision" : "Needs a reply"}
                   </Text>
-                  <Text numberOfLines={2} style={{ color: colors.ink, fontWeight: "700", fontSize: 15 }}>{decision.thread.title}</Text>
+                  <Text numberOfLines={2} style={{ color: colors.ink, fontWeight: "600", fontSize: 15, lineHeight: 19 }}>{decision.thread.title}</Text>
                 </View>
-                <Text style={{ color: colors.green, fontWeight: "700", fontSize: 14 }}>{decision.verb}</Text>
-                <RowChevron compact color={colors.green} />
+                <View style={{ flexDirection: "row", alignItems: "center", backgroundColor: semanticColors.surface,
+                  borderRadius: 10, paddingLeft: 10, paddingRight: 6, minHeight: 34, gap: 2 }}>
+                  <Text style={{ color: colors.green, fontWeight: "600", fontSize: 13 }}>{decision.verb}</Text>
+                  <RowChevron compact color={colors.green} />
+                </View>
               </Pressable>
             )}
             <View testID="chat-list-divider" accessibilityElementsHidden importantForAccessibility="no"

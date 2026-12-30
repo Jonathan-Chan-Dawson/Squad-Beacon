@@ -98,6 +98,22 @@ function fixture() {
   });
   return data;
 }
+test("Inbox shows only current, visible availability for a friend with a conversation", () => {
+  const data = fixture();
+  const end = Date.parse("2026-10-08T14:00:00Z");
+  data.presence = [{
+    owner_id: "friend", sharing: true, availability: "available", current_activity: null,
+    availability_until: new Date(end).toISOString(), availability_note: "Not for chat previews",
+  }];
+  const chatAt = (now: number) => selectHubConversations(data, "viewer", now).find(row => row.id === "friend");
+  assert.match(chatAt(end - 1)?.freeLabel ?? "", /^Free until /);
+  assert.equal(chatAt(end)?.freeLabel, undefined);
+  assert.equal(JSON.stringify(chatAt(end - 1)).includes("Not for chat previews"), false);
+  data.profiles = data.profiles.map(row => row.id === "friend" ? { ...row, viewer_can_view_full_profile: false } : row);
+  assert.equal(chatAt(end - 1)?.freeLabel, undefined);
+  assert.deepEqual(selectHubConversations(data, "other", end - 1), []);
+});
+
 test("Hub uses authoritative DM and Squad reads and keeps empty DMs in Start Chat", () => {
   const data = fixture();
   const rows = selectHubConversations(data, "viewer");

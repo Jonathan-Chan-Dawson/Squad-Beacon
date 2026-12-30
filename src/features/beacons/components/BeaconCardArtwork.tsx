@@ -21,6 +21,13 @@ export const beaconArtworkStyles = [
 ] as const;
 export type BeaconArtworkStyle = (typeof beaconArtworkStyles)[number];
 
+/** Carry the same cover from Up Next into the opened Beacon. */
+export function beaconCover(category: Category) {
+  if (category === "Fitness") return "park";
+  if (category === "Social") return "sunset";
+  return "twilight";
+}
+
 // Use the same motif for a Beacon on the map, in a feed and in its detail header.
 export function beaconMotif(id: string): BeaconArtworkStyle {
   let hash = 0;

@@ -38,12 +38,12 @@ export function CreationTitle({
   return (
     <View style={{
       backgroundColor: colors.surface, flexDirection: "row", gap: 10, alignItems: "center",
-      paddingHorizontal: 13, paddingTop: 10, paddingBottom: 4, borderRadius: 18,
+      paddingHorizontal: 12, paddingTop: 8, paddingBottom: 2, borderRadius: 14,
       borderWidth: 1, borderColor: focused ? colors.accent : "transparent",
     }}>
       {leading}
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={{ color: focused ? colors.accent : colors.muted, fontSize: 13, lineHeight: 17, fontWeight: "600" }}>
+        <Text style={{ color: focused ? colors.accent : colors.muted, fontSize: 12, lineHeight: 16, fontWeight: "600" }}>
           {label}
         </Text>
         <TextInput
@@ -54,7 +54,7 @@ export function CreationTitle({
           onFocus={(event) => { setFocused(true); input.onFocus?.(event); }}
           onBlur={(event) => { setFocused(false); input.onBlur?.(event); }}
           style={{
-            color: colors.ink, fontSize: 18, fontWeight: "600", letterSpacing: -0.35,
+            color: colors.ink, fontSize: 17, fontWeight: "600", letterSpacing: -0.3,
             minHeight: 44, padding: 0, paddingBottom: 4,
             // The enclosing label and border already show the focus state.
             ...(Platform.OS === "web" && { outlineStyle: "solid", outlineWidth: 0 }),
@@ -66,30 +66,31 @@ export function CreationTitle({
 }
 
 export function CreationRowGroup({ children }: { children: React.ReactNode }) {
-  const { semanticColors, tokens } = useTheme();
+  const { semanticColors } = useTheme();
   return (
     <View style={{
-      backgroundColor: semanticColors.surface,
-      borderRadius: 17,
-      padding: tokens.space.xxs,
+      borderTopWidth: 1,
+      borderColor: semanticColors.border,
+      paddingVertical: 3,
     }}>
       {children}
     </View>
   );
 }
 
-export function CreationRowIcon({ icon: Icon }: { icon: LucideIcon }) {
+export function CreationRowIcon({ icon: Icon, tone = "accent" }: { icon: LucideIcon; tone?: "accent" | "success" | "warning" }) {
   const { semanticColors } = useTheme();
+  const color = semanticColors[tone];
   return (
     <View accessible={false} style={{
-      width: 30,
-      height: 30,
-      borderRadius: 10,
-      backgroundColor: semanticColors.surfaceSelected,
+      width: 34,
+      height: 34,
+      borderRadius: 11,
+      backgroundColor: color + "1C",
       alignItems: "center",
       justifyContent: "center",
     }}>
-      <Icon size={17} strokeWidth={1.8} color={semanticColors.accent} />
+      <Icon size={18} strokeWidth={1.8} color={color} />
     </View>
   );
 }
@@ -119,7 +120,7 @@ export function CreationRow({
       style={({ pressed }) => ({
         minHeight: detail ? 56 : 48,
         paddingVertical: 7,
-        paddingHorizontal: 9,
+        paddingHorizontal: 2,
         borderRadius: 10,
         backgroundColor: pressed ? colors.surfaceSelected : undefined,
         flexDirection: "row",

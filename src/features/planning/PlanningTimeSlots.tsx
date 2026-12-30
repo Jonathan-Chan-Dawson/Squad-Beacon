@@ -91,20 +91,25 @@ export function PlanningTimeSlots({
             : "";
   return (
     <View style={{ gap: 6 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 6 }}>
-        <Text style={[styles.label, { flexShrink: 1 }]}>Proposed times</Text>
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, paddingVertical: 6 }}>
+        <View style={{ flex: 1, gap: 3 }}>
+          <Text style={[styles.h2, { fontSize: 15 }]}>Proposed times</Text>
+          {slots.length < 2 && <Text style={[styles.muted, { fontSize: 12, lineHeight: 16 }]}>
+            {slots.length ? "Add one more option." : "Offer at least two times."}
+          </Text>}
+        </View>
         {slots.length < 10 && (
           <Pressable accessibilityRole="button" accessibilityLabel="Add a time" onPress={add}
             style={({ pressed }) => ({
-              flexDirection: "row", gap: 5, alignItems: "center", minHeight: 44, paddingHorizontal: 4, opacity: pressed ? 0.55 : 1,
+              flexDirection: "row", gap: 5, alignItems: "center", minHeight: 44, paddingHorizontal: 10,
+              borderRadius: 12, backgroundColor: colors.surfaceSelected, opacity: pressed ? 0.55 : 1,
             })}
           >
             <Plus size={16} color={colors.accent} />
-            <Text style={{ color: colors.accent, fontWeight: "600", fontSize: 14 }}>Add a time</Text>
+            <Text style={{ color: colors.accent, fontWeight: "600", fontSize: 13 }}>Add a time</Text>
           </Pressable>
         )}
       </View>
-      {slots.length < 2 && <Txt muted>Add at least two times to compare.</Txt>}
       {slots.length ? (
         <CreationRowGroup>
         {slots.map((option) => {

@@ -5,6 +5,7 @@ import DateField from "@/components/DateField";
 import { ChoiceStrip } from "@/src/shared/ChoiceStrip";
 import { DurationControl } from "@/src/shared/DurationControl";
 import { Button, useTheme } from "@/src/shared/ui";
+import { CreationRowIcon } from "./CreationControls";
 import {
   creationPresetStart,
   creationScheduleSummary,
@@ -68,7 +69,7 @@ export function CreationTimingFields({
       .formatToParts(starts)
       .find((part) => part.type === "timeZoneName")?.value ?? timezone, [starts, timezone]);
   return (
-    <View style={{ gap: 8 }} testID="inline-beacon-timing">
+    <View style={{ gap: 6 }} testID="inline-beacon-timing">
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Start time: Choose date"
@@ -87,12 +88,12 @@ export function CreationTimingFields({
           opacity: pressed ? 0.72 : 1,
         })}
       >
-        <CalendarDays size={19} color={colors.accent} />
+        <CreationRowIcon icon={CalendarDays} />
         <View style={{ flex: 1, gap: 2 }}>
           <Text
             style={[
               styles.body,
-              { fontWeight: "700", fontVariant: ["tabular-nums"] },
+              { fontWeight: "600", fontSize: 15, lineHeight: 19, fontVariant: ["tabular-nums"] },
               compact && { fontSize: 14 },
             ]}
           >

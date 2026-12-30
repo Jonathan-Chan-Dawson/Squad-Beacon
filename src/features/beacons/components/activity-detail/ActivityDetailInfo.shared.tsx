@@ -1,12 +1,13 @@
 import React, { type ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
-import { ArrowUpRight, CalendarDays, Clock3, Link2, MapPin, Navigation } from "lucide-react-native";
+import { ArrowUpRight, CalendarDays, Link2, MapPin, Navigation } from "lucide-react-native";
 import { Card, useDesignTheme } from "@/src/shared/design-system";
 import { radius, space, type } from "@/src/theme/data";
 
 export type ActivityDetailInfoProps = {
   footer?: ReactNode;
   startsAt: string;
+  timeInHeader?: boolean;
   endsAt: string;
   timezone?: string | null;
   place?: {
@@ -116,6 +117,7 @@ function validCoordinates(place: ActivityDetailInfoProps["place"]) {
 export function ActivityDetailInfoContent({
   footer,
   startsAt,
+  timeInHeader,
   endsAt,
   timezone,
   place,
@@ -180,13 +182,10 @@ export function ActivityDetailInfoContent({
           </Text>
           {hasTime && (
             <View style={{ gap: 2 }}>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
-                <Clock3 size={14} color={colors.textSecondary} />
-                <Text style={{ color: colors.textSecondary, ...type.secondary }}>
-                  {activityTimeLabel}
-                </Text>
-              </View>
-              {relativeTimeLabel && (
+              <Text style={{ color: colors.textSecondary, ...type.secondary }}>
+                {activityTimeLabel}
+              </Text>
+              {relativeTimeLabel && (live || !timeInHeader) && (
                 <Text style={{ color: live ? colors.accent : colors.textSecondary, ...type.caption, fontWeight: live ? type.weight.semibold : type.weight.regular }}>
                   {live ? "Happening now - " : ""}{relativeTimeLabel}
                 </Text>
@@ -245,25 +244,26 @@ export function ActivityDetailInfoContent({
                 </Text>
               </View>
               {hasCoordinates ? (
-                <View style={{ flexDirection: "row", gap: 6 }}>
+                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel="Open activity on map"
                     onPress={onOpenMap}
                     style={({ pressed }) => ({
-                      flex: 1,
+                      flexGrow: 1,
+                      flexBasis: 103,
                       minHeight: 44,
                       flexDirection: "row",
                       alignItems: "center",
                       justifyContent: "center",
                       gap: 5,
                       borderRadius: radius.button,
-                      backgroundColor: colors.surfaceRaised,
+                      backgroundColor: colors.surfaceSelected,
                       opacity: pressed ? 0.72 : 1,
                     })}
                   >
                     <MapPin size={15} color={colors.accent} />
-                    <Text style={{ color: colors.textPrimary, ...type.caption, fontWeight: type.weight.semibold }}>
+                    <Text style={{ color: colors.accent, flexShrink: 1, ...type.caption, fontWeight: type.weight.semibold }}>
                       Open map
                     </Text>
                   </Pressable>
@@ -273,7 +273,8 @@ export function ActivityDetailInfoContent({
                       accessibilityLabel="Get directions"
                       onPress={onOpenDirections}
                       style={({ pressed }) => ({
-                        flex: 1,
+                        flexGrow: 1,
+                        flexBasis: 103,
                         minHeight: 44,
                         flexDirection: "row",
                         alignItems: "center",
@@ -285,7 +286,7 @@ export function ActivityDetailInfoContent({
                       })}
                     >
                       <Navigation size={15} color={colors.accent} />
-                      <Text style={{ color: colors.textPrimary, ...type.caption, fontWeight: type.weight.semibold }}>
+                      <Text style={{ color: colors.textPrimary, flexShrink: 1, ...type.caption, fontWeight: type.weight.semibold }}>
                         Directions
                       </Text>
                     </Pressable>

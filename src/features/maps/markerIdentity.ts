@@ -77,6 +77,15 @@ export function beaconMarkerColor(state?: BeaconMarkerState | null) {
 
 export const MAP_BADGE_SURFACE = "#15182A";
 
+// Keep glyph contrast independent of the basemap and the user's app palette.
+// The outer ring carries the lifecycle, the face carries the relationship.
+export function beaconSignal(state: BeaconMarkerState | null | undefined) {
+  const tone = beaconMarkerColor(state);
+  return quietBeacon(state)
+    ? { fill: MAP_BADGE_SURFACE, ink: "#DADCE7", ring: state?.lifecycle === "cancelled" ? "#D4969D" : tone }
+    : { fill: tone, ink: MAP_BADGE_SURFACE, ring: MAP_BADGE_SURFACE };
+}
+
 // Filled, pixel-sized silhouettes use the same centered 16-unit canvas.
 const beaconSymbols = {
   ownership: ["#FFDE58", "beacon-ownership-star", "M8 1 10 5.6 15 6 11.2 9.4 12.3 14.5 8 11.8 3.7 14.5 4.8 9.4 1 6 6 5.6Z"],
@@ -130,12 +139,19 @@ export function quietBeacon(state: BeaconMarkerState | null | undefined) {
 }
 
 export const planningMarkerArtwork = {
-  idea: { color: "#31D7CF", path: "M10 3Q11 12 20 13Q11 14 10 23Q9 14 1 13Q9 12 10 3ZM19 2v6M16 5h6", label: "Suggested Beacon" },
+  idea: { color: "#7DCEFF", path: "M9 17v-1.5C9 13.5 5 13 5 8.5a7 7 0 1 1 14 0c0 4.5-4 5-4 7V17ZM9 20h6m-5 3h4", label: "Suggested Beacon" },
   ping: { color: planningKindColors.ping, path: "M12 12h.01M9 9a4.24 4.24 0 0 0 0 6m6-6a4.24 4.24 0 0 1 0 6M6 6a8.49 8.49 0 0 0 0 12m12-12a8.49 8.49 0 0 1 0 12", label: planningKindLabels.ping },
   time: { color: planningKindColors.time, path: "M7 3v4m10-4v4M4 10h16M10 20H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4m2 6a5 5 0 1 1-10 0 5 5 0 0 1 10 0Zm-5-2v2l1 1", label: planningKindLabels.time },
   vote: { color: planningKindColors.vote, path: "M4 13h16l2 3v5H2v-5l2-3Zm4 0 3-10 8 3-2 7m-7-5 2 2 4-3M8 17h8", label: planningKindLabels.vote },
   draw: { color: planningKindColors.draw, path: "M3 5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v4m-6 6H5a2 2 0 0 1-2-2V5m3 1h.01M9 9h.01m3 3h8a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2Zm1 3h.01m6 4h.01", label: planningKindLabels.draw },
 } as const;
+
+export function planningSignal(kind: keyof typeof planningMarkerArtwork) {
+  const tone = planningMarkerArtwork[kind].color;
+  return kind === "idea"
+    ? { fill: MAP_BADGE_SURFACE, ink: tone, ring: tone }
+    : { fill: tone, ink: MAP_BADGE_SURFACE, ring: MAP_BADGE_SURFACE };
+}
 
 export function planningFaceSize(street: boolean, selected: boolean) {
   return selected ? 28 : street ? 24 : 22;

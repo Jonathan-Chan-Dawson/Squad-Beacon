@@ -18,6 +18,7 @@ import {
 } from "./clusterLayout";
 import {
   bloomGeometry,
+  denseBeaconCount,
   bloomAccessibilityLabel,
   petalBookmarkVisible,
   STELLAR_OUTLINE, STELLAR_PEOPLE, STELLAR_OPACITY, STELLAR_PERSON, clusterStarPaint, miniStarStops,
@@ -61,6 +62,28 @@ export function webConstellation(
   node.setAttribute("aria-label", bloomAccessibilityLabel(presentation));
   node.setAttribute("role", explorer ? "button" : "group");
   if (explorer) node.tabIndex = 0;
+  const total = explorer && denseBeaconCount(presentation, !!geometry.countBadge);
+  if (total) {
+    const count = document.createElement("span");
+    count.dataset.testid = "map-cluster-count";
+    count.dataset.countKind = "beacon";
+    count.dataset.countValue = String(total);
+    count.textContent = String(total);
+    const ring = presentation.owned.length ? mapIdentityColors.ownership : mapIdentityColors.selection;
+    count.style.cssText = `position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;place-items:center;box-sizing:border-box;width:44px;height:44px;background:${clusterCountPaint.surface};color:${clusterCountPaint.ink};border-radius:50%;border:2px solid ${ring};box-shadow:0 0 0 5px ${ring}30,0 2px 8px #090e2860;font:700 ${total > 999 ? 12 : 16}px system-ui;pointer-events:auto;cursor:pointer;`;
+    node.append(count);
+    node.onclick = (event) => {
+      event.stopPropagation();
+      options.open();
+    };
+    node.onkeydown = (event) => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      event.stopPropagation();
+      options.open();
+    };
+    return { node, size };
+  }
   const hit = document.createElement("span");
   hit.setAttribute("aria-hidden", "true");
   hit.style.cssText =

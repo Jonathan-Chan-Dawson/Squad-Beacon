@@ -45,7 +45,7 @@ export function CreationDisclosure({
         onPress={onToggle}
         style={({ pressed }) => ({
           minHeight: summary ? 56 : 48,
-          paddingHorizontal: 9,
+          paddingHorizontal: open ? 9 : 2,
           paddingVertical: 7,
           borderRadius: 10,
           borderBottomLeftRadius: open ? 0 : 10,

@@ -17,11 +17,10 @@ export function SettingsGroup({
       <Text
         accessibilityRole="header"
         style={{
-          color: colors.muted,
-          fontSize: 14, lineHeight: 20,
+          color: colors.ink,
+          fontSize: 16, lineHeight: 21,
           fontWeight: "700",
-          paddingHorizontal: 16,
-          textTransform: "uppercase",
+          paddingHorizontal: 2,
         }}
       >
         {title}
@@ -29,9 +28,7 @@ export function SettingsGroup({
       <View
         style={{
           backgroundColor: colors.white,
-          borderRadius: 20,
-          borderColor: colors.line,
-          borderWidth: 1,
+          borderRadius: 15,
           overflow: "hidden",
         }}
       >
@@ -79,14 +76,14 @@ export function SettingsRow({
         <Text
           style={{
             color: danger ? colors.red : colors.ink,
-            fontSize: 16,
-            fontWeight: "500",
+            fontSize: 14,
+            fontWeight: "600",
           }}
         >
           {title}
         </Text>
         {detail ? (
-          <Text style={{ color: colors.muted, fontSize: 13 }}>{detail}</Text>
+          <Text style={{ color: colors.muted, fontSize: 12, lineHeight: 17 }}>{detail}</Text>
         ) : null}
       </View>
       {trailing ??
@@ -98,7 +95,7 @@ export function SettingsRow({
   const style = {
     minHeight: 56,
     paddingHorizontal: 12,
-    paddingVertical: 10,
+    paddingVertical: 9,
     flexDirection: "row" as const,
     alignItems: "center" as const,
     gap: 12,

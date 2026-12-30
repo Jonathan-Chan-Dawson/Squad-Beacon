@@ -62,11 +62,11 @@ test("distant Beacon constellations use a pearl signal and retain the exact coun
   await expect(signal).toHaveAttribute("data-signal-kind", "stellar");
   await expect(signal.locator('path[fill^="url("]')).toHaveCount(1);
   await expect(signal.locator('stop[stop-color="#FFFFFF"]')).toHaveCount(2);
-  await expect(signal.locator('stop[stop-color="#eab879"]')).toHaveCount(1);
+  await expect(signal.locator('stop[stop-color="#b2a8ff"]')).toHaveCount(1);
   await expect(signal.locator("[data-relationship]")).toHaveCount(0);
   await expect(constellation).toHaveAttribute("data-beacon-count", "25");
   await page.evaluate(() => (window as any).renderConstellation(25, "micro", false, "planning"));
-  await expect(signal.locator('stop[stop-color="#b989e8"]')).toHaveCount(1);
+  await expect(signal.locator('stop[stop-color="#ef9ac4"]')).toHaveCount(1);
   await page.evaluate(() => (window as any).renderConstellation(25, "micro", false, "mixed"));
   const badge = constellation.getByTestId("map-cluster-count");
   await expect(badge.locator("[data-count-kind]")).toHaveText(["0", "13", "12"]);
@@ -75,8 +75,8 @@ test("distant Beacon constellations use a pearl signal and retain the exact coun
   expect((await badge.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   expect(countBox.x + countBox.width / 2).toBeCloseTo(starBox.x + starBox.width / 2);
   expect(countBox.y).toBeCloseTo(starBox.y + starBox.height);
-  await expect(signal.locator('stop[stop-color="#d2a1ae"]')).toHaveCount(1);
-  await expect(signal.locator("path:not([fill='none'])")).toHaveCount(1);
+  await expect(signal.locator('stop[stop-color="#cfa1e3"]')).toHaveCount(1);
+  await expect(signal.locator("path:not([fill='none'])")).toHaveCount(2);
   await page.evaluate(() => (window as any).renderConstellation(1, "micro", false, "beacon", true));
   const single = page.getByTestId("map-single-stellar-beacon");
   await expect(single).toHaveCSS("width", "11px");
@@ -95,9 +95,11 @@ for (const count of [6, 10, 11, 14, 25])
   }) => {
     await page.evaluate((n) => (window as any).renderConstellation(n), count);
     const stack = page.getByTestId("map-constellation");
-    await expect(stack.locator(".map-petal-item")).toHaveCount(3);
+    await expect(stack.locator(".map-petal-item")).toHaveCount(0);
     const badge = stack.getByTestId("map-cluster-count");
-    await expect(badge.locator("[data-count-kind]")).toHaveText([String(count)]);
+    await expect(badge).toHaveText(String(count));
+    await expect(badge).toHaveCSS("width", "44px");
+    await expect(stack).toHaveAccessibleName(new RegExp(count + " Beacons", "i"));
     await badge.click({ position: { x: 12, y: 3 } });
     await stack.press("Enter");
     expect(await page.evaluate(() => (window as any).explorers)).toBe(2);
@@ -131,10 +133,10 @@ test("the full count width accepts taps beyond the visible label", async ({ page
 });
 
 for (const count of [2, 5, 6, 10, 11, 25])
-  test(`${count} petals use a contained shared circular footprint`, async ({
+  test(`${count} items including a hosted Beacon retain the contained preview`, async ({
     page,
   }) => {
-    await page.evaluate((n) => (window as any).renderConstellation(n), count);
+    await page.evaluate((n) => (window as any).renderConstellation(n, "stack", true), count);
     const stack = page.getByTestId("map-constellation"),
       size = count === 2 ? 92 : 106;
     await expect(stack).toHaveCSS("width", `${size}px`);

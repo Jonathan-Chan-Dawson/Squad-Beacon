@@ -66,7 +66,7 @@ export function PlanningModeMenu({
   const list = layout === "list";
   const modes = planningCreationModes.filter(({ kind }) => kind !== "time" || connectedPlanningEnabled(data));
   return (
-    <View style={list ? { borderTopWidth: 1, borderColor: colors.line } : { flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+    <View style={list ? undefined : { flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
       {modes.map(({ kind, label, description }, index) => (
           <Pressable
             key={kind}
@@ -76,18 +76,18 @@ export function PlanningModeMenu({
             onPress={() => onSelect(kind)}
             style={({ pressed }) => [
               list ? {
-                minHeight: 52, flexDirection: "row", alignItems: "center", gap: 10,
-                paddingVertical: 6, paddingHorizontal: 2,
-                borderBottomWidth: index < modes.length - 1 ? 1 : 0,
+                minHeight: 56, flexDirection: "row", alignItems: "center", gap: 11,
+                paddingVertical: 7, paddingHorizontal: 2,
+                borderBottomWidth: index < modes.length - 1 ? 0.5 : 0,
                 borderColor: colors.line,
               } : [styles.card, { flexBasis: "45%", flexGrow: 1, minHeight: 92, gap: 4, padding: 12 }],
               pressed && { opacity: 0.7 },
             ]}
           >
             <PlanningTypeIcon kind={kind} size={list ? 36 : 32} />
-            <View style={list ? { flex: 1, minWidth: 0 } : { gap: 3 }}>
-              <Text style={[styles.body, list && { fontWeight: "600" }]}>{label}</Text>
-              <Text style={styles.muted}>{description}</Text>
+            <View style={list ? { flex: 1, minWidth: 0, gap: 2 } : { gap: 3 }}>
+              <Text style={[styles.body, list && { fontWeight: "600", fontSize: 15, lineHeight: 18 }]}>{label}</Text>
+              <Text style={[styles.muted, list && { fontSize: 13, lineHeight: 17 }]}>{description}</Text>
             </View>
             {list && <RowChevron color={colors.muted} />}
           </Pressable>
@@ -173,8 +173,9 @@ export function PlanningKindSelector({
               gap: stacked ? 3 : 5,
               alignItems: "center",
               justifyContent: "center",
-              borderRadius: 13,
-              backgroundColor: kind === value ? colors.surfaceSelected : pressed ? colors.surface : "transparent",
+              borderBottomWidth: 2,
+              borderBottomColor: kind === value ? colors.accent : "transparent",
+              backgroundColor: pressed ? colors.surface : "transparent",
               opacity: disabled ? 0.5 : pressed ? 0.7 : 1,
             })}
           >

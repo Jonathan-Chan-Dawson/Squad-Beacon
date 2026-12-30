@@ -1,6 +1,7 @@
 import { RowChevron } from "@/src/shared/RowChevron";
 import { LiveSignal } from "@/src/features/beacons/components/LiveSignal";
-import { BeaconCardArtwork } from "@/src/features/beacons/components/BeaconCardArtwork";
+import { BeaconCardArtwork, beaconCover } from "@/src/features/beacons/components/BeaconCardArtwork";
+import { Postcard } from "@/src/shared/Postcard";
 import { rewardTint } from "@/src/features/beacons/rewardLooks";
 import React from "react";
 import { Pressable, Text, View } from "react-native";
@@ -52,31 +53,36 @@ export function CommunityActivityRow({
       style={({ pressed }) => ({
         flexDirection: "row",
         alignItems: "center",
-        gap: 12,
-        paddingHorizontal: 12,
-        paddingVertical: 8,
+        gap: 10,
+        paddingHorizontal: 9,
+        paddingVertical: 9,
         borderRadius: 14,
-        backgroundColor: colors.surfaceRaised,
+        backgroundColor: colors.surface,
         minHeight: 68,
-        borderWidth: 1,
-        borderColor: colors.border,
         opacity: pressed ? 0.7 : 1,
       })}
     >
       <BeaconCardArtwork category={activity.category} accent={activity.decoration_accent} quiet integrated radius={14}
         tint={rewardTint(data.equipped_looks?.[activity.id]?.card)} />
-      <BeaconIcon
-        mapIcon={activity.map_icon} emoji={activity.decoration_emoji}
-        category={activity.category}
-        size={38}
-      />
+      <View style={{ width: 44, height: 44 }}>
+        <View style={{ flex: 1, borderRadius: 12, overflow: "hidden" }}>
+          <Postcard scene={beaconCover(activity.category)} shade={false} />
+        </View>
+        <View style={{ position: "absolute", bottom: -4, right: -4, backgroundColor: colors.surface, borderRadius: 14, padding: 2 }}>
+          <BeaconIcon
+            mapIcon={activity.map_icon} emoji={activity.decoration_emoji}
+            category={activity.category}
+            size={22}
+          />
+        </View>
+      </View>
       <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-        <Text style={[styles.body, { fontWeight: "600" }]} numberOfLines={1}>
+        <Text style={[styles.body, { fontWeight: "600", fontSize: 15, lineHeight: 19 }]} numberOfLines={2}>
           {activity.title}
         </Text>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 7, rowGap: 4 }}>
           {state === "Happening now" && <LiveSignal />}
-          <Text style={[styles.muted, { flex: 1 }]} numberOfLines={1}>
+          <Text style={[styles.muted, { fontSize: 12, lineHeight: 17 }]} numberOfLines={2}>
             {[state === "Happening now" ? "Live" : state === "Upcoming" ? null : state,
               activityWhen(activity, new Date(now))].filter(Boolean).join(" · ")}
           </Text>
@@ -85,7 +91,7 @@ export function CommunityActivityRow({
               {social.attendeeAvatars.slice(0, 1).map((person) => (
                 <ProfileAvatar key={person.id} profile={person} size={18} />
               ))}
-              <Text style={styles.muted}>
+              <Text style={[styles.muted, { fontSize: 12, lineHeight: 17 }]}>
                 {social.capacity.count}{" "}
                 {state === "Past" || state === "Canceled" ? "confirmed" : "going"}
               </Text>

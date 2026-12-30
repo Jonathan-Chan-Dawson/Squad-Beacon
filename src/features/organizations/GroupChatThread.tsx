@@ -7,7 +7,7 @@ import { PlanningTypeIcon } from "@/src/features/planning/PlanningKindSelector";
 import { PlanningResults } from "@/src/features/planning/PlanningResults";
 import { planningPhase } from "@/src/features/planning/planningPresentation";
 import { planningKindLabels } from "@/src/features/planning/planningLabels";
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import {
@@ -16,7 +16,8 @@ import {
   canRespondToPlanningThread,
 } from "@/src/features/planning/domain";
 import { canReadOrganizationMembers } from "./domain";
-import { activeSquadMembership } from "@/src/features/people/squadProfile";
+import { activeSquadMembership, squadCurrentAndNextActivities } from "@/src/features/people/squadProfile";
+import { ChatBeaconCard } from "@/src/features/messages/BeaconMessagePreview";
 import { canViewProfile } from "@/src/features/profile/privacy";
 import { Button, Sheet } from "@/src/shared/ui";
 import { useNow } from "@/src/shared/useNow";
@@ -61,6 +62,11 @@ export function GroupChatThread({
     (scope === "squad"
       ? !!activeSquadMembership(data, scopeId, userId)
       : canReadOrganizationMembers(data, scopeId, userId));
+  const schedule = useMemo(() =>
+    canWrite && scope === "squad" && scopeId && userId
+      ? squadCurrentAndNextActivities(data, scopeId, userId, now)
+      : null, [canWrite, scope, scopeId, userId, data, now]);
+  const pinned = schedule?.current ?? schedule?.next;
   const group = canWrite
     ? data.group_messages.filter(
         (message) =>
@@ -151,7 +157,7 @@ export function GroupChatThread({
       id: thread.id,
       createdAt: thread.created_at,
       content: (
-        <View style={{ borderWidth: 1, borderColor: colors.border, borderRadius: 12, paddingHorizontal: 12, paddingBottom: 8, backgroundColor: colors.surface }}>
+        <View style={{ borderRadius: 16, paddingHorizontal: 12, paddingBottom: 9, backgroundColor: colors.surface }}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Open ${thread.kind} ${thread.title}`}
@@ -180,7 +186,7 @@ export function GroupChatThread({
               {thread.title}
             </Text>
           </View>
-          <Text style={{ color: colors.accent, fontSize: 13, fontWeight: "600" }}>
+          <Text style={{ color: colors.accent, fontSize: 13, fontWeight: "600", backgroundColor: colors.surfaceRaised, borderRadius: 9, paddingHorizontal: 9, paddingVertical: 7 }}>
             {canReply ? "Respond" : "Open"}
           </Text>
         </Pressable>
@@ -210,6 +216,9 @@ export function GroupChatThread({
       compact={scope === "organization"}
       avoidKeyboard={scope !== "organization"}
     >
+      {pinned && !focusedPingId && (
+        <ChatBeaconCard beacon={pinned} pinned={schedule?.current ? "Live" : "Up next"} />
+      )}
       {activeItems.length ? (
         <Pressable
           accessibilityRole="button"
@@ -223,19 +232,20 @@ export function GroupChatThread({
             minHeight: 44,
             paddingHorizontal: 12,
             borderRadius: 10,
-            backgroundColor: colors.surface,
+            backgroundColor: pinned ? undefined : colors.surface,
             flexDirection: "row",
             alignItems: "center",
             justifyContent: "space-between",
             gap: 8,
           }}
         >
+          <PlanningTypeIcon kind={activeItems[0].kind} size={26} />
           <Text
             numberOfLines={1}
             style={{ flex: 1, color: colors.textPrimary, fontSize: 14, fontWeight: "600" }}
           >
             {activeItems.length === 1
-              ? `Open active ${planningKindLabels[activeItems[0].kind]}`
+              ? `${planningKindLabels[activeItems[0].kind]} · ${activeItems[0].title}`
               : `${activeItems.length} active decisions`}
           </Text>
           <RowChevron color={colors.textSecondary} />

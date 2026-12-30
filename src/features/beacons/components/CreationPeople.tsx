@@ -222,7 +222,7 @@ export function CreationPeople({
   onPanel: (value: CreationPeoplePanel) => void;
 }) {
   const { styles, tokens, semanticColors } = useTheme();
-  const divider = <View style={{ height: 1, marginLeft: 49, marginRight: 12, backgroundColor: semanticColors.border }} />;
+  const divider = <View style={{ height: 1, marginLeft: 46, backgroundColor: semanticColors.border }} />;
   const [query, setQuery] = useState("");
   const [communityKind, setCommunityKind] = useState("all");
   const toggle = (value: CreationPeoplePanel) =>
@@ -252,7 +252,7 @@ export function CreationPeople({
     );
   return (
     <View style={{ gap: tokens.space.sm, paddingTop: tokens.space.xs }}>
-      <Text accessibilityRole="header" style={styles.h2}>
+      <Text accessibilityRole="header" style={[styles.h2, { fontSize: 16, letterSpacing: -0.3 }]}>
         People & Access
       </Text>
       <CreationRowGroup>
@@ -296,7 +296,7 @@ export function CreationPeople({
         {divider}
         <CreationDisclosure
           title="Joining"
-          icon={<CreationRowIcon icon={UsersRound} />}
+          icon={<CreationRowIcon icon={UsersRound} tone="success" />}
           summary={`${approval === "Host approval" ? "Host Approval" : "Open Joining"} · ${controls.capacity_limit == null ? "Unlimited" : `${controls.capacity_limit} spots`}${controls.capacity_policy === "strict" ? " · Enforced" : ""}`}
           open={panel === "joining"}
           onToggle={() => toggle("joining")}

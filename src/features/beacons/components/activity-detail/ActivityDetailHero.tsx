@@ -1,5 +1,6 @@
 import { BeaconIcon } from "../BeaconIcon";
-import { BeaconCardArtwork, beaconMotif } from "@/src/features/beacons/components/BeaconCardArtwork";
+import { BeaconCardArtwork, beaconCover, beaconMotif } from "@/src/features/beacons/components/BeaconCardArtwork";
+import { Postcard } from "@/src/shared/Postcard";
 import React, { useEffect, useRef, useState } from "react";
 import {
   Animated,
@@ -17,6 +18,7 @@ import { radius, space, type } from "@/src/theme/data";
 import { themeVariants } from "@/src/theme/palettes";
 
 export type ActivityDetailHeroProps = {
+  expandedHeight: number;
   decorationAccent?: string | null;
   premiumStyle?: "standard" | "sunrise" | "ocean";
   activityId: string;
@@ -35,6 +37,7 @@ export type ActivityDetailHeroProps = {
 };
 
 export function ActivityDetailHero({
+  expandedHeight,
   activityId,
   decorationAccent,
   premiumStyle,
@@ -52,16 +55,14 @@ export function ActivityDetailHero({
   mapIcon,
 }: ActivityDetailHeroProps) {
   const { height: screenHeight, width: screenWidth } = useWindowDimensions();
-  const { categories, colors, theme, appearance } =
+  const { categories, theme, appearance } =
     useDesignTheme();
   const reducedMotion = useReducedMotion();
   const [collapsedForAccessibility, setCollapsedForAccessibility] =
     useState(false);
   const collapsedForAccessibilityRef = useRef(false);
   const categoryToken = categories[category];
-  const CategoryIcon = categoryToken.icon;
   const compact = screenWidth <= 375 || screenHeight <= 667;
-  const expandedHeight = 176;
   const collapseDistance = expandedHeight - 56;
   useEffect(() => {
     const listener = scrollY.addListener(({ value }) => {
@@ -104,9 +105,9 @@ export function ActivityDetailHero({
   };
   const custom = premiumStyle === "sunrise" || premiumStyle === "ocean";
   const palette = themeVariants[theme][appearance];
-  const heroBackground = custom ? palette.heroBg : colors.surface;
-  const heroText = custom ? palette.heroText : colors.textPrimary;
-  const detailColor = custom ? palette.heroText : colors.textSecondary;
+  const heroBackground = custom ? palette.heroBg : "#121930";
+  const heroText = custom ? palette.heroText : "#FFFFFF";
+  const detailColor = custom ? palette.heroText : "#EDF0FF";
 
   return (
     <Animated.View
@@ -122,8 +123,8 @@ export function ActivityDetailHero({
         minHeight: 56,
         overflow: "hidden",
         backgroundColor: heroBackground,
-        borderBottomLeftRadius: radius.sheet,
-        borderBottomRightRadius: radius.sheet,
+        borderBottomLeftRadius: radius.md,
+        borderBottomRightRadius: radius.md,
       }}
     >
       {premiumStyle === "sunrise" || premiumStyle === "ocean" ? (
@@ -165,21 +166,15 @@ export function ActivityDetailHero({
           />
         </Svg>
       ) : (
-        <BeaconCardArtwork category={category} accent={decorationAccent} variant={beaconMotif(activityId)} integrated />
+        <Animated.View
+          pointerEvents="none"
+          style={{ position: "absolute", top: 0, left: 0, right: 0, height: expandedHeight, opacity: expandedContentStyle.opacity }}
+        >
+          <Postcard scene={beaconCover(category)} />
+          {!!decorationAccent && <BeaconCardArtwork category={category} accent={decorationAccent} variant={beaconMotif(activityId)} integrated />}
+          <View style={{ flex: 1, backgroundColor: "rgba(8, 14, 36, 0.32)" }} />
+        </Animated.View>
       )}
-
-      <View
-        style={{
-          position: "absolute",
-          right: 18,
-          bottom: -4,
-          opacity: 0.13,
-          transform: [{ rotate: "-12deg" }],
-        }}
-        pointerEvents="none"
-      >
-        <BeaconIcon mapIcon={mapIcon} category={category} size={112} inline />
-      </View>
 
       <View
         style={{
@@ -198,10 +193,10 @@ export function ActivityDetailHero({
           style={({ pressed }) => ({
             width: 44,
             height: 44,
-            borderRadius: 22,
+            borderRadius: 16,
             alignItems: "center",
             justifyContent: "center",
-            backgroundColor: custom ? "rgba(255,255,255,0.16)" : colors.surfaceRaised,
+            backgroundColor: custom ? "rgba(255,255,255,0.16)" : "rgba(8, 14, 36, 0.52)",
             opacity: pressed ? 0.72 : 1,
           })}
         >
@@ -235,10 +230,10 @@ export function ActivityDetailHero({
             style={({ pressed }) => ({
               width: 44,
               height: 44,
-              borderRadius: 22,
+              borderRadius: 16,
               alignItems: "center",
               justifyContent: "center",
-              backgroundColor: custom ? "rgba(255,255,255,0.16)" : colors.surfaceRaised,
+              backgroundColor: custom ? "rgba(255,255,255,0.16)" : "rgba(8, 14, 36, 0.52)",
               opacity: pressed ? 0.72 : 1,
             })}
           >
@@ -247,52 +242,55 @@ export function ActivityDetailHero({
         </View>
       </View>
 
-      <Animated.View
-        pointerEvents={reducedMotion ? "auto" : "none"}
-        style={[
-          {
-            position: "absolute",
-            left: space.lg,
-            right: space.lg,
-            bottom: compact ? 12 : 16,
-            gap: space.sm,
-          },
-          expandedContentStyle,
-        ]}
-      >
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-          <CategoryIcon size={16} color={custom ? heroText : colors.accent} />
-          <Text numberOfLines={1} style={{ flexShrink: 1, ...type.caption, color: detailColor }}>
-            {[category, modeLabel, demo ? "Demo" : ""].filter(Boolean).join(" · ")}
-          </Text>
-        </View>
-        <Text
-          accessibilityRole="header"
-          accessibilityElementsHidden={collapsedForAccessibility}
-          numberOfLines={2}
-          style={{
-            color: heroText,
-            fontSize: compact ? 22 : 26,
-            lineHeight: compact ? 28 : 32,
-            fontWeight: type.weight.bold,
-            letterSpacing: -0.4,
-          }}
+      <View pointerEvents="none" style={{ flex: 1, overflow: "hidden" }}>
+        <Animated.View
+          style={[
+            {
+              position: "absolute",
+              left: space.lg,
+              right: space.lg,
+              bottom: 13,
+              gap: 4,
+            },
+            expandedContentStyle,
+          ]}
         >
-          {title}
-        </Text>
-        <View style={{ flexDirection: "row", gap: 7, alignItems: "center" }}>
-          <View style={{ width: 7, height: 7, borderRadius: 4,
-            backgroundColor: custom ? heroText : stateTone === "open" ? colors.success : stateTone === "pending" ? colors.accent : detailColor }} />
-          <Text numberOfLines={1} style={{ color: detailColor, ...type.caption, fontWeight: "600", flexShrink: 1 }}>
-            {stateLabel}
-          </Text>
-          {!!chips.length && (
-            <Text numberOfLines={1} style={{ color: detailColor, ...type.caption, flexShrink: 2 }}>
-              · {chips.slice(0, 3).join(" · ")}
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+            <View style={{ backgroundColor: palette.surfaceRaised, borderRadius: 7, padding: 2 }}>
+              <BeaconIcon mapIcon={mapIcon} category={category} size={18} inline />
+            </View>
+            <Text numberOfLines={1} style={{ flexShrink: 1, ...type.caption, color: detailColor, fontWeight: "600" }}>
+              {[category, modeLabel, demo ? "Demo" : ""].filter(Boolean).join(" · ")}
             </Text>
-          )}
-        </View>
-      </Animated.View>
+          </View>
+          <Text
+            accessibilityRole="header"
+            accessibilityElementsHidden={collapsedForAccessibility}
+            numberOfLines={2}
+            style={{
+              color: heroText,
+              fontSize: compact ? 21 : 24,
+              lineHeight: compact ? 25 : 28,
+              fontWeight: type.weight.bold,
+              letterSpacing: -0.4,
+            }}
+          >
+            {title}
+          </Text>
+          <View style={{ flexDirection: "row", gap: 7, alignItems: "center" }}>
+            <View style={{ width: 7, height: 7, borderRadius: 4,
+              backgroundColor: custom ? heroText : stateTone === "open" ? "#76E7C9" : stateTone === "pending" ? "#FFD290" : detailColor }} />
+            <Text numberOfLines={1} style={{ color: detailColor, ...type.caption, fontWeight: "600", flexShrink: 1 }}>
+              {stateLabel}
+            </Text>
+            {!!chips.length && (
+              <Text numberOfLines={1} style={{ color: detailColor, ...type.caption, flexShrink: 2 }}>
+                · {chips.slice(0, 3).join(" · ")}
+              </Text>
+            )}
+          </View>
+        </Animated.View>
+      </View>
     </Animated.View>
   );
 }

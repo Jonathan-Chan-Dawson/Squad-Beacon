@@ -463,7 +463,8 @@ export function SocialFriendRow({
             alignItems: "center",
           }}
         >
-          <ProfileAvatar profile={friend.profile} size={40} />
+          <ProfileAvatar profile={friend.profile} size={40}
+            status={friend.availability === "unknown" ? undefined : friend.availability} />
         </Pressable>
       )}
       <Pressable
@@ -483,7 +484,7 @@ export function SocialFriendRow({
           style={{
             color: colors.textPrimary,
             ...tokens.type.secondary,
-            fontWeight: "500",
+            fontWeight: "600",
           }}
         >
           {friend.name}
@@ -491,7 +492,10 @@ export function SocialFriendRow({
         <Text
           testID={"availability-badge-" + friend.id}
           accessibilityLabel={"Availability: " + status.label}
-          style={{ color: colors.textSecondary, ...tokens.type.caption }}
+          style={{
+            ...tokens.type.caption,
+            color: friend.availability === "available" || friend.availability === "ending-soon" ? status.color : colors.textSecondary,
+          }}
         >
           {availabilityLabel(friend, now)}
         </Text>
@@ -537,7 +541,7 @@ function FriendCard({ friend, now, width, list, color, selection, onPress, onOpe
   const availability = label ? (
     <Text testID={"availability-badge-" + friend.id} accessibilityLabel={label} numberOfLines={list ? 1 : 2}
       style={{ ...tokens.type.caption, fontWeight: "600", color: tone.color, flexShrink: 1 }}>
-      {!list && label.startsWith("Free until ") ? <>Free until{"\n"}{label.slice(11)}</> : label}
+      {list ? label : label.replace(/ (AM|PM)$/i, "\u00a0$1")}
     </Text>
   ) : null;
   const avatar = showAvatars ? (
@@ -545,10 +549,15 @@ function FriendCard({ friend, now, width, list, color, selection, onPress, onOpe
       status={friend.availability === "unknown" ? undefined : friend.availability} />
   ) : null;
   const avatarStyle = { minWidth: 44, minHeight: 44, alignSelf: "center", justifyContent: "center", marginRight: 6 } as const;
-  const infoStyle = { flex: 1, minHeight: 44, justifyContent: list ? "center" : "flex-start", gap: 4 } as const;
+  const infoStyle = { flex: 1, minHeight: 44, justifyContent: list ? "center" : "flex-start", gap: list ? 4 : 2 } as const;
   const summary = (
     <>
-      {!list && avatar && <View style={{ minHeight: 44, justifyContent: "center" }}>{avatar}</View>}
+      {!list && avatar && (
+        <View style={{ minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+          {avatar}
+          {!selection && <RowChevron compact color={colors.textSecondary} />}
+        </View>
+      )}
       <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
         <Text numberOfLines={1} style={{ flexShrink: 1, ...tokens.type.secondary, color: colors.textPrimary, fontWeight: "700" }}>
           {list ? friend.name : friend.name.trim().split(/\s+/)[0]}
@@ -559,8 +568,8 @@ function FriendCard({ friend, now, width, list, color, selection, onPress, onOpe
         {list && !selection && <RowChevron compact color={colors.textSecondary} />}
       </View>
       {!list && availability}
-      {!!friend.statusText && <Text numberOfLines={list ? 1 : 2} style={{
-        ...tokens.type.caption, color: colors.textSecondary,
+      {!!friend.statusText && <Text numberOfLines={list || friend.activityPreview ? 1 : 2} style={{
+        ...tokens.type.caption, color: colors.textSecondary, marginTop: list ? 0 : 3,
         backgroundColor: rewardTint(looks?.status), borderRadius: 4,
       }}>
         {friend.statusText}
@@ -589,7 +598,7 @@ function FriendCard({ friend, now, width, list, color, selection, onPress, onOpe
           </Pressable>
         )}
         {friend.activityPreview ? (
-          <View style={{ borderTopWidth: 1, borderTopColor: colors.border, flexDirection: "row" }}>
+          <View style={{ marginTop: 4, borderTopWidth: 1, borderTopColor: colors.border, flexDirection: "row" }}>
             <PeopleActivityLine activity={friend.activityPreview} now={now} color={color}
               list={list} onPress={selection ? undefined : onOpenActivity} />
           </View>
@@ -610,11 +619,11 @@ function FriendCard({ friend, now, width, list, color, selection, onPress, onOpe
     </>
   );
   const cardStyle = {
-    width, minHeight: list ? 90 : 138, flexGrow: 1, borderRadius: 18,
+    width, minHeight: list ? 90 : 132, flexGrow: 1, borderRadius: 16,
     borderWidth: selection?.checked ? 1 : 0, borderColor: selection?.checked ? colors.accent : colors.border,
     backgroundColor: selection?.checked ? colors.surfaceSelected : rewardTint(looks?.profile_card) ?? colors.surface,
-    flexDirection: list ? "row" : "column", paddingHorizontal: list ? 12 : 8, paddingBottom: list ? 0 : 8,
-    paddingTop: list ? 0 : selection && !showAvatars ? 30 : 9,
+    flexDirection: list ? "row" : "column", paddingHorizontal: list ? 12 : 9, paddingBottom: list ? 0 : 5,
+    paddingTop: list ? 0 : selection && !showAvatars ? 30 : 7,
   } as const;
   return selection ? (
     <Pressable testID="your-people-card" accessibilityRole="checkbox" accessibilityLabel={friend.name}
@@ -688,18 +697,20 @@ export function SocialFriendsSection({ responseCount = 0, inviteInWelcome = fals
   ), [browse, data, friends, scoped, userId]);
   const ordered = prioritizeFreeFriends(orderedIds.filter((id) => allowed.has(id)).map((id) => current.get(id)!));
   if (!list) ordered.sort((a, b) => Number(!!b.activityPreview) - Number(!!a.activityPreview));
-  const compactSelf = list || !ordered.length;
-  // Share the row with a single friend. Keep the rail scrollable on smaller phones.
-  const columns = ordered.length === 1 ? 2 : 3;
-  const cardWidth = Math.max(90, Math.min(150, Math.round(90 * fontScale)), Math.floor((railWidth + 8) / columns) - 8);
+  // If three legible cards cannot fit, keep your own controls above two equal friend cards.
+  const minimumWidth = Math.min(164, Math.max(104, Math.round(104 * fontScale)));
+  const separateSelf = ordered.length > 1 && railWidth < 3 * minimumWidth + 16;
+  const compactSelf = list || !ordered.length || separateSelf;
+  const columns = ordered.length === 1 || separateSelf ? 2 : 3;
+  const cardWidth = Math.max(minimumWidth, Math.floor((railWidth + 8) / columns) - 8);
   const comparing = planning ? friends.filter(friend => selected.has(friend.id)) : [];
   const overlap = sharedWindow(comparing, now);
   const formatEnd = (until: number) => new Date(until).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
   const poll = connectedPlanningEnabled(data) && friends.length > 0 && !(planning && selected.size);
   const selfCard = userId && data.viewer_id === userId ? (
     <View testID="your-people-self" style={{
-      width: compactSelf ? undefined : cardWidth, minHeight: compactSelf ? 90 : 138,
-      flexGrow: 1, borderRadius: 18,
+      width: compactSelf ? undefined : cardWidth, minHeight: compactSelf ? 90 : 132,
+      flexGrow: 1, borderRadius: 16,
       backgroundColor: rewardTint(data.equipped_looks?.[userId]?.profile_card) ?? colors.surfaceSelected,
     }}>
       <CollectionArt item={data.equipped_looks?.[userId]?.profile_card} size={compactSelf ? 48 : 56} />
@@ -854,6 +865,7 @@ export function SocialFriendsSection({ responseCount = 0, inviteInWelcome = fals
           );
         })}
       </ScrollView>}
+      {!list && separateSelf && selfCard}
       {list || !ordered.length ? (
         <View testID="your-people-list" style={{ gap: 8, paddingTop: 2, paddingBottom: 4 }}>
           {selfCard}
@@ -883,7 +895,7 @@ export function SocialFriendsSection({ responseCount = 0, inviteInWelcome = fals
         onLayout={(event) => setRailWidth(event.nativeEvent.layout.width)}
         horizontal
         data={ordered}
-        ListHeaderComponent={selfCard}
+        ListHeaderComponent={separateSelf ? null : selfCard}
         keyExtractor={(friend) => friend.id}
         showsHorizontalScrollIndicator={false}
         snapToInterval={cardWidth + 8}
@@ -929,7 +941,7 @@ export function SocialFriendsSection({ responseCount = 0, inviteInWelcome = fals
               accessibilityHint="Start a time poll and choose who can reply"
               onPress={() => router.push({ pathname: "/planning/create", params: { kind: "time", sessionId: randomUUID() } })}
               style={({ pressed }) => ({ flexGrow: 1, minHeight: 46, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: 12,
-                backgroundColor: colors.surfaceSelected, borderRadius: 14, opacity: pressed ? 0.7 : 1 })}>
+                borderRadius: 12, opacity: pressed ? 0.7 : 1 })}>
               <CalendarClock size={18} color={colors.accent} />
               <Text style={{ color: colors.accent, fontWeight: "700", ...tokens.type.secondary }}>Find time</Text>
             </Pressable>
@@ -939,7 +951,7 @@ export function SocialFriendsSection({ responseCount = 0, inviteInWelcome = fals
               onPress={() => router.push({ pathname: "/responses", params: { scope: "beacons" } })}
               style={({ pressed }) => ({
                 flexGrow: 1, minHeight: 46, flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 7,
-                paddingHorizontal: 15, borderRadius: 14, backgroundColor: colors.surface, opacity: pressed ? 0.7 : 1,
+                paddingHorizontal: 12, borderRadius: 12, backgroundColor: colors.surfaceSelected, opacity: pressed ? 0.7 : 1,
               })}>
               <Text style={{ flexGrow: 1, color: colors.textPrimary, ...tokens.type.secondary, fontWeight: "600" }}>Invites</Text>
               <Text style={{ color: colors.accent, ...tokens.type.compact, fontWeight: "700" }}>{responseCount > 99 ? "99+" : responseCount}</Text>

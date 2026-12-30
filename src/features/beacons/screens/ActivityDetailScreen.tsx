@@ -217,7 +217,9 @@ function activityHasTools(activity: Activity) {
 
 export default function ActivityDetail() {
   const { colors, styles, tokens } = useTheme();
-  const { width, height } = useWindowDimensions();
+  const { width, height, fontScale } = useWindowDimensions();
+  // Scale the cover and its scroll inset together so two title lines clear the navigation buttons.
+  const heroHeight = 176 + Math.ceil(Math.max(0, fontScale - 1) * 96);
   const insets = useSafeAreaInsets();
   const {
     id,
@@ -1111,7 +1113,7 @@ export default function ActivityDetail() {
                 width: contentWidth,
                 maxWidth: "100%",
                 alignSelf: "center",
-                paddingTop: 192,
+                paddingTop: heroHeight + 4,
                 paddingBottom: bottomClearance,
                 gap: tokens.space.md,
               },
@@ -1132,7 +1134,7 @@ export default function ActivityDetail() {
             />
           <GlassBar
             testID="beacon-context-actions"
-            style={{padding:12,gap:12,borderRadius:16}}
+            style={{ padding: 6, gap: 8, borderRadius: 16 }}
           >
             {interactionError ? (
               <View
@@ -1173,7 +1175,9 @@ export default function ActivityDetail() {
               }}
             >
               {canManage ? (
-                <Button compact secondary title="Manage Beacon" icon={<SlidersHorizontal size={18} color={colors.green} />} onPress={() => setManage(true)} />
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Button title="Manage Beacon" icon={<SlidersHorizontal size={18} color={colors.onPrimary} />} onPress={() => setManage(true)} />
+                </View>
               ) : mine || activity.mode === "solo" ? (
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Txt muted>{mine ? "You're hosting" : "Solo activity"}</Txt>
@@ -1199,16 +1203,14 @@ export default function ActivityDetail() {
                 style={({ pressed }) => ({
                   minWidth: 48,
                   minHeight: 48,
-                  borderRadius: 24,
+                  borderRadius: 12,
                   alignItems: "center",
                   justifyContent: "center",
-                  backgroundColor: colors.white,
-                  borderColor: colors.line,
-                  borderWidth: 1,
+                  backgroundColor: colors.lime,
                   opacity: pressed ? 0.7 : 1,
                 })}
               >
-                <Share2 size={19} color={colors.ink} />
+                <Share2 size={19} color={colors.green} />
               </Pressable>
             </View>
           </GlassBar>
@@ -1219,6 +1221,7 @@ export default function ActivityDetail() {
               <>
                 <ParticipantSharing key={userId+":"+activity.id} activity={activity}/>
                 <ActivityDetailInfo
+                  timeInHeader={stateLabel === startLabel}
                   startsAt={activity.starts_at}
                   endsAt={activity.ends_at}
                   timezone={
@@ -1832,6 +1835,7 @@ export default function ActivityDetail() {
           </Animated.ScrollView>
 
           <ActivityDetailHero
+            expandedHeight={heroHeight}
             activityId={activity.id}
             premiumStyle={appearance?.style}
             decorationAccent={activity.decoration_accent}
@@ -2021,14 +2025,18 @@ export default function ActivityDetail() {
           accessibilityHint={creationScheduleSummary(Date.parse(starts), ends, planningTimezone(activity.timezone))}
           onPress={() => setEditTiming(true)}
           style={({pressed}) => ({
-            minHeight: 60, flexDirection: "row", alignItems: "center", gap: 12,
-            padding: 12, borderRadius: 16, backgroundColor: pressed ? colors.surfaceSelected : colors.surface,
+            minHeight: 58, flexDirection: "row", alignItems: "center", gap: 10,
+            padding: 6, borderRadius: 12, backgroundColor: pressed ? colors.surfaceSelected : "transparent",
           })}>
           <CreationRowIcon icon={CalendarClock} />
           <View style={{ flex: 1, gap: 3 }}>
-            <Text style={styles.label}>Date & time</Text>
-            <Text style={[styles.body, { fontWeight: "600", fontVariant: ["tabular-nums"] }]}>
+            <Text style={[styles.body, { fontSize: 15, fontWeight: "600", fontVariant: ["tabular-nums"] }]}>
               {creationScheduleSummary(Date.parse(starts), ends, planningTimezone(activity.timezone))}
+            </Text>
+            <Text style={[styles.muted, { fontSize: 12 }]}>
+              {edit && (Date.parse(starts) !== Date.parse(activity.starts_at) || Date.parse(ends) !== Date.parse(activity.ends_at))
+                ? "Was " + creationScheduleSummary(Date.parse(activity.starts_at), activity.ends_at, planningTimezone(activity.timezone))
+                : "Change date & time"}
             </Text>
           </View>
           <ChevronRight size={18} color={colors.muted} />
@@ -2353,7 +2361,7 @@ function SlidingTabBar({
       accessibilityLabel="Activity sections"
       onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
       style={{
-        height: 52,
+        minHeight: 48,
         flexDirection: "row",
         borderBottomWidth: 1,
         borderBottomColor: colors.line,
@@ -2382,10 +2390,12 @@ function SlidingTabBar({
               opacity: pressed ? 0.72 : 1,
             })}
           >
-            {width / options.length >= 68 ? <Icon size={16} color={selected ? colors.green : colors.muted} /> : null}
+            {width / options.length >= 84 ? <Icon size={16} color={selected ? colors.green : colors.muted} /> : null}
             <Text
               style={{
                 color: selected ? colors.ink : colors.muted,
+                flexShrink: 1,
+                textAlign: "center",
                 fontSize: 12,
                 fontWeight: "700",
               }}

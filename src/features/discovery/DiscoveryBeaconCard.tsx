@@ -15,6 +15,7 @@ import { Card, useDesignTheme } from "@/src/shared/design-system";
 import type { Category } from "@/src/shared/types";
 import {
   BeaconCardArtwork,
+  beaconCover,
   beaconMotif,
   type BeaconArtworkStyle,
 } from "@/src/features/beacons/components/BeaconCardArtwork";
@@ -253,18 +254,18 @@ export function DiscoveryBeaconCard({
         accessibilityHint={when ?? undefined}
         onPress={onDetails}
         style={({ pressed }) => ({
-          borderRadius: 22, minHeight: 164, overflow: "hidden", padding: 15,
-          backgroundColor: "#191D38", justifyContent: "space-between", gap: 28, opacity: pressed ? 0.85 : 1,
+          borderRadius: 18, minHeight: 148, overflow: "hidden", padding: 14,
+          backgroundColor: "#191D38", justifyContent: "space-between", gap: 23, opacity: pressed ? 0.85 : 1,
         })}
       >
-        <Postcard scene={category === "Fitness" ? "park" : category === "Social" ? "sunset" : "twilight"} />
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", paddingRight: 12, backgroundColor: "#111831C9", borderRadius: 24 }}>
+        <Postcard scene={beaconCover(category)} />
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           {identityIcon}
-          <Text style={{ color: "#FFFFFF", ...tokens.type.compact, fontWeight: "600" }}>Up Next</Text>
+          <Text style={{ color: "#FFFFFF", ...tokens.type.caption, fontWeight: "700", textTransform: "uppercase", letterSpacing: 1, textShadowColor: "#0A102F", textShadowRadius: 5 }}>Up Next</Text>
         </View>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           <View style={{ flex: 1, gap: 4 }}>
-            <Text numberOfLines={fontScale > 1.25 ? undefined : 2} style={{ color: "#FFFFFF", fontSize: 22, lineHeight: 26, letterSpacing: -0.6, fontWeight: "700" }}>{titleText}</Text>
+            <Text numberOfLines={fontScale > 1.25 ? undefined : 2} style={{ color: "#FFFFFF", fontSize: 21, lineHeight: 25, letterSpacing: -0.5, fontWeight: "700" }}>{titleText}</Text>
             {!!when && <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
               <Clock3 color="#FFFFFF" size={15} />
               <Text style={{ color: "#FFFFFF", flex: 1, ...tokens.type.compact, fontWeight: "500" }}>{when}</Text>

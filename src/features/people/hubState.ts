@@ -1,6 +1,8 @@
 import { isMuted, notificationPreference } from "@/src/features/messages/notificationPreferences";
 import type { Data, Profile, SquadIconKey } from "@/src/shared/types";
 import { matchesSearch } from "@/src/shared/search";
+import { activeAvailability } from "@/src/features/beacons/availability";
+import { presenceFor } from "@/src/features/beacons/livingActivity";
 import { canViewProfile } from "@/src/features/profile/privacy";
 import { squadChatRowSummary } from "./communication";
 import {
@@ -22,6 +24,7 @@ export interface HubConversation {
   kind: "squad" | "friend";
   name: string;
   profile?: Profile;
+  freeLabel?: string;
   iconKey?: SquadIconKey;
   memberCount?: number;
   latest: string;
@@ -192,12 +195,14 @@ export function selectHubConversations(
       );
       if (!latest) return [];
       const readable = canViewProfile(data, person, viewerId);
+      const availability = readable ? activeAvailability(presenceFor(data, person.id), now) : null;
       return [
         {
           id: person.id,
           kind: "friend",
           name: readable ? person.name : "Friend",
           profile: readable ? person : undefined,
+          freeLabel: availability?.status === "available" ? availability.label : undefined,
           latest: latest.created_at,
           preview: `${latest.author_id === viewerId ? "You: " : ""}${latest.body}`,
           unread: messages.filter(

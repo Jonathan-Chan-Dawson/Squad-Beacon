@@ -31,7 +31,7 @@ export const tutorials = {
     label: "Map",
     title: "Welcome to the Map!",
     art: "discovery",
-    copy: "Tap Ideas to add suggested activities to the map. Tap a spark to make one your own.",
+    copy: "Tap Ideas, then choose a blue lightbulb to start a Beacon.",
     tips: [
       [
         "Beacon markers",
@@ -102,7 +102,7 @@ const examples: Record<Tutorial, [Sample, Sample]> = {
   ],
   map: [
     { label: "Beacon", icon: MapPin, text: "Tap a marker to see the plan, who’s going and how to join." },
-    { label: "Ideas", icon: Lightbulb, text: "Tap Ideas, then a turquoise spark to start a draft. Tap Ideas again to clear them." },
+    { label: "Ideas", icon: Lightbulb, text: "Blue lightbulbs are suggestions. Tap one to start a draft or tap Clear ideas to hide them." },
   ],
   squads: [
     { label: "Chat", icon: MessageCircle, text: "Message a friend or talk through plans with your group." },

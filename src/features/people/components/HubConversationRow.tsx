@@ -23,7 +23,7 @@ export function HubConversationRow({
   onFavorite: () => Promise<void>;
   onGestureActive: (active: boolean) => void;
 }) {
-  const { colors, styles, semanticColors } = useTheme();
+  const { colors, styles, semanticColors, tokens } = useTheme();
   const fallbackTone = Array.from(chat.id).reduce((seed, letter) => (seed * 31 + letter.charCodeAt(0)) >>> 0, 0);
   const fallbackColor = [semanticColors.accent, semanticColors.success, semanticColors.textSecondary][fallbackTone % 3];
   const memberCount = chat.kind === "squad" ? chat.memberCount : undefined;
@@ -115,7 +115,7 @@ export function HubConversationRow({
         >
           <View
             style={{
-              minHeight: 72,
+              minHeight: 66,
               flexDirection: "row",
               alignItems: "center",
               gap: 9,
@@ -126,24 +126,36 @@ export function HubConversationRow({
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`Open ${chat.kind === "squad" ? "squad profile" : "profile"} avatar ${chat.name}`}
-              accessibilityHint={squadHint}
+              accessibilityHint={squadHint ?? chat.freeLabel}
               onPress={onProfile}
               style={{
-                width: 52,
-                height: 52,
+                width: 46,
+                height: 46,
                 justifyContent: "center",
                 alignItems: "center",
               }}
             >
               {chat.kind === "squad" ? (
-                <CommunityAvatar iconKey={chat.iconKey} size={44} />
+                <CommunityAvatar iconKey={chat.iconKey} size={42} />
               ) : chat.profile ? (
-                <ProfileAvatar profile={chat.profile} size={44} />
+                <ProfileAvatar profile={chat.profile} size={42} />
               ) : (
                 <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: fallbackColor + "18",
                   alignItems: "center", justifyContent: "center" }}>
                   <CircleUserRound color={fallbackColor} size={28} strokeWidth={1.6} />
                 </View>
+              )}
+              {chat.freeLabel && (
+                <View
+                  pointerEvents="none"
+                  accessibilityLabel={chat.freeLabel}
+                  style={{
+                    position: "absolute", bottom: 1, right: 1,
+                    width: 14, height: 14, borderRadius: 7,
+                    backgroundColor: tokens.availability.available.color,
+                    borderColor: colors.bg, borderWidth: 2,
+                  }}
+                />
               )}
               {chat.starred ? (
                 <View
@@ -151,12 +163,12 @@ export function HubConversationRow({
                   style={{
                     position: "absolute",
                     right: -2,
-                    bottom: -2,
+                    top: -2,
                     backgroundColor: colors.lime,
                     borderRadius: 10,
                     padding: 3,
                     borderWidth: 2,
-                    borderColor: colors.white,
+                    borderColor: colors.bg,
                   }}
                 >
                   <Star size={11} color={colors.green} fill={colors.green} />
@@ -185,11 +197,11 @@ export function HubConversationRow({
               onPress={onOpen}
               style={{
                 flex: 1,
-                minHeight: 72,
+                minHeight: 66,
                 borderBottomWidth: 1,
                 borderBottomColor: colors.line + "99",
                 justifyContent: "center",
-                gap: 5,
+                gap: 4,
                 paddingRight: 4,
               }}
             >
@@ -200,7 +212,7 @@ export function HubConversationRow({
                   numberOfLines={1}
                   style={[
                     styles.body,
-                    { flex: 1, fontSize: 16, letterSpacing: -0.3, fontWeight: chat.unread > 0 ? "700" : "600" },
+                    { flex: 1, fontSize: 15, letterSpacing: -0.24, fontWeight: chat.unread > 0 ? "700" : "600" },
                   ]}
                 >
                   {chat.name}
@@ -230,7 +242,7 @@ export function HubConversationRow({
                   numberOfLines={1}
                   style={[
                     styles.muted,
-                    { flex: 1, fontSize: 14, color: chat.unread > 0 ? colors.ink : colors.muted, fontWeight: chat.unread ? "500" : "400" },
+                    { flex: 1, fontSize: 13, lineHeight: 18, color: chat.unread > 0 ? colors.ink : colors.muted, fontWeight: chat.unread ? "500" : "400" },
                   ]}
                 >
                   {chat.pingId ? chat.preview.replace(/^Ping:\s*/i, "") : chat.preview}

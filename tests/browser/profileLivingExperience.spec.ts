@@ -47,7 +47,7 @@ for (const width of [360, 390, 430]) {
         page.getByRole("button", { name: "Edit profile", exact: true }),
       ).toBeInViewport();
       await expect(tabs).toBeInViewport();
-      const current = page.getByTestId("current-activity-section");
+      const current = page.getByTestId("profile-experience").getByTestId("current-activity-section");
       await expect(current).toBeVisible();
       expect((await tabs.boundingBox())!.y).toBeLessThan((await current.boundingBox())!.y);
       await expect(page.getByTestId("profile-memories")).toBeVisible();

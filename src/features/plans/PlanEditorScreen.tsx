@@ -46,7 +46,7 @@ import {
 } from "lucide-react-native";
 import { useBeacon } from "@/src/shared/store";
 import { Action, Button, Field, Screen, Txt, useTheme } from "@/src/shared/ui";
-import { Postcard } from "@/src/shared/Postcard";
+import { CreationTitle, CreationRowIcon } from "@/src/features/beacons/components/CreationControls";
 import { MotionPressable } from "@/src/shared/MotionPressable";
 import { PlanChoice } from "./PlanPresentation";
 import { mapBeaconTitle } from "@/src/features/discovery/discoveryCardPresentation";
@@ -1250,26 +1250,15 @@ function Editor({
                     }
                   />
                 )}
-                <View style={{ borderRadius: 18, overflow: "hidden", backgroundColor: "#151D35" }}>
-                  <Postcard scene="park" />
-                  <View style={{ padding: 12, gap: 8, backgroundColor: "#0A12274D" }}>
-                    <View style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 3 }}>
-                      <Route size={17} color="#AEFAE2" />
-                      <Text style={{ fontSize: 13, fontWeight: "700", color: "#FFFFFF" }}>Plan name</Text>
-                    </View>
-                    <TextInput
-                      accessibilityLabel="Plan name"
-                      placeholder="Saturday with friends"
-                      placeholderTextColor="#C3C9DE"
-                      value={draft.title}
-                      maxLength={100}
-                      editable={!locked}
-                      onChangeText={(title) => update({ ...current.current, title })}
-                      style={{ minHeight: 48, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 12, fontSize: 18,
-                        color: "#FFFFFF", fontWeight: "600", backgroundColor: "#12182BD9", borderColor: "#FFFFFF47", borderWidth: 1 }}
-                    />
-                  </View>
-                </View>
+                <CreationTitle
+                  label="Plan name"
+                  leading={<CreationRowIcon icon={Route} />}
+                  placeholder="Saturday with friends"
+                  value={draft.title}
+                  maxLength={100}
+                  editable={!locked}
+                  onChangeText={(title) => update({ ...current.current, title })}
+                />
                 <View style={{ gap: 6, display: visibleStops.length ? "flex" : "none" }} testID="plan-items">
                   {!!visibleStops.length && (
                     <Text style={[styles.h2, { fontSize: 17, letterSpacing: -0.3 }]}>Itinerary</Text>
@@ -1317,7 +1306,12 @@ function Editor({
                       <View
                         key={stop.id}
                         testID={`plan-row-${stop.id}`}
-                        style={{ borderRadius: 16, backgroundColor: c.surface, paddingRight: 10, paddingLeft: visibleStops.length > 1 && !locked ? 0 : 10 }}
+                        style={{
+                          borderRadius: 10, borderLeftWidth: 3,
+                          borderLeftColor: stop.kind === "idea" ? c.warning : stop.kind === "decision" ? c.success : c.accent,
+                          backgroundColor: expanded ? c.surfaceSelected : c.surface,
+                          paddingRight: 10, paddingLeft: visibleStops.length > 1 && !locked ? 0 : 10,
+                        }}
                         onLayout={(event) =>
                           rowOffsets.current.set(
                             stop.id,
@@ -1512,7 +1506,7 @@ function Editor({
                       <Text style={[styles.h2, { fontSize: 17, letterSpacing: -0.3 }]}>
                         {visibleStops.length ? "Add a stop" : "Start with a stop"}
                       </Text>
-                      {!visibleStops.length && <Text style={styles.muted}>Save an idea now or invite friends with a Beacon.</Text>}
+                      {!visibleStops.length && <Text style={styles.muted}>Add a place, activity or existing Beacon.</Text>}
                     </View>
                   )}
                   {full ? (

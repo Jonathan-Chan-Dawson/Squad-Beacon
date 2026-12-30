@@ -440,7 +440,7 @@ export function LivingStatusHeader({
           alignItems: "center",
           gap: 6,
           justifyContent: "center",
-          ...(variant === "card" && !cardList ? { flexDirection: "column", alignItems: "flex-start", gap: 4 } : {}),
+          ...(variant === "card" && !cardList ? { flexDirection: "column", alignItems: "flex-start", justifyContent: "flex-start", gap: 2 } : {}),
         }}
       >
         {variant === "card" && !cardList && <Text style={{ ...tokens.type.secondary, color: colors.ink, fontWeight: "700" }}>You</Text>}
@@ -542,7 +542,7 @@ export function LivingStatusHeader({
       style={{ gap: 4, flexGrow: variant === "card" ? 1 : undefined }}
     >
       {variant === "card" ? (
-        <View style={{ paddingHorizontal: cardList ? 12 : 8, paddingTop: cardList ? 0 : 8, paddingBottom: cardList ? 0 : 8, flexGrow: 1, flexDirection: cardList ? "row" : "column", gap: cardList ? 6 : 0 }}>
+        <View style={{ paddingHorizontal: cardList ? 12 : 9, paddingTop: cardList ? 0 : 7, paddingBottom: cardList ? 0 : 5, flexGrow: 1, flexDirection: cardList ? "row" : "column", gap: cardList ? 6 : 0 }}>
           {cardList && showAvatars && (
             <Pressable accessibilityRole="button" accessibilityLabel="Open your profile" onPress={() => router.push("/(tabs)/profile")}
               style={{ minWidth: 44, minHeight: 44, alignSelf: "center", justifyContent: "center" }}>
@@ -560,7 +560,7 @@ export function LivingStatusHeader({
               </View>
             )}
             {!cardList && (
-              <View style={{ marginTop: 4 }}>
+              <View style={{ marginTop: 2 }}>
                 {availabilityControl}
               </View>
             )}
@@ -573,8 +573,8 @@ export function LivingStatusHeader({
                   </View>
                 )}
                 <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 4 }}>
-                  <Text numberOfLines={cardList ? 1 : 2} style={{ ...tokens.type.caption, color: text ? colors.ink : colors.accent, flexShrink: 1 }}>{text || "Add a note"}</Text>
-                  {text ? <Pencil size={16} color={colors.accent} aria-hidden /> : <Plus size={16} color={colors.accent} aria-hidden />}
+                  <Text numberOfLines={cardList ? 1 : 2} style={{ ...tokens.type.caption, color: text ? colors.muted : colors.accent, flexShrink: 1 }}>{text || "Add a note"}</Text>
+                  {text ? <Pencil size={13} color={colors.accent} aria-hidden /> : <Plus size={14} color={colors.accent} aria-hidden />}
                 </View>
               </Pressable>
               {cardList && availabilityControl}
@@ -594,7 +594,7 @@ export function LivingStatusHeader({
                   }}
                 />
               )}
-              {cardList && <ProfileSonarCard compact inline />}
+              {cardList && <ProfileSonarCard compact inline iconOnly />}
             </View>}
           </View>
         </View>

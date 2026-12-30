@@ -95,7 +95,7 @@ function Bubble({
           ) : null}
         </View>
       ) : null}
-      <View style={{ maxWidth: "82%", gap: 3 }}>
+      <View style={{ maxWidth: "82%", flexShrink: 1, minWidth: 0, gap: 3 }}>
         <MotionPressable
           accessibilityRole="button"
           accessibilityLabel={
@@ -119,11 +119,10 @@ function Bubble({
             borderRadius: radius.md + 3,
             borderBottomLeftRadius: own ? radius.md + 3 : 6,
             borderBottomRightRadius: own ? 6 : radius.md + 3,
-            paddingHorizontal: 14,
-            paddingVertical: 10,
+            paddingHorizontal: 13,
+            paddingVertical: 9,
+            justifyContent: "center",
             backgroundColor: own ? colors.accent : colors.surface,
-            borderWidth: 0,
-            borderColor: colors.border,
           }}
         >
           {message.replyToId ? <Text numberOfLines={1} style={{ color: own ? colors.onAccent : colors.textSecondary, fontSize: 11, marginBottom: 4 }}>
@@ -149,9 +148,10 @@ function Bubble({
                   : undefined
               }
               style={{
-                color: colors.textSecondary,
+                color: colors.accent,
+                fontWeight: "600",
                 fontSize: 12,
-                lineHeight: 24,
+                lineHeight: 17,
                 marginBottom: 3,
               }}
             >
@@ -161,8 +161,8 @@ function Bubble({
           <Text
             style={{
               color: own ? colors.onAccent : colors.textPrimary,
-              fontSize: 16,
-              lineHeight: 22,
+              fontSize: 15,
+              lineHeight: 21,
             }}
           >
             {message.body}

@@ -47,13 +47,13 @@ export function CommunityCover({ type, name, iconKey, children, compact, tint }:
   const { styles, semanticColors: colors } = useTheme();
   const title = name?.trim() || communityTypeLabel(type);
   return (
-    <View style={{ borderRadius: 20, overflow: "hidden", backgroundColor: colors.surface }}>
-      <View style={{ height: compact ? 54 : 84 }}>
+    <View>
+      <View style={{ height: compact ? 54 : 112, borderRadius: compact ? 14 : 18, overflow: "hidden", backgroundColor: colors.surface }}>
         <Postcard scene={communityScenes[type]} shade={false} />
         {tint && <View pointerEvents="none" style={{ position: "absolute", inset: 0, backgroundColor: tint }} />}
       </View>
-      <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10, padding: 12, paddingTop: 9 }}>
-        <View style={{ marginTop: -28, padding: 4, borderRadius: 19, backgroundColor: colors.surface }}>
+      <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10, paddingLeft: 4, paddingTop: 10 }}>
+        <View style={{ marginTop: -28, padding: 4, borderRadius: 19, backgroundColor: colors.bg }}>
           <CommunityAvatar type={type} iconKey={iconKey} size={compact ? 40 : 50} />
         </View>
         <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
@@ -204,8 +204,14 @@ export function CommunityCardDetails({
   const summary = compact ? [communityTypeLabel(type), badge, memberLabel] : [memberLabel, badge];
   if (preview) return (
     <View style={[styles.row, { gap: 9 }]}>
-      <CommunityArtwork type={type} compact />
-      <CommunityAvatar type={type} iconKey={iconKey} size={40} />
+      <View style={{ width: 48, height: 48 }}>
+        <View style={{ flex: 1, borderRadius: 13, overflow: "hidden" }}>
+          <Postcard scene={communityScenes[type]} shade={false} />
+        </View>
+        <View style={{ position: "absolute", bottom: -3, right: -3, borderRadius: 9, padding: 2, backgroundColor: semanticColors.surface }}>
+          <CommunityAvatar type={type} iconKey={iconKey} size={22} />
+        </View>
+      </View>
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         <Text style={[styles.h2, { fontSize: 15, lineHeight: 19, letterSpacing: -0.2 }]} numberOfLines={2}>
           {name}

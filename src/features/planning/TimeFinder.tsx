@@ -1,5 +1,5 @@
 import { CreationRowGroup, CreationTitle } from "@/src/features/beacons/components/CreationControls";
-import { PlanningKindSelector } from "./PlanningKindSelector";
+import { PlanningKindSelector, PlanningTypeIcon } from "./PlanningKindSelector";
 import { PlanningAudienceField, PlanningCreationOptions, PlanningDateField } from "./PlanningCreationFields";
 import { PlanningTimeSlots } from "./PlanningTimeSlots";
 import { planningSlotDateLabel, planningSlotDayKey, planningTimeSummary, planningTimezone } from "./creationTiming";
@@ -473,6 +473,7 @@ export function TimeFinderComposer({ sessionId }: { sessionId: string }) {
       <View pointerEvents={locked ? "none" : "auto"} accessibilityElementsHidden={locked} importantForAccessibility={locked ? "no-hide-descendants" : "auto"} style={{ gap: 12, opacity: frozen ? 0.65 : 1 }}>
         <CreationTitle
           inputRef={titleInput}
+          leading={<PlanningTypeIcon kind="time" />}
           label="What are you planning?"
           placeholder="A pickup basketball game"
           value={draft.title}

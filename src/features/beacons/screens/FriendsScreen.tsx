@@ -11,7 +11,7 @@ import {
   View,
 } from "react-native";
 import { router, useFocusEffect } from "expo-router";
-import { ArrowLeft, ChevronDown, List, Search } from "lucide-react-native";
+import { ArrowLeft, ChevronDown, List, Search, UserPlus, X } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useDesignTheme, useReducedMotion } from "@/src/shared/design-system";
 import { useBeacon } from "@/src/shared/store";
@@ -280,7 +280,7 @@ export default function FriendsScreen() {
             minHeight: 64,
             flexDirection: "row",
             alignItems: "center",
-            gap: 10,
+            gap: 6,
           }}
         >
           <Pressable
@@ -305,9 +305,10 @@ export default function FriendsScreen() {
               accessibilityRole="header"
               style={{
                 color: colors.textPrimary,
-                fontSize: 22,
-                lineHeight: 28,
-                fontWeight: "500",
+                fontSize: 21,
+                lineHeight: 26,
+                letterSpacing: -0.4,
+                fontWeight: "700",
               }}
             >
               Friends
@@ -316,15 +317,19 @@ export default function FriendsScreen() {
               testID="friends-summary"
               style={{ color: colors.textSecondary, ...tokens.type.caption }}
             >
-              <Text style={{ color: tokens.availability.available.color }}>
-                {available} available
+              {friends.length} friends ·{" "}
+              <Text style={{ color: tokens.availability.available.color, fontWeight: "600" }}>
+                {available} free
               </Text>
               {" · "}
               {inBeacons} in Beacons
             </Text>
           </View>
           <HomeAction
-            title="Add friends"
+            label="Add friends"
+            icon={<UserPlus size={19} color={colors.onAccent} />}
+            primary
+            prominent
             onPress={() => router.push("/find-friends")}
           />
         </View>
@@ -386,7 +391,8 @@ export default function FriendsScreen() {
                   gap: 8,
                   backgroundColor: colors.surface,
                   borderRadius: 12,
-                  paddingHorizontal: 12,
+                  paddingLeft: 12,
+                  paddingRight: browse.query ? 0 : 12,
                 }}
               >
                 <Search
@@ -405,9 +411,19 @@ export default function FriendsScreen() {
                     minWidth: 0,
                     minHeight: 44,
                     color: colors.textPrimary,
-                    fontSize: 14,
+                    fontSize: 15,
                   }}
                 />
+                {!!browse.query && (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Clear search"
+                    onPress={() => updateBrowse({ query: "" })}
+                    style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}
+                  >
+                    <X size={18} color={colors.textSecondary} />
+                  </Pressable>
+                )}
               </View>
               <View
                 style={{
@@ -457,23 +473,25 @@ export default function FriendsScreen() {
                 />
               </View>
 
-              {category === "All" && (
-                <FriendsDisclosure
-                  title="Groups"
-                  count={groupCount}
-                  open={groupsOpen}
-                  onPress={() => setGroupsOpen(!groupsOpen)}
-                />
+              {showFriends && (
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+                  <FriendsDisclosure
+                    title="Friends"
+                    count={filtered.length}
+                    open={friendsOpen}
+                    onPress={() => setFriendsOpen(!friendsOpen)}
+                  />
+                  {category === "All" && (
+                    <FriendsDisclosure
+                      title="Groups"
+                      count={groupCount}
+                      open={groupsOpen}
+                      onPress={() => setGroupsOpen(!groupsOpen)}
+                    />
+                  )}
+                </View>
               )}
               {groupRows}
-              {showFriends && (
-                <FriendsDisclosure
-                  title="Friends"
-                  count={filtered.length}
-                  open={friendsOpen}
-                  onPress={() => setFriendsOpen(!friendsOpen)}
-                />
-              )}
               {showFriends && friendsOpen && friendControls}
             </View>
           }
@@ -517,8 +535,6 @@ export default function FriendsScreen() {
                 paddingHorizontal: tokens.layout.screenGutter,
                 paddingVertical: 6,
                 borderRadius: 16,
-                borderWidth: 1,
-                borderColor: colors.border,
                 backgroundColor: colors.surface,
                 gap: 4,
               }}
@@ -579,6 +595,7 @@ function FriendsDisclosure({
       aria-expanded={open}
       onPress={onPress}
       style={{
+        flex: 1,
         minHeight: 44,
         flexDirection: "row",
         alignItems: "center",

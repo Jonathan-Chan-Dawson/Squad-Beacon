@@ -1,7 +1,7 @@
 import { RowChevron } from "@/src/shared/RowChevron";
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ActivityIndicator, Linking, Platform, Pressable, Share, Text, TextInput, View } from "react-native";
-import * as Clipboard from "expo-clipboard";
+import { requireOptionalNativeModule } from "expo";
 import Svg, { Path, Rect } from "react-native-svg";
 import QRCode from "qrcode";
 import { CalendarClock, Copy, Dices, Eye, Link2, QrCode, Radio, RadioTower, Route, Settings2, Share2, StickyNote, Users, Vote } from "lucide-react-native";
@@ -148,7 +148,11 @@ function GuestShareSession({ visible, onClose, target, title, kind = "beacon", s
     await work(result.url);
   });
   const copy = async (url: string) => {
-    const copied = await Clipboard.setStringAsync(url).catch(() => false);
+    // Older development clients can still share and select links manually.
+    const supported = Platform.OS === "web" || requireOptionalNativeModule("ExpoClipboard");
+    const copied = supported && await import("expo-clipboard")
+      .then((clipboard) => clipboard.setStringAsync(url))
+      .catch(() => false);
     setMessage(copied ? "Link copied." : "Select and copy your invitation link below.");
   };
   const shareLink = () => needLink(async (url) => {

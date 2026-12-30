@@ -94,7 +94,7 @@ export function PlanningAudienceField({
       <PlanningCreationRow
         label="Who can respond?"
         summary={fixedLabel ? `${selected ?? "Plan audience"} · ${fixedLabel}` : selected ?? "Choose an audience"}
-        icon={<CreationRowIcon icon={Users} />}
+        icon={<CreationRowIcon icon={Users} tone="success" />}
         onPress={fixedLabel || locked ? undefined : () => setOpen(true)}
       />
       <CreationPicker
@@ -194,7 +194,7 @@ export function PlanningDateField({
         label={label}
         summary={summary}
         icon={
-          <CreationRowIcon icon={allowFlexible ? CalendarDays : Clock3} />
+          <CreationRowIcon icon={allowFlexible ? CalendarDays : Clock3} tone={allowFlexible ? "accent" : "warning"} />
         }
         onPress={() => {
           setPending(

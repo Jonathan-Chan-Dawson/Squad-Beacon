@@ -686,15 +686,6 @@ export default function SquadProfileScreen() {
             />
           ) : null}
 
-          <CommunityBeaconTopics type="squad" entity={activeSquadId} {...topicSelection} />
-          <CommunityPublicBeacons
-            type="squad"
-            entityId={activeSquadId}
-            excludeActivityIds={overviewPreviews.flatMap((preview) =>
-              preview.kind === "beacon" ? [preview.activity.id] : [],
-            )}
-          />
-
           <ProfileSection
             title={`Members · ${members.length}`}
             action={
@@ -726,13 +717,16 @@ export default function SquadProfileScreen() {
                           })
                       : undefined
                   }
-                  style={({ pressed }) => ({ width: 80, alignItems: "center", gap: 5, padding: 5, borderRadius: 12, opacity: pressed ? 0.7 : 1 })}
+                  style={({ pressed }) => ({
+                    width: 86, alignItems: "center", gap: 7, padding: 6, paddingVertical: 11,
+                    borderRadius: 14, backgroundColor: colors.white, opacity: pressed ? 0.7 : 1,
+                  })}
                 >
                   {profile && data.equipped_looks?.[member.user_id]?.profile_card && (
                     <BeaconCardArtwork category="Study" variant="Waves" quiet integrated radius={12} tint={rewardTint(data.equipped_looks[member.user_id]?.profile_card)} />
                   )}
                   <ProfileAvatar profile={profile} size={42} />
-                  <Text style={[styles.label, { textAlign: "center" }]} numberOfLines={2}>
+                  <Text style={[styles.label, { textAlign: "center", fontSize: 12, lineHeight: 16 }]} numberOfLines={2}>
                     {member.user_id === userId
                       ? "You"
                       : (profile?.name ?? "Member")}
@@ -741,6 +735,14 @@ export default function SquadProfileScreen() {
               ))}
             </ScrollView>
           </ProfileSection>
+          <CommunityBeaconTopics type="squad" entity={activeSquadId} {...topicSelection} />
+          <CommunityPublicBeacons
+            type="squad"
+            entityId={activeSquadId}
+            excludeActivityIds={overviewPreviews.flatMap((preview) =>
+              preview.kind === "beacon" ? [preview.activity.id] : [],
+            )}
+          />
           <CommunityInCommon type="squad" id={activeSquadId} />
           <SquadBoostLink squadId={activeSquadId} />
           {relationshipSection()}

@@ -10,7 +10,7 @@ import {
   quietBeacon,
   mapPersonOpacity,
   beaconMarkerColor,
-  tintMapColor,
+  beaconSignal,
   MAP_BADGE_SURFACE,
   beaconGlyphSize,
   distantBeaconPinEmphasis,
@@ -417,6 +417,7 @@ export function BeaconMarkerArtwork({
 }) {
   const { colors } = useTheme();
   const markerColor = beaconMarkerColor(markerState);
+  const signal = beaconSignal(markerState);
   const artworkWidth = raisedPin && selected ? 116 : beaconName ? BEACON_NAME_MAX_WIDTH : 78;
   const visualSize = markerVisualSize("beacon", stopNumber ? "close" : lightingTier === "micro" ? "far" : lightingTier);
   const quiet = quietBeacon(markerState);
@@ -458,8 +459,8 @@ export function BeaconMarkerArtwork({
             height: visualSize,
             borderRadius: publicMarker ? 11 : visualSize / 2,
             borderWidth: 2,
-            borderColor: upcomingRing ? "transparent" : markerState.lifecycle === "cancelled" ? "#D4969D" : markerColor,
-            backgroundColor: tintMapColor(colors.surface, markerColor),
+            borderColor: upcomingRing ? "transparent" : signal.ring,
+            backgroundColor: signal.fill,
             alignItems: "center",
             justifyContent: "center",
             elevation: selected ? 5 : 3,
@@ -469,9 +470,9 @@ export function BeaconMarkerArtwork({
             shadowOffset: { width: 0, height: 3 },
           }}
         >
-          {upcomingRing && <UpcomingBeaconRing size={visualSize} radius={publicMarker ? 11 : visualSize / 2} color={markerColor} />}
+          {upcomingRing && <UpcomingBeaconRing size={visualSize} radius={publicMarker ? 11 : visualSize / 2} color={signal.ring} />}
           {cosmetic?.frame && !dimmed && !quiet && <View pointerEvents="none" style={{ position: "absolute", top: 2, bottom: 2, left: 2, right: 2, borderWidth: 1, borderRadius: publicMarker ? 8 : visualSize / 2, borderColor: cosmetic.frame + "99" }} />}
-          <BeaconPinGlyph category={category} icon={icon} size={beaconGlyphSize(visualSize)} color={colors.ink} />
+          <BeaconPinGlyph category={category} icon={icon} size={beaconGlyphSize(visualSize)} color={signal.ink} />
           {stopNumber || decision ? (
             <View pointerEvents="none" accessible={false} testID={stopNumber ? "map-plan-stop-badge" : "map-decision-beacon-badge"} style={{ position: "absolute", left: -5, top: -5, minWidth: 16, height: 16, paddingHorizontal: 3, borderRadius: 8, borderWidth: 1, borderColor: decision?.color ?? categoryColor, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" }}>
               {stopNumber ? <Text style={{ color: colors.ink, fontSize: 9, fontWeight: "700" }}>{stopNumber}</Text> : decision &&

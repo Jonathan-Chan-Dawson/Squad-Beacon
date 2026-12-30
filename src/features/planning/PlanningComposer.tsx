@@ -1,6 +1,7 @@
 import { Check, Coffee, Lightbulb, Search, Send, UsersRound } from "lucide-react-native";
 import { CreationRowGroup, CreationTitle } from "@/src/features/beacons/components/CreationControls";
-import { PlanningKindSelector } from "./PlanningKindSelector";
+import { PlanningKindSelector, PlanningTypeIcon } from "./PlanningKindSelector";
+import { pingResponseLabels } from "./planningPresentation";
 import {
   PlanningAudienceField,
   PlanningCreationOptions,
@@ -618,6 +619,7 @@ export function PlanningComposer({ sessionId }: { sessionId: string }) {
       >
         <CreationTitle
           inputRef={titleInput}
+          leading={<PlanningTypeIcon kind={kind} />}
           label={
             kind === "ping"
               ? "What’s the idea?"
@@ -659,8 +661,8 @@ export function PlanningComposer({ sessionId }: { sessionId: string }) {
                           titleInput.current?.focus();
                         }}
                         style={({ pressed }) => ({ minHeight: 44, alignItems: "center", flexDirection: "row",
-                          gap: 5, flexGrow: 1, justifyContent: "center", borderRadius: 12,
-                          backgroundColor: selected || pressed ? colors.surfaceSelected : colors.surface })}>
+                          gap: 5, flexGrow: 1, justifyContent: "center", borderRadius: 10,
+                          backgroundColor: selected || pressed ? colors.surfaceSelected : "transparent" })}>
                         <Icon size={16} color={colors.accent} />
                         <Text style={{ fontSize: 13, color: colors.accent, fontWeight: selected ? "700" : "500" }}>
                           {starter.id === "free" ? "Hang out" : starter.id === "try" ? "Try this" : "Coffee"}
@@ -671,11 +673,18 @@ export function PlanningComposer({ sessionId }: { sessionId: string }) {
                 </View>
               </View>
             )}
-            <Text style={[styles.muted, { fontSize: 13, lineHeight: 18, paddingHorizontal: 2 }]}>
-              {draft.audience === "friends"
-                ? "Friends can show interest before you set a time."
-                : "Replies show interest. Confirm plans later."}
-            </Text>
+            <View style={{ paddingHorizontal: 2, gap: 7 }}>
+              <Text style={styles.label}>How people can reply</Text>
+              <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", columnGap: 18, rowGap: 6 }}>
+                {(["interested", "maybe", "pass"] as const).map(response => (
+                  <View key={response} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                    <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor:
+                      response === "interested" ? colors.success : response === "maybe" ? colors.warning : colors.textSecondary }} />
+                    <Text style={{ color: colors.textPrimary, fontSize: 13 }}>{pingResponseLabels[response]}</Text>
+                  </View>
+                ))}
+              </View>
+            </View>
           </>
         ) : (
           <>

@@ -21,7 +21,8 @@ import {
   MAP_BADGE_SURFACE,
   beaconGlyphSize,
   beaconMarkerColor,
-  tintMapColor,
+  beaconSignal,
+  planningSignal,
   personMarkerBadges,
   EMPTY_MARKER_STATE,
   publicBeaconMarkerState,
@@ -1024,9 +1025,10 @@ export default function BeaconMap(props: MapProps) {
           node.append(tip);
         }
         const badge = document.createElement("span");
+        const signal = beaconSignal(identity);
         if (!dot) addBeaconGlyph(badge, text as Category, beaconGlyphSize(visualSize), customIcon);
         if (publicMarker && !dot) badge.dataset.publicBeaconFace = "true";
-        badge.style.cssText = `position:relative;box-sizing:border-box;flex-shrink:0;width:${visualSize}px;height:${visualSize}px;border:${dot ? 1 : 2}px solid ${dot ? colors.white : identity?.lifecycle === "cancelled" ? "#D4969D" : tone};border-radius:${publicMarker && !dot ? (compact ? 8 : 11) : visualSize / 2}px;background:${dot ? tone : tintMapColor(colors.surface, tone)};display:flex;align-items:center;justify-content:center;box-shadow:${dot ? "none" : selectedPin ? `0 0 0 4px ${tone}38,0 0 14px ${tone}85` : `0 0 0 3px ${tone}22,0 3px 6px #172c2933`};font-size:${compact ? 20 : 22}px;`;
+        badge.style.cssText = `position:relative;box-sizing:border-box;flex-shrink:0;width:${visualSize}px;height:${visualSize}px;border:${dot ? 1 : 2}px solid ${dot ? colors.white : signal.ring};border-radius:${publicMarker && !dot ? (compact ? 8 : 11) : visualSize / 2}px;background:${dot ? tone : signal.fill};color:${signal.ink};display:flex;align-items:center;justify-content:center;box-shadow:${dot ? "none" : selectedPin ? `0 0 0 4px ${tone}38,0 0 14px ${tone}85` : `0 0 0 3px ${tone}22,0 3px 6px #172c2933`};font-size:${compact ? 20 : 22}px;`;
         if (dot) {
           badge.dataset.testid = "map-single-stellar-beacon";
           badge.style.border = "0";
@@ -1039,7 +1041,7 @@ export default function BeaconMap(props: MapProps) {
         if (!dot && (petalRing?.upcoming ?? identity?.lifecycle === "upcoming")) {
           badge.style.borderColor = "transparent";
           appendUpcomingBeaconRing(badge, visualSize, publicMarker ? (compact ? 8 : 11) : visualSize / 2,
-            petalRing?.faceSize ?? visualSize, 2, tone);
+            petalRing?.faceSize ?? visualSize, 2, signal.ring);
         }
         if (upperLight) {
           const { level, color, glowOpacity } = upperLight;
@@ -1263,6 +1265,7 @@ export default function BeaconMap(props: MapProps) {
         const cosmetic = beaconMapLook(point.threadId ? identityData.equipped_looks?.[point.threadId] : undefined);
         const planningSelected = selectedPlanningPointId === point.id;
         const deadlineSoon = planningDeadlineSoon(point.planningDeadline, now);
+        const signal = planningSignal(point.ideaRecipe ? "idea" : point.planningKind ?? "ping");
         const faceSize = planningFaceSize(presentationMode.current === "stack", planningSelected);
         markerCache.use(
           contextKey,
@@ -1271,12 +1274,12 @@ export default function BeaconMap(props: MapProps) {
             const node = document.createElement("button");
             node.type = "button";
             node.setAttribute("aria-label", `${art.label}${point.ideaCity ? " in " + point.ideaCity : ""}: ${point.title}${deadlineSoon ? ", decision deadline soon" : ""}`);
-            node.style.cssText = `position:relative;width:44px;height:48px;padding:0;border:0;background:transparent;color:${tintMapColor(colors.ink, art.color, 0.48)};cursor:pointer;`;
+            node.style.cssText = `position:relative;width:44px;height:48px;padding:0;border:0;background:transparent;color:${signal.ink};cursor:pointer;`;
             const projection = planningProjectionDimensions(faceSize);
             appendMapProjector(node, cosmetic.beam ?? art.color, 16 + faceSize / 2 - 4, projection.height, projection.width, projection.opacity, "planning");
             const lens = document.createElement("span");
             lens.dataset.testid = "map-planning-face";
-            lens.style.cssText = `box-sizing:border-box;position:absolute;display:grid;place-items:center;left:50%;top:16px;transform:translate(-50%,-50%);width:${faceSize}px;height:${faceSize}px;border:1.5px solid ${art.color};border-radius:50%;background:${tintMapColor(colors.surface, art.color)};box-shadow:0 0 7px ${cosmetic.frame ?? art.color}55${cosmetic.frame ? `,inset 0 0 0 1px ${cosmetic.frame}80` : ""};`;
+            lens.style.cssText = `box-sizing:border-box;position:absolute;display:grid;place-items:center;left:50%;top:16px;transform:translate(-50%,-50%);width:${faceSize}px;height:${faceSize}px;border:1.5px ${point.ideaRecipe ? "dashed" : "solid"} ${signal.ring};border-radius:50%;background:${signal.fill};box-shadow:0 0 7px ${cosmetic.frame ?? art.color}55${cosmetic.frame ? `,inset 0 0 0 1px ${cosmetic.frame}80` : ""};`;
             appendMapGlyph(lens, art.path, Math.round(faceSize * 0.59), 2);
             if (planningSelected) {
               node.setAttribute("aria-current", "true");
@@ -1335,12 +1338,13 @@ export default function BeaconMap(props: MapProps) {
     const memberArtwork = (member: ClusterPoint, faceSize: number) => {
       if (member.kind === "planning") {
         const art = planningMarkerArtwork[member.planningKind ?? "ping"];
+        const signal = planningSignal(member.planningKind ?? "ping");
         const node = document.createElement("button");
         node.type = "button";
         node.setAttribute("aria-label", `${art.label}: ${member.title}`);
-        node.style.cssText = `padding:0;border:0;background:transparent;color:${tintMapColor(colors.ink, art.color, 0.48)};display:flex;align-items:center;justify-content:center;`;
+        node.style.cssText = `padding:0;border:0;background:transparent;color:${signal.ink};display:flex;align-items:center;justify-content:center;`;
         const face = document.createElement("span");
-        face.style.cssText = `box-sizing:border-box;width:26px;height:26px;display:grid;place-items:center;border:1.5px solid ${art.color};border-radius:50%;background:${tintMapColor(colors.surface, art.color)};`;
+        face.style.cssText = `box-sizing:border-box;width:26px;height:26px;display:grid;place-items:center;border:1.5px solid ${signal.ring};border-radius:50%;background:${signal.fill};`;
         appendMapGlyph(face, art.path, 15);
         node.append(face);
         node.onclick = () => {

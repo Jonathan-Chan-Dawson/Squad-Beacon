@@ -10,6 +10,7 @@ import Svg, {
 } from "react-native-svg";
 import {
   bloomGeometry,
+  denseBeaconCount,
   bloomAccessibilityLabel,
   petalBookmarkVisible,
   STELLAR_OUTLINE, STELLAR_PEOPLE, STELLAR_OPACITY, STELLAR_PERSON, clusterStarPaint, miniStarStops,
@@ -30,6 +31,7 @@ import {
   beaconPinEmphasis,
   beaconGlyphSize,
   beaconMarkerColor,
+  beaconSignal,
   tintMapColor,
   mapPersonOpacity,
   planningMarkerArtwork,
@@ -111,6 +113,7 @@ const MemberArtwork = React.memo(function MemberArtwork({
     );
   const size = compact ? 32 : 36;
   const upcomingRing = model.kind === "beacon" && model.upcomingRing;
+  const signal = model.kind === "beacon" ? beaconSignal(model.markerState) : undefined;
   const color =
     model.kind === "beacon"
       ? beaconMarkerColor(model.markerState)
@@ -129,15 +132,15 @@ const MemberArtwork = React.memo(function MemberArtwork({
           height: size,
           borderRadius: model.publicMarker ? 8 : size / 2,
           borderWidth: 2,
-          borderColor: upcomingRing ? "transparent" : color,
-          backgroundColor: tintMapColor(colors.surface, color),
+          borderColor: upcomingRing ? "transparent" : signal?.ring ?? color,
+          backgroundColor: signal?.fill ?? tintMapColor(colors.surface, color),
           alignItems: "center",
           justifyContent: "center",
         }}
       >
-        {upcomingRing && <UpcomingBeaconRing size={size} radius={model.publicMarker ? 8 : size / 2} renderedSize={renderedSize} color={color} />}
+        {upcomingRing && <UpcomingBeaconRing size={size} radius={model.publicMarker ? 8 : size / 2} renderedSize={renderedSize} color={signal?.ring ?? color} />}
         {model.kind === "beacon" ? (
-          <BeaconPinGlyph category={model.category} icon={model.mapIcon} size={beaconGlyphSize(32)} color={colors.ink} />
+          <BeaconPinGlyph category={model.category} icon={model.mapIcon} size={beaconGlyphSize(32)} color={signal?.ink ?? colors.ink} />
         ) : model.profile ? (
           <FriendMapAvatar
             profile={model.profile}
@@ -252,6 +255,7 @@ function LivingMapPinComponent({
     members.map((member) => [member.visualRevision, equippedLooks?.[member.id.slice(7)]]),
   ]));
   const count = geometry.countBadge;
+  const total = explorer && denseBeaconCount(presentation, !!count);
   return (
     <Marker
       coordinate={group}
@@ -297,6 +301,17 @@ function LivingMapPinComponent({
         onPress(presentation);
       }}
     >
+      {total ? (
+        <View collapsable={false} style={{ width: 54, height: 54, borderRadius: 27, backgroundColor: mapIdentityColors.selection + "30", alignItems: "center", justifyContent: "center" }}>
+          <Text testID="map-cluster-count" numberOfLines={1} adjustsFontSizeToFit style={{
+            width: 44, height: 44, borderRadius: 22, borderWidth: 2,
+            borderColor: presentation.owned.length ? mapIdentityColors.ownership : mapIdentityColors.selection,
+            backgroundColor: clusterCountPaint.surface, color: clusterCountPaint.ink, overflow: "hidden",
+            textAlign: "center", lineHeight: 40, fontWeight: "700", fontSize: total > 999 ? 12 : 16,
+            includeFontPadding: false,
+          }}>{total}</Text>
+        </View>
+      ) : (
       <View
         collapsable={false}
         style={{ width: geometry.size, height: geometry.size }}
@@ -510,6 +525,7 @@ function LivingMapPinComponent({
           </View>
         )}
       </View>
+      )}
     </Marker>
   );
 }

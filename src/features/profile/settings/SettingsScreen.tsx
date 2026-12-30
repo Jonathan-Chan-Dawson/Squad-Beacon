@@ -41,6 +41,7 @@ import {
   Mail,
   MapPin,
   Palette,
+  Sparkles,
   Shield,
   ShieldAlert,
   Trash2,
@@ -369,40 +370,7 @@ function SettingsForm({ profile }: { profile: Profile }) {
       : `Permission: ${push.permission} · ${push.registration === "verified" ? "Registered for this account" : push.registration === "unknown" ? "Registration needs checking" : "Not registered"}${!push.physicalDevice ? " · Physical phone required" : !push.projectConfigured ? " · Push project is not configured" : ""}`;
   const groups = [
     {
-      title: "Premium",
-      items: rows([
-        {
-          title: "Premium",
-          detail: "Free, BEACON+ & Pro · plans and limits",
-          icon: Palette,
-          onPress: () => router.push("/settings/premium" as Href),
-        },
-        ...(demo ? [{
-          title: "Demo Controls",
-          detail: "Simulated Free, Plus & Pro",
-          icon: Palette,
-          onPress: () => setDemoControls(true),
-        }] : []),
-      ]),
-    },
-    ...(Platform.OS === "ios" &&
-    Constants.executionEnvironment !== ExecutionEnvironment.StoreClient
-      ? [
-          {
-            title: "Home Screen",
-            items: rows([
-              {
-                title: "Widget Studio",
-                detail: "Friends and circles at a glance",
-                icon: Palette,
-                onPress: () => router.push("/widgets"),
-              },
-            ]),
-          },
-        ]
-      : []),
-    {
-      title: "Privacy",
+      title: "Who sees what",
       items: rows([
         {
           title: "Profile visibility",
@@ -416,6 +384,25 @@ function SettingsForm({ profile }: { profile: Profile }) {
           icon: Eye,
           onPress: () => router.push("/settings/privacy" as Href),
         },
+        {
+          title: "Default Beacon audience",
+          detail: `${audienceLabel[resolvedDefault.audience]}${resolvedDefault.fellBack ? " · saved target unavailable" : ""}`,
+          keywords: "privacy beacon defaults private friends list squad organization",
+          icon: UsersRound,
+          onPress: () => open("defaults"),
+        },
+        {
+          title: "Location sharing",
+          detail: "Manage who can see your location",
+          keywords: "privacy location sonar sharing",
+          icon: MapPin,
+          onPress: () => router.push("/location" as Href),
+        },
+      ]),
+    },
+    {
+      title: "Safety",
+      items: rows([
         {
           title: "Blocked people",
           detail: `${blocks.length} blocked`,
@@ -468,27 +455,8 @@ function SettingsForm({ profile }: { profile: Profile }) {
       ]),
     },
     {
-      title: "Beacon defaults",
-      items: rows([
-        {
-          title: "Default Beacon audience",
-          detail: `${audienceLabel[resolvedDefault.audience]}${resolvedDefault.fellBack ? " · saved target unavailable" : ""}`,
-          keywords: "beacon defaults private friends list squad organization",
-          icon: UsersRound,
-          onPress: () => open("defaults"),
-        },
-      ]),
-    },
-    {
       title: "Location",
       items: rows([
-        {
-          title: "Location sharing",
-          detail: "Manage who can see your location",
-          keywords: "location sonar",
-          icon: MapPin,
-          onPress: () => router.push("/location" as Href),
-        },
         {
           title: "Location permission",
           detail: location?.supported
@@ -499,6 +467,39 @@ function SettingsForm({ profile }: { profile: Profile }) {
         },
       ]),
     },
+    {
+      title: "Membership",
+      items: rows([
+        {
+          title: "Premium",
+          detail: "Free, BEACON+ & Pro · plans and limits",
+          icon: Sparkles,
+          onPress: () => router.push("/settings/premium" as Href),
+        },
+        ...(demo ? [{
+          title: "Demo Controls",
+          detail: "Simulated Free, Plus & Pro",
+          icon: Palette,
+          onPress: () => setDemoControls(true),
+        }] : []),
+      ]),
+    },
+    ...(Platform.OS === "ios" &&
+    Constants.executionEnvironment !== ExecutionEnvironment.StoreClient
+      ? [
+          {
+            title: "Home Screen",
+            items: rows([
+              {
+                title: "Widget Studio",
+                detail: "Friends and circles at a glance",
+                icon: Palette,
+                onPress: () => router.push("/widgets"),
+              },
+            ]),
+          },
+        ]
+      : []),
     {
       title: "Account",
       items: rows([
@@ -569,7 +570,7 @@ function SettingsForm({ profile }: { profile: Profile }) {
     showAppearance || groups.some((group) => group.items.length);
 
   return (
-    <Screen title="Settings" eyebrow="MAKE IT YOURS" create={false}>
+    <Screen title="Settings" eyebrow="" create={false}>
       <Field
         label="Search settings"
         placeholder="Privacy, location, appearance…"
@@ -578,45 +579,29 @@ function SettingsForm({ profile }: { profile: Profile }) {
         autoCapitalize="none"
       />
       <Animated.View style={[{ gap: 20 }, contentStyle]}>
-        {showAppearance ? (
-          <Animated.View
-            entering={reducedMotion ? undefined : FadeInDown.duration(180)}
-          >
-            <SettingsGroup title="Appearance">
-              <SettingsRow
-                title="Palette"
-                detail="Applies live across the app"
-                icon={Palette}
-              />
-              <View style={{ padding: 12, gap: 14 }}>
-                <ThemePicker />
-                <AvatarToggle description />
-              </View>
-            </SettingsGroup>
-          </Animated.View>
-        ) : null}
-        {groups
-          .filter((group) => group.items.length)
-          .map((group, index) => (
-            <Animated.View
-              key={group.title}
-              entering={
-                reducedMotion
-                  ? undefined
-                  : FadeInDown.duration(180).delay(Math.min(index + 1, 4) * 35)
-              }
-            >
-              <SettingsGroup title={group.title}>
-                {group.items.map((item, rowIndex) => (
-                  <SettingsRow
-                    key={item.title}
-                    {...item}
-                    last={rowIndex === group.items.length - 1}
-                  />
-                ))}
+        {groups.map((group, index) => (
+          <React.Fragment key={group.title}>
+            {group.items.length > 0 && (
+              <Animated.View
+                entering={reducedMotion ? undefined : FadeInDown.duration(180).delay(Math.min(index, 3) * 35)}
+              >
+                <SettingsGroup title={group.title}>
+                  {group.items.map((item, rowIndex) => (
+                    <SettingsRow key={item.title} {...item} last={rowIndex === group.items.length - 1} />
+                  ))}
+                </SettingsGroup>
+              </Animated.View>
+            )}
+            {index === 0 && showAppearance && (
+              <SettingsGroup title="Appearance">
+                <View style={{ padding: 12, gap: 14 }}>
+                  <ThemePicker />
+                  <AvatarToggle description />
+                </View>
               </SettingsGroup>
-            </Animated.View>
-          ))}
+            )}
+          </React.Fragment>
+        ))}
         {!query.trim() && (
           <View style={{ alignItems: "center", paddingVertical: 16 }}>
             <Txt muted>Made by Organization J</Txt>

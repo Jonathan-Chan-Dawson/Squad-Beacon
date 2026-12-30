@@ -1,6 +1,6 @@
 import { getDesignColorTheme } from "../../src/theme/data";
 import { themeNames } from "../../src/theme/palettes";
-import { BEACON_NAME_MAX_WIDTH, EMPTY_MARKER_STATE, beaconMarkerColor, mapPersonOpacity } from "../../src/features/maps/markerIdentity";
+import { BEACON_NAME_MAX_WIDTH, EMPTY_MARKER_STATE, beaconSignal, mapPersonOpacity } from "../../src/features/maps/markerIdentity";
 import { beaconPinSymbols } from "../../src/features/maps/beaconPinArtwork";
 import { appendBeaconUpperBeam, appendMapGlyph, appendMapProjector, appendStarGradient, beaconProjectionDimensions, clusterPrism } from "../../src/features/maps/projector";
 import { miniAvatarSvg } from "../../src/features/profile/avatarArt";
@@ -66,7 +66,7 @@ const script = ts.transpileModule(
   const beaconProjectionDimensions = ${beaconProjectionDimensions.toString()};
   const presentationMode = { get current() { return zoom >= 16 ? "stack" : zoom >= 12 ? "swarm" : zoom >= 10 ? "atmosphere" : "micro"; } };
   let clicks = 0;
-  const L = { DomEvent: { disableClickPropagation() {} }, divIcon: icon => icon,
+  const L = { DomEvent: { disableClickPropagation() {}, off() {}, stopPropagation() {} }, divIcon: icon => icon,
     marker: (point, options) => ({ addTo() {
       const wrapper = document.createElement("div");
       wrapper.className = "leaflet-marker-icon leaflet-interactive beacon-marker";
@@ -80,6 +80,7 @@ const script = ts.transpileModule(
   const beaconPinImage = () => null;
   const miniAvatarSvg = () => ${JSON.stringify(miniAvatarSvg(42))};
   ${glyph}
+  ${source.slice(source.indexOf("    const enableMarkerGestures ="), source.indexOf("    markerCache.begin(group)"))}
   ${sizing}
   ${marker}
   window.renderMarker = (input) => {
@@ -149,7 +150,11 @@ test("upcoming Beacon rings have even rounded segments at actual face sizes", as
     if (fixture.count) {
       const path = ring.locator("path");
       await expect(path).toHaveAttribute("stroke-linecap", "round");
-      await expect(path).toHaveAttribute("stroke", beaconMarkerColor({ ...EMPTY_MARKER_STATE, ...fixture.identity, lifecycle: "upcoming" }));
+      const signal = beaconSignal({ ...EMPTY_MARKER_STATE, ...fixture.identity, lifecycle: "upcoming" });
+      await expect(path).toHaveAttribute("stroke", signal.ring);
+      expect(await face.evaluate(el => (el as HTMLElement).style.backgroundColor)).toEqual(
+        await page.evaluate(fill => { const node = document.createElement("div"); node.style.backgroundColor = fill; return node.style.backgroundColor; }, signal.fill),
+      );
       const metrics = await path.evaluate((el: SVGPathElement) => {
         const [dash, gap] = el.getAttribute("stroke-dasharray")!.split(" ").map(Number);
         const stroke = Number(el.getAttribute("stroke-width"));
@@ -219,6 +224,13 @@ test("production demo previews Beacon looks without developer Coin controls", as
   });
   await page.goto("/auth/sign-in");
   await page.getByRole("button", { name: /Explore the demo/ }).click();
+  await page.getByRole("tab", { name: "Profile", exact: true }).click();
+  const identity = page.getByTestId("profile-identity");
+  await expect(identity.getByTestId("profile-shop-locked")).toBeVisible();
+  await identity.getByRole("button", { name: "Tap Mini Beacon" }).evaluate(button => {
+    for (let count = 0; count < 20; count++) button.click();
+  });
+  await expect(identity.getByRole("button", { name: "Open Shop" })).toBeVisible();
   await page.getByRole("button", { name: "Create", exact: true }).click();
   await page.getByRole("button", { name: "New Beacon", exact: true }).click();
   await page.getByLabel("Activity title", { exact: true }).fill("Chicago after dark");
@@ -227,7 +239,8 @@ test("production demo previews Beacon looks without developer Coin controls", as
   await appearance.getByRole("button", { name: "Shop Beacon looks" }).click();
   await page.getByRole("button", { name: "Preview Legendary", exact: true }).click();
   const preview = page.getByRole("dialog", { name: "Legendary" });
-  await expect(preview.getByText("3,500 more Coins needed.")).toBeVisible();
+  // Unlocking the Shop with twenty taps earns two hundredths of a Coin.
+  await expect(preview.getByText("3,499.98 more Coins needed.")).toBeVisible();
   await expect(preview.getByRole("button", { name: "Add demo Coins" })).toHaveCount(0);
   await page.screenshot({ path: info.outputPath("skin-preview.png") });
   await page.keyboard.press("Escape");
@@ -281,7 +294,8 @@ test("public Beacons have a rounded-square lens and an anchored projector", asyn
   const projector = page.getByTestId("map-beacon-projector");
   await expect(face).toHaveCSS("width", "36px");
   await expect(face).toHaveCSS("border-radius", "11px");
-  await expect(face).toHaveCSS("border-top-color", "rgb(162, 154, 245)");
+  await expect(face).toHaveCSS("background-color", "rgb(162, 154, 245)");
+  await expect(face).toHaveCSS("border-top-color", "rgb(21, 24, 42)");
   await expect(projector).toHaveCSS("height", "19px");
   const lens = (await face.boundingBox())!;
   const beam = (await projector.boundingBox())!;
@@ -338,6 +352,7 @@ test("important individual Beacons keep a quieter upper beam farther out", async
     else await expect(beam).toHaveCount(0);
     const projector = page.getByTestId("map-beacon-projector");
     if (zoom === 14) await expect(projector).toHaveCSS("height", "14px");
+    else if (zoom === 10) await expect(projector).toHaveCSS("height", "11px");
     else await expect(projector).toHaveCount(0);
     await expect(page.locator(".map-now-halo")).toHaveCount(0);
   }
@@ -361,7 +376,7 @@ test("web Beacon ripple stays at the badge center across dot/full sizes, chips, 
         await expect(page.getByTestId("beacon-pin-tip")).toHaveCount(Number(zoom >= 16));
         if (zoom < 16) {
           await expect(page.locator(".map-now-halo")).toHaveCount(0);
-          await expect(page.getByTestId("map-beacon-projector")).toHaveCount(0);
+          await expect(page.getByTestId("map-beacon-projector")).toHaveCount(zoom === 10 ? 1 : 0);
           if (zoom < 10 && !selected) {
             await expect(page.getByTestId("map-single-stellar-beacon")).toHaveCSS("opacity", "0.9");
           }

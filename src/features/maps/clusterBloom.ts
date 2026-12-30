@@ -11,6 +11,18 @@ import { markerVisualSize, type ClusterPoint } from "./cluster";
 import { beaconProjectionDimensions } from "./projector";
 
 type Offset = { x: number; y: number };
+
+// Only combine like-for-like Beacons. Friends and decisions have distinct
+// counts and actions, and regional signals retain their wider zoom treatment.
+export function denseBeaconCount(item: NativeMapPresentation, hasCountSpace: boolean) {
+  const total = item.beacons.length;
+  // Preserve a hosted preview when it fits. Under pressure the total must
+  // remain visible even if there is no room for a separate count label.
+  return (item.scale === "close" || item.scale === "medium") &&
+    total >= 6 && total === item.group.members.length &&
+    (!item.owned.length || total >= 30 || !hasCountSpace)
+    ? total : 0;
+}
 type Box = Offset & { width: number; height: number };
 const intersects = (a: Box, b: Box) =>
   Math.abs(a.x - b.x) < (a.width + b.width) / 2 + 2 &&

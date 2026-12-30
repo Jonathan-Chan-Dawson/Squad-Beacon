@@ -1939,7 +1939,7 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
       accessibilityValue={{ text: category }}
       onPress={() => setAppearanceOpen(true)}
       style={({ pressed }) => ({
-        width: 66, minHeight: 54, alignItems: "center", gap: 2, opacity: pressed ? 0.65 : 1,
+        width: 54, minHeight: 54, alignItems: "center", gap: 2, opacity: pressed ? 0.65 : 1,
       })}
     >
       <View>
@@ -1948,7 +1948,7 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
           <Pencil size={11} color={colors.onAccent} />
         </View>
       </View>
-      <Text style={[styles.muted, { fontSize: 12, textAlign: "center" }]}>{category}</Text>
+      <Text style={[styles.muted, { fontSize: 11, lineHeight: 14, textAlign: "center" }]}>{category}</Text>
     </Pressable>
   );
   return (
@@ -2128,7 +2128,7 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
         ) : (
         <>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 6 }}>
-          <Text accessibilityRole="header" style={styles.h2}>Schedule</Text>
+          <Text accessibilityRole="header" style={[styles.h2, { fontSize: 16, letterSpacing: -0.3 }]}>Schedule</Text>
           {(data.is_demo === true || data.capabilities?.connected_planning === true) && !params.sourcePlanningId && !params.planningOptionId && kind !== "Status" && (
             <Action compact secondary title="Find time" accessibilityLabel="Let friends choose a time"
               icon={<CalendarClock size={17} color={colors.green} />} run={async () => {
@@ -2166,7 +2166,7 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
         )}
       </View>
       {!templateEditor && <>
-      <View onLayout={({ nativeEvent }) => recordSection("location", nativeEvent.layout.y)} style={{ gap: 6, paddingTop: 4 }}>
+      <View onLayout={({ nativeEvent }) => recordSection("location", nativeEvent.layout.y)} style={{ gap: 6, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.line }}>
         <View
           style={{
             flexDirection: "row",
@@ -2175,7 +2175,7 @@ function CreateEditor({ templateBrowser = false }: { templateBrowser?: boolean }
             flexWrap: "wrap",
           }}
         >
-          <Text accessibilityRole="header" style={styles.h2}>Location</Text>
+          <Text accessibilityRole="header" style={[styles.h2, { fontSize: 16, letterSpacing: -0.3 }]}>Location</Text>
           <ChoiceStrip
             compact
             label="Location type"

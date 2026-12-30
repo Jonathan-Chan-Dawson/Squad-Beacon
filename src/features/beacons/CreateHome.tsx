@@ -25,8 +25,7 @@ import {
   type TemplateFamily,
 } from "./templateBrowser";
 import { useSpontaneityEntry } from "./spontaneity/SpontaneityEntry";
-import { connectedPlanningEnabled } from "../planning/connected";
-import { planningCreationModes, PlanningTypeIcon } from "@/src/features/planning/PlanningKindSelector";
+import { PlanningModeMenu } from "@/src/features/planning/PlanningKindSelector";
 import { useBeacon } from "@/src/shared/store";
 import { creationHandoffParams } from "./createHandoff";
 import {
@@ -544,17 +543,14 @@ export function CreateHome({
       eyebrow=""
       create={false}
     >
-      <Text accessibilityRole="header" style={{ color: colors.ink, fontWeight: "700", fontSize: 26, letterSpacing: -0.9 }}>
-        What’s the plan?
-      </Text>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="New Beacon"
         accessibilityHint="Pick a time and invite friends"
         onPress={onBlank}
         style={({ pressed }) => ({
-          minHeight: 160, justifyContent: "flex-end", padding: 16,
-          overflow: "hidden", borderRadius: 22, backgroundColor: "#24204B",
+          minHeight: 130, justifyContent: "flex-end", padding: 15,
+          overflow: "hidden", borderRadius: 18, backgroundColor: "#24204B",
           opacity: pressed ? 0.85 : 1,
         })}
       >
@@ -564,32 +560,15 @@ export function CreateHome({
             <Text style={{ color: "#FFFFFF", fontSize: 21, fontWeight: "700", letterSpacing: -0.5 }}>New Beacon</Text>
             <Text style={{ color: "#F6F6FF", fontSize: 13 }}>Pick a time and invite friends.</Text>
           </View>
-          <View style={{ width: 42, height: 42, alignItems: "center", justifyContent: "center", borderRadius: 21, backgroundColor: "#FFFFFF" }}>
+          <View style={{ width: 42, height: 42, alignItems: "center", justifyContent: "center", borderRadius: 14, backgroundColor: "#FFFFFF" }}>
             <Plus color="#24204B" size={23} />
           </View>
         </View>
       </Pressable>
-      <View style={{ gap: 12 }}>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
-          {planningCreationModes.filter(({ kind }) => kind !== "time" || connectedPlanningEnabled(data)).map(({ kind, label, tab, description }) => (
-            <Pressable key={kind} accessibilityRole="button" accessibilityLabel={label} accessibilityHint={description}
-              onPress={() => router.push({ pathname: "/planning/create", params: { ...context, kind, sessionId: randomUUID() } })}
-              style={({ pressed }) => ({
-                flexBasis: "45%", flexGrow: 1, padding: 13, gap: 4,
-                backgroundColor: pressed ? design.colors.surfaceSelected : design.colors.surface,
-                borderRadius: 18, boxShadow: "0 3px 12px rgba(10,16,40,0.05)",
-              })}>
-              <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 3 }}>
-                <PlanningTypeIcon kind={kind} size={32} />
-                <RowChevron compact color={colors.muted} />
-              </View>
-              <Text style={[styles.h2, { fontSize: 15 }]}>{kind === "time" ? "Find time" : tab}</Text>
-              <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 17 }}>
-                {{ ping: "See who’s in", time: "Compare times", vote: "Let friends pick", draw: "Pick at random" }[kind]}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
+      <View style={{ gap: 5 }}>
+        <PlanningModeMenu
+          onSelect={(kind) => router.push({ pathname: "/planning/create", params: { ...context, kind, sessionId: randomUUID() } })}
+        />
         <View style={{ flexDirection: "row", flexWrap: "wrap", borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line }}>
           {[
             { label: "Create Plan", text: "Plan", Icon: Route, open: () =>
