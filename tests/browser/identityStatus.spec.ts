@@ -18,7 +18,11 @@ for (const width of [320, 430]) {
       return boxes.every((box) => box && box.width >= 88 && Math.abs(box.width - boxes[0]!.width) < 1);
     }).toBe(true);
     await expect(friends.first()).toBeInViewport({ ratio: 0.98 });
-    await expect(friends.nth(1)).toBeInViewport({ ratio: 0.98 });
+    await expect.poll(async () => {
+      const bounds = (await rail.boundingBox())!;
+      const cards = await friends.evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().toJSON()));
+      return cards.some(card => card.left < bounds.x + bounds.width && card.right > bounds.x + bounds.width);
+    }).toBe(true);
     await page.screenshot({ path: ".expo/scout-review/people-" + width + ".png" });
     await page.getByRole("button", { name: "People options" }).click();
     await page.getByRole("button", { name: "Vertical list" }).click();
@@ -285,7 +289,7 @@ test("compact homepage previews preserve Activity Note editing and explicit Beac
     .getByRole("textbox", { name: "What are you up to?", exact: true })
     .fill("Shooting hoops");
   await create
-    .getByRole("button", { name: "Share Activity", exact: true })
+    .getByRole("button", { name: "Share update", exact: true })
     .click();
   await expect(create).toHaveCount(0);
   const note = section.getByTestId("activity-note-card");
@@ -316,7 +320,8 @@ test("compact homepage previews preserve Activity Note editing and explicit Beac
     .getByRole("button", { name: "Use as My Current Activity", exact: true })
     .click();
   await expect(picker).toHaveCount(0);
-  await expect(section.getByTestId("current-beacon-preview")).toContainText(
+  await expect(section.getByTestId("current-beacon-preview")).toHaveCount(0);
+  await expect(page.getByTestId("home-priority")).toContainText(
     "Camera walk & a little coffee",
   );
   await expect(

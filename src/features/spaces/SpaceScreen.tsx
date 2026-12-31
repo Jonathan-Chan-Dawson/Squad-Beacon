@@ -1,3 +1,4 @@
+import { CommunityActivityList } from "@/src/features/social/CommunityActivityList";
 import { rewardsHref, rewardTint } from "@/src/features/beacons/rewardLooks";
 import { CommunityBeaconTopics } from "@/src/features/discovery/CommunityBeaconTopics";
 import { useCommunityTopicSelection } from "@/src/features/discovery/useCommunityTopics";
@@ -290,6 +291,7 @@ export default function SpaceScreen() {
     .filter(
       (activity) =>
         !!userId &&
+        activity.mode !== "solo" &&
         data.activity_social_links.some(
           (link) =>
             link.activity_id === activity.id &&
@@ -712,35 +714,12 @@ export default function SpaceScreen() {
       ) : null}
       {tab === "activity" && (
         <View style={{ gap: 10 }}>
-          <View style={styles.between}>
-            <View style={{ flex: 1, gap: 3 }}>
-              <Text style={styles.h2}>Organization activity</Text>
-              <Txt muted>
-                Only Beacons you are authorized to view appear here.
-              </Txt>
-            </View>
-            {viewerRole ? (
-              <Button
-                compact
-                title="+ Beacon"
-                onPress={() =>
-                  router.push({ pathname: "/create", params: { spaceId: id } })
-                }
-              />
-            ) : null}
-          </View>
-          {spaceActivities.map((activity) => (
-            <CommunityActivityRow
-              key={activity.id}
-              activity={activity}
-            />
-          ))}
-          {!spaceActivities.length && (
-            <Empty
-              title="No shared Beacons yet"
-              body="Share your next Beacon with this Organization."
-            />
+          {viewerRole && (
+            <Button compact title="+ Beacon" onPress={() =>
+              router.push({ pathname: "/create", params: { spaceId: id } })
+            } />
           )}
+          <CommunityActivityList activities={spaceActivities} />
         </View>
       )}
       {tab === "members" && (

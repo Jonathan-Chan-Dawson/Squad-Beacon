@@ -132,7 +132,13 @@ export function currentActivity(
 }
 
 export function upNext(data: Data, owner: string | null, now: number) {
-  if (!owner || data.viewer_id !== owner) return null;
+  return personalSchedule(data, owner, now).next;
+}
+
+const promotionWindow = 30 * 60_000;
+
+export function personalSchedule(data: Data, owner: string | null, now: number) {
+  if (!owner || data.viewer_id !== owner) return { next: null, priority: null, transition: Infinity };
   // Co-hosts, like other guests, must have an approved Going RSVP. Index just
   // this viewer's responses once rather than rescanning every guest per Beacon.
   const responses = new Map<string, Data["rsvps"][number]>();
@@ -140,19 +146,34 @@ export function upNext(data: Data, owner: string | null, now: number) {
     if (row.user_id === owner && !responses.has(row.activity_id)) responses.set(row.activity_id, row);
   }
   let next: Activity | null = null;
+  let live: Activity | null = null;
+  let liveStart = Infinity;
   let earliest = Infinity;
   for (const activity of data.activities) {
     if (activity.mode === "solo" || activity.status !== "scheduled" ||
         (activity.plan_id && activity.plan_step && !activity.plan_started_at)) continue;
     if (activity.owner_id !== owner && !isApprovedGoing(activity, responses.get(activity.id))) continue;
     const start = Date.parse(activity.starts_at);
-    if (!(start > now && Date.parse(activity.ends_at) > start) || start > earliest) continue;
+    if (!(Date.parse(activity.ends_at) > Math.max(start, now)) || start > earliest) continue;
+    if (start <= now) {
+      // Keep the first live commitment in place until it ends.
+      if (start > liveStart || (start === liveStart && live && activity.id.localeCompare(live.id) >= 0)) continue;
+      if (!canReadActivityPreview(data, activity, owner)) continue;
+      live = activity;
+      liveStart = start;
+      continue;
+    }
     if (start === earliest && next && activity.id.localeCompare(next.id) >= 0) continue;
     if (!canReadActivityPreview(data, activity, owner)) continue;
     next = activity;
     earliest = start;
   }
-  return next;
+  const soon = earliest - now <= promotionWindow;
+  return {
+    next,
+    priority: live ?? (soon ? next : null),
+    transition: live ? Math.min(Date.parse(live.ends_at), earliest) : soon ? earliest : earliest - promotionWindow,
+  };
 }
 
 export function activityNoteSeed(

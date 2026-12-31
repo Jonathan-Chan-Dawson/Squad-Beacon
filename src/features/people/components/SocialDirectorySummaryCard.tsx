@@ -135,8 +135,8 @@ export function SocialDirectorySummaryCard(
               >
                 {summary.name}
               </Text>
-              <Text numberOfLines={2} style={styles.muted}>
-                {communityTypeLabel(summary.entity_type)} ·{" "}
+              <Text numberOfLines={2} style={[styles.muted, props.discoveryCard && { fontSize: 12, lineHeight: 17 }]}>
+                {props.discoveryCard ? visibilityLabel(summary) : communityTypeLabel(summary.entity_type)} ·{" "}
                 {summary.member_count}{" "}
                 {summary.member_count === 1 ? "member" : "members"}
               </Text>
@@ -149,9 +149,14 @@ export function SocialDirectorySummaryCard(
             )}
             {summary.action === "joined" && <ChevronRight size={15} color={c.textSecondary} />}
           </View>
+          {props.discoveryCard && !!summary.description && (
+            <Text numberOfLines={2} style={{ color: c.textSecondary, fontSize: 13, lineHeight: 17, marginTop: 5 }}>
+              {summary.description}
+            </Text>
+          )}
         </Pressable>
         {summary.action !== "joined" ? (
-          <View style={{ width: 100, maxWidth: "40%", flexShrink: 0 }}>
+          <View style={{ width: props.discoveryCard ? 88 : 100, maxWidth: "40%", flexShrink: 0 }}>
             <Action
               compact
               title={directoryActionLabel(summary.action)}

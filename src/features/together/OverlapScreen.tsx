@@ -1,17 +1,33 @@
 import React, { useMemo, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import { CalendarDays, Clock3, UserRoundPlus, X } from "lucide-react-native";
+import { ArrowDownAZ, CalendarDays, Clock3, Check, Plus, X } from "lucide-react-native";
 import { randomUUID } from "expo-crypto";
 import { connectedPlanningEnabled } from "../planning/connected";
 import { useBeacon } from "@/src/shared/store";
 import { useNow } from "@/src/shared/useNow";
-import { Button, IconButton, Loading, Screen, useTheme } from "@/src/shared/ui";
+import {
+  Button,
+  Field,
+  IconButton,
+  Loading,
+  Screen,
+  useTheme,
+} from "@/src/shared/ui";
 import { activeAvailability } from "../beacons/availability";
 import { TimedAvailabilitySheet } from "../beacons/components/feed/TimedAvailabilitySheet";
 import { ProfileAvatar } from "../profile/ProfileAvatar";
-import { overlap, trustedFriends, windows, type Window } from "./together";
-import { AddFriends, FriendPicker } from "./FriendPicker";
+import { Chip } from "@/src/shared/design-system";
+import {
+  filterOverlapFriends,
+  type OverlapFilter,
+  overlapLimit,
+  overlap,
+  trustedFriends,
+  windows,
+  type Window,
+} from "./together";
+import { AddFriends } from "./FriendPicker";
 
 const clock = new Intl.DateTimeFormat(undefined, {
   hour: "numeric",
@@ -39,20 +55,13 @@ function Compare({ viewer, initial }: { viewer: string; initial?: string }) {
   const hours = useMemo(() => windows(data, viewer, now), [data, viewer, now]);
   // Keep the same people selected even when a status expires.
   const [ids, setIds] = useState(() =>
-    initial
-      ? [initial]
-      : friends
-          .filter((f) => hours.has(f.id))
-          .sort(
-            (a, b) =>
-              Number((hours.get(b.id)?.end ?? 0) >= now + 35 * 60000) -
-              Number((hours.get(a.id)?.end ?? 0) >= now + 35 * 60000),
-          )
-          .slice(0, 2)
-          .map((f) => f.id),
+    initial && friends.some((f) => f.id === initial) ? [initial] : [],
   );
+  const [query, setQuery] = useState("");
+  const [alphabetical, setAlphabetical] = useState(false);
+  const [limit, setLimit] = useState(20);
+  const [filter, setFilter] = useState<OverlapFilter>("friends");
   const [editing, setEditing] = useState(false);
-  const [choosing, setChoosing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [length, setLength] = useState(30);
@@ -79,10 +88,31 @@ function Compare({ viewer, initial }: { viewer: string; initial?: string }) {
     (new Date(when).toDateString() !== new Date(now).toDateString()
       ? " tomorrow"
       : "");
-  const available = friends
-    .filter((f) => !ids.includes(f.id))
-    .sort((a, b) => Number(hours.has(b.id)) - Number(hours.has(a.id)));
-  const canAdd = ids.length < 5 && !!available.length;
+  const filters: { id: OverlapFilter; label: string }[] = [
+    { id: "friends", label: "All friends" },
+    { id: "free", label: "Free now" },
+    { id: "favorites", label: "Favorites" },
+    ...data.lists
+      .filter((list) => list.owner_id === viewer)
+      .map((list) => ({ id: `custom:${list.id}` as const, label: list.name })),
+  ];
+  const matches = useMemo(
+    () => {
+      const people = filterOverlapFriends(data, viewer, friends, hours, now, filter, query);
+      return alphabetical ? people.sort((a, b) => a.name.localeCompare(b.name)) : people;
+    },
+    [data, viewer, friends, hours, now, filter, query, alphabetical],
+  );
+  const availability = (w?: Window) =>
+    !w
+      ? "No free time shared"
+      : w.start > now
+        ? "Free from " +
+          range(w.start) +
+          (w.indefinite ? "" : " to " + range(w.end))
+        : w.indefinite
+          ? "Free now"
+          : "Free until " + range(w.end);
   const mineActive = activeAvailability(mine, now);
   const edit = () => {
     setError("");
@@ -188,13 +218,9 @@ function Compare({ viewer, initial }: { viewer: string; initial?: string }) {
                     >
                       <Text style={ink}>{self ? "You" : p.name}</Text>
                       <Text style={muted}>
-                        {w
-                          ? w.indefinite
-                            ? "Free now"
-                            : "Until " + range(w.end)
-                          : self && mineActive
-                            ? mineActive.label
-                            : "No free hours"}
+                        {self && !w && mineActive
+                          ? mineActive.label
+                          : availability(w)}
                       </Text>
                     </View>
                     <View
@@ -261,29 +287,6 @@ function Compare({ viewer, initial }: { viewer: string; initial?: string }) {
                 }
               />
             )}
-            {canAdd && (
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => setChoosing(true)}
-                style={{
-                  minHeight: 44,
-                  alignItems: "center",
-                  gap: 8,
-                  flexDirection: "row",
-                }}
-              >
-                <UserRoundPlus size={18} color={colors.accent} />
-                <Text
-                  style={{
-                    color: colors.accent,
-                    fontWeight: "600",
-                    fontSize: 15,
-                  }}
-                >
-                  Add a friend
-                </Text>
-              </Pressable>
-            )}
           </View>
           {rows.some((w) => w.indefinite) && (
             <Text style={muted}>Open-ended hours show the next two hours.</Text>
@@ -336,37 +339,121 @@ function Compare({ viewer, initial }: { viewer: string; initial?: string }) {
             <Button title="Set my hours" onPress={edit} />
           ) : null}
           {connectedPlanningEnabled(data) && (
-            <Button
-              title="Start a time poll"
-              secondary
-              onPress={() =>
-                router.push({
-                  pathname: "/planning/create",
-                  params: { kind: "time", sessionId: randomUUID() },
-                })
-              }
-            />
+            <View style={{ gap: 6 }}>
+              <Button
+                title="Start a time poll"
+                secondary
+                onPress={() =>
+                  router.push({
+                    pathname: "/planning/create",
+                    params: {
+                      kind: "time",
+                      planAudience: "private",
+                      sessionId: randomUUID(),
+                    },
+                  })
+                }
+              />
+              <Text style={muted}>
+                Choose a group audience in the poll. Selected friends won’t be
+                added automatically.
+              </Text>
+            </View>
           )}
+          <View style={{ gap: 8 }}>
+            <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
+              <Text accessibilityRole="header" style={[ink, { flex: 1 }]}>
+                Friends · {ids.length} of {overlapLimit} selected
+              </Text>
+              <Pressable accessibilityRole="button"
+                accessibilityLabel={alphabetical ? "Sort by availability" : "Sort by name"}
+                onPress={() => { setAlphabetical(!alphabetical); setLimit(20); }}
+                style={{ flexDirection: "row", alignItems: "center", gap: 5, minHeight: 44 }}>
+                <ArrowDownAZ size={16} color={colors.accent} />
+                <Text style={{ color: colors.accent }}>{alphabetical ? "Name" : "Free first"}</Text>
+              </Pressable>
+            </View>
+            <Field
+              label="Search friends"
+              placeholder="Name or @username"
+              value={query}
+              onChangeText={value => { setQuery(value); setLimit(20); }}
+            />
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              contentContainerStyle={{ gap: 6 }}
+            >
+              {filters.map(({ id, label }) => (
+                <Chip
+                  key={id}
+                  label={label}
+                  selected={filter === id}
+                  accessibilityState={{ selected: filter === id }}
+                  onPress={() => { setFilter(id); setLimit(20); }}
+                />
+              ))}
+            </ScrollView>
+            {ids.length >= overlapLimit && (
+              <Text style={muted}>Remove a friend to select someone else.</Text>
+            )}
+            {!matches.length && (
+              <Text style={muted}>
+                No friends match. Try another filter or search.
+              </Text>
+            )}
+            {matches.slice(0, limit).map((p) => {
+              const checked = ids.includes(p.id);
+              const disabled = !checked && ids.length >= overlapLimit;
+              const status = availability(hours.get(p.id));
+              return (
+                <Pressable
+                  key={p.id}
+                  accessibilityRole="checkbox"
+                  accessibilityLabel={
+                    p.name + " @" + p.username + ", " + status
+                  }
+                  accessibilityState={{ checked, disabled }}
+                  aria-checked={checked}
+                  disabled={disabled}
+                  onPress={() =>
+                    setIds((prev) =>
+                      prev.includes(p.id)
+                        ? prev.filter((id) => id !== p.id)
+                        : prev.length < overlapLimit
+                          ? [...prev, p.id]
+                          : prev,
+                    )
+                  }
+                  style={{
+                    flexDirection: "row",
+                    gap: 10,
+                    alignItems: "center",
+                    minHeight: 54,
+                    opacity: disabled ? 0.6 : 1,
+                  }}
+                >
+                  <ProfileAvatar profile={p} size={36} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={ink}>
+                      {p.name} <Text style={muted}>@{p.username}</Text>
+                    </Text>
+                    <Text style={muted}>{status}</Text>
+                  </View>
+                  {checked ? (
+                    <Check size={21} color={colors.accent} />
+                  ) : (
+                    <Plus size={20} color={colors.muted} />
+                  )}
+                </Pressable>
+              );
+            })}
+            {matches.length > limit && <Button secondary
+              title={`Show more friends · ${matches.length - limit} left`}
+              onPress={() => setLimit(limit + 20)} />}
+          </View>
         </>
-      )}
-      {choosing && (
-        <FriendPicker
-          friends={available}
-          status={(id) => {
-            const w = hours.get(id);
-            return w
-              ? w.indefinite
-                ? "Free now"
-                : "Free until " + range(w.end)
-              : undefined;
-          }}
-          selected={ids}
-          onPick={(id) => {
-            setIds([...ids, id]);
-            setChoosing(false);
-          }}
-          onClose={() => setChoosing(false)}
-        />
       )}
       {editing && (
         <TimedAvailabilitySheet

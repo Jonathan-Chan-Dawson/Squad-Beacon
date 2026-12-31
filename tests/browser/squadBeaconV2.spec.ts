@@ -23,8 +23,8 @@ for (const [width, appearance] of [[320, "light"], [390, "dark"]] as const) {
 
     await tab("Beacons").tap();
     const people = page.getByTestId("friends-right-now");
-    await expect(people.getByTestId("your-people-card").nth(1)).toBeInViewport({ ratio: 0.98 });
-    await expect(page.getByRole("button", { name: /^Open upcoming Beacon/ }).first()).toBeVisible();
+    await expect(people.getByTestId("your-people-card").first()).toBeInViewport({ ratio: 0.98 });
+    await expect(page.getByTestId("up-next").or(page.getByTestId("home-priority")).first()).toBeVisible();
     await capture("beacons");
     await button("People options").tap();
     await button("Plan with friends").tap();
@@ -36,8 +36,10 @@ for (const [width, appearance] of [[320, "light"], [390, "dark"]] as const) {
     await capture("availability");
     await people.getByRole("button", { name: "Clear selection", exact: true }).tap();
     await button("Cancel planning").tap();
-    await button("Find time with friends").tap();
+    await button("Find time").tap();
+    await button("Start a time poll").tap();
     await expect(page).toHaveURL(/planning\/create\?.*kind=time/);
+    await page.goBack();
     await page.goBack();
 
     await tab("Squads").tap();

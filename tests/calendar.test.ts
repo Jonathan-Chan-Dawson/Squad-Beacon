@@ -2,11 +2,20 @@ import type { RoutineCalendarRow } from "../src/features/beacons/calendarRoutine
 import test from "node:test";
 import assert from "node:assert/strict";
 import { makeDemo, DEMO_ID } from "../src/shared/demo";
-import { calendarMonthDates, calendarScheduleStart, calendarWeekDates, selectCalendarItems, selectCalendarWeekItems } from "../src/features/beacons/calendarSelectors";
+import { calendarMonthDates, calendarScheduleStart, calendarWeekDates, searchAgenda, selectCalendarItems, selectCalendarWeekItems } from "../src/features/beacons/calendarSelectors";
 import type { Activity, Plan } from "../src/shared/types";
 import type { PlanRoutine } from "../src/features/plans/routines";
 
 const now = Date.parse("2026-10-13T16:23:00Z"), timezone = "America/Chicago";
+test("agenda search respects type, visible itinerary and chronological order", () => {
+  const coffee = { kind: "beacon", id: "a", key: "a", title: "Café", date: "2026-10-13", label: "Hosting" } as const;
+  const plan = { kind: "plan", id: "b", key: "b", title: "Friday", date: "2026-10-16", label: "Personal",
+    activities: [{ id: "c", startsAt: "", title: "Morning café" }] } as const;
+  const agenda = [coffee, { ...plan, activities: [...plan.activities] }];
+  assert.deepEqual(searchAgenda(agenda, "CAFE", "All"), agenda);
+  assert.deepEqual(searchAgenda(agenda, "cafe", "Plan"), [plan]);
+  assert.deepEqual(searchAgenda(agenda, "Friday", "Beacon"), []);
+});
 function fixture() {
   const data = makeDemo();
   const plan: Plan = { id: "calendar-plan", owner_id: DEMO_ID, squad_id: null, title: "Friday Plan", description: "", timezone,

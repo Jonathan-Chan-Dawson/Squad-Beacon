@@ -21,10 +21,10 @@ async function shareNote(page: Page) {
   await editor
     .getByRole("textbox", { name: "What are you up to?", exact: true })
     .fill("Shooting hoops");
-  await editor.getByRole("button", { name: "Fitness", exact: true }).click();
   await editor
     .getByRole("button", { name: "More details", exact: true })
     .click();
+  await editor.getByRole("button", { name: "Fitness", exact: true }).click();
   await editor
     .getByRole("textbox", { name: "Add a place · Optional", exact: true })
     .fill("Campus Courts");
@@ -32,7 +32,7 @@ async function shareNote(page: Page) {
     editor.getByText(/This does not share your live location/),
   ).toBeVisible();
   await editor
-    .getByRole("button", { name: "Share Activity", exact: true })
+    .getByRole("button", { name: "Share update", exact: true })
     .click();
   await expect(editor).toHaveCount(0);
   await expect(
@@ -42,6 +42,15 @@ async function shareNote(page: Page) {
     page.getByTestId("activity-note-card").filter({ visible: true }),
   ).toContainText("Campus Courts");
 }
+
+test("Let friends join opens a Drop-in draft from an existing update", async ({ page }) => {
+  await profile(page);
+  await shareNote(page);
+  await page.getByRole("button", { name: "Edit activity", exact: true }).click();
+  await page.getByRole("button", { name: "Let friends join", exact: true }).click();
+  await expect(page.getByLabel("Activity title", { exact: true })).toHaveValue("Shooting hoops");
+  await expect(page.getByRole("button", { name: "Start drop-in", exact: true }).filter({ visible: true })).toBeVisible();
+});
 
 test("compact empty state, direct editing, independent Status and availability, screenshots", async ({
   page,
@@ -99,7 +108,8 @@ test("compact empty state, direct editing, independent Status and availability, 
   await expect(
     page.getByTestId("activity-note-card").filter({ visible: true }),
   ).toHaveCount(1);
-  await page.getByTestId("living-status-message").click();
+  const profileStatus = page.getByTestId("profile-identity-status").getByTestId("living-status-message");
+  await profileStatus.click();
   const status = page.getByRole("dialog", {
     name: /Edit your status|Share your status/,
   });
@@ -113,7 +123,7 @@ test("compact empty state, direct editing, independent Status and availability, 
   await expect(
     page.getByTestId("activity-note-card").filter({ visible: true }),
   ).toContainText("Practicing free throws");
-  await expect(page.getByTestId("living-status-message")).toContainText(
+  await expect(profileStatus).toContainText(
     "A personal message",
   );
   await expect(
@@ -162,7 +172,9 @@ test("featured activity takes precedence and clearing it reveals the same note o
 
   await page.getByRole("tab", { name: "Beacons", exact: true }).and(page.locator(':not([data-testid="profile-tabs"] *)')).click();
   const home = page.getByTestId("home-personal-timeline");
-  await expect(home.getByTestId("current-activity-section")).toContainText("Camera walk & a little coffee");
+  await expect(page.getByTestId("home-priority")).toContainText("Camera walk & a little coffee");
+  await expect(home.getByTestId("current-activity-section")).not.toContainText("Camera walk & a little coffee");
+  await expect(home.getByTestId("current-activity-section")).toContainText("featured");
   await home.getByRole("button", { name: "Edit activity", exact: true }).click();
   await editor.getByRole("button", { name: "Clear featured activity", exact: true }).click();
   await expect(home.getByTestId("current-activity-section")).toContainText("Shooting hoops");
@@ -341,7 +353,7 @@ test("explicit Current Beacon takeover preserves the Status Note and never resur
     page.getByRole("button", { name: "Add activity", exact: true }).filter({ visible: true }),
   ).toBeVisible();
   await expect(
-    page.getByTestId("living-status-message").filter({ visible: true }),
+    page.getByTestId("profile-identity-status").getByTestId("living-status-message"),
   ).toContainText("Free for coffee");
 });
 
@@ -372,18 +384,18 @@ for (const appearance of ["light", "dark"]) {
       .getByRole("textbox", { name: "What are you up to?", exact: true })
       .fill("A quiet afternoon working on my creative project");
     await editor
-      .getByRole("button", { name: "Choose audience", exact: true })
+      .getByRole("button", { name: /^Visible to:/ })
       .click();
     const audience = page.getByRole("dialog", {
       name: "Choose audience",
       exact: true,
     });
     await audience
-      .getByRole("button", { name: "Only me", exact: true })
+      .getByRole("radio", { name: /^Only me/ })
       .click();
     await page.screenshot({ path: `.expo/pass3/editor-${appearance}.png` });
     await editor
-      .getByRole("button", { name: "Share Activity", exact: true })
+      .getByRole("button", { name: "Share update", exact: true })
       .click();
     await expect(editor).toHaveCount(0);
     const note = page
@@ -423,19 +435,21 @@ test("paused owner controls and visitor Profile expose no owner creation afforda
     name: "Availability & sharing",
     exact: true,
   });
+  await controls.getByRole("button", { name: "Who can see this" }).click();
   await controls
-    .getByRole("button", { name: "Pause Sharing", exact: true })
+    .getByRole("button", { name: "Pause status sharing", exact: true })
     .click();
   await expect(controls).toHaveCount(0);
   await page.screenshot({ path: ".expo/pass3/paused.png", fullPage: true });
   await page
     .getByRole("button", { name: "Change availability", exact: true })
     .click();
+  await controls.getByRole("button", { name: "Who can see this" }).click();
   await expect(
-    controls.getByRole("button", { name: "Resume Sharing", exact: true }),
+    controls.getByRole("button", { name: "Resume status sharing", exact: true }),
   ).toBeVisible();
   await controls
-    .getByRole("button", { name: "Resume Sharing", exact: true })
+    .getByRole("button", { name: "Resume status sharing", exact: true })
     .click();
   await expect(controls).toHaveCount(0);
   await expect(
@@ -466,7 +480,7 @@ test("Featured creation hands off after dismissing the Status editor", async ({
   page,
 }) => {
   await profile(page);
-  await page.getByTestId("living-status-message").click();
+  await page.getByTestId("profile-identity-status").getByTestId("living-status-message").click();
   const status = page.getByRole("dialog", {
     name: /Edit your status|Share your status/,
   });
@@ -477,10 +491,10 @@ test("Featured creation hands off after dismissing the Status editor", async ({
     .click();
   await status.getByRole("button", { name: "Create New", exact: true }).click();
   await status
-    .getByRole("button", { name: "Send Ping", exact: true })
+    .getByRole("button", { name: "Create Ping", exact: true })
     .click();
   await expect(status).toHaveCount(0);
   await expect(
-    page.getByRole("dialog", { name: "Start a ping or decision", exact: true }),
+    page.getByRole("button", { name: "Send Ping", exact: true }),
   ).toBeVisible();
 });

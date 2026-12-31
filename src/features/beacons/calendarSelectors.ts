@@ -1,4 +1,5 @@
 import { livingPlanCalendar } from "./livingPlanCalendar";
+import { matchesSearch } from "@/src/shared/search";
 import { personalCalendarRoutine, type RoutineCalendarRow } from "./calendarRoutineProjection";
 import type { Data } from "@/src/shared/types";
 import { localDate } from "@/src/shared/domain";
@@ -10,6 +11,14 @@ import { planLocalDateTimeToISO } from "@/src/features/plans/domain";
 import { getAspirationProgress } from "@/src/features/profile/aspirations";
 
 export type CalendarItem = { activities?: {id:string;title:string;startsAt:string}[]; tentative?: boolean; routineId?: string; key: string; date: string; title: string; kind: "beacon" | "plan" | "routine"; id: string; startsAt?: string; timezone?: string; label: string };
+
+/** Search only the visible projection, retaining its day and start-time order. */
+export function searchAgenda(items: CalendarItem[], query: string, kind: string) {
+  return items.filter(item =>
+    (kind === "All" || item.kind === kind.toLowerCase()) &&
+    matchesSearch(query, item.title, item.label, item.kind, item.date,
+      ...item.activities?.map(stop => stop.title) ?? []));
+}
 
 export function calendarTimezone(data: Data, userId: string | null, fallback = "UTC") {
   const zone = data.viewer_id === userId ? data.profiles.find((profile) => profile.id === userId)?.timezone : undefined;

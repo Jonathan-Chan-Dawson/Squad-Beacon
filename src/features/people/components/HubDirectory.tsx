@@ -423,7 +423,7 @@ export function HubDirectory({
               <SocialDirectorySummaryCard
                 key={`${row.entity_type}:${row.entity_id}`}
                 summary={row}
-                compact={!exploreSection}
+                compact
                 squadIconKey={
                   row.entity_type === "squad"
                     ? squadIcons.get(row.entity_id)

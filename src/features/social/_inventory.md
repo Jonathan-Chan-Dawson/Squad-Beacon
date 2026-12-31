@@ -11,3 +11,4 @@
 - communityPresentation.ts centralizes legacy entity display names; communityNavigation.ts opens canonical profile routes. CommunityProfileAccess refreshes exact summaries on focus and retains independent member authorization.
 
 - inCommon.ts and CommunityInCommon.tsx: current-viewer authorized overlap, grouped/searchable people/community/hosted-or-approved-Going Beacon results, and account-keyed disclosure state. CommunityActivityRow.tsx reuses safe participation selectors and existing Beacon navigation without per-row queries.
+- CommunityActivityList.tsx filters authorized community events and decisions by date, category, and visible group. It orders live and upcoming Beacons by start, decisions by deadline, and history newest first.

@@ -146,8 +146,9 @@ test("Quick Activity has compact categories, custom duration and recoverable can
     .getByRole("textbox", { name: "What are you up to?", exact: true })
     .fill("A short walk");
   await expect(
-    editor.getByRole("button", { name: "Share Activity", exact: true }),
+    editor.getByRole("button", { name: "Share update", exact: true }),
   ).toBeInViewport();
+  await editor.getByRole("button", { name: "More details", exact: true }).click();
   await editor.getByRole("button", { name: "Fitness", exact: true }).click();
   await expect(
     editor.getByRole("button", { name: "Fitness", exact: true }),
@@ -400,14 +401,14 @@ for (const width of [320, 375, 390, 430])
       await page.getByRole("button",{ name:"Add activity",exact:true }).click();
   await page.getByRole("button",{name:"Write a quick update",exact:true}).click();
       const note = page.getByRole("dialog", {
-        name: "What are you doing?",
+        name: "What are you up to?",
         exact: true,
       });
       await expect(
-        note.getByRole("button", { name: "Share Activity", exact: true }),
+        note.getByRole("button", { name: "Share update", exact: true }),
       ).toBeInViewport();
       await expect(
-        note.getByRole("button", { name: "Fitness", exact: true }),
+        note.getByRole("button", { name: "More details", exact: true }),
       ).toBeInViewport();
       expect(
         await page.evaluate(
@@ -439,7 +440,7 @@ test("lightweight activity choices map to supported categories without replacing
   await page.getByRole("button",{ name:"Add activity",exact:true }).click();
   await page.getByRole("button",{name:"Write a quick update",exact:true}).click();
   const note = page.getByRole("dialog", {
-    name: "What are you doing?",
+    name: "What are you up to?",
     exact: true,
   });
   await expect(
@@ -448,6 +449,7 @@ test("lightweight activity choices map to supported categories without replacing
       exact: true,
     }),
   ).toHaveCount(0);
+  await note.getByRole("button", { name: "More details", exact: true }).click();
   await note
     .getByRole("button", { name: "See more activity choices", exact: true })
     .click();
@@ -588,7 +590,7 @@ test("the composer keeps completion reachable with enlarged text and keyboard di
   await page.goto("/profile");
   await page.getByRole("button",{ name:"Add activity",exact:true }).click();
   await page.getByRole("button",{name:"Write a quick update",exact:true}).click();
-  const note = page.getByRole("dialog", { name: "What are you doing?", exact: true });
+  const note = page.getByRole("dialog", { name: "What are you up to?", exact: true });
   await note.evaluate(element => {
     for (const node of element.querySelectorAll<HTMLElement>("*")) {
       if ([...node.childNodes].some(child => child.nodeType === Node.TEXT_NODE && child.textContent?.trim())) {
@@ -599,7 +601,7 @@ test("the composer keeps completion reachable with enlarged text and keyboard di
     }
   });
   await note.getByLabel("What are you up to?", { exact: true }).focus();
-  await expect(note.getByRole("button", { name: "Share Activity", exact: true })).toBeInViewport();
+  await expect(note.getByRole("button", { name: "Share update", exact: true })).toBeInViewport();
   await page.screenshot({ path: test.info().outputPath("composer-larger-text.png") });
   await page.keyboard.press("Escape");
   await expect(note).toHaveCount(0);

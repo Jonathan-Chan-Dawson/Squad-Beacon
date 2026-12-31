@@ -5,10 +5,13 @@ const { linkConfiguration } = require('./server/guest/associations.cjs');
 
 export default ({ config }: ConfigContext): ExpoConfig => {
   const links = linkConfiguration(process.env);
+  const projectId = process.env.EXPO_PUBLIC_EAS_PROJECT_ID?.trim() || 'e29cd10b-5a97-46d3-9803-bbb96cbfade9';
   return ({
   ...config,
   name: 'Squad Beacon',
   slug: 'Squad-Beacon',
+  runtimeVersion: { policy: 'fingerprint' },
+  updates: { ...config.updates, url: `https://u.expo.dev/${projectId}`, fallbackToCacheTimeout: 0 },
   userInterfaceStyle: 'automatic',
   ios: { ...config.ios, bundleIdentifier: 'com.squadbeacon.app',...(links.apple ? {associatedDomains:[...new Set([...(config.ios?.associatedDomains ?? []),`applinks:${links.host}`])]} : {}) },
   android: { ...config.android,
@@ -52,7 +55,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     ...config.extra,
     cartoBasemapsApiKey:
       process.env.EXPO_PUBLIC_CARTO_BASEMAPS_API_KEY?.trim() || undefined,
-    eas: { projectId: process.env.EXPO_PUBLIC_EAS_PROJECT_ID?.trim() || 'e29cd10b-5a97-46d3-9803-bbb96cbfade9' },
+    eas: { projectId },
   },
 });
 };

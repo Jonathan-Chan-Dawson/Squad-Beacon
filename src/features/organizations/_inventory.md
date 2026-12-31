@@ -3,7 +3,7 @@ Organizations feature
 - types.ts and domain.ts: organization, role hierarchy, membership, squad-link, and chat contracts with client-side role affordances. Database authorization remains authoritative.
 - OrganizationDirectory.tsx: bounded safe-summary search/browse, invite and join actions, creation, and the reusable Communities directory. No unjoined roster or message data is hydrated.
 - OrganizationProfilePreview.tsx: current-member compact profile with authorized child communities and Beacon previews in the shared single-Sheet flow.
-- OrganizationScreen.tsx: legacy organization records appear as Networks with one compact overview; community and activity directories open as focused routes. Members, invitations, shared policy, join requests and text chat remain contextual secondary actions; child rosters and chat are separately authorized.
+- OrganizationScreen.tsx: legacy organization records appear as Networks with Overview, Activity and People tabs. People retains the members route parameter. Linked directories, invitations, policy, join requests and text chat preserve independent access checks.
 - GroupChatThread.tsx: organization and squad group text chat, read-state updates, blocked-author filtering, plus canonical Squad Ping cards and responses. Squad chat adds real Ping, Beacon, Plan, and admin Invite flows; the schema has no photo/GIF attachments or inline location sharing, so those controls are omitted.
 - squadChat.ts: canonical current-member Squad Ping selection and privacy-filtered response counts, shared by conversation rows and the chat timeline.
 - app/organizations.tsx, app/organization/[id].tsx, app/squad-chat/[id].tsx: directory, organization detail, and squad chat routes.

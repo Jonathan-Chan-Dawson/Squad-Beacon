@@ -1,4 +1,4 @@
-import React, { useSyncExternalStore } from "react";
+import React, { useState, useSyncExternalStore } from "react";
 import { router, useLocalSearchParams } from "expo-router";
 import { useBeacon } from "@/src/shared/store";
 import { Action, Button, Loading, Screen, Txt } from "@/src/shared/ui";
@@ -11,7 +11,9 @@ export default function Invite() {
     entry?: string;
   }>();
   const account = useBeacon();
-  const { act } = account;
+  const { act, userId, viewerEpoch } = account;
+  const [submitted, setSubmitted] = useState("");
+  const requestKey = userId + ":" + viewerEpoch + ":" + username;
   const validUsername =
     typeof username === "string" && /^[a-z0-9_]{3,24}$/i.test(username);
   const readiness = accountReadiness(account);
@@ -38,6 +40,12 @@ export default function Invite() {
       </Screen>
     );
   }
+  const self =
+    validUsername &&
+    readiness.state === "ready" &&
+    account.data.profiles.some(
+      (p) => p.id === userId && p.username === username?.toLowerCase(),
+    );
   return (
     <Screen
       title="Someone saved you a spot."
@@ -49,10 +57,17 @@ export default function Invite() {
           ? `Connect with @${username} on Squad Beacon. Friendship requires acceptance.`
           : "This invitation is incomplete. Ask your friend for a fresh link."}
       </Txt>
-      {validUsername && readiness.state === "ready" ? (
+      {validUsername && self ? (
+        <Txt>This is your invite. Share it with a friend.</Txt>
+      ) : validUsername && submitted === requestKey ? (
+        <Txt>If @{username} can receive requests, yours is on its way.</Txt>
+      ) : validUsername && readiness.state === "ready" ? (
         <Action
           title="Send friend request"
-          run={() => act("friend_request", { username })}
+          run={async () => {
+            await act("friend_request", { username: username.toLowerCase() });
+            setSubmitted(requestKey);
+          }}
         />
       ) : validUsername ? (
         <Button
@@ -65,6 +80,11 @@ export default function Invite() {
           }
         />
       ) : null}
+      {validUsername && !self && (
+        <Txt muted>
+          Already using the app? Open Find friends and enter @{username}.
+        </Txt>
+      )}
       <Button title="Open Squad Beacon" onPress={() => router.replace("/")} />
     </Screen>
   );

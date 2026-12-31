@@ -8,6 +8,7 @@ import { communityTypePlural } from "@/src/features/social/communityPresentation
 import { useBeacon } from "@/src/shared/store";
 import { openGuestEntry } from "@/src/features/auth/guestEntry";
 import { inviteContact } from "@/src/platform/contacts";
+import { friendInviteMessage } from "../friendInvite";
 import { InviteQR } from "../InviteQR";
 import { CommunicationHub, type ChatFilter } from "../CommunicationHub";
 import { PrivateListsSheet } from "../components/PrivateListsSheet";
@@ -36,7 +37,8 @@ export default function MessagingHubScreen({
       ? params.type
       : "squad"
     : undefined;
-  const discoverOnly = directory && params.discover === "yes";
+  const [exploring, setExploring] = useState(params.discover === "yes");
+  const discoverOnly = directory ? params.discover === "yes" : exploring;
   const { data, userId, act, demo } = useBeacon();
   const [section, setSection] = useState<"Chats" | "Communities">(
     directory ||
@@ -52,7 +54,7 @@ export default function MessagingHubScreen({
   const [selection, setSelection] = useState<PeopleListSelection | null>(null);
   const [listsOpen, setListsOpen] = useState(params.peopleLists === "yes");
   const [newChat, setNewChat] = useState(params.new === "yes");
-  const [queries, setQueries] = useState({ Chats: "", Communities: "" });
+  const [queries, setQueries] = useState({ Chats: "", Communities: "", Explore: "" });
   const [createSpace, setCreateSpace] = useState(false);
   const [createOrganization, setCreateOrganization] = useState(false);
   const [squadOpen, setSquadOpen] = useState(false);
@@ -73,10 +75,12 @@ export default function MessagingHubScreen({
     params.section,
     params.tab,
     params.peopleLists,
+    params.discover,
   ]);
   const [lastRoute, setLastRoute] = useState(routeKey);
   if (lastRoute !== routeKey) {
     setLastRoute(routeKey);
+    if (params.discover === "yes") setExploring(true);
     if (params.section === "Communities" || params.tab === "Organizations")
       setSection("Communities");
     if (params.tab === "Friends") {
@@ -185,14 +189,31 @@ export default function MessagingHubScreen({
               >
                 <List size={20} color={colors.muted} />
               </HeaderAction>
-            ) : (
-              <HeaderAction
-                label="Create community"
-                onPress={() => openNewMenu(true)}
-              >
-                <Plus size={20} color={colors.muted} />
-              </HeaderAction>
-            )}
+            ) : null}
+          </View>
+        )}
+        {!focusedType && section === "Communities" && (
+          <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 4, paddingHorizontal: tokens.layout.screenGutter }}>
+            {(["Mine", "Explore"] as const).map(scope => {
+              const selected = (scope === "Explore") === exploring;
+              return (
+                <Pressable key={scope} accessibilityRole="button" accessibilityLabel={scope === "Explore" ? "Explore Communities" : scope}
+                  accessibilityState={{ selected }} aria-pressed={selected}
+                  onPress={() => {
+                    setExploring(scope === "Explore");
+                    if (params.discover) router.setParams({ discover: undefined });
+                  }}
+                  style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 9,
+                    borderBottomWidth: 2, borderBottomColor: selected ? semanticColors.accent : "transparent" }}>
+                  <Text style={{ color: selected ? colors.ink : colors.muted, fontSize: 14, fontWeight: selected ? "700" : "500" }}>{scope}</Text>
+                </Pressable>
+              );
+            })}
+            <Pressable accessibilityRole="button" accessibilityLabel="Create community" onPress={() => openNewMenu(true)}
+              style={{ marginLeft: "auto", minHeight: 44, flexDirection: "row", alignItems: "center", gap: 3 }}>
+              <Plus size={16} color={semanticColors.accent} />
+              <Text style={{ color: semanticColors.accent, fontSize: 13, fontWeight: "700" }}>Create community</Text>
+            </Pressable>
           </View>
         )}
         <CommunicationHub
@@ -206,11 +227,11 @@ export default function MessagingHubScreen({
           activeList={selection}
           onClearList={() => setSelection(null)}
           searchOpen
-          query={queries[section]}
+          query={queries[section === "Communities" && discoverOnly ? "Explore" : section]}
           onQueryChange={(query, destination = section) =>
-            setQueries((previous) => ({ ...previous, [destination]: query }))
+            setQueries((previous) => ({ ...previous, [destination === "Communities" && discoverOnly ? "Explore" : destination]: query }))
           }
-          queries={queries}
+          queries={discoverOnly ? { ...queries, Communities: queries.Explore } : queries}
           onSearchOpenChange={() => {}}
           newMenuOpen={!!userId && newChat}
           onNewMenuOpenChange={openNewMenu}
@@ -292,16 +313,16 @@ export default function MessagingHubScreen({
             await inviteContact(me.username);
           }}
         />
-        {me ? <InviteQR username={me.username} /> : null}
-        <Action
-          secondary
-          title="Share my invitation link"
-          run={() =>
-            Share.share({
-              message: `Find me on Squad Beacon: squadbeacon://invite?username=${me?.username ?? ""}`,
-            })
-          }
-        />
+        {me && data.viewer_id === userId ? (
+          <>
+            <InviteQR username={me.username} />
+            <Action
+              secondary
+              title="Share my invitation link"
+              run={() => Share.share({ message: friendInviteMessage(me.username) })}
+            />
+          </>
+        ) : null}
       </Sheet>
     </SafeAreaView>
   );

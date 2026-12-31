@@ -78,6 +78,7 @@ export function squadActivities(
   return data.activities
     .filter(
       (activity) =>
+        activity.mode !== "solo" &&
         activity.audience === "squad" &&
         activity.audience_id === squadId &&
         canReadBeaconActivity(data, activity, userId),
@@ -312,6 +313,7 @@ export function publicSquadBeaconPreviews(
 
   return data.activities
     .filter((activity) =>
+      activity.mode !== "solo" &&
       activity.status === "scheduled" &&
       Date.parse(activity.ends_at) > now &&
       data.activity_social_links.some((link) =>

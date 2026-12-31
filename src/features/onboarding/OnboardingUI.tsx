@@ -15,7 +15,9 @@ import type { OnboardingKey } from "./progress";
 function WelcomeCard({ onDismiss, findFriends }: { onDismiss(): void; findFriends: boolean }) {
   const { keys } = useOnboarding();
   const hasHosted = keys.has("success.firstBeacon.v1") || keys.has("success.firstCompletion.v1");
-  const explore = () => router.push("/browse-beacons");
+  const { data, userId } = useBeacon();
+  const me = userId && data.viewer_id === userId && data.profiles.find(p => p.id === userId);
+  const explore = () => router.push({ pathname: "/squads", params: { section: "Communities", discover: "yes" } });
   return (
     <View style={{ backgroundColor: "#192247", overflow: "hidden", borderRadius: 21, padding: 14, paddingTop: 4 }}>
       <Postcard scene="park" />
@@ -36,25 +38,32 @@ function WelcomeCard({ onDismiss, findFriends }: { onDismiss(): void; findFriend
         {hasHosted ? "Your next plan" : "Your first plan"}
       </Text>
       <Text style={{ fontSize: 14, lineHeight: 20, color: "#EDF3FF", marginVertical: 6 }}>
-        {findFriends ? "Add a friend to see when they’re free, or join a public Beacon."
+        {findFriends ? "Search by username or find a community to join."
           : "Check who’s free below, then tap + to invite them."}
       </Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, alignItems: "center", marginTop: 4 }}>
-        {findFriends && (
-          <Pressable accessibilityRole="button" accessibilityLabel="Find Friends" onPress={() => router.push("/find-friends")}
+          <Pressable accessibilityRole="button" accessibilityLabel="Find a friend" onPress={() => router.push("/find-friends")}
             style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", minHeight: 44, gap: 6, paddingHorizontal: 12,
               borderRadius: 13, backgroundColor: pressed ? "#8EDDC5" : "#AAF4DE" })}>
             <UserPlus size={16} color="#10213B" />
-            <Text style={{ color: "#10213B", fontWeight: "700" }}>Find Friends</Text>
+            <Text style={{ color: "#10213B", fontWeight: "700" }}>Find a friend</Text>
           </Pressable>
-        )}
-        <Pressable accessibilityRole="button" accessibilityLabel="Explore Beacons" onPress={explore}
+        <Pressable accessibilityRole="button" accessibilityLabel="Explore communities" onPress={explore}
           style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", minHeight: 44,
             gap: 4, paddingHorizontal: 6, opacity: pressed ? 0.7 : 1 })}>
-          <Text style={{ color: "#E6F6FF", fontWeight: "600" }}>{findFriends ? "Explore" : "Explore Beacons"}</Text>
+          <Text style={{ color: "#E6F6FF", fontWeight: "600" }}>Explore communities</Text>
           <ArrowRight size={16} color="#E6F6FF" />
         </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="Skip" onPress={onDismiss}
+          style={{minHeight: 44, justifyContent: "center", paddingHorizontal: 8}}>
+          <Text style={{color: "#E6F6FF", fontWeight: "600"}}>Skip</Text>
+        </Pressable>
       </View>
+      {me && (
+        <Text selectable style={{color: "#EDF3FF", fontSize: 14, marginTop: 4}}>
+          Friends can find you by username · @{me.username}
+        </Text>
+      )}
     </View>
   );
 }

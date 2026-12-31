@@ -2,6 +2,11 @@ import type { Data, Profile } from "@/src/shared/types";
 import { eligibleCreationInvitees } from "../beacons/createHandoff";
 import { canViewProfile } from "../profile/privacy";
 import { activeAvailability } from "../beacons/availability";
+import { matchesSearch } from "@/src/shared/search";
+import {
+  selectListPeople,
+  type PeopleListSelection,
+} from "../people/privateLists";
 
 export const ideas = { coffee: "Coffee", walk: "A walk", movie: "A movie" };
 export type Idea = keyof typeof ideas;
@@ -47,6 +52,41 @@ export type Window = {
   end: number;
   indefinite: boolean;
 };
+export const overlapLimit = 5;
+export type OverlapFilter = PeopleListSelection | "free";
+
+export function filterOverlapFriends(
+  data: Data,
+  viewer: string,
+  friends: Profile[],
+  hours: ReadonlyMap<string, Window>,
+  now: number,
+  filter: OverlapFilter,
+  query: string,
+) {
+  const members = selectListPeople(
+    data,
+    viewer,
+    filter === "free" ? "friends" : filter,
+  );
+  const freeNow = (id: string) => {
+    const w = hours.get(id);
+    return !!w && w.start <= now && w.end > now;
+  };
+  return friends
+    .filter(
+      (p) =>
+        members.has(p.id) &&
+        (filter !== "free" || freeNow(p.id)) &&
+        matchesSearch(query, p.name, "@" + p.username),
+    )
+    .sort(
+      (a, b) =>
+        Number(freeNow(b.id)) - Number(freeNow(a.id)) ||
+        a.name.localeCompare(b.name),
+    );
+}
+
 const minute = 60_000;
 
 // Only explicit free time. An empty calendar, a location or a busy end time

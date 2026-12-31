@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   demoPick,
+  filterOverlapFriends,
+  type OverlapFilter,
   overlap,
   trustedFriends,
   windows,
@@ -67,5 +69,45 @@ test("Demo mutual picks are viewer scoped, reversible and never inferred from re
   assert.deepEqual(
     demoPick(second, DEMO_ID, "maya", "coffee", false).demo_picks,
     first.demo_picks,
+  );
+});
+
+test("Overlap only filters the viewer’s eligible friends and explicit current hours", () => {
+  const snapshot = {
+    ...data,
+    lists: [
+      { id: "owned", owner_id: DEMO_ID, name: "Coffee" },
+      { id: "other", owner_id: "maya", name: "Other" },
+    ],
+    list_members: ["owned", "other"].map((list_id) => ({
+      list_id,
+      user_id: "maya",
+    })),
+    favorites: [
+      { owner_id: DEMO_ID, kind: "friend" as const, target_id: "maya" },
+    ],
+    presence: [status("maya", 30)],
+  };
+  const friends = trustedFriends(snapshot, DEMO_ID);
+  const hours = windows(snapshot, DEMO_ID, now);
+  const matching = (filter: OverlapFilter, query = "", at = now) =>
+    filterOverlapFriends(
+      snapshot,
+      DEMO_ID,
+      friends,
+      hours,
+      at,
+      filter,
+      query,
+    ).map((p) => p.id);
+  assert.deepEqual(matching("free"), ["maya"]);
+  assert.deepEqual(matching("free", "", now + 31 * 60000), []);
+  assert.deepEqual(matching("favorites", "MAYA"), ["maya"]);
+  assert.deepEqual(matching("custom:owned"), ["maya"]);
+  assert.deepEqual(matching("custom:other"), []);
+  assert.deepEqual(matching("custom:owned", "no match"), []);
+  assert.deepEqual(
+    filterOverlapFriends(snapshot, "maya", friends, hours, now, "friends", ""),
+    [],
   );
 });

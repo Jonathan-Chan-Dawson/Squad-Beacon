@@ -41,9 +41,6 @@ import {
   Send,
   Users,
   UserPlus,
-  ChevronDown,
-  ChevronUp,
-  Compass,
   MessageCircle,
   Search,
   SquarePen,
@@ -171,7 +168,6 @@ export function CommunicationHub({
   const directoryTypes: readonly SocialEntityType[] = focusedType
     ? [focusedType]
     : networkOnly ? ["organization"] : communityDirectoryTypes;
-  const [exploreOpen, setExploreOpen] = useState(false);
   const setRowGestureActive = useCallback(() => {}, []);
   const [refreshing, setRefreshing] = useState(false);
   const [refreshError, setRefreshError] = useState("");
@@ -195,7 +191,7 @@ export function CommunicationHub({
   useEffect(() => {
     positions.current.Communities = 0;
     communityList.current?.scrollToOffset({ offset: 0, animated: false });
-  }, [communityQuery]);
+  }, [communityQuery, discoverOnly]);
   const listPeople = useMemo(() => activeList
     ? selectListPeople(data, userId, activeList)
     : null, [activeList, data, userId]);
@@ -697,29 +693,16 @@ export function CommunicationHub({
         <Txt muted>Type at least 2 characters to search.</Txt>
       );
     }
+    if (!discoverOnly) return !userId ? (
+      <LoginToUse destination="/squads" params={{ section: "Communities" }} detail="Log in to view your communities." />
+    ) : null;
     return (
       <View style={{ gap: 14, paddingTop: 8 }}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Explore Communities"
-          accessibilityState={{ expanded: exploreOpen || !!communityQuery }}
-          disabled={!!communityQuery}
-          onPress={() => setExploreOpen((value) => !value)}
-          style={[styles.row, { minHeight: 52, gap: 10, paddingHorizontal: 6 }]}
-        >
-          <Compass size={20} color={colors.green} />
-          <Text style={[styles.h2, { flex: 1, fontSize: 16 }]}>Explore Communities</Text>
-          {exploreOpen || communityQuery ? (
-            <ChevronUp size={20} color={colors.green} />
-          ) : (
-            <ChevronDown size={20} color={colors.green} />
-          )}
-        </Pressable>
         {!userId ? (
           <LoginToUse destination="/squads" params={{ section: "Communities" }} detail="Log in to view and join Squads, Organizations, and Networks." />
         ) : communityQuery.length === 1 ? (
           <Txt muted>Type at least 2 characters to explore communities.</Txt>
-        ) : exploreOpen || communityQuery ? (
+        ) : (
           directoryTypes.map((type) => (
             <HubDirectory
               key={type}
@@ -729,7 +712,7 @@ export function CommunicationHub({
               onOpen={openCommunity}
             />
           ))
-        ) : null}
+        )}
       </View>
     );
   }
@@ -760,7 +743,7 @@ export function CommunicationHub({
               placeholder={
                 pageName === "Chats"
                   ? "Search chats or people"
-                  : "Search your communities"
+                  : discoverOnly ? "Search discoverable communities" : "Search your communities"
               }
               placeholderTextColor={colors.muted}
               value={value}
@@ -861,12 +844,12 @@ export function CommunicationHub({
             <View testID="chat-list-divider" accessibilityElementsHidden importantForAccessibility="no"
               style={{ height: 0.5, backgroundColor: colors.line }} />
           </>
-        ) : !focusedType ? (
+        ) : !focusedType && !discoverOnly ? (
           <View style={{ gap: 5, paddingTop: 6 }}>
             <Text accessibilityRole="header" style={[styles.label, { color: colors.muted, letterSpacing: 0.5 }]}>
               Your Communities
             </Text>
-            {!communities.length && (
+            {!!userId && !communities.length && (
               <Txt muted>{communityQuery ? "No joined communities match your search." : "Explore groups to find your people."}</Txt>
             )}
           </View>
@@ -883,7 +866,7 @@ export function CommunicationHub({
         keyExtractor={(item) => item.key}
         renderItem={({ item }) => renderItem(item)}
         getItemType={(item) => item.type}
-        ListHeaderComponent={<View style={{ gap: 8 }}>{controls(pageName)}{pageName === "Communities" && communityCount > 0 ? (
+        ListHeaderComponent={<View style={{ gap: 8 }}>{controls(pageName)}{pageName === "Communities" && !discoverOnly && communityCount > 0 ? (
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`Community requests, ${communityCount} pending`}

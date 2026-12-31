@@ -53,6 +53,7 @@ export type DiscoveryBeaconCardProps = {
   cosmeticItem?: string;
   cosmeticTint?: string;
   whenLabel?: string | null;
+  postcardHeading?: string;
   statusLabel?: string;
   isLive?: boolean;
   locationLabel?: string | null;
@@ -91,6 +92,7 @@ export function DiscoveryBeaconCard({
   cosmeticItem,
   cosmeticTint,
   whenLabel,
+  postcardHeading = "Up Next",
   statusLabel,
   isLive = false,
   locationLabel,
@@ -262,7 +264,7 @@ export function DiscoveryBeaconCard({
         <Postcard scene={beaconCover(category)} />
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
             <Text numberOfLines={1} style={{ flex: 1, color: "#FFFFFF", ...tokens.type.caption, fontWeight: "700", textTransform: "uppercase", letterSpacing: 1, textShadowColor: "#0A102F", textShadowRadius: 5 }}>
-              Up Next{status ? " · " + status : ""}
+              {postcardHeading}{status ? " · " + status : ""}
             </Text>
             <ArrowUpRight size={17} color="#FFFFFF" />
         </View>

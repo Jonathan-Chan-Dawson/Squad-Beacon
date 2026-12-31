@@ -18,7 +18,9 @@ for (const mode of ["light", "dark"]) {
       await page.setViewportSize({ width, height: 900 });
       await heading.scrollIntoViewIfNeeded();
       const title = (await heading.boundingBox())!;
-      for (const name of [/^See all/, "People options", "Find overlap"]) {
+      await expect(section.getByText("All friends", { exact: true })).toBeVisible();
+      await expect(section.getByText("View", { exact: true })).toBeVisible();
+      for (const name of [/^See all/, "People options", "Find time"]) {
         const box = (await button(name).boundingBox())!;
         expect(box.width).toBeGreaterThanOrEqual(44);
         expect(box.height).toBeGreaterThanOrEqual(44);

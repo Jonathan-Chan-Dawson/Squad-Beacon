@@ -28,6 +28,10 @@ export async function startDemoFromEntry(page: Page) {
   if (throughSignIn) {
     await expect(page).not.toHaveURL(/\/auth\/sign-in/);
     const current = new URL(page.url());
+    // Plans consumes a creation deep link by opening the full editor.
+    // Going back here would close the very draft the test is about to use.
+    if (target.pathname === "/plans" && target.searchParams.get("create") === "yes" &&
+        current.pathname === "/plan-editor") return;
     if (current.pathname + current.search !== target.pathname + target.search) {
       await page.goBack();
       await expect(page).toHaveURL(target.href);

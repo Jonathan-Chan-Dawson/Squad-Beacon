@@ -1,3 +1,4 @@
+import { CommunityActivityList } from "@/src/features/social/CommunityActivityList";
 import { rewardsHref, rewardTint } from "@/src/features/beacons/rewardLooks";
 import { CommunityBeaconTopics } from "@/src/features/discovery/CommunityBeaconTopics";
 import { useCommunityTopicSelection } from "@/src/features/discovery/useCommunityTopics";
@@ -10,7 +11,6 @@ import { CommunityPublicProfile } from "@/src/features/discovery/CommunityPublic
 import { communityProfileMode } from "@/src/features/discovery/communityPublicProfileAccess";
 import {
   CommunityAction,
-  CommunityMembersLink,
   ProfileActions,
   CommunitySettingsRow,
   ProfileLink,
@@ -56,7 +56,7 @@ import {
 } from "expo-router/react-navigation";
 import { HomeAction } from "@/src/features/beacons/components/HomeAction";
 import { CommunityCover } from "../people/components/CommunityCard";
-import { Layers, MessageCircle, RadioTower, Settings2 } from "lucide-react-native";
+import { Layers, MessageCircle, Settings2 } from "lucide-react-native";
 import { useMemo, useRef, useState } from "react";
 import {
   KeyboardAvoidingView,
@@ -83,12 +83,13 @@ import { ChatHeaderBar } from "@/src/features/people/previews/ChatIdentityHeader
 import { OrganizationRelatedPreview } from "./OrganizationRelatedPreview";
 import type { Organization, OrganizationMemberRole } from "./types";
 
+const networkTabs = ["overview", "activity", "members"] as const;
 const tabs = ["overview", "squads", "activity"] as const;
 type OrganizationTab =
   (typeof tabs)[number] | "members" | "chat" | "manage" | "directSquads";
 const tabTitle: Record<OrganizationTab, string> = {
   overview: "Overview",
-  members: "Members",
+  members: "People",
   squads: "Organizations",
   activity: "Activity",
   chat: "Chat",
@@ -209,7 +210,6 @@ export default function OrganizationScreen() {
     router.push({ pathname: "/space/[id]", params: { id } });
   const [squadSearch, setSquadSearch] = useState("");
   const [memberSearch, setMemberSearch] = useState("");
-  const [activitySearch, setActivitySearch] = useState("");
   const [detailsDraft, setDetailsDraft] = useState<{
     name: string;
     description: string;
@@ -290,6 +290,7 @@ export default function OrganizationScreen() {
                   link.entity_type === "organization" &&
                   link.entity_id === organization.id,
               )) &&
+            activity.mode !== "solo" &&
             activity.status === "scheduled" &&
             Date.parse(activity.ends_at) > now &&
             canReadBeaconActivity(data, activity, userId),
@@ -320,22 +321,6 @@ export default function OrganizationScreen() {
         matchesSearch(memberSearch, profile.name, profile.username)
       );
     });
-  const visibleActivities = organizationActivities.filter((activity) => {
-    const squadName = data.squads.find(
-      (squad) => squad.id === activity.audience_id,
-    )?.name;
-    return matchesSearch(
-      activitySearch,
-      activity.title,
-      activity.description ?? "",
-      activity.category,
-      squadName ?? "Network",
-    );
-  });
-  const visibleThreads = orgThreads.filter((thread) =>
-    matchesSearch(activitySearch, thread.title, thread.body, thread.kind),
-  );
-
   const policyInitial: SocialPolicyValue = {
     discoverability: organization?.discoverability ?? "private",
     join_mode: organization?.join_mode ?? "invite",
@@ -948,26 +933,11 @@ export default function OrganizationScreen() {
             ) : null}
             <ProfileActions>
               {role && <CommunityAction primary title="Chat" icon={MessageCircle} onPress={() => selectTab("chat")} />}
-              <CommunityAction primary={!role} title="Beacons & Pings" icon={RadioTower} onPress={() => selectTab("activity")} />
             </ProfileActions>
           </View>
-          <CommunityMembersLink
-            count={count}
-            profiles={!canReadMembers || !userId ? [] : directoryMembers.slice(0, 4).flatMap(member => {
-              const profile = profilesById.get(member.user_id);
-              return profile && canViewProfile(data, profile, userId) ? [profile] : [];
-            })}
-            onPress={() => selectTab("members")}
-          />
           {organizationActivities.length ? (
-            <ProfileSection title="Upcoming Beacons">
-              {organizationActivities.slice(0, 2)
-                .map((activity) => (
-                  <CommunityActivityRow
-                    key={activity.id}
-                    activity={activity}
-                  />
-                ))}
+            <ProfileSection title={Date.parse(organizationActivities[0].starts_at) <= now ? "Live now" : "Up next"}>
+              <CommunityActivityRow activity={organizationActivities[0]} />
             </ProfileSection>
           ) : null}
           <ProfileSection title="Organizations" action={
@@ -978,27 +948,15 @@ export default function OrganizationScreen() {
               entityType="space"
             />
           </ProfileSection>
-          {directSquadIds.length > 0 || canManageSquads ? (
-            <ProfileSection title="Linked Squads" action={directSquadIds.length ? (
+          {directSquadIds.length > 0 ? (
+            <ProfileSection title="Linked Squads" action={
               <HomeAction header="link" title="See all" label="View direct Squads" onPress={() => selectTab("directSquads")} />
-            ) : undefined}>
+            }>
               <OrganizationRelatedPreview
                 organizationId={organization.id}
                 entityType="squad"
               />
             </ProfileSection>
-          ) : null}
-          {orgThreads[0] ? (
-            <ProfileLink
-              title={orgThreads[0].title}
-              detail="Open Ping or decision"
-              onPress={() =>
-                router.push({
-                  pathname: "/council/[id]",
-                  params: { id: orgThreads[0].id },
-                })
-              }
-            />
           ) : null}
           <CommunityInCommon type="organization" id={organization.id} />
 
@@ -1271,79 +1229,17 @@ export default function OrganizationScreen() {
 
       {tab === "activity" && (
         <View style={{ gap: 10 }}>
-          <View style={styles.between}>
-            <View style={{ flex: 1, gap: 4 }}>
-              <Text style={styles.h2}>Network activity</Text>
-              <Txt muted>
-                Network Beacons and Pings live here. Squad activity stays in
-                each Squad.
-              </Txt>
+          {role && (
+            <View style={[styles.row, { gap: 8 }]}>
+              <Button compact title="+ Beacon" onPress={() =>
+                router.push({ pathname: "/create", params: { organizationId: organization.id } })
+              } />
+              <Button secondary compact title="+ Ping" onPress={() =>
+                router.push({ pathname: "/councils", params: { organizationId: organization.id } })
+              } />
             </View>
-            {role ? (
-              <Button
-                compact
-                title="+ Beacon"
-                onPress={() =>
-                  router.push({
-                    pathname: "/create",
-                    params: { organizationId: organization.id },
-                  })
-                }
-              />
-            ) : null}
-          </View>
-          {role ? (
-            <Button
-              compact
-              secondary
-              title="+ Ping"
-              onPress={() =>
-                router.push({
-                  pathname: "/councils",
-                  params: { organizationId: organization.id },
-                })
-              }
-            />
-          ) : null}
-          <Field
-            label="Search activity"
-            placeholder="Beacon, Ping, category, or Squad"
-            value={activitySearch}
-            onChangeText={setActivitySearch}
-          />
-          {visibleThreads.map((thread) => (
-            <Pressable
-              key={thread.id}
-              onPress={() =>
-                router.push({
-                  pathname: "/council/[id]",
-                  params: { id: thread.id },
-                })
-              }
-              style={styles.card}
-            >
-              <Text style={styles.label}>OPEN {thread.kind.toUpperCase()}</Text>
-              <Text style={styles.h2}>{thread.title}</Text>
-              {!!thread.body && <Txt muted>{thread.body}</Txt>}
-            </Pressable>
-          ))}
-          {visibleActivities.map((activity) => (
-            <CommunityActivityRow
-              key={activity.id}
-              activity={activity}
-            />
-          ))}
-          {!organizationActivities.length && !orgThreads.length ? (
-            <Empty
-              title="Nothing planned yet"
-              body="Use the audience picker when creating a Beacon or Ping to share it with this Network."
-            />
-          ) : visibleActivities.length === 0 && visibleThreads.length === 0 ? (
-            <Empty
-              title="No matching activity"
-              body="Try another title, category, or Squad name."
-            />
-          ) : null}
+          )}
+          <CommunityActivityList activities={organizationActivities} threads={orgThreads} />
         </View>
       )}
 
@@ -1652,6 +1548,7 @@ export default function OrganizationScreen() {
         scroll={tab !== "members" && tab !== "squads" && tab !== "directSquads"}
         compactHeader={
           tab === "overview" ||
+          tab === "activity" ||
           tab === "members" ||
           tab === "squads" ||
           tab === "directSquads" ||
@@ -1677,6 +1574,22 @@ export default function OrganizationScreen() {
           </View>
         }
       >
+        {networkTabs.some(destination => destination === tab) && (
+          <View style={{ flexDirection: "row", backgroundColor: c.surface, padding: 3, borderRadius: 15 }}>
+            {networkTabs.map(destination => (
+              <Pressable key={destination} accessibilityRole="tab" accessibilityState={{ selected: tab === destination }}
+                aria-selected={tab === destination}
+                onPress={() => {
+                  if (tab !== destination) router.setParams({ tab: destination });
+                }}
+                style={{ flex: 1, minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: 12,
+                  backgroundColor: tab === destination ? c.surfaceSelected : "transparent" }}>
+                <Text style={{ color: tab === destination ? colors.ink : colors.muted,
+                  fontSize: 14, fontWeight: tab === destination ? "700" : "500" }}>{tabTitle[destination]}</Text>
+              </Pressable>
+            ))}
+          </View>
+        )}
         {sharedContent}
       </Screen>
       {managementSheets}

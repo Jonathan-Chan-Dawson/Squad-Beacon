@@ -174,6 +174,7 @@ export function selectCommunityInCommon(
   const sharedBeacons: CommonItem[] = data.activities
     .filter(
       (a) =>
+        a.mode !== "solo" &&
         canReadBeaconActivity(data, a, viewerId) &&
         (a.owner_id === viewerId || joined.has(a.id)) &&
         ((a.audience === type && a.audience_id === id) || associated.has(a.id)),

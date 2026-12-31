@@ -108,7 +108,7 @@ export default function TabLayout() {
         initialRouteName="activities"
         backBehavior="initialRoute"
         screenLayout={tabScreenLayout}
-        screenOptions={{ headerShown: false }}
+        screenOptions={{ headerShown: false, animation: reducedMotion ? "none" : "fade" }}
         tabBar={({ state, navigation, insets }) =>
           accountReadiness(account).state === "needs-profile" ? null : (
             <View

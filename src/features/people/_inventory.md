@@ -3,7 +3,7 @@ People feature
 - socialSelection.ts / components/SocialSelector.tsx: controlled recipient selection with explicit supported kinds, compact category rails, secondary Friends/private-list filters, and bulk-selection undo. Stored spaces display as Organizations and stored organizations as Networks; membership never expands into invitations.
 - Chat rows retain their existing layout, with a compact Friends/Add Friends separator before the start-chat friend rows.
 
-- screens/MessagingHubScreen.tsx: same-tab Chats/Communities hub, independent search state, guest login prompts, compact controls and legacy entry parameters.
+- screens/MessagingHubScreen.tsx: same-tab Chats/Communities hub with independent Chats, Mine and Explore searches, guest login prompts, community creation and legacy entry parameters. The Squads tab accepts section=Communities with discover=yes to open Explore.
 - privateLists.ts / components/PrivateListsSheet.tsx: eligible personal people filters, automatic Friends/Favorites and persisted owner-private list editing.
 
 - components/CommunityAvatar.tsx, SquadIconPicker.tsx and squadIcons.ts: shared group/list symbols and an admin-only persisted Squad icon choice. People keep the existing privacy-aware ProfileAvatar minis/photos.

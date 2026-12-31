@@ -1,6 +1,5 @@
 import { SectionHint } from "../onboarding/SectionTutorial";
 import { Postcard } from "@/src/shared/Postcard";
-import { ProfileAvatar } from "@/src/features/profile/ProfileAvatar";
 import { RowChevron } from "@/src/shared/RowChevron";
 import { PremiumPreview } from "@/src/features/profile/settings/PremiumUI";
 import { SemanticEmpty } from "@/src/features/onboarding/OnboardingUI";
@@ -12,7 +11,7 @@ import React, { useCallback, useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { router, useFocusEffect, useLocalSearchParams, type Href } from "expo-router";
 import {
-  ArrowRight, ArrowUpRight, ChevronDown, ChevronUp, DoorOpen, Search, X, Route, NotebookPen, Shuffle, Pencil, Sparkles, Bookmark, LayoutGrid, AudioLines, AlignCenter,
+  ArrowRight, ChevronDown, ChevronUp, DoorOpen, Search, X, Route, NotebookPen, Shuffle, Pencil, Sparkles, Bookmark, LayoutGrid, AudioLines, AlignCenter,
   CupSoda, Footprints, BookOpenText, ShoppingCart, MessagesSquare, Utensils, Bike, GraduationCap, ShoppingBag, MapPinned, Mountain, Joystick,
   Paintbrush, Laptop, HeartPulse, Luggage, Handshake, Cake, Headphones, Aperture, Bus, House,
 } from "lucide-react-native";
@@ -551,14 +550,15 @@ export function CreateHome({
         <Postcard scene="park" />
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
           <Text style={{ flex: 1, color: "#FFFFFF", fontSize: 11, fontWeight: "700", letterSpacing: 1.1 }}>START A BEACON</Text>
-          <ArrowUpRight size={17} color="#FFFFFF" />
         </View>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           <View style={{ flex: 1, gap: 3 }}>
             <Text style={{ color: "#FFFFFF", fontSize: 23, fontWeight: "700", letterSpacing: -0.6 }}>Make a plan</Text>
             <Text style={{ color: "#F6F6FF", fontSize: 13 }}>Set the time, place and people</Text>
           </View>
-          {profile && <ProfileAvatar profile={profile} size={30} />}
+          <View style={{ width: 44, height: 44, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: "#F2F1FF" }}>
+            <ArrowRight size={23} color="#16213E" strokeWidth={2.4} />
+          </View>
         </View>
       </Pressable>
       <View>

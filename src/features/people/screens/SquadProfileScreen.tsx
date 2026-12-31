@@ -1,3 +1,5 @@
+import { CommunityActivityList } from "@/src/features/social/CommunityActivityList";
+import { useNow } from "@/src/shared/useNow";
 import { HomeAction } from "@/src/features/beacons/components/HomeAction";
 import { RowChevron } from "@/src/shared/RowChevron";
 import { BeaconCardArtwork } from "@/src/features/beacons/components/BeaconCardArtwork";
@@ -71,6 +73,7 @@ import { CommunityAvatar } from "../components/CommunityAvatar";
 import { SquadIconPicker } from "../components/SquadIconPicker";
 import {
   canOpenSquadProfile,
+  activeSquadDecisions,
   squadHistory,
   squadProfilePreviews,
   squadSizeLabel,
@@ -128,6 +131,7 @@ export default function SquadProfileScreen() {
     ? settingsParam[0]
     : settingsParam;
   const { data, userId, act } = useBeacon();
+  const now = useNow();
   const {
     summary,
     loading: summaryLoading,
@@ -417,7 +421,7 @@ export default function SquadProfileScreen() {
   }
   if (!squad) return null;
   const activeSquadId = squad.id;
-  const overviewPreviews = squadProfilePreviews(data, activeSquadId, userId);
+  const overviewPreviews = squadProfilePreviews(data, activeSquadId, userId, now);
   const associatedOrganizations = visibleSquadOrganizations(
     data,
     activeSquadId,
@@ -1013,25 +1017,10 @@ export default function SquadProfileScreen() {
 
       {tab === "Activity" ? (
         <>
-          <View style={styles.card}>
-            <Text style={styles.h2}>Activity history</Text>
-            <Txt muted>
-              Only Beacons this Squad can currently read appear here.
-            </Txt>
-          </View>
-          {!activities.length ? (
-            <Empty
-              title="No visible Beacon history yet"
-              body="Squad Beacons appear here when they are created and shared."
-            />
-          ) : (
-            activities.map((activity) => (
-              <CommunityActivityRow
-                key={activity.id}
-                activity={activity}
-              />
-            ))
-          )}
+          <CommunityActivityList
+            activities={activities}
+            threads={activeSquadDecisions(data, activeSquadId, userId, now)}
+          />
           <ProfileLink title="Beacon Plans" onPress={openPlans} />
           <Button
             compact

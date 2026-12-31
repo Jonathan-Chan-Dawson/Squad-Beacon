@@ -120,6 +120,7 @@ export function OrganizationProfilePreview({
                   link.entity_type === "organization" &&
                   link.entity_id === organizationId,
               )) &&
+            activity.mode !== "solo" &&
             activity.status === "scheduled" &&
             Date.parse(activity.ends_at) > now &&
             canReadBeaconActivity(data, activity, userId),

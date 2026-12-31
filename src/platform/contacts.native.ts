@@ -1,4 +1,5 @@
 import { Linking, Platform } from "react-native";
+import { friendInviteMessage } from "@/src/features/people/friendInvite";
 export async function inviteContact(username: string) {
   const { Contact, requestPermissionsAsync } =
     await import("expo-contacts").catch(() => {
@@ -19,7 +20,7 @@ export async function inviteContact(username: string) {
     throw new Error(
       "This contact has no phone number. Use Share my invitation link instead.",
     );
-  const message = `Let's make a little plan on Squad Beacon! Add @${username}: squadbeacon://invite?username=${encodeURIComponent(username)}`;
+  const message = friendInviteMessage(username);
   const url = `sms:${phone}${Platform.OS === "ios" ? "&" : "?"}body=${encodeURIComponent(message)}`;
   try {
     await Linking.openURL(url);

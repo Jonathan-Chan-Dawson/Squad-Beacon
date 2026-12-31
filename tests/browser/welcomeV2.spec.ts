@@ -16,7 +16,7 @@ test("a small phone can try the map without signing in or changing location shar
   await intro.getByRole("button", { name: "Take a quick tour" }).tap();
   const dialog = page.getByRole("dialog", { name: "Welcome to the Map!" });
   await dialog.getByRole("button", { name: "Ideas", exact: true }).tap();
-  await expect(dialog).toContainText("turquoise spark");
+  await expect(dialog).toContainText("Blue lightbulbs are suggestions");
   await expect(dialog.getByRole("button", { name: "Got it" })).toBeInViewport();
   await page.screenshot({ path: info.outputPath("map-tour.png") });
   await dialog.getByRole("button", { name: "Skip all tips" }).tap();
@@ -43,11 +43,13 @@ test("a new member sees one friend action before and after closing the welcome",
   await mockOnboardingAccount(page, { eligible: true });
   await page.setViewportSize({ width: 320, height: 650 });
   await page.goto("/activities");
-  const add = page.getByRole("button", { name: "Find Friends", exact: true });
-  await expect(page.getByTestId("onboarding-welcome").getByRole("button", { name: "Find Friends" })).toBeInViewport();
+  const add = page.getByRole("button", { name: "Find a friend", exact: true });
+  await expect(page.getByTestId("onboarding-welcome").getByRole("button", { name: "Find a friend" })).toBeInViewport();
   await expect(add).toHaveCount(1);
-  await page.getByRole("button", { name: "Dismiss welcome" }).tap();
-  await expect(page.getByTestId("home-friends-section").getByRole("button", { name: "Find Friends" })).toBeVisible();
+  const welcome = page.getByTestId("onboarding-welcome");
+  await expect(welcome.getByRole("button", { name: "Explore communities" })).toBeVisible();
+  await welcome.getByRole("button", { name: "Skip", exact: true }).tap();
+  await expect(page.getByTestId("home-friends-section").getByRole("button", { name: "Find a friend" })).toBeVisible();
   await expect(add).toHaveCount(1);
   await add.tap();
   await expect(page.getByLabel("Friend’s username", { exact: true })).toBeVisible();

@@ -129,6 +129,7 @@ export function SpaceProfilePreview({
                 link.entity_type === "space" &&
                 link.entity_id === spaceId,
             ) &&
+            activity.mode !== "solo" &&
             activity.status === "scheduled" &&
             Date.parse(activity.ends_at) > now &&
             canReadBeaconActivity(data, activity, userId),

@@ -9,6 +9,7 @@ import { Share2, Pencil, Settings, Sparkles, UserRoundPlus, X } from "lucide-rea
 import { useBeacon } from "@/src/shared/store";
 import { LoginToUse } from "@/src/features/auth/LoginToUse";
 import {
+  Action,
   Button,
   IconButton,
   Screen,
@@ -22,6 +23,7 @@ import { setCreationDraftField, startCreationDraft } from "@/src/features/beacon
 import { ChatKeyboardFrame } from "@/src/features/messages/ChatKeyboard";
 import { ProfileSurveyContent } from "../ProfileSurvey";
 import { InviteQR } from "@/src/features/people/InviteQR";
+import { friendInviteMessage } from "@/src/features/people/friendInvite";
 import { MiniBeaconControls } from "../components/MiniBeaconControls";
 import type { MiniBeaconNote } from "../miniBeaconNotes";
 import { beaconScoreTier } from "../beaconScore";
@@ -281,13 +283,14 @@ function ProfileScreenBody() {
           <>
             <InviteQR username={profile.username} />
             <Txt muted>Invite someone to connect with @{profile.username}.</Txt>
-            <Button
+            <Action
               title="Share invitation link"
-              onPress={() => {
-                const link =
-                  "squadbeacon://invite?username=" +
-                  encodeURIComponent(profile.username);
-                void Share.share({ message: link, url: link });
+              run={async () => {
+                try {
+                  await Share.share({ message: friendInviteMessage(profile.username) });
+                } catch {
+                  throw new Error("Select and copy the link below the QR code.");
+                }
               }}
             />
           </>

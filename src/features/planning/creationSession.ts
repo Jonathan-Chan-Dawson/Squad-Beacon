@@ -40,7 +40,7 @@ export async function publishPlanningSession(
   for (const [index, option] of pendingOptions.entries()) {
     const result = await act(
       "add_council_proposal",
-      { thread_id: session.threadId, payload: option.payload },
+      { thread_id: session.threadId, payload: option.payload, approve_if_manager: true },
       option.requestId,
       index < pendingOptions.length - 1,
     );

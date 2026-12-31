@@ -17,7 +17,8 @@ import {
   Inbox,
 } from "lucide-react-native";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
-import { Action, Button, Screen, Txt, useTheme } from "@/src/shared/ui";
+import { Action, Button, Field, Screen, Txt, useTheme } from "@/src/shared/ui";
+import { matchesSearch } from "@/src/shared/search";
 import { useBeacon } from "@/src/shared/store";
 import { useNow } from "@/src/shared/useNow";
 import { informationalNotices, responseScope } from "../attention";
@@ -46,13 +47,16 @@ function ResponsesContent() {
   const params = useLocalSearchParams<{ threadId?: string; section?: string; scope?: string }>();
   const scope = !params.threadId && (params.scope === "beacons" || params.scope === "communities" || params.scope === "profile") ? params.scope : undefined;
   const showPlanning = !scope || scope === "beacons";
-  const invitations = allInvitations.filter((row) => !scope || responseScope(row.id) === scope);
+  const [query, setQuery] = useState("");
+  const search = React.useDeferredValue(query.trim());
+  const scopedInvites = allInvitations.filter((row) => !scope || responseScope(row.id) === scope);
+  const invitations = scopedInvites.filter(item => !search || matchesSearch(search, item.title, item.sourceLabel));
   const [section, setSection] = useState<"actions" | "updates">(params.section === "updates" && !params.threadId ? "updates" : "actions");
   const notices = informationalNotices(data, userId).sort((a, b) => b.created_at.localeCompare(a.created_at));
   const unread = notices.filter((notice) => !notice.read_at).length;
   const [filter, setFilter] = useState<Filter>("All");
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const selected = invitations.find((item) => item.id === selectedId);
+  const selected = scopedInvites.find((item) => item.id === selectedId);
   const [expandedId, setExpandedId] = useState<string | null>(
     params.threadId ?? null,
   );
@@ -106,13 +110,14 @@ function ResponsesContent() {
       regroup();
       focusedLink.current = null;
       if (params.threadId) {
+        setQuery("");
         setSection("actions");
         setExpandedId(params.threadId);
         setFilter("All");
       }
     }, [regroup, params.threadId]),
   );
-  const rows = decisions.filter(
+  const rows = decisions.filter(item => !search || matchesSearch(search, item.thread.title, item.thread.kind)).filter(
     (item) =>
       filter === "All" ||
       filter ===
@@ -156,6 +161,7 @@ function ResponsesContent() {
               activity.status === "scheduled" &&
               Date.parse(activity.ends_at) > now &&
               canReadBeaconActivity(data, activity, userId) &&
+              (!search || matchesSearch(search, activity.title, activity.category)) &&
               data.rsvps.some(
                 (row) =>
                   row.activity_id === activity.id &&
@@ -379,6 +385,15 @@ function ResponsesContent() {
         </View>
       ) : (
         <>
+          {(query || decisions.length + scopedInvites.length + answered.length > 5) ? (
+            <View style={{ flexDirection: "row", gap: 8, alignItems: "flex-end" }}>
+              <View style={{ flex: 1 }}>
+                <Field label="Search responses" placeholder="Search by title" value={query}
+                  onChangeText={setQuery} returnKeyType="search" />
+              </View>
+              {!!query && <Button compact secondary title="Clear" onPress={() => setQuery("")} />}
+            </View>
+          ) : null}
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -588,7 +603,7 @@ function ResponsesContent() {
           !refreshError &&
           !rows.length &&
           (!showInvites || (!invitations.length && !answered.length)) ? (
-            <SemanticEmpty
+            search ? <Txt muted>No matching responses. Try another title or filter.</Txt> : <SemanticEmpty
               name="empty.responses"
               illustration="complete"
               density="section"

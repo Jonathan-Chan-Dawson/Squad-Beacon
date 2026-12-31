@@ -13,7 +13,10 @@ import {
   HomeInvitation,
   SemanticEmpty,
 } from "@/src/features/onboarding/OnboardingUI";
-import { activeAt, currentActivity, upNext } from "../livingActivity";
+import { activeAt, currentActivity, personalSchedule, presenceFor } from "../livingActivity";
+import { visibleStatusAttachment } from "../statusAttachments";
+import { liveOwnedStatuses } from "../components/feed/statusActions";
+import { useAvailabilityNow } from "../availabilityClock";
 import { dropInLabel, isDropIn } from "@/src/features/dropIn/dropIn";
 import { RowChevron } from "@/src/shared/RowChevron";
 import { discoveryActivities } from "../discoverySelectors";
@@ -130,7 +133,10 @@ export default function ActivitiesScreen() {
   const hasFilters = !!(exploration.query.trim() || exploration.area || explorationFilterCount(exploration.filters));
   const insets = useSafeAreaInsets();
   const focused = useIsFocused();
-  const now = useNow(30000, focused);
+  const clock = useNow(30000, focused);
+  const schedule = useMemo(() => personalSchedule(data, userId, clock), [data, userId, clock]);
+  const now = Math.max(clock, useAvailabilityNow(schedule.transition, focused));
+  const { priority, next } = now >= schedule.transition ? personalSchedule(data, userId, now) : schedule;
   const responseCount = useMemo(() => selectBeaconAttention(data, userId, now), [data, userId, now]);
   const publicBeacons = usePublicBeacons("", null, undefined, !userId);
   const publicNow = publicBeacons.rows.filter((row) =>
@@ -452,21 +458,27 @@ export default function ActivitiesScreen() {
       exploration.area,
     ],
   );
-  // Keep filtered discovery complete in Browse. Only de-duplicate the two home previews.
-  const { nowPreview, upcomingPreview, liveDropIn, next } = useMemo(() => {
-    if (!userId || data.viewer_id !== userId) return { nowPreview: [], upcomingPreview: [], liveDropIn: undefined, next: null };
-    const featuredNow = data.is_demo || data.capabilities?.living_activity ? currentId : undefined;
-    const next = upNext(data, userId, now);
+  // Leave Browse complete. Each personal Beacon gets just one card on Home.
+  const { nowPreview, upcomingPreview, liveDropIn } = useMemo(() => {
+    if (!userId || data.viewer_id !== userId) return { nowPreview: [], upcomingPreview: [], liveDropIn: undefined };
+    const shown = new Set([priority?.id ?? next?.id]);
+    if (data.is_demo || data.capabilities?.living_activity) {
+      const featured = presenceFor(data, userId)?.sharing !== false
+        ? visibleStatusAttachment(data, liveOwnedStatuses(data, userId, now)[0], userId, now) : null;
+      if (featured?.type === "beacon") shown.add(featured.id);
+      if (!featured) shown.add(currentId);
+    }
     const liveDropIn = data.activities.find(item =>
-      isDropIn(item) && activeAt(item, now) && canReadActivityPreview(data, item, userId) &&
+      !shown.has(item.id) && isDropIn(item) && activeAt(item, now) && canReadActivityPreview(data, item, userId) &&
       !beaconCapacity(data, item).closed,
     );
+    shown.add(liveDropIn?.id);
     return {
-      liveDropIn, next,
-      nowPreview: loadBrowseActivities("Active").slice(0, 4).filter(item => item.id !== featuredNow && item.id !== liveDropIn?.id).slice(0, 2),
-      upcomingPreview: loadBrowseActivities("Upcoming").slice(0, 3).filter(item => item.id !== next?.id).slice(0, 2),
+      liveDropIn,
+      nowPreview: loadBrowseActivities("Active").filter(item => !shown.has(item.id)).slice(0, 2),
+      upcomingPreview: loadBrowseActivities("Upcoming").filter(item => !shown.has(item.id)).slice(0, 2),
     };
-  }, [data, userId, now, currentId, loadBrowseActivities]);
+  }, [data, userId, now, currentId, priority, next, loadBrowseActivities]);
   const selectedRsvpActivity = data.activities.find(
     (activity) => activity.id === rsvpActivityId,
   );
@@ -552,7 +564,7 @@ export default function ActivitiesScreen() {
           alignSelf: "center",
           padding: tokens.layout.screenGutter,
           paddingTop: userId ? headerHeight : tokens.layout.screenGutter,
-          gap: userId ? 8 : tokens.space.md,
+          gap: userId ? 16 : tokens.space.md,
           paddingBottom: (Platform.OS === "android" ? 0 : tabBarClearance(insets.bottom)) + tokens.layout.scrollClearance,
         }}
       >
@@ -586,24 +598,31 @@ export default function ActivitiesScreen() {
           </Text>
         )}
         {!userId && home.kind !== "loading" && <><VisitorInvitation /><HomeIdeas /></>}
-        {userId && home.kind === "welcome" && (
-          <HomeInvitation welcome findFriends={!home.friends} />
-        )}
+        {userId && priority && <UpNextCard personId={userId} upcoming={priority} priorityAt={now} />}
+        {userId && home.kind === "welcome" && !home.friends && <HomeInvitation welcome findFriends />}
         {userId && <View testID="home-friends-section">
             <SocialFriendsSection key={userId}
               inviteInWelcome={home.kind === "welcome" && !home.friends} />
         </View>}
+        {userId && home.kind === "welcome" && !!home.friends && <HomeInvitation welcome />}
         {userId && data.viewer_id === userId && (
-          <View testID="home-personal-timeline" style={{ gap: 6 }}>
-            <UpNextCard personId={userId} upcoming={next} emptyUpcoming={emptyUpcoming} />
+          <View testID="home-personal-timeline" style={{ gap: 14 }}>
+            {!priority && (
+              <UpNextCard personId={userId} upcoming={next} emptyUpcoming={emptyUpcoming} />
+            )}
             <View>
               <HomeShortcut
-                title={liveDropIn ? dropInLabel(liveDropIn.title) || "Drop-in Beacon" : "Drop-in Beacon"}
-                subtitle={liveDropIn ? `Drop in · ${Math.ceil((Date.parse(liveDropIn.ends_at) - now) / 60000)} min left` : "Let friends join what you’re doing"}
+                title="Start drop-in"
+                subtitle="Let friends join what you’re doing"
                 Icon={DoorOpen} tone={designColors.secondary}
-                trailing={liveDropIn ? "LIVE" : undefined}
-                onPress={() => liveDropIn ? goToActivity(liveDropIn.id) : router.push("/drop-in" as Href)}
+                onPress={() => router.push("/drop-in" as Href)}
               />
+              {liveDropIn && <HomeShortcut
+                title={dropInLabel(liveDropIn.title) || "Drop-in Beacon"}
+                subtitle={`Drop in · ${Math.ceil((Date.parse(liveDropIn.ends_at) - now) / 60000)} min left`}
+                Icon={DoorOpen} tone={designColors.secondary} divider trailing="LIVE"
+                onPress={() => goToActivity(liveDropIn.id)}
+              />}
               <HomeShortcut title="Double Yes" subtitle="Pick something to do with a friend" Icon={Handshake}
                 tone={designColors.accent} divider onPress={() => router.push("/double-yes" as Href)} />
               {responseCount > 0 && (
@@ -613,10 +632,13 @@ export default function ActivitiesScreen() {
                   onPress={() => router.push({ pathname: "/responses", params: { scope: "beacons" } })} />
               )}
             </View>
-            {hubHeading("Your Activity", "See all", () => router.push("/your-activity" as Href))}
-            {(data.is_demo || data.capabilities?.living_activity) && (
-              <LivingActivitySection key={userId} personId={userId} compact dashboard suggestIdeas showLower={false} />
-            )}
+            <View style={{ gap: 8, borderTopWidth: 1, borderTopColor: designColors.border, paddingTop: 12 }}>
+              {hubHeading("Your Activity", "See all", () => router.push("/your-activity" as Href))}
+              {(data.is_demo || data.capabilities?.living_activity) && (
+                <LivingActivitySection key={userId} personId={userId} compact dashboard suggestIdeas showLower={false}
+                  displayedBeaconIds={[priority?.id ?? next?.id]} />
+              )}
+            </View>
           </View>
         )}
         {home.kind === "loading" ? (

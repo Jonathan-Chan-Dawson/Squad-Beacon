@@ -137,9 +137,9 @@ test("new friends can make plans from a Ping on a phone", async ({
     await page.getByLabel("Username", { exact: true }).fill("jamie_new");
     await chooseBirthday(page, "2000-01-31");
     await button(page, "Enter Squad Beacon").click();
-    await expect(button(page, "Find Friends")).toBeVisible();
+    await expect(button(page, "Find a friend")).toBeVisible();
     await shot(page, "03-new");
-    await button(page, "Find Friends").click();
+    await button(page, "Find a friend").click();
     await shot(page, "04-add");
     await page
       .getByLabel("Friend’s username", { exact: true })

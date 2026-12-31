@@ -103,8 +103,8 @@ function InCommonBody({ type, id }: { type: SocialEntityType; id: string }) {
   return (
     <View testID="community-in-common" style={{ gap: 16 }}>
       {groups
-        // The Organization overview already previews these linked Squads.
-        .filter((g) => g.id !== "beacons" && !(type === "space" && g.id === "squads"))
+        // Linked groups already appear with membership badges on the overview.
+        .filter((g) => g.id === "friends")
         .map((g) => (
           <ProfileSection
             key={g.id}

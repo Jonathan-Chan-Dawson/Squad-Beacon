@@ -4,12 +4,19 @@
     "appVersionSource": "remote"
   },
   "build": {
+    "phone": {
+      "channel": "v2-test",
+      "distribution": "internal",
+      "environment": "production",
+      "android": { "buildType": "apk" }
+    },
     "development": {
       "developmentClient": true,
       "distribution": "internal",
       "environment": "development"
     },
     "preview": {
+      "channel": "preview",
       "distribution": "internal",
       "environment": "preview"
     },
@@ -18,6 +25,7 @@
       "ios": { "simulator": true }
     },
     "production": {
+      "channel": "production",
       "autoIncrement": true,
       "environment": "production"
     }

@@ -218,6 +218,12 @@ Budget a small pilot at roughly $25–$75/month, excluding labor, store accounts
 
 Keep making plans, chat, location controls, privacy and blocking free. Start with earned Coins. Once squads repeatedly organize plans, test BEACON+ at $3.99/month or $29.99/year for premium looks, advanced templates and host tools. Treat these prices as hypotheses. Add paid Coin packs only after store purchase verification, duplicate delivery protection, refund handling and balance recovery work on both platforms. Follow [Apple's purchase rules](https://developer.apple.com/app-store/review/guidelines/#in-app-purchase) and [Google Play's payments policy](https://support.google.com/googleplay/android-developer/answer/9858738).
 
+### Expo Updates
+
+The `phone` profile uses the live app environment and the isolated `v2-test` update channel. Preview and store builds listen to `preview` and `production` respectively. A Git push does not publish a native update.
+
+Install a build containing `expo-updates` before testing delivery. Earlier APKs cannot receive updates. When a test release is authorized, use `eas update --channel v2-test --environment production --message "Describe the test"` from the intended commit. Check both the channel and [runtime fingerprint](https://docs.expo.dev/eas-update/runtime-versions/) before publishing. Open the app online, let the update download, then relaunch. Verify offline startup too. Native changes require a new compatible build.
+
 ### Shop and store checklist
 
 1. Verify migration `20261225010000_cosmetic_collections` is present. It adds 20 themes across eight slots. The server flag `private.beacon_coin_policy.purchases_enabled` controls earned-Coin spending and Mini Beacon upgrades. It does not enable card payments. The shop opens after 20 rewarded taps.

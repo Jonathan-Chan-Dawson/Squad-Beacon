@@ -9,6 +9,8 @@ import { Pressable, Text, View, useWindowDimensions } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import {
   Globe,
+  Search,
+  X,
   Plus,
   ChevronLeft,
   ChevronDown,
@@ -21,12 +23,13 @@ import { useBeacon } from "@/src/shared/store";
 import { useNow } from "@/src/shared/useNow";
 import { localDate } from "@/src/shared/domain";
 import { addLocalDays, isLocalDate } from "@/src/features/plans/routines";
-import { Action, Button, Sheet, Txt, useTheme } from "@/src/shared/ui";
+import { Action, Button, Chips, Field, Sheet, Txt, useTheme } from "@/src/shared/ui";
 import {
   calendarMonthDates,
   calendarScheduleStart,
   calendarTimezone,
   calendarWeekDates,
+  searchAgenda,
   selectCalendarItems,
   selectCalendarWeekItems,
   type CalendarItem,
@@ -110,7 +113,16 @@ export default function CalendarScreen() {
     }
     return days;
   }, [items]);
-  const agenda = byDate.get(selectedDate) ?? [];
+  const [searching, setSearching] = useState(false);
+  const [query, setQuery] = useState("");
+  const [kind, setKind] = useState("All");
+  const [limit, setLimit] = useState(24);
+  const agenda = useMemo(() => searching
+    ? searchAgenda(items, query, kind)
+    : byDate.get(selectedDate) ?? [], [searching, items, query, kind, byDate, selectedDate]);
+  const activitiesById = useMemo(() => new Map(data.activities.map(row => [row.id, row])), [data.activities]);
+  const shortDate = (day: string) => new Date(day + "T12:00:00")
+    .toLocaleDateString(undefined, { month: "short", day: "numeric" });
   const dateLabel = useMemo(
     () =>
       new Intl.DateTimeFormat(undefined, {
@@ -341,6 +353,20 @@ export default function CalendarScreen() {
             value={monthOpen ? "Month" : "Week"}
             onChange={value => setMonthOpen(value === "Month")}
           />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={searching ? "Close calendar search" : "Search calendar"}
+            accessibilityState={{ expanded: searching }}
+            onPress={() => {
+              setSearching(!searching);
+              setQuery("");
+              setKind("All");
+              setLimit(24);
+            }}
+            style={{ minHeight: 44, minWidth: 44, alignItems: "center", justifyContent: "center" }}
+          >
+            {searching ? <X size={19} color={colors.accent} /> : <Search size={19} color={colors.accent} />}
+          </Pressable>
           <View
             style={{
               flexDirection: "row",
@@ -362,6 +388,15 @@ export default function CalendarScreen() {
             </Text>
           </View>
         </View>
+        {searching ? (
+          <View style={{ gap: 8 }}>
+            <Field autoFocus label={`Search ${shortDate(projectionRange.startOn)} – ${shortDate(projectionRange.endOn)}`}
+              placeholder="Search your agenda" value={query} returnKeyType="search"
+              onChangeText={value => { setQuery(value); setLimit(24); }} />
+            <Chips options={["All", "Beacon", "Plan", "Routine"]} value={kind}
+              accessibilityPrefix="Show" onChange={value => { setKind(value); setLimit(24); }} />
+          </View>
+        ) : <>
         <View style={{ flexDirection: "row", marginTop: 4 }}>
           {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day) => (
             <Text
@@ -421,6 +456,7 @@ export default function CalendarScreen() {
             </View>
           ))}
         </View>
+        </>}
       </View>
       {routineCalendar.loading ? (
         <Txt muted>Loading Routine dates...</Txt>
@@ -454,9 +490,9 @@ export default function CalendarScreen() {
       >
         <View style={[styles.row, { justifyContent: "space-between" }]}>
           <Text accessibilityRole="header" style={[styles.h2, { flex: 1 }]}>
-            {heading(selectedDate)}
+            {searching ? `${agenda.length} ${agenda.length === 1 ? "result" : "results"}` : heading(selectedDate)}
           </Text>
-          {selectedDate >= today ? (
+          {!searching && selectedDate >= today ? (
             <Button
               compact
               title="Schedule"
@@ -472,30 +508,33 @@ export default function CalendarScreen() {
         {!agenda.length && !routineCalendar.error ? (
           loading || routineCalendar.loading ? (
             <Txt muted>Loading your calendar…</Txt>
+          ) : searching ? (
+            <Txt muted>No results in this range. Try another date or filter.</Txt>
           ) : selectedDate < today ? (
             <Txt muted>No activity history on this day.</Txt>
           ) : (
             <Txt muted>Nothing scheduled yet. Pick a time to get together.</Txt>
           )
         ) : null}
-        {agenda.map((item) => {
+        {agenda.slice(0, limit).map((item) => {
           const KindIcon =
             item.kind === "beacon"
               ? Radio
               : item.kind === "plan"
                 ? Route
                 : Repeat2;
-          const time = item.startsAt
+          const clockTime = item.startsAt
             ? new Date(item.startsAt).toLocaleTimeString([], {
                 timeZone: timezone,
                 hour: "numeric",
                 minute: "2-digit",
               })
             : "";
+          const time = searching ? [shortDate(item.date), clockTime].filter(Boolean).join(" · ") : clockTime;
           const isExpanded = expanded === item.key;
           const hasItinerary = !!item.activities?.length;
           if (item.kind === "beacon") {
-            const activity = data.activities.find((row) => row.id === item.id);
+            const activity = activitiesById.get(item.id);
             return (
               <DiscoveryBeaconCard
                 key={item.key}
@@ -600,7 +639,7 @@ export default function CalendarScreen() {
                       density="mini"
                       title={activity.title}
                       category={
-                        data.activities.find((row) => row.id === activity.id)
+                        activitiesById.get(activity.id)
                           ?.category ?? "Other"
                       }
                       whenLabel={new Date(activity.startsAt).toLocaleTimeString(
@@ -652,6 +691,8 @@ export default function CalendarScreen() {
             </View>
           );
         })}
+        {agenda.length > limit && <Button secondary title={`Show more · ${agenda.length - limit} left`}
+          onPress={() => setLimit(current => current + 24)} />}
       </View>
       <View
         style={{ borderTopWidth: 1, borderColor: colors.border, paddingTop: 6 }}

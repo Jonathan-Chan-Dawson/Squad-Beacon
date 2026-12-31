@@ -216,7 +216,7 @@ test("phone compositions, themes and restrained personality", async ({
       await scenario(page, "fresh");
       await expect(visibleId(page, "onboarding-welcome")).toBeVisible();
       await expect(
-        page.getByRole("button", { name: "Explore Beacons", exact: true }),
+        visibleId(page, "onboarding-welcome").getByRole("button", { name: "Explore communities", exact: true }),
       ).toBeInViewport();
       await page.screenshot({
         path: `test-results/onboarding-welcome-${appearance}-${width}.png`,
@@ -274,9 +274,10 @@ test("account progress loads before introduction, persists across reload and doe
   await page.goto("/activities");
   await expect(visibleId(page, "onboarding-welcome")).toBeVisible();
   await expect.poll(() => account.keys.has("welcome.seen.v1")).toBe(true);
-  await page
-    .getByRole("button", { name: "Explore Beacons", exact: true })
+  await visibleId(page, "onboarding-welcome")
+    .getByRole("button", { name: "Explore communities", exact: true })
     .click();
+  await expect(page).toHaveURL(/discover=yes/);
   await page.goBack();
   await expect(visibleId(page, "onboarding-welcome")).toBeVisible();
   await page.reload();

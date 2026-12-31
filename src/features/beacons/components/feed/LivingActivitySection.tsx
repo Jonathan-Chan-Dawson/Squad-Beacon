@@ -38,6 +38,10 @@ import {
   CalendarDays,
   Check,
   ChevronDown,
+  DoorOpen,
+  Pin,
+  PinOff,
+  CircleStop,
   EyeOff,
   CalendarRange,
   MoreHorizontal,
@@ -141,7 +145,7 @@ export function ActivityNoteEditor({
           })() as Audience,
         });
   const [draft, setDraft] = useState<NoteDraft>(initial);
-  const [details, setDetails] = useState(!!note?.description);
+  const [details, setDetails] = useState(false);
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const attempt = useRef<{ payload: Payload; id: string } | null>(null);
@@ -224,7 +228,12 @@ export function ActivityNoteEditor({
       }
     }
   };
-  const footer = <View style={{ flexDirection: "row", gap: 8 }}><View style={{ flex: 1 }}><Button secondary title="Cancel" disabled={busy} onPress={onClose} /></View><View style={{ flex: 2 }}><Button title={busy ? "Saving…" : note ? "Save Changes" : "Share Activity"} disabled={busy} onPress={() => void save()} /></View></View>;
+  const footer = (
+    <View style={{ flexDirection: "row", gap: 8 }}>
+      <View style={{ flex: 1 }}><Button secondary title="Cancel" disabled={busy} onPress={onClose} /></View>
+      <View style={{ flex: 2 }}><Button title={busy ? "Saving…" : note ? "Save Changes" : "Share update"} disabled={busy} onPress={() => void save()} /></View>
+    </View>
+  );
   const body = (
       <View style={{ gap: 10 }}>
         <Field
@@ -234,7 +243,7 @@ export function ActivityNoteEditor({
           onChangeText={(title) => update({ title })}
           placeholder="Shooting hoops, studying, taking a walk…"
         />
-        <ActivityCategoryChoices value={draft.category} onChange={(category, idea) => update({ category, ...(idea && !draft.title.trim() ? { title: idea } : {}) })} />
+        <Txt muted>This update doesn’t invite anyone to join.</Txt>
         {draft.endsAt ? (
           <>
             <Txt muted>
@@ -263,11 +272,12 @@ export function ActivityNoteEditor({
         <Button
           secondary
           compact
-          title={details ? "Less details" : "More details"}
+          title={details ? "Fewer details" : "More details"}
           onPress={() => setDetails(!details)}
         />
         {details && (
           <>
+            <ActivityCategoryChoices value={draft.category} onChange={(category, idea) => update({ category, ...(idea && !draft.title.trim() ? { title: idea } : {}) })} />
             <Field
               label="Emoji · Optional"
               value={draft.emoji}
@@ -867,6 +877,7 @@ export function LivingActivitySection({
   divider = false,
   dashboard = false,
   suggestIdeas = false,
+  displayedBeaconIds,
   emptyUpcoming,
 }: {
   personId: string;
@@ -876,6 +887,7 @@ export function LivingActivitySection({
   divider?: boolean;
   dashboard?: boolean;
   suggestIdeas?: boolean;
+  displayedBeaconIds?: (string | undefined)[];
   emptyUpcoming?: React.ReactNode;
 }) {
   const { data, userId, act, getViewerEpoch, getCurrentData } = useBeacon();
@@ -891,6 +903,9 @@ export function LivingActivitySection({
     ? visibleStatusAttachment(data, activeStatus, userId, now)
     : null;
   const note = own && dashboard ? ownActivityNote(data, personId, now) : undefined;
+  const alreadyDisplayed = featured
+    ? featured.type === "beacon" && displayedBeaconIds?.includes(featured.id)
+    : current?.type === "beacon" && displayedBeaconIds?.includes(current.activity.id);
   const canFeature = data.is_demo || (data.capabilities?.status_attachments && data.capabilities?.status_current_beacon);
   const [manage, setManage] = useState<"home" | "note" | "feature" | "live" | null>(null);
   const featureOptions = manage === "feature" ? eligibleStatusAttachments(data, userId, now) : [];
@@ -1045,7 +1060,12 @@ export function LivingActivitySection({
               )}
             </View>
           )}
-          {featured ? (
+          {alreadyDisplayed ? (
+            <>
+              <Txt muted>{featured ? "You’ve featured a Beacon on your profile." : "You’re sharing your live Beacon."}</Txt>
+              {featured && note && <Button compact secondary title="Do with others" onPress={() => setSocial(true)} />}
+            </>
+          ) : featured ? (
             <>
               <Txt muted>Featured activity</Txt>
               <StatusAttachmentPreview compact activity={featured} onPress={() => router.push({
@@ -1057,8 +1077,8 @@ export function LivingActivitySection({
           ) : !current && own && dashboard ? (
             <PersonalActivityLink
               accessibilityLabel="Add activity"
-              title="Add an activity"
-              detail={canFeature ? "Write an update or feature a Beacon" : "Add an activity note"}
+              title="What are you up to?"
+              detail="Share an update or let friends join"
               Icon={Plus}
               onPress={() => setManage("home")}
             />
@@ -1286,15 +1306,22 @@ export function LivingActivitySection({
         </Text>
       )}
       {dashboard && own && (
-        <Sheet title="What are you up to?" visible={manage !== null} onClose={() => { if (!busy) { setManage(null); setSelection(null); } }}>
+        <Sheet title="What are you up to?" centered hideHandle
+          maxWidth={manage === "home" ? 390 : 500}
+          snapHeight={manage === "home" ? 270 + (note ? 58 : 0) + (activeStatus?.status_attachment ? 94 : 0) + (options.length || current?.type === "beacon" ? 58 : 0) : 620}
+          visible={manage !== null} onClose={() => { if (!busy) { setManage(null); setSelection(null); } }}>
           {manage === "home" && (
             <>
               {featured && note && <Txt muted>Your activity note is saved. Clear the feature to show it here.</Txt>}
-              <Button secondary title={note ? "Edit activity note" : "Write a quick update"} onPress={() => setManage("note")} />
-              {canFeature && <Button secondary title="Feature an activity" onPress={() => setManage("feature")} />}
-              {activeStatus?.status_attachment && <Button secondary title="Clear featured activity" disabled={busy} onPress={() => void saveFeature(null)} />}
-              {note && <Button secondary title="End activity note" disabled={busy} onPress={() => void perform("end_activity_note", { id: note.id })} />}
-              {(options.length > 0 || current?.type === "beacon") && <Button secondary title="Manage live Beacon" onPress={() => setManage("live")} />}
+              <Button secondary icon={<Pencil size={18} color={colors.accent} />} disabled={busy} title={note ? "Edit activity note" : "Write a quick update"} onPress={() => setManage("note")} />
+              <Button secondary icon={<DoorOpen size={18} color={colors.accent} />} disabled={busy} title="Let friends join" onPress={() => {
+                setManage(null);
+                router.push({ pathname: "/create", params: { kind: "drop-in", editor: "yes", activityNoteId: note?.id } });
+              }} />
+              {canFeature && <Button secondary icon={<Pin size={18} color={colors.accent} />} disabled={busy} title="Feature an activity" onPress={() => setManage("feature")} />}
+              {activeStatus?.status_attachment && <Button secondary icon={<PinOff size={18} color={colors.accent} />} title="Clear featured activity" disabled={busy} onPress={() => void saveFeature(null)} />}
+              {note && <Button secondary icon={<CircleStop size={18} color={colors.accent} />} title="End activity note" disabled={busy} onPress={() => void perform("end_activity_note", { id: note.id })} />}
+              {(options.length > 0 || current?.type === "beacon") && <Button secondary icon={<Radio size={18} color={colors.accent} />} disabled={busy} title="Manage live Beacon" onPress={() => setManage("live")} />}
             </>
           )}
           {manage === "note" && <ActivityNoteEditor inline visible note={note} onBusyChange={setBusy} onClose={() => setManage(null)} />}
@@ -1441,8 +1468,8 @@ function PersonalActivityLink({ title, detail, Icon, accessibilityLabel, onPress
   );
 }
 
-export function UpNextCard({ personId, divider = false, emptyUpcoming, upcoming }: {
-  personId: string; divider?: boolean; emptyUpcoming?: React.ReactNode; upcoming?: Activity | null;
+export function UpNextCard({ personId, divider = false, emptyUpcoming, upcoming, priorityAt }: {
+  personId: string; divider?: boolean; emptyUpcoming?: React.ReactNode; upcoming?: Activity | null; priorityAt?: number;
 }) {
   const { data, userId } = useBeacon();
   const { colors } = useTheme();
@@ -1465,16 +1492,21 @@ export function UpNextCard({ personId, divider = false, emptyUpcoming, upcoming 
   const place = next && canViewBeaconMeetingDetails(data, next.id, userId)
     ? data.places.find(item => item.activity_id === next.id)?.label : null;
   const squad = next?.audience === "squad" ? data.squads.find(item => item.id === next.audience_id) : undefined;
+  const live = next && priorityAt !== undefined && activeAt(next, priorityAt);
+  const heading = next && priorityAt !== undefined
+    ? live ? "Happening now" : `Starts in ${Math.ceil((Date.parse(next.starts_at) - priorityAt) / 60000)} min`
+    : undefined;
 
   return (
-    <View testID="up-next" style={{ gap: 6, borderTopWidth: divider ? 1 : 0, borderTopColor: colors.border, paddingTop: divider ? 8 : 0 }}>
+    <View testID={heading ? "home-priority" : "up-next"} style={{ gap: 6, borderTopWidth: divider ? 1 : 0, borderTopColor: colors.border, paddingTop: divider ? 8 : 0 }}>
 
       {next ? (
         <DiscoveryBeaconCard
           density="postcard" activityId={next.id}
           title={next.title.replace(/^Plan stop \d+\s*:\s*(?=\S)/i, "")} category={next.category}
           decorationEmoji={next.decoration_emoji} mapIcon={next.map_icon}
-          detailsLabel={`Open upcoming Beacon: ${next.title}`}
+          postcardHeading={heading}
+          detailsLabel={heading ? `Open Beacon: ${next.title}, ${heading}` : `Open upcoming Beacon: ${next.title}`}
           locationLabel={place}
           statusLabel={squad?.name}
           socialAvatars={guests.length ? (
@@ -1486,7 +1518,7 @@ export function UpNextCard({ personId, divider = false, emptyUpcoming, upcoming 
               ))}
             </View>
           ) : undefined}
-          whenLabel={new Date(next.starts_at).toLocaleString(undefined, {
+          whenLabel={live ? "Until " + new Date(next.ends_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : new Date(next.starts_at).toLocaleString(undefined, {
             month: "short", day: "numeric", hour: "numeric", minute: "2-digit",
           })}
           onDetails={() => router.push({ pathname: "/activity/[id]", params: { id: next.id } })}

@@ -4,8 +4,38 @@ import { DEMO_ID, demoAction, makeDemo } from "../src/shared/demo";
 import {
   currentActivity,
   ownActivityNote,
+  personalSchedule,
   upNext,
 } from "../src/features/beacons/livingActivity";
+
+test("Home promotes one confirmed Beacon from 30 minutes before start until its end", () => {
+  const data = makeDemo();
+  const now = Date.now();
+  const at = (minutes: number) => new Date(now + minutes * 60_000).toISOString();
+  const hosted = {
+    ...data.activities[0], id: "hosted", owner_id: DEMO_ID, mode: "squad" as const,
+    status: "scheduled" as const, audience: "friends" as const, plan_id: null, plan_step: null,
+    starts_at: at(30), ends_at: at(90),
+  };
+  const guest = { ...hosted, id: "guest", owner_id: "friend", mode: "invite" as const,
+    approval_required: true, starts_at: at(35), ends_at: at(100) };
+  data.activities = [guest, hosted, { ...hosted, id: "solo", mode: "solo", starts_at: at(-1) },
+    { ...hosted, id: "cancelled", status: "completed", starts_at: at(-1) }];
+  data.rsvps = [{ activity_id: guest.id, user_id: DEMO_ID, status: "going", approved: true }];
+  const schedule = (time: number) => personalSchedule(data, DEMO_ID, time);
+  assert.equal(schedule(now - 1).priority, null);
+  assert.equal(schedule(now - 1).transition, now);
+  assert.equal(schedule(now).priority?.id, hosted.id);
+  assert.equal(schedule(Date.parse(at(30))).next?.id, guest.id);
+  assert.equal(schedule(Date.parse(at(89))).priority?.id, hosted.id);
+  assert.equal(schedule(Date.parse(at(90))).priority?.id, guest.id);
+  assert.equal(schedule(Date.parse(at(100))).priority, null);
+  assert.equal(personalSchedule(data, "friend", now).priority, null);
+  data.rsvps[0].approved = false;
+  assert.equal(schedule(Date.parse(at(90))).priority, null);
+  data.rsvps[0].status = "interested";
+  assert.equal(schedule(Date.parse(at(90))).priority, null);
+});
 import { liveOwnedStatuses } from "../src/features/beacons/components/feed/statusActions";
 import { normalizeData } from "../src/shared/types";
 import { activeAvailability, availabilityEnd } from "../src/features/beacons/availability";
@@ -169,6 +199,7 @@ test("Council retries retain the decision and completed options after a partial 
         String((value.payload as Record<string, unknown>)?.title ?? ""),
     );
     if (action === "create_planning_thread") return { id: "decision" };
+    assert.equal(value.approve_if_manager, true);
     if ((value.payload as Record<string, unknown>).title === "Second" && fail) {
       fail = false;
       throw new Error("Interrupted");

@@ -11,6 +11,7 @@ import {
 } from "lucide-react-native";
 import { IdentityCard } from "@/src/features/onboarding/IdentityCard";
 import { InviteQR } from "@/src/features/people/InviteQR";
+import { friendInviteMessage } from "@/src/features/people/friendInvite";
 import { useBeacon } from "@/src/shared/store";
 import { friendIds } from "@/src/shared/domain";
 import { ProfileAvatar } from "@/src/features/profile/ProfileAvatar";
@@ -24,10 +25,10 @@ import {
   useTheme,
 } from "@/src/shared/ui";
 export default function FindFriends() {
-  const { data, userId, demo, act } = useBeacon(),
+  const { data, userId, viewerEpoch, demo, act } = useBeacon(),
     { colors, styles } = useTheme(),
     [query, setQuery] = useState("");
-  if (!demo) return <AddFriend key={userId} />;
+  if (!demo) return <AddFriend key={userId + ":" + viewerEpoch} />;
   const friends = friendIds(data, userId!);
   const people = data.profiles.filter(
     (p) =>
@@ -192,9 +193,7 @@ function AddFriend() {
               accessibilityLabel="Share invite link"
               onPress={() =>
                 void Share.share({
-                  message:
-                    "Find me on Squad Beacon: squadbeacon://invite?username=" +
-                    me.username,
+                  message: friendInviteMessage(me.username),
                 }).catch(() => setCode(true))
               }
               style={{

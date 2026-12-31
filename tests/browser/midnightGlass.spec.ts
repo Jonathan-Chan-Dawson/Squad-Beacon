@@ -37,7 +37,7 @@ for (const [width, appearance] of [
     await page.goto("/auth/sign-in");
     await startDemoFromEntry(page);
     await tab("Beacons").tap();
-    await expect(button("Find overlap")).toBeVisible();
+    await expect(button("Find time")).toBeVisible();
     await capture("home");
     await button("Double Yes").tap();
     await expect(button("Pick coffee")).toBeVisible();
@@ -76,7 +76,19 @@ for (const [width, appearance] of [
     await page.goBack();
     await expect(button("Plan together")).toBeVisible();
     await page.goBack();
-    await button("Find overlap").tap();
+    await button("Find time").tap();
+    await expect(page.getByText(/0 of 5 selected/)).toBeVisible();
+    await button("Free now").tap();
+    // The first demo friend can have fewer than five shared minutes left.
+    await search.fill("@lakefront.1");
+    const available = page.getByRole("checkbox", { name: /@lakefront\.1, Free/ });
+    await available.tap();
+    await button("Favorites").tap();
+    await search.fill("no matches");
+    await expect(page.getByText(/1 of 5 selected/)).toBeVisible();
+    await search.fill("");
+    await button("All friends").tap();
+    await expect(page.getByRole("checkbox", { checked: true })).toHaveCount(1);
     await expect(button("Set my hours")).toBeVisible();
     await button("Set my hours").tap();
     await button("Save availability").tap();
@@ -92,7 +104,9 @@ for (const [width, appearance] of [
       page.getByLabel("Activity title", { exact: true }),
     ).toBeVisible();
     await page.goBack();
+    await expect(plan).toBeVisible();
     await page.goBack();
+    await expect(button("Find time")).toBeVisible();
     await tab("Map").tap();
     await expect(button("Generate ideas")).toBeVisible();
     await expect(button("Free friends")).toBeInViewport({ ratio: 0.99 });

@@ -200,6 +200,7 @@ export function SocialCommunityInlinePreview({
                     link.entity_type === entityType &&
                     link.entity_id === entityId,
                 )) &&
+              activity.mode !== "solo" &&
               activity.status === "scheduled" &&
               Date.parse(activity.ends_at) > now &&
               canReadBeaconActivity(data, activity, userId),
