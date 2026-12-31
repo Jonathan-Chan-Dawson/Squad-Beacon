@@ -2,6 +2,7 @@ import React, { useCallback, useRef, useState } from "react";
 import { AppState, Pressable, Text, View } from "react-native";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import {
+  Check,
   ChevronRight,
   CalendarPlus,
   Coffee,
@@ -14,6 +15,7 @@ import {
 import { useBeacon } from "@/src/shared/store";
 import { supabase } from "@/src/shared/supabase";
 import { Button, IconButton, Loading, Screen, useTheme } from "@/src/shared/ui";
+import { Postcard } from "@/src/shared/Postcard";
 import { ProfileAvatar } from "../profile/ProfileAvatar";
 import { ideas, trustedFriends, type Idea, type PickRow } from "./together";
 import { AddFriends, FriendPicker } from "./FriendPicker";
@@ -200,9 +202,7 @@ function Picks({ viewer, initial }: { viewer: string; initial?: string }) {
           <View
             style={{
               flexDirection: "row",
-              backgroundColor: colors.white,
-              padding: 4,
-              borderRadius: 16,
+              gap: 8,
               flexWrap: "wrap",
             }}
           >
@@ -217,22 +217,30 @@ function Picks({ viewer, initial }: { viewer: string; initial?: string }) {
                   style={{
                     minWidth: 80,
                     flex: 1,
-                    gap: 6,
-                    alignItems: "center",
-                    paddingVertical: 13,
-                    paddingHorizontal: 3,
-                    borderRadius: 12,
-                    backgroundColor: k === idea ? colors.lime : "transparent",
+                    gap: 7,
+                    minHeight: 124,
+                    justifyContent: "space-between",
+                    padding: 8,
+                    overflow: "hidden",
+                    borderRadius: 14,
+                    borderWidth: 2,
+                    borderColor: idea === k ? colors.accent : "transparent",
+                    backgroundColor: "#101732",
                   }}
                 >
-                  <Symbol
-                    color={idea === k ? colors.accent : colors.muted}
-                    size={19}
-                  />
+                  <Postcard scene={k === "coffee" ? "sunset" : k === "walk" ? "park" : "twilight"} />
+                  <View style={{flexDirection:"row", alignItems:"center", justifyContent:"space-between"}}>
+                    <View style={{borderRadius:10, padding:6, backgroundColor:"rgba(7,14,38,0.74)"}}>
+                      <Symbol color="#fff" size={17} />
+                    </View>
+                    {idea === k && <View style={{backgroundColor: colors.accent, padding:3, borderRadius:10}}>
+                      <Check size={13} color={colors.onAccent} strokeWidth={3} />
+                    </View>}
+                  </View>
                   <Text
                     style={{
-                      fontWeight: "600",
-                      color: k === idea ? colors.ink : colors.muted,
+                      fontWeight: "700",
+                      color: "#fff",
                       fontSize: 14,
                     }}
                   >
@@ -268,7 +276,7 @@ function Picks({ viewer, initial }: { viewer: string; initial?: string }) {
                   ? `You’re both up for ${activity}!`
                   : picked
                     ? "Pick saved. It stays private until you both choose it."
-                    : "Your friend only sees your pick if you both choose the same activity."}
+                    : "Your pick stays private until you both choose it."}
               </Text>
             </View>
           )}

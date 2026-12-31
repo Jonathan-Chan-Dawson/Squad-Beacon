@@ -1,3 +1,4 @@
+import { Postcard } from "@/src/shared/Postcard";
 import { RowChevron } from "@/src/shared/RowChevron";
 import React from "react";
 import { Text, View, useWindowDimensions } from "react-native";
@@ -29,6 +30,7 @@ export function PlanPreview({
   const { fontScale } = useWindowDimensions();
   const date = summary.dateKey ? new Date(summary.dateKey + "T12:00:00Z") : null;
   const stops = summary.preview;
+  const scene = (["twilight", "park", "sunset"] as const)[Array.from(title).reduce((n, char) => n + char.charCodeAt(0), 0) % 3];
   const detail = [summary.date, showContext && summary.context].filter(Boolean).join(" · ");
   return (
     <MotionPressable
@@ -36,39 +38,41 @@ export function PlanPreview({
       accessibilityLabel={title}
       accessibilityHint={[detail, summary.progress, ...stops].join(", ")}
       onPress={onPress}
-      style={{ backgroundColor: c.surface, borderRadius: 16, padding: 14, gap: 12 }}
+      style={{ backgroundColor: c.surface, borderRadius: 16, overflow: "hidden" }}
     >
-      <View style={{ flexDirection: "row", gap: 11, alignItems: "center" }}>
+      <View style={{ flexDirection: "row", gap: 11, alignItems: "center", padding: 12, minHeight: 90, backgroundColor: "#131C38" }}>
+        <Postcard scene={scene} />
+        <View pointerEvents="none" style={{ position:"absolute", inset:0, backgroundColor:"rgba(5,12,35,0.48)" }} />
         {fontScale <= 1.25 && (
           <View style={{ minWidth: 44, minHeight: 50, paddingHorizontal: 4, borderRadius: 11,
-            alignItems: "center", justifyContent: "center", backgroundColor: c.surfaceRaised }}>
+            alignItems: "center", justifyContent: "center", backgroundColor: "rgba(10,17,38,0.80)" }}>
             {date ? (
               <>
-                <Text style={{ color: c.accent, fontWeight: "700", fontSize: 11, letterSpacing: 0.6 }}>
+                <Text style={{ color: "#BDD4FF", fontWeight: "700", fontSize: 11, letterSpacing: 0.6 }}>
                   {date.toLocaleString(undefined, {month: "short", timeZone: "UTC"}).toLocaleUpperCase()}
                 </Text>
-                <Text style={{ color: c.textPrimary, fontSize: 20, fontWeight: "700" }}>{date.getUTCDate()}</Text>
+                <Text style={{ color: "#FFFFFF", fontSize: 20, fontWeight: "700" }}>{date.getUTCDate()}</Text>
                 {date.getUTCFullYear() !== new Date().getFullYear() && (
-                  <Text style={{ fontSize: 11, color: c.textSecondary }}>{date.getUTCFullYear()}</Text>
+                  <Text style={{ fontSize: 11, color: "#DEE6FF" }}>{date.getUTCFullYear()}</Text>
                 )}
               </>
-            ) : <CalendarDays size={21} color={c.accent} />}
+            ) : <CalendarDays size={21} color="#FFFFFF" />}
           </View>
         )}
         <View style={{ flex: 1, gap: 3 }}>
           <Text numberOfLines={fontScale > 1.25 ? undefined : 2}
-            style={{ ...tokens.type.titleSmall, fontSize: 16, lineHeight: 21, color: c.textPrimary }}>{title}</Text>
-          <Text style={{ ...tokens.type.caption, color: c.textSecondary }}>
+            style={{ ...tokens.type.titleSmall, fontSize: 16, lineHeight: 21, color: "#FFFFFF" }}>{title}</Text>
+          <Text style={{ ...tokens.type.caption, color: "#EFF3FF" }}>
             {date && fontScale <= 1.25
               ? [date.toLocaleString(undefined, { weekday: "long", timeZone: "UTC" }),
                  showContext && summary.context].filter(Boolean).join(" · ")
               : detail}
           </Text>
         </View>
-        <ChevronRight size={17} color={c.textSecondary} />
+        <View><ChevronRight size={17} color="#FFFFFF" /></View>
       </View>
       {stops.length > 0 && (
-        <View>
+        <View style={{ paddingHorizontal: 12, paddingVertical: 8 }}>
           {stops.map((stop, i) => (
             <View key={i} style={{ flexDirection: "row", alignItems: "center", minHeight: 25, gap: 11 }}>
               <View style={{ width: 44, alignSelf: "stretch", alignItems: "center", justifyContent: "center" }}>
@@ -84,7 +88,7 @@ export function PlanPreview({
         </View>
       )}
       {summary.showProgress && (
-        <Text style={{ ...tokens.type.caption, color: c.textSecondary }}>{summary.progress}</Text>
+        <Text style={{ ...tokens.type.caption, paddingHorizontal: 14, paddingVertical: 8, color: c.textSecondary }}>{summary.progress}</Text>
       )}
     </MotionPressable>
   );

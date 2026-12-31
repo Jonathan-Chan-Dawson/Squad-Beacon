@@ -153,8 +153,7 @@ export default function MessagingHubScreen({
             <View
               testID="messaging-primary-tabs"
               style={{
-                flexDirection: "row", flex: 1, minWidth: 0, gap: 3, padding: 2,
-                backgroundColor: semanticColors.surface, borderRadius: 15,
+                flexDirection: "row", flex: 1, minWidth: 0, gap: 3,
               }}
             >
               {(["Chats", "Communities"] as const).map((destination) => (
@@ -166,8 +165,7 @@ export default function MessagingHubScreen({
                   aria-pressed={section === destination}
                   style={({ pressed }) => ({
                     flex: 1, minWidth: 0, minHeight: 44, alignItems: "center", justifyContent: "center",
-                    borderRadius: 12, opacity: pressed ? 0.75 : 1,
-                    backgroundColor: section === destination ? semanticColors.surfaceSelected : "transparent",
+                    opacity: pressed ? 0.75 : 1,
                   })}
                   onPress={() => {
                     setSection(destination);
@@ -176,6 +174,8 @@ export default function MessagingHubScreen({
                   }}
                 >
                   <Text maxFontSizeMultiplier={tokens.type.denseMaxMultiplier} style={{
+                    backgroundColor: section === destination ? semanticColors.surfaceSelected : semanticColors.surface,
+                    borderRadius: 10, overflow: "hidden", alignSelf: "stretch", paddingVertical: 8, lineHeight: 19,
                     color: section === destination ? colors.ink : colors.muted, fontSize: 13, textAlign: "center",
                     fontWeight: section === destination ? "700" : "500",
                   }}>{destination}</Text>

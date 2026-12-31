@@ -828,7 +828,8 @@ export function CommunicationHub({
                 onPress={() => router.push(planningDestination(decision.thread.id, decision.manage ? "manage" : "participate"))}
                 style={({ pressed }) => ({
                   flexDirection: "row", alignItems: "center", gap: 11,
-                  paddingHorizontal: 5, paddingVertical: 9, minHeight: 60, opacity: pressed ? 0.75 : 1,
+                  paddingHorizontal: 10, paddingVertical: 9, minHeight: 60, opacity: pressed ? 0.75 : 1,
+                  backgroundColor: semanticColors.surface, borderRadius: 14, marginBottom: 6,
                 })}
               >
                 <PlanningTypeIcon kind={decision.thread.kind} size={39} />
@@ -838,7 +839,7 @@ export function CommunicationHub({
                   </Text>
                   <Text numberOfLines={2} style={{ color: colors.muted, fontSize: 13, lineHeight: 18 }}>{decision.thread.title}</Text>
                 </View>
-                <Text style={{ color: decision.thread.kind === "ping" ? tokens.categories.Creative.color : colors.green, fontWeight: "700", fontSize: 14 }}>{decision.verb}</Text>
+                <Text style={{ color: decision.thread.kind === "ping" ? tokens.categories.Creative.color : colors.green, fontWeight: "700", fontSize: 13, paddingVertical: 6, paddingHorizontal: 9, borderRadius: 9, overflow: "hidden", backgroundColor: decision.thread.kind === "ping" ? tokens.categories.Creative.color + "18" : colors.green + "18" }}>{decision.verb}</Text>
               </Pressable>
             )}
             <View testID="chat-list-divider" accessibilityElementsHidden importantForAccessibility="no"

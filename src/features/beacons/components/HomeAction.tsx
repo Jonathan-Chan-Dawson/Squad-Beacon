@@ -61,7 +61,7 @@ export function HomeAction({
         testID={testID ? `${testID}-face` : undefined}
         style={{
           width: stretch ? "100%" : undefined,
-          minHeight: link ? 30 : header ? 36 : prominent ? 44 : outlined ? 34 : 30,
+          minHeight: link ? 30 : header ? 36 : prominent ? 38 : outlined ? 34 : 30,
           minWidth: prominent ? 44 : outlined ? 36 : undefined,
           paddingHorizontal: link ? 7 : plan ? 8 : plain ? 4 : 10,
           paddingVertical: 5,

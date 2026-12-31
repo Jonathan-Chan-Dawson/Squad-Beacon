@@ -258,7 +258,7 @@ function MapControl({
         height: 44,
         alignItems: "center",
         justifyContent: "center",
-        borderRadius: 22,
+        borderRadius: 14,
         borderWidth: selected ? 1 : 0,
         borderColor: colors.green,
         backgroundColor: selected ? colors.lime : "transparent",
@@ -267,7 +267,7 @@ function MapControl({
         transform: [{ scale: pressed ? 0.96 : 1 }],
       })}
     >
-      {!selected && <GlassLayer radius={22} />}
+      {!selected && <GlassLayer radius={14} />}
       <View>{children}</View>
     </Pressable>
   );
@@ -4069,11 +4069,11 @@ export default function MapScreen() {
                 style={({ pressed }) => ({
                   minHeight: 44, maxWidth: Math.max(90, mapSize.width - 108), paddingHorizontal: 12, gap: 6,
                   flexDirection: "row", alignItems: "center", justifyContent: "center",
-                  borderRadius: 22, borderWidth: generatedIdeas.length ? 1 : 0, borderColor: colors.green,
+                  borderRadius: 14, borderWidth: generatedIdeas.length ? 1 : 0, borderColor: colors.green,
                   backgroundColor: generatedIdeas.length ? colors.lime : "transparent", opacity: pressed ? 0.7 : 1,
                   boxShadow: "0 2px 6px #132d291A",
                 })}>
-                {!generatedIdeas.length && <GlassLayer radius={22} />}
+                {!generatedIdeas.length && <GlassLayer radius={14} />}
                 <View>{generatedIdeas.length || emptyIdeas
                   ? <X size={18} color={colors.ink} />
                   : <Lightbulb size={19} color={colors.green} />}</View>

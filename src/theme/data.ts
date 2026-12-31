@@ -83,7 +83,7 @@ export const layout = {
   createButtonSize: 48,
   scrollClearance: 24,
   tabletBreakpoint: 768,
-  primaryButtonHeight: 52,
+  primaryButtonHeight: 40,
   avatarDefaultSize: 36,
   categoryBadgeSize: 36,
   minTapTarget: 44,

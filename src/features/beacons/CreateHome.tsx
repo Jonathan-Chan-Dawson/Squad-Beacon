@@ -612,7 +612,7 @@ export function CreateHome({
       {userId && <CreationSavedDrafts key={userId} savedToken={routeContext.savedDraft} />}
       <View style={{ gap: 8 }}>
         <Text accessibilityRole="header" style={[styles.h2, { fontSize: 16 }]}>Planning tools</Text>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 8, padding: 6, backgroundColor: colors.surface, borderRadius: 16 }}>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 8, paddingHorizontal: 6, backgroundColor: colors.surface, borderRadius: 16 }}>
           {[
             { label: "Create Plan", text: "Multi-stop plan", Icon: Route, open: () =>
               router.push({ pathname: data.is_demo || data.capabilities?.plan_editor ? "/plan-editor" : "/plans", params: data.is_demo || data.capabilities?.plan_editor ? {} : { create: "yes" } } as Href) },
@@ -620,10 +620,10 @@ export function CreateHome({
               .map(({ kind, label, Icon }) => ({ label: kind === "time" ? "Time poll" : label, text: kind === "time" ? "Time poll" : label, Icon, open: () => openPlanning(kind) })),
             { label: "Activity Note", text: "Activity note", Icon: NotebookPen, open: () => router.push("/activity-note") },
             { label: "Surprise me", text: "Surprise me", Icon: Shuffle, open: surprise },
-          ].map(({ label, text, Icon, open }) => (
+          ].map(({ label, text, Icon, open }, index) => (
             <Pressable key={label} accessibilityRole="button" accessibilityLabel={label} onPress={open}
-              style={({ pressed }) => ({ flexBasis: "46%", flexGrow: 1, minHeight: 46, paddingHorizontal: 6, flexDirection: "row", alignItems: "center", gap: 7, opacity: pressed ? 0.6 : 1 })}>
-              <Icon size={17} color={colors.accent} />
+              style={({ pressed }) => ({ flexBasis: "46%", flexGrow: 1, minHeight: 46, borderTopWidth: index >= 2 ? 0.5 : 0, borderTopColor: design.colors.border, paddingHorizontal: 4, flexDirection: "row", alignItems: "center", gap: 7, opacity: pressed ? 0.6 : 1 })}>
+              <Icon size={16} color={index % 2 ? design.colors.success : colors.accent} />
               <Text style={[styles.body, { fontWeight: "600", fontSize: 13, flexShrink: 1 }]}>{text}</Text>
             </Pressable>
           ))}

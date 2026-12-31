@@ -138,7 +138,7 @@ export function Card({ children, style, ...props }: CardProps) {
           borderColor: colors.border,
           borderWidth: StyleSheet.hairlineWidth,
           borderRadius: radius.card,
-          padding: space.lg,
+          padding: space.md,
           gap: space.sm,
         },
         style,
@@ -199,7 +199,7 @@ export function Chip({
           paddingVertical: space.xs,
           borderRadius: radius.xs,
           borderBottomWidth: 2,
-          borderBottomColor: selected ? colors.accent : colors.border,
+          borderBottomColor: selected ? colors.accent : "transparent",
           backgroundColor: selected || pressed ? colors.surfaceSelected : "transparent",
           opacity: isDisabled
             ? motion.disabledOpacity
@@ -414,6 +414,10 @@ function DesignButton({
   const cancel = !primary && content === "Cancel";
   const foreground = primary ? colors.onAccent : cancel ? colors.cancel : colors.accent;
   const busy = loading;
+  // Keep the native hit area generous while the painted control stays slim.
+  const hitHeight = Math.max(Platform.OS === "android" ? 48 : 44, themeTokens.layout.minTapTarget);
+  const faceHeight = compact ? 34 : primary ? themeTokens.layout.primaryButtonHeight : 38;
+  const inset = (hitHeight - faceHeight) / 2;
   return (
     <MotionPressable
       {...props}
@@ -427,14 +431,11 @@ function DesignButton({
       }}
       style={({ pressed }) => [
         {
-          minHeight: Math.max(Platform.OS === "android" ? 48 : 44,
-            compact ? themeTokens.layout.minTapTarget : themeTokens.layout.primaryButtonHeight),
-          borderWidth: primary ? 0 : 1,
-          borderColor: pressed ? colors.accent : colors.border,
-          paddingHorizontal: compact ? 10 : space.lg,
-          paddingVertical: compact ? space.xs : space.sm,
-          borderRadius: compact ? 12 : radius.button,
-          backgroundColor: primary ? colors.accent : pressed ? colors.surfaceSelected : colors.surface,
+          minHeight: hitHeight,
+          minWidth: hitHeight,
+          paddingHorizontal: compact ? 10 : space.md,
+          paddingVertical: inset + 5,
+          borderRadius: compact ? 9 : 11,
           flexDirection: "row",
           alignItems: "center",
           justifyContent: "center",
@@ -449,10 +450,16 @@ function DesignButton({
         style,
       ]}
     >
+      <View pointerEvents="none" style={{
+        position: "absolute", left: 0, right: 0, top: inset, bottom: inset,
+        borderRadius: compact ? 9 : 11,
+        backgroundColor: primary ? colors.accent : colors.surface,
+        borderColor: colors.border, borderWidth: primary ? 0 : StyleSheet.hairlineWidth,
+      }} />
       {busy ? (
         <ActivityIndicator color={foreground} />
       ) : (
-        tintIcon(icon, primary || cancel ? foreground : colors.accent)
+        icon && <View pointerEvents="none" style={{ position: "relative" }}>{tintIcon(icon, foreground)}</View>
       )}
       {content && typeof content === "string" ? (
         <Text
@@ -462,6 +469,7 @@ function DesignButton({
               color: foreground,
               ...type.secondary,
               fontWeight: primary ? type.weight.bold : type.weight.semibold,
+              ...(compact && { fontSize: 13, lineHeight: 18 }),
               textAlign: "center",
               flexShrink: 1,
             },

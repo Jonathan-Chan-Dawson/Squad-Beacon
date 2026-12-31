@@ -138,7 +138,7 @@ const makeStyles = (colors: SemanticColors, tokens: DesignTokens) =>
     },
     card: {
       backgroundColor: colors.surface,
-      borderWidth: 1,
+      borderWidth: StyleSheet.hairlineWidth,
       borderColor: colors.border,
       borderRadius: tokens.radius.card,
       padding: tokens.space.md,

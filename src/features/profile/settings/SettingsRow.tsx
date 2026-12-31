@@ -18,7 +18,7 @@ export function SettingsGroup({
         accessibilityRole="header"
         style={{
           color: colors.ink,
-          fontSize: 16, lineHeight: 21,
+          fontSize: 15, lineHeight: 20,
           fontWeight: "700",
           paddingHorizontal: 2,
         }}
@@ -62,15 +62,15 @@ export function SettingsRow({
     <>
       <View
         style={{
-          width: 32,
-          height: 32,
+          width: 30,
+          height: 30,
           borderRadius: 9,
           backgroundColor: danger ? `${colors.red}18` : colors.lime,
           alignItems: "center",
           justifyContent: "center",
         }}
       >
-        <Icon size={19} color={danger ? colors.red : colors.green} />
+        <Icon size={17} color={danger ? colors.red : colors.green} />
       </View>
       <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
         <Text
@@ -93,12 +93,12 @@ export function SettingsRow({
     </>
   );
   const style = {
-    minHeight: 56,
+    minHeight: detail ? 54 : 48,
     paddingHorizontal: 12,
-    paddingVertical: 9,
+    paddingVertical: 7,
     flexDirection: "row" as const,
     alignItems: "center" as const,
-    gap: 12,
+    gap: 10,
     borderBottomColor: colors.line,
     borderBottomWidth: last ? 0 : 0.5,
   };

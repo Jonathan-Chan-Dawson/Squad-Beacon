@@ -62,3 +62,29 @@ for (const [width, appearance] of [[320, "light"], [390, "dark"]] as const) {
     expect(errors).toEqual([]);
   });
 }
+
+test("Plans and Settings stay usable on a narrow phone", async ({ page }, info) => {
+  await page.setViewportSize({ width: 320, height: 710 });
+  await mockOnboardingAccount(page, { signedOut: true });
+  await page.goto("/auth/sign-in");
+  await startDemoFromEntry(page);
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true }).tap();
+  const check = async (name: string, action: string) => {
+    const button = page.getByRole("button", { name: action, exact: true }).first();
+    await expect(button).toBeVisible();
+    const box = (await button.boundingBox())!;
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.x + box.width).toBeLessThanOrEqual(320);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    await page.screenshot({ path: info.outputPath(name + ".png"), animations: "disabled" });
+  };
+  await tab("Profile");
+  await check("profile-small", "Edit profile");
+  await page.getByRole("button", { name: "Settings", exact: true }).tap();
+  await check("settings", "Profile visibility");
+  await page.goBack();
+  await page.getByRole("button", { name: "My activity", exact: true }).tap();
+  await tab("Plans");
+  await expect(page.getByText("Coffee together", {exact:true}).first()).toBeVisible();
+  await check("plans", "+ New Plan");
+});

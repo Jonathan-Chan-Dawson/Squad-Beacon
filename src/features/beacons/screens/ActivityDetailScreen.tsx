@@ -72,6 +72,8 @@ import { friendIds, validateActivity } from "@/src/shared/domain";
 import { pageAnimation } from "@/src/shared/mobilePresentation";
 import { useCommunityTopics } from "@/src/features/discovery/useCommunityTopics";
 import { BeaconMapIconEditor } from "../components/BeaconMapIconEditor";
+import { Postcard } from "@/src/shared/Postcard";
+import { beaconCover } from "../components/BeaconCardArtwork";
 import { BeaconIcon } from "../components/BeaconIcon";
 import { creationScheduleSummary } from "../createTiming";
 import { planningTimezone } from "@/src/features/planning/creationTiming";
@@ -93,6 +95,7 @@ import { Stack, router, useLocalSearchParams } from "expo-router";
 import {
   BellRing,
   Bookmark,
+  LockKeyhole,
   CalendarClock,
   MapPin,
   Hash,
@@ -431,25 +434,34 @@ export default function ActivityDetail() {
       return (
         <Screen title="Beacon" eyebrow="" compactHeader create={false}>
           <Stack.Screen options={{ animation: detailAnimation }} />
-          <View style={{ paddingTop: 16, gap: 18 }}>
-            <View style={{ flexDirection: "row", gap: 12, alignItems: "center" }}>
-              <BeaconIcon category={activity.category} mapIcon={activity.map_icon} size={44} />
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text accessibilityRole="header" style={[styles.body, { fontSize: 21, lineHeight: 27, fontWeight: "700" }]}>
+          <View style={{ paddingTop: 6, gap: 12 }}>
+            <View style={{ borderRadius: 18, overflow: "hidden", backgroundColor: colors.surface }}>
+              <View style={{ minHeight: 166, padding: 15, justifyContent: "flex-end", backgroundColor: "#101935", gap: 5 }}>
+                <Postcard scene={beaconCover(activity.category)} />
+                <View pointerEvents="none" style={{ position: "absolute", inset: 0, backgroundColor: "rgba(7,12,35,0.28)" }} />
+                <View style={{ alignSelf: "flex-start", marginBottom: 12 }}>
+                  <BeaconIcon category={activity.category} mapIcon={activity.map_icon} size={40} />
+                </View>
+                <Text accessibilityRole="header" style={{ color: "#fff", fontSize: 22, lineHeight: 27, fontWeight: "700" }}>
                   {activity.title}
                 </Text>
-                {host && safeProfile(data, host, userId) && <Txt muted>Hosted by {host.name}</Txt>}
+                {host && safeProfile(data, host, userId) && (
+                  <Text style={{ color: "#E7EDFF", fontSize: 14 }}>Hosted by {host.name}</Text>
+                )}
+              </View>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 10, padding: 14 }}>
+                <CalendarClock size={18} color={colors.accent} />
+                <View style={{ flex: 1 }}>
+                  <Txt>{creationScheduleSummary(Date.parse(activity.starts_at), activity.ends_at, planningTimezone())}</Txt>
+                </View>
               </View>
             </View>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-              <CalendarClock size={18} color={colors.green} />
-              <View style={{ flex: 1 }}>
-                <Txt>{creationScheduleSummary(Date.parse(activity.starts_at), activity.ends_at, planningTimezone())}</Txt>
-              </View>
-            </View>
-            <View style={{ borderTopWidth: 1, borderColor: colors.line, paddingTop: 14, gap: 10 }}>
+            <View style={{ gap: 10 }}>
               {participation.state.allowed.includes("join") && (
-                <Txt muted>Meeting details appear once you’re confirmed.</Txt>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 4 }}>
+                  <LockKeyhole size={15} color={colors.muted} />
+                  <Text style={[styles.muted, { flex: 1 }]}>Meeting details appear once you’re confirmed.</Text>
+                </View>
               )}
               <View style={{ flexDirection: "row" }}>
                 <ParticipationButtons controller={participation} onOpen={refresh} prominent stretch />

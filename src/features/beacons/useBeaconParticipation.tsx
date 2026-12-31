@@ -242,6 +242,7 @@ export function ParticipationButtons({
   hostingLabel?: string;
   prominent?: boolean;
 }) {
+  const { colors: buttonColors } = useDesignTheme();
   const { state, operation, perform, openChoices } = controller;
   if (!state) return null;
   const primaryEnabled =
@@ -271,6 +272,7 @@ export function ParticipationButtons({
                   ? "Hosting"
                   : state.primary
             }
+            icon={prominent && !state.hosting && !state.choices && primaryEnabled && !operation.busy ? <Check size={16} color={buttonColors.onAccent} /> : undefined}
             label={state.hosting && hostingLabel ? hostingLabel : state.primary}
             stretch={stretch}
             prominent={prominent}

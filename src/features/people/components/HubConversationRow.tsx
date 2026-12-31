@@ -1,3 +1,4 @@
+import { Postcard } from "@/src/shared/Postcard";
 import { CommunityAvatar } from "./CommunityAvatar";
 import React, { useMemo, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
@@ -136,7 +137,12 @@ export function HubConversationRow({
               }}
             >
               {chat.kind === "squad" ? (
-                <CommunityAvatar iconKey={chat.iconKey} size={42} />
+                <View style={{ width: 44, height: 44, borderRadius: 14, overflow: "hidden", backgroundColor: colors.white }}>
+                  <Postcard scene={(["sunset", "twilight", "park"] as const)[fallbackTone % 3]} shade={false} />
+                  <View style={{ position: "absolute", bottom: 0, right: 0, backgroundColor: colors.bg, borderTopLeftRadius: 10 }}>
+                    <CommunityAvatar iconKey={chat.iconKey} size={23} />
+                  </View>
+                </View>
               ) : chat.profile ? (
                 <ProfileAvatar profile={chat.profile} size={42} />
               ) : (
@@ -198,7 +204,7 @@ export function HubConversationRow({
               style={{
                 flex: 1,
                 minHeight: 66,
-                borderBottomWidth: 1,
+                borderBottomWidth: 0.5,
                 borderBottomColor: colors.line + "99",
                 justifyContent: "center",
                 gap: 4,

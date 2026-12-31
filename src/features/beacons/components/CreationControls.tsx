@@ -38,7 +38,7 @@ export function CreationTitle({
   return (
     <View style={{
       backgroundColor: colors.surface, flexDirection: "row", gap: 10, alignItems: "center",
-      paddingHorizontal: 12, paddingTop: 8, paddingBottom: 2, borderRadius: 14,
+      paddingHorizontal: 10, paddingTop: 7, paddingBottom: 1, borderRadius: 13,
       borderWidth: 1, borderColor: focused ? colors.accent : "transparent",
     }}>
       {leading}
@@ -69,7 +69,7 @@ export function CreationRowGroup({ children }: { children: React.ReactNode }) {
   const { semanticColors } = useTheme();
   return (
     <View style={{
-      borderTopWidth: 1,
+      borderTopWidth: 0.5,
       borderColor: semanticColors.border,
       paddingVertical: 3,
     }}>
@@ -83,14 +83,14 @@ export function CreationRowIcon({ icon: Icon, tone = "accent" }: { icon: LucideI
   const color = semanticColors[tone];
   return (
     <View accessible={false} style={{
-      width: 34,
-      height: 34,
-      borderRadius: 11,
+      width: 30,
+      height: 30,
+      borderRadius: 9,
       backgroundColor: color + "1C",
       alignItems: "center",
       justifyContent: "center",
     }}>
-      <Icon size={18} strokeWidth={1.8} color={color} />
+      <Icon size={17} strokeWidth={1.8} color={color} />
     </View>
   );
 }
@@ -118,8 +118,8 @@ export function CreationRow({
       {...{ "aria-haspopup": "dialog" as const }}
       onPress={onPress}
       style={({ pressed }) => ({
-        minHeight: detail ? 56 : 48,
-        paddingVertical: 7,
+        minHeight: detail ? 52 : 48,
+        paddingVertical: 6,
         paddingHorizontal: 2,
         borderRadius: 10,
         backgroundColor: pressed ? colors.surfaceSelected : undefined,

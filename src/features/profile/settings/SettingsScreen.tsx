@@ -570,9 +570,10 @@ function SettingsForm({ profile }: { profile: Profile }) {
     showAppearance || groups.some((group) => group.items.length);
 
   return (
-    <Screen title="Settings" eyebrow="" create={false}>
+    <Screen title="Settings" eyebrow="" compactHeader compactTitleStart iconOnlyBack create={false}>
       <Field
         label="Search settings"
+        style={{ minHeight: 44, paddingVertical: 8, fontSize: 14 }}
         placeholder="Privacy, location, appearance…"
         value={query}
         onChangeText={setQuery}

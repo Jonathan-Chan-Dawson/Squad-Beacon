@@ -534,7 +534,7 @@ export function ProfileExperience({
           </MotionPressable>
         )}
         <View
-          style={{ flexDirection: "row", paddingVertical: 3, borderTopWidth: 0.5, borderTopColor: colors.border }}
+          style={{ flexDirection: "row", paddingVertical: 5, backgroundColor: colors.surface, borderRadius: 14 }}
           accessibilityLabel="Profile counts"
         >
           {[
@@ -561,13 +561,14 @@ export function ProfileExperience({
               count: summary.page?.squadIds.length,
               press: () => profile ? setDirectory("squads") : router.push({ pathname: "/squads", params: { section: "Communities" } }),
             },
-          ].map((stat) => (
+          ].map((stat, i) => (
             <MotionPressable
               accessibilityRole="button"
               accessibilityLabel={`Open ${ownPage ? "your " : ""}${stat.label.toLowerCase()}`}
               key={stat.label}
               onPress={stat.press}
               style={{
+                borderLeftWidth: i ? 0.5 : 0, borderLeftColor: colors.border,
                 flex: 1,
                 alignItems: "center",
                 justifyContent: "center",
@@ -575,7 +576,7 @@ export function ProfileExperience({
                 gap: 3,
               }}
             >
-              <Text style={[styles.h2, { fontVariant: ["tabular-nums"] }]}>
+              <Text style={[styles.h2, { fontVariant: ["tabular-nums"], color: colors.accent }]}>
                 {stat.count ?? "—"}
               </Text>
               <Text

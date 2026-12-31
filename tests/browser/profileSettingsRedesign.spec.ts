@@ -42,10 +42,10 @@ test("profile uses phone-sized identity and visibility changes do not start Sona
       .getByText("Friends", { exact: true }),
   ).toBeVisible();
   await page
-    .getByRole("button", { name: "Temporary location sharing", exact: true })
+    .getByRole("button", { name: "Location sharing", exact: true })
     .click();
   await expect(
-    page.getByText("Your location sharing is off.", { exact: true }),
+    page.getByRole("button", { name: "Who can see you · Nobody", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Open Widget Studio", exact: true }),
@@ -58,18 +58,16 @@ test("Sonar is reached through Settings and the demo never starts device locatio
   await openProfile(page);
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   await page
-    .getByRole("button", { name: "Temporary location sharing", exact: true })
+    .getByRole("button", { name: "Location sharing", exact: true })
     .click();
-  const start = page.getByRole("button", {
-    name: "Start temporary sharing",
-    exact: true,
-  });
-  await page.getByRole("button", { name: "Jordan Ellis", exact: true }).click();
-  await expect(start).toBeEnabled();
-  await start.click();
-  await expect(
-    page.getByText(/The demo never shares your device location/),
-  ).toBeVisible();
+  const sheet = page.getByRole("dialog", { name: "Location sharing" });
+  await expect(sheet.getByText("Demo never shares your location.")).toBeVisible();
+  const audience = sheet.getByRole("button", { name: "Who can see you · Nobody" });
+  await audience.click();
+  await sheet.getByRole("button", { name: "Friends", exact: true }).click();
+  await expect(sheet.getByRole("button", { name: "Save" })).toBeDisabled();
+  await sheet.getByRole("button", { name: "Cancel" }).click();
+  await expect(audience).toBeVisible();
 });
 
 test("avatar choices preview, reset and save independently on narrow phones", async ({ page }, info) => {

@@ -546,7 +546,7 @@ function FriendCard({ friend, displayName, now, width, list, glance, color, sele
     </Text>
   ) : null;
   const avatar = showAvatars ? (
-    <ProfileAvatar profile={friend.profile} size={glance ? 32 : 38}
+    <ProfileAvatar profile={friend.profile} size={glance ? 34 : 38}
       status={friend.availability === "unknown" ? undefined : friend.availability} />
   ) : null;
   const avatarStyle = { minWidth: 44, minHeight: 44, alignSelf: "center", justifyContent: "center", marginRight: 6 } as const;
@@ -554,7 +554,7 @@ function FriendCard({ friend, displayName, now, width, list, glance, color, sele
   const summary = (
     <>
       {!list && avatar && (
-        <View style={{ minHeight: glance ? 36 : 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+        <View style={{ minHeight: glance ? 40 : 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
           {avatar}
           {!selection && <RowChevron compact color={colors.textSecondary} />}
         </View>
@@ -584,6 +584,11 @@ function FriendCard({ friend, displayName, now, width, list, glance, color, sele
     selection || glance ? friend.activityPreview?.title : null].filter(Boolean).join(". ") || undefined;
   const cardContent = (
     <>
+      {!looks?.profile_card && !list && friend.availability !== "unknown" && (
+        <View pointerEvents="none" style={{ position: "absolute", inset: 0, overflow: "hidden", borderRadius: 16 }}>
+          <View style={{ width: 104, height: 104, position: "absolute", left: -26, top: -38, borderRadius: 52, backgroundColor: tone.tint }} />
+        </View>
+      )}
       <CollectionArt item={looks?.profile_card} size={list ? 48 : 56} />
       {list && avatar && (selection ? (
         <View style={avatarStyle}>{avatar}</View>
