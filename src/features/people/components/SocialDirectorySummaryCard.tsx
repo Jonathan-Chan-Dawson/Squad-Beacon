@@ -3,15 +3,20 @@ import { useBeacon } from "@/src/shared/store";
 import { rewardTint } from "@/src/features/beacons/rewardLooks";
 import type { SquadIconKey } from "@/src/shared/types";
 import React from "react";
-import { Pressable, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { Action, Empty, Sheet, useTheme } from "@/src/shared/ui";
 import type { SocialDirectorySummary } from "@/src/features/social/types";
+import { CommunityCover, communityTypeLabel } from "./CommunityCard";
+import { Postcard } from "@/src/shared/Postcard";
 import {
-  CommunityCardDetails,
-  CommunityCover,
-  communityTypeLabel,
-} from "./CommunityCard";
-import { Check, ChevronRight } from "lucide-react-native";
+  ArrowUpRight,
+  Check,
+  ChevronRight,
+  Lock,
+  Plus,
+  Send,
+  X,
+} from "lucide-react-native";
 import { CommunityAvatar } from "./CommunityAvatar";
 
 export function directoryActionLabel(action: SocialDirectorySummary["action"]) {
@@ -99,7 +104,113 @@ export function SocialDirectorySummaryCard(
   const { styles, colors, semanticColors: c } = useTheme();
   const { summary } = props;
   const { data } = useBeacon();
-  const cosmetic = rewardTint(data.equipped_looks?.[summary.entity_id]?.community);
+  const cosmetic = rewardTint(
+    data.equipped_looks?.[summary.entity_id]?.community,
+  );
+
+  if (props.discoveryCard) {
+    const scenes = ["twilight", "park", "sunset"] as const;
+    const seed = Array.from(summary.name).reduce(
+      (n, ch) => n + ch.charCodeAt(0),
+      0,
+    );
+    return (
+      <View
+        style={{
+          borderRadius: 16,
+          overflow: "hidden",
+          backgroundColor: cosmetic ?? c.surface,
+          marginBottom: 12,
+        }}
+      >
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={
+            (props.previewLabel ?? "Preview") + " " + summary.name
+          }
+          onPress={props.onPreview}
+          style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}
+        >
+          <View
+            style={{
+              padding: 12,
+              paddingTop: 33,
+              minHeight: 78,
+              justifyContent: "flex-end",
+              backgroundColor: "#101935",
+            }}
+          >
+            <Postcard scene={scenes[seed % scenes.length]} />
+            <View
+              style={[
+                StyleSheet.absoluteFill,
+                { backgroundColor: "rgba(7,12,35,0.22)" },
+              ]}
+            />
+            <ArrowUpRight
+              size={17}
+              color="#fff"
+              style={{ position: "absolute", right: 12, top: 11 }}
+            />
+            <Text
+              numberOfLines={2}
+              style={{
+                fontSize: 19,
+                lineHeight: 23,
+                fontWeight: "800",
+                letterSpacing: -0.45,
+                color: "#fff",
+              }}
+            >
+              {summary.name}
+            </Text>
+          </View>
+          {!!summary.description && (
+            <Text
+              numberOfLines={2}
+              style={{
+                color: colors.ink,
+                paddingHorizontal: 12,
+                paddingTop: 9,
+                fontSize: 14,
+                lineHeight: 19,
+              }}
+            >
+              {summary.description}
+            </Text>
+          )}
+        </Pressable>
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 6,
+            paddingHorizontal: 10,
+            paddingBottom: 3,
+            paddingTop: 2,
+          }}
+        >
+          <CommunityAvatar
+            type={summary.entity_type}
+            iconKey={props.squadIconKey}
+            size={26}
+          />
+          <Text
+            style={{
+              flex: 1,
+              color: c.textSecondary,
+              fontSize: 12,
+              lineHeight: 16,
+            }}
+          >
+            {visibilityLabel(summary)} · {summary.member_count}{" "}
+            {summary.member_count === 1 ? "member" : "members"}
+          </Text>
+          <DiscoveryAction {...props} />
+        </View>
+      </View>
+    );
+  }
 
   if (props.compact) {
     return (
@@ -120,7 +231,13 @@ export function SocialDirectorySummaryCard(
           accessibilityRole="button"
           accessibilityLabel={`${props.previewLabel ?? "Preview"} ${summary.name}`}
           onPress={props.onPreview}
-          style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: 44, justifyContent: "center", opacity: pressed ? 0.7 : 1 })}
+          style={({ pressed }) => ({
+            flex: 1,
+            minWidth: 0,
+            minHeight: 44,
+            justifyContent: "center",
+            opacity: pressed ? 0.7 : 1,
+          })}
         >
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
             <CommunityAvatar
@@ -135,28 +252,31 @@ export function SocialDirectorySummaryCard(
               >
                 {summary.name}
               </Text>
-              <Text numberOfLines={2} style={[styles.muted, props.discoveryCard && { fontSize: 12, lineHeight: 17 }]}>
-                {props.discoveryCard ? visibilityLabel(summary) : communityTypeLabel(summary.entity_type)} ·{" "}
+              <Text numberOfLines={2} style={styles.muted}>
+                {communityTypeLabel(summary.entity_type)} ·{" "}
                 {summary.member_count}{" "}
                 {summary.member_count === 1 ? "member" : "members"}
               </Text>
             </View>
             {summary.action === "joined" && props.showJoinedStatus && (
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 3 }}>
+              <View
+                style={{ flexDirection: "row", alignItems: "center", gap: 3 }}
+              >
                 <Check size={12} color={c.accent} />
-                <Text style={{ color: c.accent, fontSize: 12, fontWeight: "600" }}>Joined</Text>
+                <Text
+                  style={{ color: c.accent, fontSize: 12, fontWeight: "600" }}
+                >
+                  Joined
+                </Text>
               </View>
             )}
-            {summary.action === "joined" && <ChevronRight size={15} color={c.textSecondary} />}
+            {summary.action === "joined" && (
+              <ChevronRight size={15} color={c.textSecondary} />
+            )}
           </View>
-          {props.discoveryCard && !!summary.description && (
-            <Text numberOfLines={2} style={{ color: c.textSecondary, fontSize: 13, lineHeight: 17, marginTop: 5 }}>
-              {summary.description}
-            </Text>
-          )}
         </Pressable>
         {summary.action !== "joined" ? (
-          <View style={{ width: props.discoveryCard ? 88 : 100, maxWidth: "40%", flexShrink: 0 }}>
+          <View style={{ width: 100, maxWidth: "40%", flexShrink: 0 }}>
             <Action
               compact
               title={directoryActionLabel(summary.action)}
@@ -182,16 +302,12 @@ export function SocialDirectorySummaryCard(
 
   return (
     <View
-      style={
-        props.discoveryCard
-          ? [styles.card, { padding: 12, gap: 10, borderWidth: 0, backgroundColor: cosmetic ?? c.surface }]
-          : {
-              gap: 8,
-              paddingVertical: 10,
-              borderBottomWidth: 1,
-              borderBottomColor: colors.line,
-            }
-      }
+      style={{
+        gap: 8,
+        paddingVertical: 10,
+        borderBottomWidth: 1,
+        borderBottomColor: colors.line,
+      }}
     >
       <Pressable
         accessibilityRole="button"
@@ -199,37 +315,22 @@ export function SocialDirectorySummaryCard(
         onPress={props.onPreview}
         style={{ minHeight: 44, justifyContent: "center", gap: 4 }}
       >
-        <CollectionArt item={data.equipped_looks?.[summary.entity_id]?.community} size={76} />
-        {props.discoveryCard ? (
-          <CommunityCardDetails
-            type={summary.entity_type}
-            name={summary.name}
-            description={summary.description}
-            memberCount={summary.member_count}
-            badge={visibilityLabel(summary)}
-            context={[
-              summary.parent_name && `In ${summary.parent_name}`,
-              summary.child_count > 0 &&
-                `${summary.child_count} linked ${summary.entity_type === "space" ? "Squads" : "communities"}`,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-            compact
-          />
-        ) : (
-          <>
-            <Text style={styles.h2}>{summary.name}</Text>
-            <Text style={styles.muted}>
-              {communityTypeLabel(summary.entity_type)} · {summary.member_count}{" "}
-              members
+        <CollectionArt
+          item={data.equipped_looks?.[summary.entity_id]?.community}
+          size={76}
+        />
+        <>
+          <Text style={styles.h2}>{summary.name}</Text>
+          <Text style={styles.muted}>
+            {communityTypeLabel(summary.entity_type)} · {summary.member_count}{" "}
+            members
+          </Text>
+          {summary.description ? (
+            <Text numberOfLines={2} style={styles.muted}>
+              {summary.description}
             </Text>
-            {summary.description ? (
-              <Text numberOfLines={2} style={styles.muted}>
-                {summary.description}
-              </Text>
-            ) : null}
-          </>
-        )}
+          ) : null}
+        </>
       </Pressable>
       {summary.action !== "joined" || props.showJoinedStatus ? (
         <View style={{ alignSelf: "flex-start" }}>
@@ -285,5 +386,100 @@ export function SocialDirectorySummaryPreview({
         />
       )}
     </Sheet>
+  );
+}
+
+function DiscoveryAction({
+  summary,
+  pending,
+  actionDisabled,
+  onAction,
+}: SummaryContentProps & { actionDisabled?: boolean }) {
+  const { colors, semanticColors: c } = useTheme();
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState("");
+  const lock = React.useRef(false);
+  const action = summary.action;
+  const disabled =
+    busy ||
+    pending ||
+    actionDisabled ||
+    action === "joined" ||
+    action === "invite_required";
+  const Icon =
+    action === "request"
+      ? Send
+      : action === "requested"
+        ? X
+        : action === "invite_required"
+          ? Lock
+          : action === "joined" || action === "invited"
+            ? Check
+            : Plus;
+  const solid = action === "join" || action === "invited";
+  const tint = solid ? c.onAccent : colors.accent;
+  async function submit() {
+    if (lock.current || disabled) return;
+    lock.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      if ((await onAction()) === false) setError("Try again");
+    } catch {
+      setError("Try again");
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  }
+  return (
+    <View style={{ maxWidth: "48%" }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={directoryActionLabel(action)}
+        disabled={disabled}
+        onPress={submit}
+        style={({ pressed }) => ({
+          minHeight: 44,
+          justifyContent: "center",
+          opacity: pressed ? 0.7 : 1,
+        })}
+      >
+        <View
+          style={{
+            backgroundColor: solid ? colors.accent : c.surfaceSelected,
+            borderRadius: 9,
+            paddingHorizontal: 11,
+            paddingVertical: 7,
+            flexDirection: "row",
+            gap: 5,
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          {busy ? (
+            <ActivityIndicator size="small" color={tint} />
+          ) : (
+            <Icon size={14} color={tint} />
+          )}
+          <Text
+            style={{
+              flexShrink: 1,
+              color: tint,
+              fontSize: 13,
+              fontWeight: "700",
+              lineHeight: 17,
+            }}
+          >
+            {directoryActionLabel(action)}
+          </Text>
+        </View>
+      </Pressable>
+      {!!error && (
+        <Text accessibilityRole="alert" style={{ color: colors.ink }}>
+          {error}
+        </Text>
+      )}
+    </View>
   );
 }

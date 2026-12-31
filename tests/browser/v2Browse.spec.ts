@@ -15,6 +15,10 @@ test("Network tabs keep discovery separate from member activity", async ({ page 
   await tap("Explore Communities");
   await expect(page.getByText("Chess Table", { exact: true }).first()).toBeVisible();
   await page.screenshot({ path: info.outputPath("explore.png") });
+  const request = page.getByRole("button", { name: "Request", exact: true }).first();
+  expect((await request.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await request.tap();
+  await expect(page.getByRole("button", { name: "Cancel request", exact: true }).first()).toBeVisible();
   await tap("Mine");
   await tap("Lakefront Collective");
   await expect(page.getByRole("tab", { name: "Overview" })).toBeVisible();

@@ -94,9 +94,20 @@ for (const [width, appearance] of [
     await button("Save availability").tap();
     const plan = page.getByRole("button", { name: /^Plan for / });
     await expect(plan).toBeVisible();
+    const slot = page.getByTestId("chosen-slot");
+    await expect(slot).toBeVisible();
+    const before = await slot.boundingBox();
+    await page.getByRole("radio", { name: "15 min", exact: true }).tap();
+    const choices = page.getByRole("radiogroup", { name: "Start" });
+    await choices.getByRole("radio").last().tap();
+    const after = await slot.boundingBox();
+    expect(after!.x).toBeGreaterThan(before!.x);
+    expect(after!.width).toBeLessThan(before!.width);
     await capture("overlap");
     await plan.tap();
     await expect(page).toHaveURL(/inviteeIds=/);
+    const params = new URL(page.url()).searchParams;
+    expect(Date.parse(params.get("endsAt")!) - Date.parse(params.get("startsAt")!)).toBe(15 * 60000);
     await expect(
       page.getByText("Private", { exact: true }).last(),
     ).toBeVisible();
