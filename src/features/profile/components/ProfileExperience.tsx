@@ -22,7 +22,7 @@ import {
   Library,
   CalendarDays,
   Clock3,
-  HeartHandshake,
+  Handshake,
   Palette,
   ChevronRight,
   UserRound,
@@ -69,7 +69,7 @@ function ProfileShortcuts({ personId, own }: { personId: string; own: boolean })
     { title: "Friends", detail: "Your people and availability", icon: Users, color: colors.success, href: "/friends" },
     { title: "Customize", detail: "Profile art and styles", icon: Palette, color: tokens.categories.Creative.color, href: rewardsHref("profile", personId) },
   ] : [
-    { title: "Double Yes", detail: "Only revealed if you both say yes", icon: HeartHandshake, color: tokens.categories.Creative.color, href: { pathname: "/double-yes", params: { friendId: personId } } },
+    { title: "Double Yes", detail: "Pick an activity with a friend", icon: Handshake, color: colors.accent, href: { pathname: "/double-yes", params: { friendId: personId } } },
     { title: "Overlap", detail: "Compare shared free time", icon: Clock3, color: colors.success, href: { pathname: "/overlap", params: { friendId: personId } } },
   ];
   return (

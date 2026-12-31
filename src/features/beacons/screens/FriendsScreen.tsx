@@ -11,7 +11,7 @@ import {
   View,
 } from "react-native";
 import { router, useFocusEffect } from "expo-router";
-import { ArrowLeft, ChevronDown, Clock3, HeartHandshake, List, Search, UserPlus, X } from "lucide-react-native";
+import { ArrowLeft, ChevronDown, Clock3, Handshake, List, Search, UserPlus, X } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useDesignTheme, useReducedMotion } from "@/src/shared/design-system";
 import { useBeacon } from "@/src/shared/store";
@@ -490,8 +490,8 @@ export default function FriendsScreen() {
                       title="Double Yes"
                       label="Double Yes"
                       stretch
-                      tone={tokens.categories.Creative}
-                      icon={<HeartHandshake size={16} color={tokens.categories.Creative.color} />}
+                      tone={tokens.categories.Social}
+                      icon={<Handshake size={16} color={tokens.categories.Social.color} />}
                       onPress={() => router.push("/double-yes")}
                     />
                   </View>

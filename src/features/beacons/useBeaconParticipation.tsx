@@ -246,19 +246,20 @@ export function ParticipationButtons({
   if (!state) return null;
   const primaryEnabled =
     state.hosting || state.choices || state.allowed.includes("join");
+  const maybe = showMaybe && state.invitationPair && state.allowed.includes("maybe") ? (
+    <HomeAction
+      title="Maybe"
+      plain={!prominent}
+      prominent={prominent}
+      stretch={prominent && stretch}
+      disabled={operation.busy}
+      onPress={() => void perform("maybe")}
+    />
+  ) : null;
   return (
     <View style={{ flex: stretch ? 1 : undefined, minWidth: 0, gap: 2 }}>
-      {showMaybe && state.invitationPair && state.allowed.includes("maybe") ? (
-        <View style={{ alignSelf: "flex-start" }}>
-          <HomeAction
-            title="Maybe"
-            plain
-            disabled={operation.busy}
-            onPress={() => {
-              void perform("maybe");
-            }}
-          />
-        </View>
+      {!prominent && maybe ? (
+        <View style={{ alignSelf: "flex-start" }}>{maybe}</View>
       ) : null}
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
         <View style={{ flex: stretch ? 1 : undefined, minWidth: 88 }}>
@@ -284,6 +285,9 @@ export function ParticipationButtons({
             }
           />
         </View>
+        {prominent && maybe ? (
+          <View style={{ flex: stretch ? 1 : undefined, minWidth: 88 }}>{maybe}</View>
+        ) : null}
         {state.invitationPair && !primaryOnly ? (
           <View style={{ flex: stretch ? 1 : undefined, minWidth: 88 }}>
             <HomeAction

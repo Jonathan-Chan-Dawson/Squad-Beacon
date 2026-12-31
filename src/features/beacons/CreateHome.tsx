@@ -12,7 +12,7 @@ import React, { useCallback, useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { router, useFocusEffect, useLocalSearchParams, type Href } from "expo-router";
 import {
-  ArrowRight, ArrowUpRight, ChevronDown, ChevronUp, DoorOpen, Search, X, Route, NotebookPen, Shuffle, Pencil, Sparkles, Bookmark, LayoutGrid, HeartHandshake, AudioLines, AlignCenter,
+  ArrowRight, ArrowUpRight, ChevronDown, ChevronUp, DoorOpen, Search, X, Route, NotebookPen, Shuffle, Pencil, Sparkles, Bookmark, LayoutGrid, AudioLines, AlignCenter,
   CupSoda, Footprints, BookOpenText, ShoppingCart, MessagesSquare, Utensils, Bike, GraduationCap, ShoppingBag, MapPinned, Mountain, Joystick,
   Paintbrush, Laptop, HeartPulse, Luggage, Handshake, Cake, Headphones, Aperture, Bus, House,
 } from "lucide-react-native";
@@ -524,7 +524,7 @@ export function CreateHome({
     { label: "Ping", detail: "See who’s interested", Icon: AudioLines, tone: design.colors.accent, open: () => openPlanning("ping") },
     { label: "Find a time", detail: "Compare shared hours", Icon: AlignCenter, tone: design.colors.success, open: () => router.push("/overlap" as Href) },
     { label: "Drop-in Beacon", detail: "Let friends join you now", Icon: DoorOpen, tone: design.colors.success, open: () => router.push("/drop-in" as Href) },
-    { label: "Double Yes", detail: "Make a private pick with a friend", Icon: HeartHandshake, tone: design.colors.accent,
+    { label: "Double Yes", detail: "Pick an activity with a friend", Icon: Handshake, tone: design.colors.accent,
       open: () => router.push("/double-yes") },
   ];
   return (

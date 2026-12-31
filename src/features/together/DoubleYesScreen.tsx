@@ -1,14 +1,14 @@
 import React, { useCallback, useRef, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { AppState, Pressable, Text, View } from "react-native";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import {
-  ArrowRight,
+  ChevronRight,
+  CalendarPlus,
   Coffee,
   Footprints,
   Film,
-  Heart,
+  Handshake,
   LockKeyhole,
-  Users,
   RefreshCw,
 } from "lucide-react-native";
 import { useBeacon } from "@/src/shared/store";
@@ -19,6 +19,11 @@ import { ideas, trustedFriends, type Idea, type PickRow } from "./together";
 import { AddFriends, FriendPicker } from "./FriendPicker";
 
 const icons = { coffee: Coffee, walk: Footprints, movie: Film };
+const planTitles = {
+  coffee: "Coffee break",
+  walk: "Go for a walk",
+  movie: "Watch a movie",
+};
 export default function DoubleYesScreen() {
   const { userId, viewerEpoch } = useBeacon();
   const { friendId } = useLocalSearchParams<{ friendId?: string }>();
@@ -90,8 +95,13 @@ function Picks({ viewer, initial }: { viewer: string; initial?: string }) {
   );
   useFocusEffect(
     useCallback(() => {
-      if (!demo) void load();
+      if (demo) return;
+      void load();
+      const subscription = AppState.addEventListener("change", (state) => {
+        if (state === "active") void load();
+      });
       return () => {
+        subscription.remove();
         version.current++;
         pending.current = false;
       };
@@ -102,7 +112,6 @@ function Picks({ viewer, initial }: { viewer: string; initial?: string }) {
     [friends],
   );
   const friend = id ? byId.get(id) : friends[0];
-  const me = data.profiles.find((f) => f.id === viewer);
   const entries = (demo ? (data.demo_picks ?? []) : rows).filter((r) =>
     byId.has(r.friend_id),
   );
@@ -110,11 +119,7 @@ function Picks({ viewer, initial }: { viewer: string; initial?: string }) {
     (p) => p.friend_id === friend?.id && p.idea === idea,
   );
   const matched = picked?.matched;
-  const Icon = matched ? Heart : icons[idea];
-  const next =
-    friends[
-      (friends.findIndex((f) => f.id === friend?.id) + 1) % friends.length
-    ];
+  const activity = ideas[idea].toLowerCase();
   const select = (person: string, activity: Idea = "coffee") => {
     setId(person);
     setIdea(activity);
@@ -129,18 +134,11 @@ function Picks({ viewer, initial }: { viewer: string; initial?: string }) {
       iconOnlyBack
       compactTitleStart
       headerAction={
-        <View style={{ flexDirection: "row" }}>
-          {!demo && (
-            <IconButton label="Refresh picks" onPress={() => void load()}>
-              <RefreshCw color={colors.accent} size={19} />
-            </IconButton>
-          )}
-          {!!friends.length && (
-            <IconButton label="Choose friend" onPress={() => setChoosing(true)}>
-              <Users color={colors.accent} size={21} />
-            </IconButton>
-          )}
-        </View>
+        !demo && (
+          <IconButton label="Refresh picks" onPress={() => void load()}>
+            <RefreshCw color={colors.accent} size={19} />
+          </IconButton>
+        )
       }
     >
       {!friends.length ? (
@@ -152,80 +150,52 @@ function Picks({ viewer, initial }: { viewer: string; initial?: string }) {
         />
       ) : (
         <>
-          <View style={{ alignItems: "center", gap: 8, paddingTop: 20 }}>
-            <Text
-              accessibilityLiveRegion="polite"
-              style={{
-                color: colors.ink,
-                fontSize: 24,
-                fontWeight: "700",
-                letterSpacing: -0.6,
-                textAlign: "center",
-              }}
-            >
-              {matched
-                ? "You both said yes!"
-                : ideas[idea] + " with " + friend.name + "?"}
-            </Text>
-            <Text style={[label, { textAlign: "center" }]}>
-              {matched
-                ? ideas[idea] + " with " + friend.name
-                : picked
-                  ? "Your pick is private until they say yes too."
-                  : "Only revealed if you both pick the same idea."}
-            </Text>
-          </View>
-          <View
-            style={{
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Choose friend"
+            accessibilityValue={{ text: friend.name }}
+            onPress={() => setChoosing(true)}
+            style={({ pressed }) => ({
               flexDirection: "row",
               alignItems: "center",
-              justifyContent: "center",
-              paddingVertical: 25,
+              gap: 12,
+              minHeight: 60,
+              paddingBottom: 12,
+              borderBottomWidth: 1,
+              borderColor: colors.line,
+              opacity: pressed ? 0.7 : 1,
+            })}
+          >
+            <ProfileAvatar profile={friend} size={42} />
+            <Text
+              numberOfLines={2}
+              style={{
+                flex: 1,
+                color: colors.ink,
+                fontSize: 17,
+                fontWeight: "600",
+              }}
+            >
+              {friend.name}
+            </Text>
+            <View style={{ flexDirection: "row", alignItems: "center" }}>
+              <Text style={{ color: colors.accent, fontWeight: "600" }}>
+                Change
+              </Text>
+              <ChevronRight size={17} color={colors.accent} />
+            </View>
+          </Pressable>
+          <Text
+            style={{
+              fontSize: 22,
+              fontWeight: "700",
+              letterSpacing: -0.45,
+              color: colors.ink,
+              marginTop: 12,
             }}
           >
-            {[me, friend].map((p, i) => (
-              <React.Fragment key={i}>
-                {i === 1 && (
-                  <View
-                    style={{
-                      borderRadius: 22,
-                      width: 42,
-                      height: 42,
-                      backgroundColor: matched
-                        ? colors.secondaryContainer
-                        : colors.lime,
-                      justifyContent: "center",
-                      alignItems: "center",
-                    }}
-                  >
-                    <Icon
-                      color={matched ? colors.secondary : colors.accent}
-                      size={21}
-                    />
-                  </View>
-                )}
-                <View
-                  style={{
-                    padding: 11,
-                    borderRadius: 60,
-                    borderColor: colors.line,
-                    borderWidth: 1,
-                  }}
-                >
-                  <View
-                    style={{
-                      borderColor: matched ? colors.secondary : colors.accent,
-                      borderWidth: 1,
-                      borderRadius: 50,
-                      padding: 7,
-                    }}
-                  >
-                    <ProfileAvatar profile={p} size={66} />
-                  </View>
-                </View>
-              </React.Fragment>
-            ))}
-          </View>
+            What sounds fun?
+          </Text>
           <View
             style={{
               flexDirection: "row",
@@ -245,10 +215,11 @@ function Picks({ viewer, initial }: { viewer: string; initial?: string }) {
                   onPress={() => setIdea(k)}
                   style={{
                     minWidth: 80,
-                    flexGrow: 1,
+                    flex: 1,
                     gap: 6,
                     alignItems: "center",
-                    padding: 10,
+                    paddingVertical: 13,
+                    paddingHorizontal: 3,
                     borderRadius: 12,
                     backgroundColor: k === idea ? colors.lime : "transparent",
                   }}
@@ -270,53 +241,36 @@ function Picks({ viewer, initial }: { viewer: string; initial?: string }) {
               );
             })}
           </View>
-          <View
-            style={{
-              flexDirection: "row",
-              justifyContent: "space-between",
-              alignItems: "center",
-              flexWrap: "wrap",
-            }}
-          >
-            {friends.length > 1 && (
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => select(next.id)}
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  gap: 6,
-                  minHeight: 44,
-                }}
+          {!error && (
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 9,
+                minHeight: 48,
+              }}
+            >
+              {matched ? (
+                <Handshake size={23} color={colors.secondary} />
+              ) : (
+                <LockKeyhole size={16} color={colors.muted} />
+              )}
+              <Text
+                accessibilityLiveRegion="polite"
+                style={[
+                  label,
+                  { flex: 1 },
+                  matched && { color: colors.ink, fontWeight: "600" },
+                ]}
               >
-                <Text style={{ color: colors.accent, fontWeight: "600" }}>
-                  Next friend
-                </Text>
-                <ArrowRight color={colors.accent} size={16} />
-              </Pressable>
-            )}
-            {picked ? (
-              <Pressable
-                accessibilityRole="button"
-                disabled={busy}
-                style={{ minHeight: 44, justifyContent: "center" }}
-                onPress={() =>
-                  void load({ friend: friend.id, idea, want: false })
-                }
-              >
-                <Text style={{ color: colors.red, fontWeight: "600" }}>
-                  Undo pick
-                </Text>
-              </Pressable>
-            ) : (
-              <View
-                style={{ flexDirection: "row", alignItems: "center", gap: 6 }}
-              >
-                <LockKeyhole size={15} color={colors.muted} />
-                <Text style={label}>Private</Text>
-              </View>
-            )}
-          </View>
+                {matched
+                  ? `You’re both up for ${activity}!`
+                  : picked
+                    ? "Pick saved. It stays private until you both choose it."
+                    : "Your friend only sees your pick if you both choose the same activity."}
+              </Text>
+            </View>
+          )}
           {error ? (
             <>
               <Text accessibilityRole="alert" style={label}>
@@ -328,13 +282,14 @@ function Picks({ viewer, initial }: { viewer: string; initial?: string }) {
             <Button
               disabled={busy}
               title="Plan together"
+              icon={<CalendarPlus size={20} color={colors.onAccent} />}
               onPress={() =>
                 router.push({
                   pathname: "/create",
                   params: {
                     editor: "yes",
                     inviteeIds: JSON.stringify([friend.id]),
-                    prefillTitle: ideas[idea] + " with " + friend.name,
+                    prefillTitle: planTitles[idea],
                   },
                 })
               }
@@ -352,46 +307,66 @@ function Picks({ viewer, initial }: { viewer: string; initial?: string }) {
             />
           ) : (
             <Button
-              title="I’d go"
+              title={`Pick ${activity}`}
               loading={busy}
-              icon={<Heart size={19} color={colors.onAccent} />}
+              icon={<Handshake size={19} color={colors.onAccent} />}
               onPress={() => void load({ friend: friend.id, idea, want: true })}
             />
           )}
-          {entries.length > 0 && (
+          {picked && !error && (
+            <Pressable
+              accessibilityRole="button"
+              disabled={busy}
+              style={{
+                minHeight: 44,
+                justifyContent: "center",
+                alignItems: "center",
+              }}
+              onPress={() =>
+                void load({ friend: friend.id, idea, want: false })
+              }
+            >
+              <Text style={{ color: colors.red, fontWeight: "600" }}>
+                Undo pick
+              </Text>
+            </Pressable>
+          )}
+          {entries.some((p) => p !== picked) && (
             <View style={{ gap: 4, marginTop: 10 }}>
               <Text
                 style={{ fontSize: 17, fontWeight: "700", color: colors.ink }}
               >
-                Your picks
+                Other picks
               </Text>
-              {entries.map((p) => (
-                <Pressable
-                  key={p.friend_id + p.idea}
-                  accessibilityRole="button"
-                  onPress={() => select(p.friend_id, p.idea)}
-                  style={{
-                    flexDirection: "row",
-                    gap: 8,
-                    minHeight: 50,
-                    alignItems: "center",
-                    borderBottomWidth: 1,
-                    borderColor: colors.line,
-                  }}
-                >
-                  <Text style={{ flex: 1, color: colors.ink, fontSize: 15 }}>
-                    {ideas[p.idea]} · {byId.get(p.friend_id)?.name}
-                  </Text>
-                  <Text
+              {entries
+                .filter((p) => p !== picked)
+                .map((p) => (
+                  <Pressable
+                    key={p.friend_id + p.idea}
+                    accessibilityRole="button"
+                    onPress={() => select(p.friend_id, p.idea)}
                     style={{
-                      color: p.matched ? colors.secondary : colors.muted,
-                      fontWeight: "600",
+                      flexDirection: "row",
+                      gap: 8,
+                      minHeight: 50,
+                      alignItems: "center",
+                      borderBottomWidth: 1,
+                      borderColor: colors.line,
                     }}
                   >
-                    {p.matched ? "Both said yes" : "Private"}
-                  </Text>
-                </Pressable>
-              ))}
+                    <Text style={{ flex: 1, color: colors.ink, fontSize: 15 }}>
+                      {ideas[p.idea]} · {byId.get(p.friend_id)?.name}
+                    </Text>
+                    <Text
+                      style={{
+                        color: p.matched ? colors.secondary : colors.muted,
+                        fontWeight: "600",
+                      }}
+                    >
+                      {p.matched ? "Both picked" : "Private"}
+                    </Text>
+                  </Pressable>
+                ))}
             </View>
           )}
         </>

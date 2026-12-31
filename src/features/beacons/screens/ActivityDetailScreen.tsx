@@ -980,12 +980,10 @@ export default function ActivityDetail() {
           : activity.audience === "organization"
             ? "Organization"
             : "Private",
-    activity.approval_required
-      ? "Host approves"
-      : activity.mode === "invite"
-        ? "Invitation only"
-        : "Open to join",
   ];
+  if (activity.approval_required) audienceChips.push("Host approves");
+  else if (activity.mode === "invite") audienceChips.push("Invitation only");
+  else if (activity.audience !== "private") audienceChips.push("Open to join");
   const enabledFor = (tool: ToolId | "agenda") => {
     if (tool === "agenda") return data.premium_tool_configs?.find(c=>c.activity_id===activity.id&&c.kind==="agenda")?.settings.agenda?.enabled !== false;
     if (tool === "experiences")

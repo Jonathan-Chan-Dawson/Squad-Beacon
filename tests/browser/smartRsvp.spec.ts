@@ -1,7 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
+import { startDemoFromEntry } from "./demoEntry";
+import { mockOnboardingAccount } from "./onboardingAccount";
 async function home(page: Page) {
-  await page.goto("/");
-  await page.getByRole("button", { name: /Explore the demo/ }).click();
+  await mockOnboardingAccount(page, { signedOut: true });
+  await page.goto("/auth/sign-in");
+  await startDemoFromEntry(page);
   await page.getByRole("tab", { name: "Beacons", exact: true }).click();
   await expect(page.getByTestId("friends-right-now")).toBeAttached();
   // Home now intentionally shows only two live previews. Keep this RSVP fixture
@@ -109,11 +112,12 @@ for (const width of [320, 375, 430, 1024]) {
     const artwork = await card
       .getByTestId("beacon-category-artwork")
       .boundingBox();
-    expect(live!.y + live!.height).toBeLessThanOrEqual(title!.y);
-    expect(live!.x).toBeGreaterThan(artwork!.x + artwork!.width);
+    expect(artwork!.y + artwork!.height).toBeLessThanOrEqual(title!.y);
+    expect(live!.y).toBeGreaterThanOrEqual(title!.y + title!.height);
     const timing = await card.getByTestId("discovery-timing").boundingBox();
-    expect(timing!.y + timing!.height).toBeLessThanOrEqual(title!.y);
-    expect(title!.y - timing!.y - timing!.height).toBeLessThanOrEqual(16);
+    expect(timing!.y).toBeGreaterThanOrEqual(title!.y + title!.height);
+    expect(timing!.y - title!.y - title!.height).toBeLessThanOrEqual(16);
+    expect(live!.x + live!.width).toBeLessThanOrEqual(timing!.x);
     const moreBounds = await card
       .getByRole("button", { name: "More Beacon actions", exact: true })
       .boundingBox();
@@ -146,9 +150,7 @@ for (const width of [320, 375, 430, 1024]) {
     await card.screenshot({ path: `.expo/smart-rsvp/maybe-${width}.png` });
     await card.getByRole("button", { name: "Maybe ✓", exact: true }).click();
     await choices.getByRole("button", { name: "Join", exact: true }).click();
-    await expect(
-      card.getByRole("button", { name: "Going ✓", exact: true }),
-    ).toBeVisible();
+    await expect(card.getByText("Going", { exact: true })).toBeVisible();
     await card.screenshot({ path: `.expo/smart-rsvp/going-${width}.png` });
     await expect(card.getByTestId("beacon-comment-face-a1")).toHaveCSS(
       "border-top-width",
@@ -156,11 +158,16 @@ for (const width of [320, 375, 430, 1024]) {
     );
     await expect(
       card.getByRole("button", {
-        name: "View A few rounds. Good company. details",
+        name: "Open A few rounds. Good company. details",
         exact: true,
       }),
     ).toBeVisible();
-    await card.getByRole("button", { name: "Going ✓", exact: true }).click();
+    await card
+      .getByRole("button", { name: "More Beacon actions", exact: true })
+      .click();
+    await page
+      .getByRole("button", { name: "Change RSVP", exact: true })
+      .click();
     await choices
       .getByRole("button", { name: "Leave Beacon", exact: true })
       .click();
@@ -177,10 +184,13 @@ for (const width of [320, 375, 430, 1024]) {
     await leave
       .getByRole("button", { name: "Keep my response", exact: true })
       .click();
-    await expect(
-      card.getByRole("button", { name: "Going ✓", exact: true }),
-    ).toBeVisible();
-    await card.getByRole("button", { name: "Going ✓", exact: true }).click();
+    await expect(card.getByText("Going", { exact: true })).toBeVisible();
+    await card
+      .getByRole("button", { name: "More Beacon actions", exact: true })
+      .click();
+    await page
+      .getByRole("button", { name: "Change RSVP", exact: true })
+      .click();
     await choices
       .getByRole("button", { name: "Leave Beacon", exact: true })
       .click();
@@ -204,12 +214,10 @@ test("ordinary discovery uses Join, Going and explicit Leave consistently in Ove
   await home(page);
   const card = page.getByTestId("beacon-feed-card-a1");
   await card.getByRole("button", { name: "Join", exact: true }).click();
-  await expect(
-    card.getByRole("button", { name: "Going ✓", exact: true }),
-  ).toBeVisible();
+  await expect(card.getByText("Going", { exact: true })).toBeVisible();
   await card
     .getByRole("button", {
-      name: "View A few rounds. Good company. details",
+      name: "Open A few rounds. Good company. details",
       exact: true,
     })
     .click();
@@ -238,10 +246,12 @@ test("declined invitations leave unanswered responses and remain editable", asyn
 }) => {
   await home(page);
   await inviteDemoActor(page);
-  await page.getByRole("button", { name: /^Notifications/ }).click();
-  await page
-    .getByRole("button", { name: "Open Beacon invitation", exact: true })
-    .click();
+  await page.getByRole("button", { name: /^Responses & Invitations/ }).click();
+  const invitation = page.getByRole("button", {
+    name: "Open Beacon invitation",
+    exact: true,
+  });
+  await invitation.click();
   await page.getByRole("button", { name: "I’m Out", exact: true }).click();
   await expect(
     page.getByText("Your Beacon responses", { exact: true }),
@@ -249,9 +259,7 @@ test("declined invitations leave unanswered responses and remain editable", asyn
   await expect(
     page.getByRole("button", { name: "Can’t Go ✓", exact: true }),
   ).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Open Beacon invitation", exact: true }),
-  ).toHaveCount(0);
+  await expect(invitation).toHaveCount(0);
 });
 
 test("approval, full and unknown response cards remain distinct at large text sizes", async ({
@@ -316,23 +324,33 @@ test("approval, full and unknown response cards remain distinct at large text si
     card.getByRole("button", { name: "Request to Join", exact: true }),
   ).toBeVisible();
   await configure("none", true);
+  await expect(card.getByText(/· Full/)).toBeVisible();
   await expect(
-    card.getByRole("button", { name: "Full", exact: true }),
-  ).toBeDisabled();
+    card.getByRole("button", { name: "Join", exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    card.getByRole("button", { name: "View Beacon", exact: true }),
+  ).toBeEnabled();
   await configure("going", true);
+  await expect(card.getByText("Going", { exact: true })).toBeVisible();
   await expect(
-    card.getByRole("button", { name: "Going ✓", exact: true }),
+    card.getByRole("button", { name: "Open Beacon", exact: true }),
   ).toBeEnabled();
   await configure("unknown");
   await expect(
-    card.getByRole("button", { name: "Refresh response", exact: true }),
-  ).toBeDisabled();
+    card.getByRole("button", { name: "View Beacon", exact: true }),
+  ).toBeEnabled();
+  await expect(
+    card.getByRole("button", { name: /^(Join|Request to Join)$/ }),
+  ).toHaveCount(0);
+  await expect(card.getByText(/· Full/)).toHaveCount(0);
   await page.addStyleTag({
     content:
       '[data-testid="beacon-feed-card-a1"] [dir="auto"] { font-size: 19px !important; line-height: 26px !important; }',
   });
   await card.scrollIntoViewIfNeeded();
-  await expect(card.getByTestId("beacon-live-pulse")).toHaveCSS("opacity", "0");
+  await expect(card.getByText("Live", { exact: true })).toBeVisible();
+  await expect(card.getByTestId("beacon-live-pulse")).toHaveCount(0);
   await card.screenshot({
     path: ".expo/smart-rsvp/large-text-reduced-motion-320.png",
   });
@@ -347,20 +365,23 @@ test("approval, full and unknown response cards remain distinct at large text si
   }
 });
 
-test("the live ring animates beside the label above the title", async ({
+test("the live ring animates beside the label below the title", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 375, height: 900 });
-  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await home(page);
   const card = page.getByTestId("beacon-feed-card-a1");
   await card.scrollIntoViewIfNeeded();
   const pulse = card.getByTestId("beacon-live-pulse");
+  await expect(pulse).toHaveCount(0);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   const initial = await pulse.evaluate(
     (node) => getComputedStyle(node).transform,
   );
   await expect
     .poll(() => pulse.evaluate((node) => getComputedStyle(node).transform))
     .not.toBe(initial);
+  await expect(pulse).toHaveCSS("opacity", "0");
   await card.screenshot({ path: ".expo/smart-rsvp/live-pulse-375.png" });
 });

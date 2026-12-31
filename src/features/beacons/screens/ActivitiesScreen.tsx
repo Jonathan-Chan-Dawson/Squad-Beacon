@@ -41,7 +41,7 @@ import {
   CloudOff,
   FolderOpen,
   DoorOpen,
-  HeartHandshake,
+  Handshake,
   Inbox,
   Map as MapIcon,
   LayoutTemplate,
@@ -602,8 +602,8 @@ export default function ActivitiesScreen() {
                 trailing={liveDropIn ? "LIVE" : undefined}
                 onPress={() => liveDropIn ? goToActivity(liveDropIn.id) : router.push("/drop-in" as Href)}
               />
-              <HomeShortcut title="Double Yes" subtitle="Pick something to do with a friend" Icon={HeartHandshake}
-                tone={tokens.categories.Creative.color} divider onPress={() => router.push("/double-yes" as Href)} />
+              <HomeShortcut title="Double Yes" subtitle="Pick something to do with a friend" Icon={Handshake}
+                tone={designColors.accent} divider onPress={() => router.push("/double-yes" as Href)} />
               {responseCount > 0 && (
                 <HomeShortcut title="Responses & Invitations" Icon={Inbox} tone={designColors.accent}
                   trailing={responseCount > 99 ? "99+" : String(responseCount)} divider

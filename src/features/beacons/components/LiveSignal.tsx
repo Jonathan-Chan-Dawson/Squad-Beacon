@@ -23,7 +23,7 @@ export function LiveSignal({ pulse = true }: { pulse?: boolean }) {
   return (
     <View accessible={false} style={{ width: 16, height: 16, alignItems: "center", justifyContent: "center" }}>
       {pulse && !reduced && (
-        <Animated.View style={{
+        <Animated.View testID="beacon-live-pulse" style={{
           position: "absolute", width: 14, height: 14, borderRadius: 7, backgroundColor: color,
           opacity: progress.interpolate({ inputRange: [0, 1], outputRange: [0.36, 0] }),
           transform: [{ scale: progress.interpolate({ inputRange: [0, 1], outputRange: [0.55, 1.14] }) }],

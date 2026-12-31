@@ -1,6 +1,6 @@
 Supabase database and functions
 
-- `20261230162000_double_yes.sql` adds private friendship picks and the caller-scoped `double_yes` function. Deploy before enabling Double Yes for real accounts. A one-sided pick never enters another person's snapshot.
+- `20261231004609_double_yes.sql` adds private friendship picks and the caller-scoped `double_yes` function. Deploy before enabling Double Yes for real accounts. A one-sided pick never enters another person's snapshot.
 
 - 20261225080210_account_memory_paths.sql grants only the service role access to the memory path lookup used by functions/delete-account before Auth removal.
 

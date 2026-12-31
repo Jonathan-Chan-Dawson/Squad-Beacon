@@ -40,7 +40,7 @@ for (const [width, appearance] of [
     await expect(button("Find overlap")).toBeVisible();
     await capture("home");
     await button("Double Yes").tap();
-    await expect(button("I’d go")).toBeVisible();
+    await expect(button("Pick coffee")).toBeVisible();
     await capture("double");
     await button("Choose friend").tap();
     const search = page.getByLabel("Search friends", { exact: true });
@@ -49,17 +49,26 @@ for (const [width, appearance] of [
       .getByRole("button", { name: /^Maya Chen @/ })
       .first()
       .tap();
-    await button("I’d go").tap();
+    await button("Pick coffee").tap();
     await expect(
-      page.getByText("You both said yes!", { exact: true }),
+      page.getByText("You’re both up for coffee!", { exact: true }),
     ).toBeVisible();
     await capture("match");
+    await button("A walk").tap();
+    await button("Pick a walk").tap();
+    await expect(button("Find a time")).toBeVisible();
+    await expect(button("Plan together")).toHaveCount(0);
+    await page.getByRole("button", { name: /Coffee · Maya Chen/ }).tap();
+    await expect(button("Plan together")).toBeVisible();
     await button("Undo pick").tap();
-    await button("I’d go").tap();
+    await button("Pick coffee").tap();
     await button("Plan together").tap();
     await expect(
       page.getByLabel("Activity title", { exact: true }),
-    ).toHaveValue(/Coffee with Maya/);
+    ).toHaveValue("Coffee break");
+    await expect(
+      page.getByText("Maya Chen", { exact: true }).last(),
+    ).toBeVisible();
     await capture("draft");
     await expect(
       page.getByText("Private", { exact: true }).last(),
@@ -86,7 +95,7 @@ for (const [width, appearance] of [
     await page.goBack();
     await tab("Map").tap();
     await expect(button("Generate ideas")).toBeVisible();
-    await expect(button("Free friends")).toBeInViewport({ratio:0.99});
+    await expect(button("Free friends")).toBeInViewport({ ratio: 0.99 });
     await page.waitForTimeout(1500);
     await capture("map");
     await tab("Squads").tap();
