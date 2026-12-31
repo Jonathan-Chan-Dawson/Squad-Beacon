@@ -1062,6 +1062,9 @@ export function Screen({
   const inTabs = segments[0] === "(tabs)";
   const scrollTarget = React.useRef<View>(null);
   const barTarget = scroll && !inTabs ? scrollTarget : undefined;
+  // Android scrolls focused inputs into the viewport. Reserve the action bar
+  // in layout so the last part of that viewport stays above the keyboard.
+  const overlayFooter = scroll && Platform.OS !== "android";
   const [footerHeight, setFooterHeight] = useState(0);
   const back = !inTabs;
   const scrollY = useMemo(() => new Animated.Value(0), []);
@@ -1212,7 +1215,7 @@ export function Screen({
                 paddingTop:
                   (compactHeader ? compactHeaderHeight : expandedHeight) +
                   tokens.space.sm,
-                paddingBottom: footer ? footerHeight + tokens.space.md : bottomContentPadding,
+                paddingBottom: footer ? (overlayFooter ? footerHeight : 0) + tokens.space.md : bottomContentPadding,
                 gap: footer ? tokens.space.sm : tokens.space.md,
               },
             ]}
@@ -1442,15 +1445,15 @@ export function Screen({
         {footer ? (
           <SafeAreaView
             edges={["bottom"]}
-            onLayout={event => setFooterHeight(event.nativeEvent.layout.height)}
+            onLayout={overlayFooter ? event => setFooterHeight(event.nativeEvent.layout.height) : undefined}
             pointerEvents="box-none"
             style={[
               { zIndex: 2, paddingHorizontal: 8, paddingBottom: 6 },
-              scroll && { position: "absolute", left: 0, right: 0, bottom: 0 },
+              overlayFooter && { position: "absolute", left: 0, right: 0, bottom: 0 },
             ]}
           >
             <GlassBar
-              target={barTarget}
+              target={overlayFooter ? barTarget : undefined}
               testID="screen-glass-footer"
               style={[
                 styles.content,

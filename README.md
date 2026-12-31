@@ -37,9 +37,11 @@ This starts Metro on IPv4 localhost and opens the development build through ADB.
 
 To check repeated cold starts, install the build on a test emulator. Run `node scripts/android-cold-start.cjs emulator-5554 release 10` for a standalone APK. For a development client, start Metro, forward its port, dismiss Expo's developer tutorial and replace `release` with the forwarded port (e.g. `8081`). Rebuild the client after adding native modules.
 
-The check stops the app between runs and verifies a fresh process, both welcome actions and process stability. Append `member` to check session restoration with a signed-in test account that has at least one friend. Android display time measures the initial display, before the separate check for interactive controls.
+The check stops the app between runs and verifies a fresh process, both welcome actions and process stability. Append `member` to check session restoration with a signed-in test account that has at least one friend. Android display time measures the initial display, before the separate check for interactive controls. If a launch fails, the check also reports recent Android crashes and unresponsive processes.
 
-If Android's home screen or System UI freezes before the app launches, check `adb shell uptime`, `adb shell df -h /data`, and `adb logcat -b events -d -s am_anr`. Try a separate clean API 35 emulator with host graphics, four cores, a 720 × 1560 display and several GB of free storage. Let boot finish before installing. Keep the existing device and its data intact. Measure performance with builds stopped and confirm on physical hardware.
+On Windows, finish the build first. Run `./scripts/android-emulator.ps1` in PowerShell to boot a separate headless API 35 Google Play x86_64 test device on port 5574. It uses host graphics and a 720 × 1560 display. Install your test APK with `adb -s emulator-5574 install -r <apk-path>`. Let first-boot setup settle before timing launches. Use `adb -s emulator-5574 emu kill` to stop it. Its data persists under `%LOCALAPPDATA%\SquadBeacon\TestDevices`, so use test accounts only.
+
+If Android's home screen or System UI freezes before the app launches, check `adb shell uptime`, `adb shell df -h /data`, and `adb logcat -b events -d -s am_anr`. The separate test device uses two cores and 2560 MB of memory to limit host contention. Keep the existing device and its data intact. Measure performance with builds stopped and confirm on physical hardware.
 
 For a physical phone over Wi-Fi, or when Metro runs in WSL, use:
 

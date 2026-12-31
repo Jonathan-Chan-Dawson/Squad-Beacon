@@ -6,7 +6,7 @@ import { randomUUID } from "expo-crypto";
 import { connectedPlanningEnabled } from "../planning/connected";
 import { useBeacon } from "@/src/shared/store";
 import { useNow } from "@/src/shared/useNow";
-import { Button, IconButton, Screen, useTheme } from "@/src/shared/ui";
+import { Button, IconButton, Loading, Screen, useTheme } from "@/src/shared/ui";
 import { activeAvailability } from "../beacons/availability";
 import { TimedAvailabilitySheet } from "../beacons/components/feed/TimedAvailabilitySheet";
 import { ProfileAvatar } from "../profile/ProfileAvatar";
@@ -18,8 +18,10 @@ const clock = new Intl.DateTimeFormat(undefined, {
   minute: "2-digit",
 });
 export default function OverlapScreen() {
-  const { userId, viewerEpoch } = useBeacon();
+  const { userId, viewerEpoch, data, loading } = useBeacon();
   const { friendId } = useLocalSearchParams<{ friendId?: string }>();
+  // Compare initializes its selected friends once, from the authorized snapshot.
+  if (loading || (userId && data.viewer_id !== userId)) return <Loading />;
   return userId ? (
     <Compare
       key={userId + ":" + viewerEpoch + ":" + friendId}

@@ -19,6 +19,7 @@ import { RowChevron } from "@/src/shared/RowChevron";
 import { discoveryActivities } from "../discoverySelectors";
 import React, { useCallback, useMemo, useState } from "react";
 import {
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -536,6 +537,7 @@ export default function ActivitiesScreen() {
     <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: designColors.bg }}>
       <ScrollView
         testID="beacons-home-scroll"
+        style={Platform.OS === "android" && { marginBottom: tabBarClearance(insets.bottom) }}
         refreshControl={
           <RefreshControl
             progressViewOffset={userId ? headerHeight : 0}
@@ -551,7 +553,7 @@ export default function ActivitiesScreen() {
           padding: tokens.layout.screenGutter,
           paddingTop: userId ? headerHeight : tokens.layout.screenGutter,
           gap: userId ? 8 : tokens.space.md,
-          paddingBottom: tabBarClearance(insets.bottom) + tokens.layout.scrollClearance,
+          paddingBottom: (Platform.OS === "android" ? 0 : tabBarClearance(insets.bottom)) + tokens.layout.scrollClearance,
         }}
       >
         {visibleError ? (

@@ -1,6 +1,6 @@
 Local scripts
 
-- android-cold-start.cjs: guest and member startup checks for standalone APKs and development clients on an emulator. See README for setup.
+- android-emulator.ps1 and android-cold-start.cjs: isolated Windows test device and guest/member launch checks. See README for setup.
 
 - serve-preview.cjs: serve an existing web export for local Playwright preview, including nested dynamic route templates; optional PREVIEW_DIR is relative to scripts/ and defaults to ../dist.
 

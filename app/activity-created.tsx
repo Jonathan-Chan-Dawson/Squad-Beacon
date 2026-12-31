@@ -268,8 +268,9 @@ export default function ActivityCreated() {
         {!confirm && live && (
           <View pointerEvents={busy ? "none" : "auto"} style={{ gap: 12 }}>
             <Txt muted>
-              You can use this live Beacon as your Current Activity. Your
-              Activity Note will end and remain in history.
+              {createdBeacon?.audience === "private" ? "Your Beacon is private. " : ""}
+              Showing it as your current activity is optional.
+              {status ? " This will end your current Activity Note." : ""}
             </Txt>
             <Pressable
               accessibilityRole="button"
@@ -289,7 +290,7 @@ export default function ActivityCreated() {
               }}
             >
               <Text style={[styles.muted, { flexShrink: 1 }]}>
-                Audience: {audienceName}
+                Current activity · {audienceName}
               </Text>
               <ChevronDown size={15} color={colors.textSecondary} />
             </Pressable>

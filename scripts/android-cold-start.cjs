@@ -31,6 +31,20 @@ function pid() {
   return adb("shell", "pidof " + app + " || true");
 }
 
+function reportDeviceState() {
+  try {
+    console.error(adb("shell", "uptime"));
+    // Report process names only. Android's event details can include intent data.
+    const events = adb("logcat", "-b", "events", "-d", "-t", "1500", "-s", "am_anr", "am_crash");
+    const issues = [...events.matchAll(/(am_anr|am_crash)\s*:\s*\[\d+,\d+,([^,\]]+)/g)];
+    for (const [, event, name] of issues.slice(-6)) {
+      console.error("Recent Android event", event === "am_anr" ? "unresponsive" : "crash", name);
+    }
+  } catch {
+    console.error("Android diagnostics unavailable. Check the emulator connection.");
+  }
+}
+
 async function launch(previous) {
   adb("shell", "am", "force-stop", app);
   const intent = standalone
@@ -73,7 +87,7 @@ async function launch(previous) {
     if (!standalone && !reactStarted) continue;
     const tree = adb("exec-out", "uiautomator", "dump", "/dev/tty");
     const ready = member
-      ? tree.includes("Find overlap") && /See all [1-9]\d* friends/.test(tree)
+      ? tree.includes("Find overlap") && /See all [1-9]\d* friends?\b/.test(tree)
       : tree.includes("Create account") && tree.includes("Sign in");
     if (!ready || !tree.includes('package="' + app + '"')) continue;
     await wait(1500);
@@ -90,6 +104,12 @@ async function launch(previous) {
 }
 
 async function main() {
+  if (adb("shell", "getprop sys.boot_completed") !== "1")
+    throw Error("Android is still booting. Wait for the launcher before checking app startup.");
+  const focus = adb("shell", "dumpsys window | grep mCurrentFocus || true");
+  if (/FallbackHome|Application Not Responding/.test(focus))
+    throw Error("Android is stuck on its startup screen or an unresponsive app dialog. Resolve it before measuring launch.");
+  console.log(adb("shell", "uptime"));
   let last = pid();
   for (let run = 1; run <= +count; run++) {
     const { current, displayTime } = await launch(last);
@@ -100,5 +120,6 @@ async function main() {
 }
 main().catch((error) => {
   console.error(error.message);
+  reportDeviceState();
   process.exitCode = 1;
 });

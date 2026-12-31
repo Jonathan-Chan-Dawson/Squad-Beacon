@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { KeyboardAvoidingView, Platform } from "react-native";
+import { ChatKeyboardFrame } from "@/src/features/messages/ChatKeyboard";
 import { router, useLocalSearchParams } from "expo-router";
 import { randomUUID } from "expo-crypto";
 import { useBeacon } from "@/src/shared/store";
@@ -23,13 +23,10 @@ export default function PlanningCreateRoute() {
     );
   const key = `${userId}:${sessionId}`;
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-      style={{ flex: 1, minHeight: 0 }}
-    >
+    <ChatKeyboardFrame compact>
       {params.kind === "time"
         ? <TimeFinderComposer key={key} sessionId={sessionId} />
         : <PlanningComposer key={key} sessionId={sessionId} />}
-    </KeyboardAvoidingView>
+    </ChatKeyboardFrame>
   );
 }

@@ -779,7 +779,7 @@ export function SocialFriendsSection({ inviteInWelcome = false }: { inviteInWelc
       <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", columnGap: 5 }}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={userId ? `See all ${friends.length} friends` : "See all friends"}
+          accessibilityLabel={userId ? `See all ${friends.length} ${friends.length === 1 ? "friend" : "friends"}` : "See all friends"}
           onPress={() => router.push("/friends")}
           style={({ pressed }) => ({ minHeight: 44, flexDirection: "row", alignItems: "center", gap: 4, opacity: pressed ? 0.65 : 1 })}
         >

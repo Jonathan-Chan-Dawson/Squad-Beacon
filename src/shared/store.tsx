@@ -364,7 +364,10 @@ export function BeaconProvider({ children }: { children: React.ReactNode }) {
     // Defer the initial read, and do not start it after this account unmounts.
     void Promise.resolve().then(() => { if (active) void refresh(); });
     const timer = setInterval(() => {
-      if (AppState.currentState === "active" || AppState.currentState == null)
+      // A slow snapshot must be allowed to finish. Starting a newer poll
+      // invalidates the older result, even if it is the initial sign-in read.
+      if (completedFetch.current === fetchId.current &&
+          (AppState.currentState === "active" || AppState.currentState == null))
         void refresh();
     }, 15000);
     const channel = supabase

@@ -13,7 +13,7 @@ import {
 } from "lucide-react-native";
 import { useBeacon } from "@/src/shared/store";
 import { supabase } from "@/src/shared/supabase";
-import { Button, IconButton, Screen, useTheme } from "@/src/shared/ui";
+import { Button, IconButton, Loading, Screen, useTheme } from "@/src/shared/ui";
 import { ProfileAvatar } from "../profile/ProfileAvatar";
 import { ideas, trustedFriends, type Idea, type PickRow } from "./together";
 import { AddFriends, FriendPicker } from "./FriendPicker";
@@ -25,8 +25,9 @@ const planTitles = {
   movie: "Watch a movie",
 };
 export default function DoubleYesScreen() {
-  const { userId, viewerEpoch } = useBeacon();
+  const { userId, viewerEpoch, data, loading } = useBeacon();
   const { friendId } = useLocalSearchParams<{ friendId?: string }>();
+  if (loading || (userId && data.viewer_id !== userId)) return <Loading />;
   return userId ? (
     <Picks
       key={userId + ":" + viewerEpoch + ":" + friendId}
